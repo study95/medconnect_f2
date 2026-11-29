@@ -1292,7 +1292,7 @@ const RegisterPage = () => {
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') {
                           e.preventDefault()
-                          if (role && (form.mobile || '').replace(/[^\d]/g, '').length === 11 && !loading && otpTimer === 0 && throttleTimer === 0) {
+                          if (role && (form.mobile || '').replace(/[^\d]/g, '').length === 11 && !loading && otpTimer === 0 && throttleTimer === 0 && (!isTurnstileEnabled() || turnstileToken)) {
                             handleSendOTP()
                           }
                         }
@@ -1302,17 +1302,17 @@ const RegisterPage = () => {
                       <button
                         type="button"
                         onClick={() => role ? handleSendOTP() : handleLockedFieldClick()}
-                        disabled={loading || !role || (form.mobile || '').replace(/[^\d]/g, '').length < 11 || otpTimer > 0 || throttleTimer > 0}
+                        disabled={loading || !role || (form.mobile || '').replace(/[^\d]/g, '').length < 11 || otpTimer > 0 || throttleTimer > 0 || (isTurnstileEnabled() && !turnstileToken)}
                         style={{
                           position: 'absolute',
                           right: 5,
                           top: 5,
                           bottom: 5,
                           padding: '0 14px',
-                          background: (role && (form.mobile || '').replace(/[^\d]/g, '').length === 11 && !loading && otpTimer === 0 && throttleTimer === 0)
+                          background: (role && (form.mobile || '').replace(/[^\d]/g, '').length === 11 && !loading && otpTimer === 0 && throttleTimer === 0 && (!isTurnstileEnabled() || turnstileToken))
                             ? 'linear-gradient(135deg, #00B875 0%, #059669 100%)'
                             : '#E2E8F0',
-                          color: (role && (form.mobile || '').replace(/[^\d]/g, '').length === 11 && !loading && otpTimer === 0 && throttleTimer === 0)
+                          color: (role && (form.mobile || '').replace(/[^\d]/g, '').length === 11 && !loading && otpTimer === 0 && throttleTimer === 0 && (!isTurnstileEnabled() || turnstileToken))
                             ? '#FFFFFF'
                             : '#94A3B8',
                           border: 'none',
@@ -1320,13 +1320,13 @@ const RegisterPage = () => {
                           fontSize: 12.5,
                           fontWeight: 700,
                           zIndex: 11,
-                          cursor: (loading || !role || (form.mobile || '').replace(/[^\d]/g, '').length < 11 || otpTimer > 0 || throttleTimer > 0) ? 'not-allowed' : 'pointer',
+                          cursor: (loading || !role || (form.mobile || '').replace(/[^\d]/g, '').length < 11 || otpTimer > 0 || throttleTimer > 0 || (isTurnstileEnabled() && !turnstileToken)) ? 'not-allowed' : 'pointer',
                           display: 'inline-flex',
                           alignItems: 'center',
                           justifyContent: 'center',
                           gap: 6,
                           transition: 'all 0.2s',
-                          boxShadow: (role && (form.mobile || '').replace(/[^\d]/g, '').length === 11 && !loading && otpTimer === 0 && throttleTimer === 0)
+                          boxShadow: (role && (form.mobile || '').replace(/[^\d]/g, '').length === 11 && !loading && otpTimer === 0 && throttleTimer === 0 && (!isTurnstileEnabled() || turnstileToken))
                             ? '0 2px 8px rgba(0, 184, 117, 0.25)'
                             : 'none'
                         }}
@@ -1372,6 +1372,14 @@ const RegisterPage = () => {
                       </button>
                     )}
                   </div>
+
+                  {/* Step 1 Anti-Bot Security Verification Widget */}
+                  {!otpSent && (
+                    <TurnstileWidget
+                      onVerify={setTurnstileToken}
+                      resetKey={turnstileResetKey}
+                    />
+                  )}
 
                   {/* Cooldown notice if number was changed while cooldown is active */}
                   {otpTimer > 0 && !otpSent && !isAlreadyRegistered && throttleTimer === 0 && (
@@ -1571,23 +1579,29 @@ const RegisterPage = () => {
                             পুনরায় পাঠান ({formatCountdown(throttleTimer)})
                           </span>
                         ) : (
-                          <button
-                            type="button"
-                            onClick={handleSendOTP}
-                            disabled={loading}
-                            style={{
-                              background: 'none',
-                              border: 'none',
-                              color: '#00B875',
-                              fontWeight: 700,
-                              fontSize: 13,
-                              cursor: loading ? 'not-allowed' : 'pointer',
-                              textDecoration: 'underline',
-                              padding: 0
-                            }}
-                          >
-                            {loading ? 'পাঠানো হচ্ছে...' : 'পুনরায় পাঠান'}
-                          </button>
+                          <>
+                            <TurnstileWidget
+                              onVerify={setTurnstileToken}
+                              resetKey={turnstileResetKey}
+                            />
+                            <button
+                              type="button"
+                              onClick={handleSendOTP}
+                              disabled={loading || (isTurnstileEnabled() && !turnstileToken)}
+                              style={{
+                                background: 'none',
+                                border: 'none',
+                                color: (isTurnstileEnabled() && !turnstileToken) ? '#94A3B8' : '#00B875',
+                                fontWeight: 700,
+                                fontSize: 13,
+                                cursor: (loading || (isTurnstileEnabled() && !turnstileToken)) ? 'not-allowed' : 'pointer',
+                                textDecoration: (isTurnstileEnabled() && !turnstileToken) ? 'none' : 'underline',
+                                padding: 0
+                              }}
+                            >
+                              {loading ? 'পাঠানো হচ্ছে...' : 'পুনরায় পাঠান'}
+                            </button>
+                          </>
                         )}
                       </div>
                     </Form.Group>

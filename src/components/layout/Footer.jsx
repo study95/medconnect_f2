@@ -47,6 +47,8 @@ function Footer() {
 
   const isAuthPage = location.pathname.startsWith('/login') ||
                      (location.pathname === '/register' || location.pathname.startsWith('/register/')) ||
+                     location.pathname === '/join' ||
+                     location.pathname.startsWith('/partner') ||
                      location.pathname.startsWith('/pending-verification') ||
                      location.pathname.startsWith('/forgot-password') ||
                      location.pathname.startsWith('/reset-password')

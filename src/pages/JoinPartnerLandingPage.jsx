@@ -5,10 +5,12 @@ import {
   Building2, 
   ShieldCheck, 
   ArrowRight, 
-  PhoneCall, 
   Phone,
   Check,
-  Sparkles
+  Sparkles,
+  Headphones,
+  CheckCircle2,
+  Lock
 } from 'lucide-react'
 import axiosInstance from '../api/axiosInstance'
 
@@ -61,128 +63,81 @@ export default function JoinPartnerLandingPage() {
       <style>{`
         .join-page-wrapper {
           min-height: 100vh;
-          background: radial-gradient(circle at 50% 0%, #D1FAE5 0%, #ECFDF5 25%, #F0FDF4 55%, #F8FAFC 100%);
+          background: radial-gradient(circle at 50% 12%, #E6FBF2 0%, #F0FDF4 35%, #F8FAFC 90%);
           display: flex;
           flex-direction: column;
+          align-items: center;
+          justify-content: flex-start;
           position: relative;
           overflow-x: hidden;
+          box-sizing: border-box;
+          /* Desktop: ample spacing from fixed top navbar */
+          padding-top: calc(var(--header-height, 104px) + 32px);
+          padding-bottom: 50px;
         }
 
         /* ── Ambient Background Lighting ── */
         .join-ambient-glow-1 {
           position: absolute;
-          top: 60px;
+          top: 100px;
           left: -80px;
-          width: 260px;
-          height: 260px;
+          width: 320px;
+          height: 320px;
           border-radius: 50%;
-          background: rgba(0, 184, 117, 0.18);
-          filter: blur(70px);
+          background: rgba(0, 184, 117, 0.16);
+          filter: blur(80px);
           pointer-events: none;
         }
         .join-ambient-glow-2 {
           position: absolute;
-          top: 180px;
+          top: 260px;
           right: -80px;
-          width: 240px;
-          height: 240px;
+          width: 280px;
+          height: 280px;
           border-radius: 50%;
-          background: rgba(2, 132, 199, 0.15);
-          filter: blur(70px);
+          background: rgba(2, 132, 199, 0.14);
+          filter: blur(80px);
           pointer-events: none;
         }
 
-        .join-header {
-          background: rgba(255, 255, 255, 0.92);
-          backdrop-filter: blur(12px);
-          border-bottom: 1px solid rgba(226, 232, 240, 0.8);
-          padding: 12px 20px;
-          position: sticky;
-          top: 0;
-          z-index: 50;
-        }
-        .join-header-inner {
-          max-width: 900px;
-          margin: 0 auto;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 12px;
-        }
-        .join-brand-link {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          text-decoration: none;
-        }
-        .join-brand-icon {
-          width: 34px;
-          height: 34px;
-          border-radius: 9px;
-          background: linear-gradient(135deg, #00B875 0%, #0284c7 100%);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          color: #FFFFFF;
-          flex-shrink: 0;
-          box-shadow: 0 2px 8px rgba(0, 184, 117, 0.25);
-        }
-        .join-brand-title {
-          font-size: 16px;
-          font-weight: 900;
-          color: #0F172A;
-          letter-spacing: -0.02em;
-          display: block;
-          line-height: 1.1;
-        }
-        .join-helpline-btn {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          font-size: 12px;
-          font-weight: 700;
-          color: #065F46;
-          background: #FFFFFF;
-          border: 1px solid #A7F3D0;
-          padding: 5px 12px;
-          border-radius: 20px;
-          text-decoration: none;
-          flex-shrink: 0;
-          box-shadow: 0 1px 3px rgba(0,0,0,0.04);
-        }
-
         .join-main {
-          max-width: 490px;
+          max-width: 480px;
           width: 100%;
-          margin: 0 auto;
-          padding: 24px 16px 48px;
+          margin: auto 0;
+          padding: 0 16px;
           box-sizing: border-box;
-          flex: 1;
           position: relative;
           z-index: 1;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 18px;
         }
 
         /* ── Unified Frosted Portal Card ── */
         .join-portal-card {
-          background: rgba(255, 255, 255, 0.94);
+          width: 100%;
+          background: rgba(255, 255, 255, 0.95);
           backdrop-filter: blur(20px);
+          -webkit-backdrop-filter: blur(20px);
           border-radius: 24px;
-          border: 1.5px solid rgba(255, 255, 255, 0.9);
-          box-shadow: 0 16px 40px -10px rgba(0, 184, 117, 0.14), 0 2px 8px rgba(0, 0, 0, 0.04);
-          padding: 20px 18px 16px;
+          border: 1.5px solid rgba(255, 255, 255, 0.95);
+          box-shadow: 0 20px 48px -12px rgba(0, 184, 117, 0.16), 0 4px 18px rgba(15, 23, 42, 0.04);
+          padding: 24px 22px 22px;
           display: flex;
           flex-direction: column;
-          gap: 16px;
+          gap: 18px;
           position: relative;
           overflow: hidden;
+          box-sizing: border-box;
         }
         .join-card-accent-bar {
           position: absolute;
           top: 0;
           left: 0;
           right: 0;
-          height: 4px;
-          background: linear-gradient(90deg, #00B875 0%, #0284c7 100%);
+          height: 5px;
+          background: linear-gradient(90deg, #00B875 0%, #059669 45%, #0284c7 100%);
         }
 
         /* ── Embedded Agent Profile Bar ── */
@@ -190,17 +145,17 @@ export default function JoinPartnerLandingPage() {
           background: linear-gradient(135deg, #F0FDF4 0%, #FFFFFF 65%, #F8FAFC 100%);
           border: 1.5px solid #A7F3D0;
           border-radius: 18px;
-          padding: 11px 14px;
+          padding: 12px 14px;
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 10px;
-          box-shadow: 0 2px 8px rgba(0, 184, 117, 0.05);
+          gap: 12px;
+          box-shadow: 0 2px 10px rgba(0, 184, 117, 0.06);
         }
         .join-agent-left {
           display: flex;
           align-items: center;
-          gap: 11px;
+          gap: 12px;
           min-width: 0;
           flex: 1;
         }
@@ -209,8 +164,8 @@ export default function JoinPartnerLandingPage() {
           flex-shrink: 0;
         }
         .join-agent-avatar {
-          width: 46px;
-          height: 46px;
+          width: 48px;
+          height: 48px;
           border-radius: 50%;
           background: #ECFDF5;
           color: #00B875;
@@ -218,17 +173,17 @@ export default function JoinPartnerLandingPage() {
           display: flex;
           align-items: center;
           justify-content: center;
-          font-size: 19px;
+          font-size: 20px;
           font-weight: 900;
-          border: 2px solid #00B875;
-          box-shadow: 0 3px 8px rgba(0, 184, 117, 0.2);
+          border: 2.5px solid #00B875;
+          box-shadow: 0 4px 10px rgba(0, 184, 117, 0.22);
         }
         .join-agent-verified-badge {
           position: absolute;
           bottom: -1px;
           right: -1px;
-          width: 15px;
-          height: 15px;
+          width: 16px;
+          height: 16px;
           border-radius: 50%;
           background: #00B875;
           border: 2px solid #FFFFFF;
@@ -244,18 +199,18 @@ export default function JoinPartnerLandingPage() {
           display: inline-flex;
           align-items: center;
           gap: 4px;
-          font-size: 9.5px;
+          font-size: 10px;
           font-weight: 800;
           color: #059669;
           background: #ECFDF5;
           border: 1px solid #A7F3D0;
-          padding: 2px 7px;
+          padding: 2px 8px;
           border-radius: 12px;
-          margin-bottom: 2px;
+          margin-bottom: 3px;
           white-space: nowrap;
         }
         .join-agent-title {
-          font-size: 15px;
+          font-size: 15.5px;
           font-weight: 900;
           color: #0F172A;
           margin: 0;
@@ -265,23 +220,25 @@ export default function JoinPartnerLandingPage() {
         .join-agent-call-btn {
           display: inline-flex;
           align-items: center;
-          gap: 5px;
+          gap: 6px;
           background: #FFFFFF;
           border: 1.5px solid #00B875;
           color: #065F46;
-          padding: 6px 12px;
+          padding: 7px 14px;
           border-radius: 20px;
           text-decoration: none;
-          font-size: 11.5px;
+          font-size: 12px;
           font-weight: 800;
           white-space: nowrap;
           flex-shrink: 0;
-          transition: all 0.15s ease;
-          box-shadow: 0 2px 6px rgba(0, 184, 117, 0.12);
+          transition: all 0.2s ease;
+          box-shadow: 0 2px 8px rgba(0, 184, 117, 0.14);
         }
         .join-agent-call-btn:hover {
           background: #00B875;
           color: #FFFFFF;
+          transform: translateY(-1px);
+          box-shadow: 0 4px 12px rgba(0, 184, 117, 0.25);
         }
 
         /* ── Section Title ── */
@@ -290,33 +247,35 @@ export default function JoinPartnerLandingPage() {
           padding: 2px 0 0;
         }
         .join-heading {
-          font-size: 18.5px;
+          font-size: 19px;
           font-weight: 900;
           color: #0F172A;
-          margin: 0 0 3px;
+          margin: 0 0 4px;
           letter-spacing: -0.02em;
         }
         .join-heading-sub {
-          font-size: 12px;
+          font-size: 12.5px;
           color: #64748B;
           margin: 0;
+          line-height: 1.4;
         }
 
         /* ── Themed Role Cards ── */
         .join-roles-grid {
           display: flex;
           flex-direction: column;
-          gap: 12px;
+          gap: 13px;
         }
         .join-role-card {
           border-radius: 18px;
-          padding: 15px 16px;
+          padding: 16px 16px;
           cursor: pointer;
-          transition: all 0.2s ease;
+          transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
           display: flex;
           align-items: center;
           gap: 14px;
           text-align: left;
+          position: relative;
         }
         .join-role-card.doctor {
           background: linear-gradient(135deg, #FFFFFF 0%, #F0FDF4 100%);
@@ -327,7 +286,7 @@ export default function JoinPartnerLandingPage() {
           background: #DCFCE7;
           border-color: #00B875;
           transform: translateY(-2px);
-          box-shadow: 0 8px 20px rgba(0, 184, 117, 0.18);
+          box-shadow: 0 10px 24px rgba(0, 184, 117, 0.18);
         }
 
         .join-role-card.hospital {
@@ -339,13 +298,13 @@ export default function JoinPartnerLandingPage() {
           background: #E0F2FE;
           border-color: #0284c7;
           transform: translateY(-2px);
-          box-shadow: 0 8px 20px rgba(2, 132, 199, 0.18);
+          box-shadow: 0 10px 24px rgba(2, 132, 199, 0.18);
         }
 
         .join-role-icon {
-          width: 48px;
-          height: 48px;
-          border-radius: 14px;
+          width: 50px;
+          height: 50px;
+          border-radius: 15px;
           display: flex;
           align-items: center;
           justify-content: center;
@@ -354,11 +313,11 @@ export default function JoinPartnerLandingPage() {
         }
         .join-role-icon.doctor {
           background: linear-gradient(135deg, #00B875 0%, #059669 100%);
-          box-shadow: 0 4px 12px rgba(0, 184, 117, 0.32);
+          box-shadow: 0 4px 14px rgba(0, 184, 117, 0.32);
         }
         .join-role-icon.hospital {
           background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
-          box-shadow: 0 4px 12px rgba(2, 132, 199, 0.32);
+          box-shadow: 0 4px 14px rgba(2, 132, 199, 0.32);
         }
 
         .join-role-content {
@@ -385,8 +344,8 @@ export default function JoinPartnerLandingPage() {
           align-items: center;
           justify-content: center;
           flex-shrink: 0;
-          width: 32px;
-          height: 32px;
+          width: 34px;
+          height: 34px;
           border-radius: 50%;
           color: #FFFFFF;
           transition: transform 0.2s ease;
@@ -400,82 +359,189 @@ export default function JoinPartnerLandingPage() {
           box-shadow: 0 2px 8px rgba(2, 132, 199, 0.35);
         }
         .join-role-card:hover .join-role-arrow {
-          transform: translateX(3px);
+          transform: translateX(4px);
         }
 
-        /* ── Reassuring Trust Pill & Footer ── */
+        /* ── Polished Reassuring Trust Pill & Footer ── */
         .join-card-footer {
           display: flex;
           flex-direction: column;
           align-items: center;
-          gap: 10px;
-          padding-top: 6px;
-          border-top: 1px dashed #E2E8F0;
+          gap: 14px;
+          padding-top: 14px;
+          border-top: 1px solid #F1F5F9;
         }
-        .join-trust-pill {
+
+        .join-perks-row {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-wrap: wrap;
+          gap: 8px;
+          width: 100%;
+        }
+        .join-perk-pill {
           display: inline-flex;
           align-items: center;
-          gap: 5px;
-          font-size: 11px;
+          gap: 4px;
+          font-size: 10.5px;
           font-weight: 700;
           color: #065F46;
           background: #ECFDF5;
-          padding: 3px 10px;
+          border: 1px solid #D1FAE5;
+          padding: 3px 9px;
           border-radius: 20px;
         }
-        .join-login-row {
+
+        .join-login-bar {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
           font-size: 12.5px;
           color: #64748B;
+          background: #F8FAFC;
+          border: 1px solid #E2E8F0;
+          padding: 6px 16px;
+          border-radius: 999px;
         }
         .join-login-link {
           color: #00B875;
           font-weight: 800;
           text-decoration: none;
-          margin-left: 6px;
+          display: inline-flex;
+          align-items: center;
+          gap: 2px;
+          transition: color 0.15s ease;
         }
         .join-login-link:hover {
+          color: #059669;
           text-decoration: underline;
         }
 
-        /* ── Mobile Viewports (< 640px) ── */
-        @media screen and (max-width: 640px) {
-          .join-header {
-            padding: 10px 14px !important;
+        /* ── Elegant Bottom Support & Trust Strip ── */
+        .join-bottom-anchor {
+          width: 100%;
+          text-align: center;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 6px;
+        }
+        .join-help-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          font-size: 12px;
+          color: #475569;
+          background: rgba(255, 255, 255, 0.8);
+          backdrop-filter: blur(8px);
+          border: 1px solid rgba(226, 232, 240, 0.9);
+          padding: 6px 16px;
+          border-radius: 999px;
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+        }
+        .join-help-tel {
+          color: #00B875;
+          font-weight: 800;
+          text-decoration: none;
+        }
+        .join-help-tel:hover {
+          text-decoration: underline;
+        }
+        .join-official-note {
+          font-size: 11px;
+          color: #94A3B8;
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+        }
+
+        /* ── Responsive Viewports ── */
+        @media screen and (max-width: 991px) {
+          .join-page-wrapper {
+            /* Account for mobile fixed topbar (~58px) + ample spacing */
+            padding-top: calc(var(--header-height, 58px) + 18px) !important;
+            /* Account for mobile FloatingBottomNav (~70px) + safe area + breathing room */
+            padding-bottom: calc(92px + env(safe-area-inset-bottom, 20px)) !important;
+            justify-content: flex-start !important;
           }
           .join-main {
-            padding: 16px 14px calc(40px + env(safe-area-inset-bottom, 0px)) !important;
-          }
-          .join-portal-card {
-            border-radius: 22px !important;
-            padding: 18px 14px 14px !important;
+            margin: 0 auto !important;
             gap: 14px !important;
           }
+        }
+
+        @media screen and (max-width: 640px) {
+          .join-main {
+            padding: 0 12px !important;
+          }
+          .join-portal-card {
+            border-radius: 20px !important;
+            padding: 18px 14px 16px !important;
+            gap: 13px !important;
+          }
           .join-agent-box {
-            padding: 10px 12px !important;
+            padding: 9px 12px !important;
+            border-radius: 15px !important;
           }
           .join-agent-avatar {
-            width: 44px !important;
-            height: 44px !important;
-            font-size: 18px !important;
-          }
-          .join-agent-title {
-            font-size: 14.5px !important;
-          }
-          .join-heading {
+            width: 42px !important;
+            height: 42px !important;
             font-size: 17px !important;
           }
+          .join-agent-title {
+            font-size: 14px !important;
+          }
+          .join-heading {
+            font-size: 16.5px !important;
+          }
+          .join-heading-sub {
+            font-size: 11.5px !important;
+          }
           .join-role-card {
-            padding: 13px 14px !important;
+            padding: 13px 13px !important;
+            border-radius: 15px !important;
+            gap: 12px !important;
           }
           .join-role-icon {
             width: 44px !important;
             height: 44px !important;
+            border-radius: 12px !important;
           }
           .join-role-title {
             font-size: 15px !important;
           }
           .join-role-desc {
+            font-size: 11px !important;
+          }
+          .join-role-arrow {
+            width: 30px !important;
+            height: 30px !important;
+          }
+          .join-card-footer {
+            padding-top: 12px !important;
+            gap: 10px !important;
+          }
+          .join-perks-row {
+            gap: 6px !important;
+          }
+          .join-perk-pill {
+            font-size: 9.5px !important;
+            padding: 2.5px 7px !important;
+          }
+          .join-login-bar {
+            width: 100%;
+            justify-content: center;
+            box-sizing: border-box;
             font-size: 11.5px !important;
+            padding: 5px 12px !important;
+          }
+          .join-help-pill {
+            font-size: 11px !important;
+            padding: 5px 12px !important;
+          }
+          .join-official-note {
+            font-size: 10px !important;
           }
         }
       `}</style>
@@ -484,26 +550,7 @@ export default function JoinPartnerLandingPage() {
       <div className="join-ambient-glow-1" />
       <div className="join-ambient-glow-2" />
 
-      {/* ── Top Header Bar ── */}
-      <header className="join-header">
-        <div className="join-header-inner">
-          <Link to="/" className="join-brand-link">
-            <div className="join-brand-icon">
-              <Stethoscope size={18} />
-            </div>
-            <span className="join-brand-title">
-              DOCTOR<span style={{ color: '#00B875' }}>BOOKLET</span>
-            </span>
-          </Link>
-
-          <a href="tel:01310123123" className="join-helpline-btn">
-            <PhoneCall size={12} color="#059669" />
-            <span>01310-123123</span>
-          </a>
-        </div>
-      </header>
-
-      {/* ── Main Container ── */}
+      {/* ── Main Centered Container ── */}
       <main className="join-main">
 
         {/* ── Unified Portal Card ── */}
@@ -555,7 +602,7 @@ export default function JoinPartnerLandingPage() {
               যুক্ত হতে নির্বাচন করুন
             </h2>
             <p className="join-heading-sub">
-              আপনার প্রোফাইল অনুযায়ী যেকোনো একটি অপশন বেছে নিন
+              আপনার পেশাদার বা প্রাতিষ্ঠানিক প্রোফাইল অনুযায়ী যেকোনো একটি অপশন বেছে নিন
             </p>
           </div>
 
@@ -598,20 +645,43 @@ export default function JoinPartnerLandingPage() {
 
           </div>
 
-          {/* Trust Badge & Login Footer */}
+          {/* Reassuring Trust Badges & Login Footer */}
           <div className="join-card-footer">
-            <div className="join-trust-pill">
-              <ShieldCheck size={13} color="#059669" />
-              <span>১০০% নিরাপদ ও অফিসিয়াল প্ল্যাটফর্ম</span>
+            <div className="join-perks-row">
+              <span className="join-perk-pill">
+                <CheckCircle2 size={11} color="#059669" />
+                ১০০% ভেরিফাইড
+              </span>
+              <span className="join-perk-pill">
+                <Sparkles size={11} color="#059669" />
+                ইনস্ট্যান্ট সেটআপ
+              </span>
+              <span className="join-perk-pill">
+                <Lock size={11} color="#059669" />
+                সম্পূর্ণ সুরক্ষিত
+              </span>
             </div>
-            <div className="join-login-row">
-              <span>অলরেডি অ্যাকাউন্ট আছে?</span>
+
+            <div className="join-login-bar">
+              <span>ইতিমধ্যে অ্যাকাউন্ট আছে?</span>
               <Link to="/login" className="join-login-link">
-                লগইন করুন
+                লগইন করুন →
               </Link>
             </div>
           </div>
 
+        </div>
+
+        {/* ── Balanced Bottom Support & Guarantee Anchor ── */}
+        <div className="join-bottom-anchor">
+          <div className="join-help-pill">
+            <Headphones size={13} color="#00B875" />
+            <span>যেকোনো প্রয়োজনে সরাসরি সহায়তা: <a href="tel:09613868438" className="join-help-tel">09613-868438</a></span>
+          </div>
+          <div className="join-official-note">
+            <ShieldCheck size={12} color="#94A3B8" />
+            <span>Doctor Booklet Partner Network • অফিসিয়াল অনবোর্ডিং গেটওয়ে</span>
+          </div>
         </div>
 
       </main>

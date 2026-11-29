@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { getRuntimeConfig, useRuntimeConfig } from '../../utils/runtimeConfig'
 
 const TURNSTILE_SCRIPT_ID = 'cf-turnstile-script'
@@ -16,10 +16,11 @@ export function isTurnstileEnabled() {
  * Reusable Cloudflare Turnstile anti-bot widget.
  * 
  * Screen-wise adjustment:
- * - Desktop: Renders in flexible mode (100% width) matching form inputs edge-to-edge.
- * - Mobile / Tablet: Uses normal mode (300px horizontal bar) with responsive scaling,
- *   so on any mobile screen (down to 280px) the complete bar with checkbox, text,
- *   and Cloudflare branding is fully visible with ZERO clipping.
+ * - Desktop (window >= 768px): Uses 'flexible' mode (width: 100%) so the widget
+ *   expands edge-to-edge to match the email, password, and login button perfectly.
+ * - Mobile (window < 768px): Uses 'normal' mode (300px horizontal bar), centered
+ *   neatly in the card, with zero clipping on any screen.
+ * - Beautiful, clearly visible 10px border-radius on all 4 corners with clean border.
  */
 export default function TurnstileWidget({
   onVerify,
@@ -38,9 +39,25 @@ export default function TurnstileWidget({
   const widgetIdRef = useRef(null)
   const callbacksRef = useRef({ onVerify, onExpire, onError })
 
+  const [isDesktop, setIsDesktop] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return window.innerWidth >= 768
+    }
+    return true
+  })
+
   useEffect(() => {
     callbacksRef.current = { onVerify, onExpire, onError }
   }, [onVerify, onExpire, onError])
+
+  useEffect(() => {
+    const handleResize = () => {
+      const desktop = window.innerWidth >= 768
+      setIsDesktop((prev) => (prev !== desktop ? desktop : prev))
+    }
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [])
 
   useEffect(() => {
     if (!siteKey || !containerRef.current) return
@@ -60,9 +77,6 @@ export default function TurnstileWidget({
       if (containerRef.current) {
         containerRef.current.innerHTML = ''
       }
-
-      // Check whether we are on a desktop-width form or mobile
-      const isDesktop = window.innerWidth >= 768
 
       try {
         widgetIdRef.current = window.turnstile.render(containerRef.current, {
@@ -115,7 +129,7 @@ export default function TurnstileWidget({
         containerRef.current.innerHTML = ''
       }
     }
-  }, [siteKey, theme, resetKey])
+  }, [siteKey, theme, isDesktop, resetKey])
 
   if (!siteKey) return null
 
@@ -129,25 +143,27 @@ export default function TurnstileWidget({
         justifyContent: 'center',
         alignItems: 'center',
         boxSizing: 'border-box',
-        overflow: 'visible',
       }}
     >
       <div
         className="turnstile-responsive-wrapper"
         style={{
-          width: '100%',
+          width: isDesktop ? '100%' : '300px',
+          maxWidth: '100%',
           display: 'flex',
-          justifyContent: 'center',
+          justifyContent: isDesktop ? 'stretch' : 'center',
           alignItems: 'center',
-          overflow: 'visible',
+          boxSizing: 'border-box',
         }}
       >
         <div
           ref={containerRef}
           style={{
-            display: 'inline-block',
-            overflow: 'visible',
+            width: isDesktop ? '100%' : '300px',
             minHeight: '65px',
+            display: isDesktop ? 'block' : 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
           }}
         />
       </div>
@@ -155,16 +171,12 @@ export default function TurnstileWidget({
         .turnstile-widget-outer iframe {
           border: none !important;
           display: block !important;
+          width: ${isDesktop ? '100%' : '300px'} !important;
+          height: 65px !important;
         }
-        @media (max-width: 350px) {
+        @media (max-width: 330px) {
           .turnstile-responsive-wrapper {
             transform: scale(0.92);
-            transform-origin: center center;
-          }
-        }
-        @media (max-width: 320px) {
-          .turnstile-responsive-wrapper {
-            transform: scale(0.85);
             transform-origin: center center;
           }
         }
