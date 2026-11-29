@@ -22,6 +22,7 @@ import SeoHead from '../components/common/SeoHead'
 import { escapeHtml } from '../utils/sanitizeHtml'
 import { toast } from 'react-hot-toast'
 import { useDialog } from '../hooks/useDialog'
+import TurnstileWidget, { isTurnstileEnabled } from '../components/common/TurnstileWidget'
 import {
   getBangladeshDateStr,
   getBangladeshTodayStr,
@@ -41,6 +42,8 @@ export default function QuickAppointmentPage() {
   const navigate = useNavigate()
   const { showSuccess, showError, showWarning } = useDialog()
   const [searchParams] = useSearchParams()
+  const [turnstileToken, setTurnstileToken] = useState('')
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0)
 
   const { specialties } = useSpecialties()
 
@@ -1269,8 +1272,11 @@ export default function QuickAppointmentPage() {
         appointment_time: rawTimeSlot,
         booking_for: bookingFor,
         patient_name: bookingFor === 'relative' ? (relativeForm.name || '').trim() : (selfPatientName || user?.name || '').trim(),
-        patient_phone: bookingFor === 'relative' ? (relativeForm.phone || '').trim() : cleanMobile
+        patient_phone: bookingFor === 'relative' ? (relativeForm.phone || '').trim() : cleanMobile,
+        ...(turnstileToken ? { cf_turnstile_response: turnstileToken } : {})
       })
+      setTurnstileToken('')
+      setTurnstileResetKey(k => k + 1)
       const cooldown = res.data?.cooldown_seconds || 60
       setOtpTimer(cooldown)
       setOtp('')
@@ -1400,8 +1406,11 @@ export default function QuickAppointmentPage() {
         appointment_time: rawTimeSlot,
         booking_for: bookingFor,
         patient_name: bookingFor === 'relative' ? (relativeForm.name || '').trim() : (selfPatientName || user?.name || '').trim(),
-        patient_phone: bookingFor === 'relative' ? (relativeForm.phone || '').trim() : cleanMobile
+        patient_phone: bookingFor === 'relative' ? (relativeForm.phone || '').trim() : cleanMobile,
+        ...(turnstileToken ? { cf_turnstile_response: turnstileToken } : {})
       })
+      setTurnstileToken('')
+      setTurnstileResetKey(k => k + 1)
       const cooldown = res.data?.cooldown_seconds || 60
       setOtpTimer(cooldown)
       setOtp('')
@@ -4250,14 +4259,22 @@ export default function QuickAppointmentPage() {
                   </div>
                 )}
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#64748B', marginBottom: 20 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#64748B', marginBottom: 16 }}>
                   <IconLock size={14} color="#00B875" />
                   <span style={{ fontFamily: "'Hind Siliguri', sans-serif" }}>আপনার তথ্য সম্পূর্ণ নিরাপদ</span>
                 </div>
 
+                {/* Turnstile Anti-Bot Protection */}
+                <div style={{ marginBottom: 16 }}>
+                  <TurnstileWidget
+                    onVerify={setTurnstileToken}
+                    resetKey={turnstileResetKey}
+                  />
+                </div>
+
                 <button
                   type="submit"
-                  disabled={isOtpSending || Boolean(registeredPhoneNotice) || otpTimer > 0}
+                  disabled={isOtpSending || Boolean(registeredPhoneNotice) || otpTimer > 0 || (isTurnstileEnabled() && !turnstileToken)}
                   style={{
                     width: '100%',
                     height: 48,

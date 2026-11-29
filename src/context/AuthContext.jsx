@@ -409,7 +409,7 @@ export function AuthProvider({ children }) {
     postAuthSync({ type: 'LOGIN', user: userData, userType: resolvedType })
   }
 
-  const login = async (email, password, role = null) => {
+  const login = async (email, password, role = null, extraParams = {}) => {
     try {
       const deviceToken = localStorage.getItem('doctor_trusted_device_token') || 
                           localStorage.getItem('hospital_trusted_device_token') || 
@@ -420,7 +420,8 @@ export function AuthProvider({ children }) {
         password, 
         role, 
         type: role,
-        device_token: deviceToken
+        device_token: deviceToken,
+        ...extraParams
       })
 
       // If backend triggers 2FA (Google Authenticator TOTP or SMS OTP)
@@ -477,20 +478,20 @@ export function AuthProvider({ children }) {
     }
   }
 
-  const loginAsPatient = async (identifier, password) => {
-    return login(identifier, password, 'patient')
+  const loginAsPatient = async (identifier, password, extraParams = {}) => {
+    return login(identifier, password, 'patient', extraParams)
   }
 
-  const loginAsDoctor = async (identifier, password) => {
-    return login(identifier, password, 'doctor')
+  const loginAsDoctor = async (identifier, password, extraParams = {}) => {
+    return login(identifier, password, 'doctor', extraParams)
   }
 
-  const loginAsHospital = async (identifier, password) => {
-    return login(identifier, password, 'hospital')
+  const loginAsHospital = async (identifier, password, extraParams = {}) => {
+    return login(identifier, password, 'hospital', extraParams)
   }
 
-  const loginAsAgent = async (identifier, password) => {
-    return login(identifier, password, 'agent')
+  const loginAsAgent = async (identifier, password, extraParams = {}) => {
+    return login(identifier, password, 'agent', extraParams)
   }
 
   const register = async (name, email, password) => {

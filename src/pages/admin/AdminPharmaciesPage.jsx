@@ -11,7 +11,8 @@ import {
   verifyAdminPharmacy,
   rejectAdminPharmacy,
   updateAdminPharmacyStatus,
-  deleteAdminPharmacy
+  deleteAdminPharmacy,
+  getAdminPharmacyDocumentBlob
 } from '../../api/pharmacyApi'
 import { getDistricts } from '../../api/locationApi'
 import { useAuth } from '../../context/AuthContext'
@@ -57,6 +58,57 @@ export default function AdminPharmaciesPage() {
 
   // Document Inspection Viewer Modal
   const [docViewer, setDocViewer] = useState(null) // { pharmacyId, pharmacyName, docType, title }
+  const [docBlob, setDocBlob] = useState(null) // { url, type }
+  const [docLoading, setDocLoading] = useState(false)
+  const [docError, setDocError] = useState(null)
+
+  // Fetch private document safely as authenticated Blob
+  useEffect(() => {
+    let activeUrl = null
+    let cancelled = false
+
+    if (docViewer) {
+      setDocLoading(true)
+      setDocError(null)
+      setDocBlob(null)
+
+      getAdminPharmacyDocumentBlob(docViewer.pharmacyId, docViewer.docType)
+        .then(res => {
+          if (cancelled) return
+          const type = res.data?.type || res.headers['content-type'] || 'image/webp'
+          activeUrl = URL.createObjectURL(res.data)
+          setDocBlob({ url: activeUrl, type })
+        })
+        .catch(err => {
+          if (cancelled) return
+          console.error('Failed to load pharmacy document', err)
+          setDocError('ডকুমেন্ট ফাইলটি লোড করা সম্ভব হয়নি বা সার্ভারে ফাইলটি পাওয়া যায়নি।')
+        })
+        .finally(() => {
+          if (!cancelled) setDocLoading(false)
+        })
+    } else {
+      setDocBlob(null)
+      setDocLoading(false)
+      setDocError(null)
+    }
+
+    return () => {
+      cancelled = true
+      if (activeUrl) {
+        URL.revokeObjectURL(activeUrl)
+      }
+    }
+  }, [docViewer])
+
+  const handleCloseDocViewer = () => {
+    if (docBlob?.url) {
+      URL.revokeObjectURL(docBlob.url)
+    }
+    setDocBlob(null)
+    setDocViewer(null)
+    setDocError(null)
+  }
 
   // Load Districts on mount
   useEffect(() => {
@@ -164,11 +216,6 @@ export default function AdminPharmaciesPage() {
     } catch {} finally {
       setDeleting(false)
     }
-  }
-
-  const resolveDocStreamUrl = (pharmacyId, docType) => {
-    const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api'
-    return `${apiBase}/v1/admin/pharmacies/${pharmacyId}/document/${docType}`
   }
 
   return (
@@ -560,13 +607,13 @@ export default function AdminPharmaciesPage() {
       {/* ── 1. SECURE DOCUMENT INSPECTION VIEWER MODAL ── */}
       <Modal
         show={!!docViewer}
-        onHide={() => setDocViewer(null)}
+        onHide={handleCloseDocViewer}
         size="lg"
         centered
         backdrop="static"
       >
         <Modal.Header closeButton style={{ padding: '16px 20px', borderBottom: '1.5px solid #E2E8F0' }}>
-          <div>
+          <div style={{ flex: 1, paddingRight: 12 }}>
             <h5 style={{ fontWeight: 800, color: '#0F172A', margin: 0 }}>
               {docViewer?.title}
             </h5>
@@ -574,24 +621,59 @@ export default function AdminPharmaciesPage() {
               ফার্মেসি: <strong>{docViewer?.pharmacyName}</strong> (সুরক্ষিত প্রাইভেট ভল্ট স্ট্রিমিং)
             </div>
           </div>
+          {docBlob?.url && (
+            <a
+              href={docBlob.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-sm btn-outline-success"
+              style={{ fontSize: 12, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 6, marginRight: 12 }}
+            >
+              <ExternalLink size={14} /> নতুন ট্যাবে বড় করে দেখুন
+            </a>
+          )}
         </Modal.Header>
-        <Modal.Body style={{ padding: 0, background: '#F8FAFC', minHeight: 480, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          {docViewer && (
-            <iframe
-              src={resolveDocStreamUrl(docViewer.pharmacyId, docViewer.docType)}
-              title={docViewer.title}
-              style={{ width: '100%', height: 580, border: 'none' }}
-            />
+        <Modal.Body style={{ padding: 0, background: '#0F172A', minHeight: 450, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          {docLoading && (
+            <div style={{ textAlign: 'center', padding: '40px 20px', color: '#94A3B8' }}>
+              <Spinner animation="border" variant="success" style={{ width: 40, height: 40 }} />
+              <div style={{ marginTop: 14, fontSize: 13.5, fontWeight: 600 }}>সুরক্ষিত ফাইল ভল্ট থেকে লোড হচ্ছে...</div>
+            </div>
+          )}
+
+          {docError && !docLoading && (
+            <div style={{ textAlign: 'center', padding: '40px 20px', color: '#FCA5A5' }}>
+              <AlertTriangle size={36} color="#EF4444" style={{ marginBottom: 10 }} />
+              <div style={{ fontSize: 14, fontWeight: 700 }}>{docError}</div>
+            </div>
+          )}
+
+          {docBlob && !docLoading && (
+            docBlob.type?.includes('pdf') ? (
+              <iframe
+                src={docBlob.url}
+                title={docViewer?.title}
+                style={{ width: '100%', height: 600, border: 'none', background: '#FFFFFF' }}
+              />
+            ) : (
+              <div style={{ width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', padding: 16 }}>
+                <img
+                  src={docBlob.url}
+                  alt={docViewer?.title}
+                  style={{ maxWidth: '100%', maxHeight: '72vh', objectFit: 'contain', borderRadius: 8, boxShadow: '0 8px 24px rgba(0,0,0,0.45)' }}
+                />
+              </div>
+            )
           )}
         </Modal.Body>
-        <Modal.Footer style={{ padding: '12px 20px', borderTop: '1px solid #E2E8F0', justifyContent: 'space-between' }}>
+        <Modal.Footer style={{ padding: '12px 20px', borderTop: '1px solid #E2E8F0', justifyContent: 'space-between', background: '#FFFFFF' }}>
           <div style={{ fontSize: 12, color: '#64748B', display: 'flex', alignItems: 'center', gap: 6 }}>
             <ShieldCheck size={16} color="#059669" />
             <span>এই ডকুমেন্টটি শুধুমাত্র অনুমোদিত অ্যাডমিন হিসেবে আপনি দেখতে পাচ্ছেন।</span>
           </div>
           <button
             type="button"
-            onClick={() => setDocViewer(null)}
+            onClick={handleCloseDocViewer}
             className="btn btn-secondary"
             style={{ borderRadius: 8, fontSize: 13, fontWeight: 700 }}
           >

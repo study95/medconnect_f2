@@ -371,10 +371,20 @@ const RegisterPage = () => {
   }, [throttleTimer])
 
   const formatCountdown = (totalSeconds) => {
-    const mins = Math.floor(totalSeconds / 60)
+    if (!totalSeconds || totalSeconds <= 0) return '০ সেকেন্ড'
+    const toBn = (num) => String(num).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d])
+
+    const hours = Math.floor(totalSeconds / 3600)
+    const mins = Math.floor((totalSeconds % 3600) / 60)
     const secs = totalSeconds % 60
-    const str = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
-    return str.replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d])
+
+    if (hours > 0) {
+      return `${toBn(hours)} ঘণ্টা ${toBn(mins)} মিনিট ${toBn(secs)} সেকেন্ড`
+    }
+    if (mins > 0) {
+      return `${toBn(mins)} মিনিট ${toBn(secs)} সেকেন্ড`
+    }
+    return `${toBn(secs)} সেকেন্ড`
   }
 
   const roleConfigs = {

@@ -3,7 +3,7 @@
 // Full 3-step state machine with real backend OTP verification & password reset
 
 import { useState, useRef, useEffect } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom'
 import axiosInstance from '../api/axiosInstance'
 import { validateStrongPassword } from '../utils/passwordValidator'
 import {
@@ -26,12 +26,40 @@ import TurnstileWidget, { isTurnstileEnabled } from '../components/common/Turnst
 
 export default function ForgotPasswordPage() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const [searchParams] = useSearchParams()
 
   // Steps: 1 = Mobile input, 2 = OTP verification, 3 = New password, 4 = Success
   const [step, setStep] = useState(1)
   const [mobile, setMobile] = useState('')
   const [otp, setOtp] = useState(['', '', '', '', '', ''])
   const [resetToken, setResetToken] = useState('')
+
+  // Pre-fill mobile if passed via location.state or URL query params (e.g. from LoginPage)
+  useEffect(() => {
+    const rawValue = (
+      location.state?.phone ||
+      location.state?.mobile ||
+      location.state?.identifier ||
+      searchParams.get('phone') ||
+      searchParams.get('mobile') ||
+      searchParams.get('identifier') ||
+      ''
+    ).trim()
+
+    if (rawValue && !rawValue.includes('@')) {
+      const bnToEn = { '০': '0', '১': '1', '২': '2', '৩': '3', '৪': '4', '৫': '5', '৬': '6', '৭': '7', '৮': '8', '৯': '9' }
+      const normalized = rawValue.replace(/[০-৯]/g, (d) => bnToEn[d] || d)
+      let cleanDigits = normalized.replace(/\D/g, '')
+      if (cleanDigits.startsWith('8801') && cleanDigits.length === 13) {
+        cleanDigits = cleanDigits.slice(2)
+      }
+      cleanDigits = cleanDigits.slice(0, 11)
+      if (cleanDigits) {
+        setMobile(cleanDigits)
+      }
+    }
+  }, [location.state, searchParams])
 
   // Password fields
   const [password, setPassword] = useState('')
@@ -56,10 +84,20 @@ export default function ForgotPasswordPage() {
   }, [timer])
 
   const formatCountdown = (totalSeconds) => {
-    const mins = Math.floor(totalSeconds / 60)
+    if (!totalSeconds || totalSeconds <= 0) return '০ সেকেন্ড'
+    const toBn = (num) => String(num).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d])
+
+    const hours = Math.floor(totalSeconds / 3600)
+    const mins = Math.floor((totalSeconds % 3600) / 60)
     const secs = totalSeconds % 60
-    const str = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
-    return str.replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d])
+
+    if (hours > 0) {
+      return `${toBn(hours)} ঘণ্টা ${toBn(mins)} মিনিট ${toBn(secs)} সেকেন্ড`
+    }
+    if (mins > 0) {
+      return `${toBn(mins)} মিনিট ${toBn(secs)} সেকেন্ড`
+    }
+    return `${toBn(secs)} সেকেন্ড`
   }
 
   // Focus first OTP box on Step 2

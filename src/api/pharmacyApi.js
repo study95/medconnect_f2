@@ -41,3 +41,9 @@ export const updateAdminPharmacyStatus = (id, data) =>
 
 export const deleteAdminPharmacy = (id) =>
   axiosInstance.delete(`/admin/pharmacies/${id}`, { skipGlobalToast: true })
+
+export const getAdminPharmacyDocumentBlob = (pharmacyId, docType) =>
+  axiosInstance.get(`/admin/pharmacies/${pharmacyId}/document/${docType}`, {
+    responseType: 'blob',
+    skipGlobalToast: true,
+  })

@@ -318,6 +318,7 @@ export const queryKeys = {
     list: (filters = {}) => [...queryKeys.payments.lists(), getActorCacheScope(), filters],
     adminLists: () => [...queryKeys.payments.all, 'admin-list'],
     adminList: (filters = {}) => [...queryKeys.payments.adminLists(), getActorCacheScope(), filters],
+    summary: (filters = {}) => [...queryKeys.payments.all, 'summary', getActorCacheScope(), filters],
     detail: (id) => [...queryKeys.payments.all, 'detail', String(id), getActorCacheScope()],
   },
 

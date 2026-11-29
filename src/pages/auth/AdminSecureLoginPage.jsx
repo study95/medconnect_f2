@@ -8,6 +8,7 @@ import {
 import { QRCodeSVG } from 'qrcode.react';
 import { useAuth } from '../../context/AuthContext';
 import CustomCheckbox from '../../components/common/CustomCheckbox';
+import TurnstileWidget, { isTurnstileEnabled } from '../../components/common/TurnstileWidget';
 import { safeRelativeRedirect } from '../../utils/sanitizeHtml';
 
 export default function AdminSecureLoginPage() {
@@ -17,6 +18,8 @@ export default function AdminSecureLoginPage() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
   // 2FA state
   const [twoFactorData, setTwoFactorData] = useState(null); // { session_key, is_initial_setup, secret, otpauth_url, backup_codes }
@@ -62,7 +65,8 @@ export default function AdminSecureLoginPage() {
         '/admin-login',
         { 
           email: email.trim(), 
-          password
+          password,
+          ...(turnstileToken ? { cf_turnstile_response: turnstileToken } : {}),
         },
         { skipGlobalToast: true }
       );
@@ -84,6 +88,8 @@ export default function AdminSecureLoginPage() {
       setAuthError(msg);
     } finally {
       setLoading(false);
+      setTurnstileToken('');
+      setTurnstileResetKey((k) => k + 1);
     }
   };
 
@@ -125,6 +131,8 @@ export default function AdminSecureLoginPage() {
       setCodeError(msg);
     } finally {
       setLoading(false);
+      setTurnstileToken('');
+      setTurnstileResetKey((k) => k + 1);
     }
   };
 
@@ -174,19 +182,19 @@ export default function AdminSecureLoginPage() {
       flexDirection: 'column',
       alignItems: 'center',
       justifyContent: 'center',
-      background: 'linear-gradient(180deg, #F8FAFC 0%, #EEF2F6 100%)',
+      background: 'radial-gradient(ellipse at 50% 0%, rgba(0, 184, 117, 0.08) 0%, #F8FAFC 55%, #EEF2F6 100%)',
       padding: '32px 16px',
       fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
     }}>
       {/* Central Google-Style Material Card */}
       <div style={{
         background: '#FFFFFF',
-        border: '1px solid #E2E8F0',
-        borderRadius: '28px',
-        padding: isSetupMode ? '36px 32px' : '44px 40px',
+        border: '1px solid rgba(226, 232, 240, 0.9)',
+        borderRadius: '24px',
+        padding: isSetupMode ? '36px 32px' : '44px 38px',
         width: '100%',
-        maxWidth: isSetupMode ? '520px' : '440px',
-        boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.05), 0 8px 10px -6px rgba(15, 23, 42, 0.02)',
+        maxWidth: isSetupMode ? '540px' : '480px',
+        boxShadow: '0 20px 45px -12px rgba(15, 23, 42, 0.08), 0 8px 16px -6px rgba(15, 23, 42, 0.03)',
         transition: 'all 0.3s ease'
       }}>
 
@@ -289,8 +297,8 @@ export default function AdminSecureLoginPage() {
                       transition: 'border-color 0.2s, box-shadow 0.2s'
                     }}
                     onFocus={(e) => {
-                      e.target.style.borderColor = '#0D9488';
-                      e.target.style.boxShadow = '0 0 0 3px rgba(13, 148, 136, 0.12)';
+                      e.target.style.borderColor = '#00B875';
+                      e.target.style.boxShadow = '0 0 0 3px rgba(0, 184, 117, 0.12)';
                     }}
                     onBlur={(e) => {
                       e.target.style.borderColor = '#CBD5E1';
@@ -342,8 +350,8 @@ export default function AdminSecureLoginPage() {
                       transition: 'border-color 0.2s, box-shadow 0.2s'
                     }}
                     onFocus={(e) => {
-                      e.target.style.borderColor = '#0D9488';
-                      e.target.style.boxShadow = '0 0 0 3px rgba(13, 148, 136, 0.12)';
+                      e.target.style.borderColor = '#00B875';
+                      e.target.style.boxShadow = '0 0 0 3px rgba(0, 184, 117, 0.12)';
                     }}
                     onBlur={(e) => {
                       e.target.style.borderColor = '#CBD5E1';
@@ -372,30 +380,46 @@ export default function AdminSecureLoginPage() {
                 </div>
               </div>
 
-              {/* Submit Google Pill Button */}
+              {/* Turnstile Anti-Bot Widget */}
+              <div style={{ marginBottom: '18px' }}>
+                <TurnstileWidget
+                  onVerify={setTurnstileToken}
+                  resetKey={turnstileResetKey}
+                />
+              </div>
+
+              {/* Submit Button */}
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || (isTurnstileEnabled() && !turnstileToken)}
                 style={{
                   width: '100%',
-                  padding: '12px',
-                  background: 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)',
+                  height: '48px',
+                  background: 'linear-gradient(135deg, #00B875 0%, #008f5a 100%)',
                   color: '#FFFFFF',
                   border: 'none',
-                  borderRadius: '100px',
-                  fontSize: '14.5px',
-                  fontWeight: 600,
-                  cursor: loading ? 'not-allowed' : 'pointer',
-                  opacity: loading ? 0.75 : 1,
-                  boxShadow: '0 4px 12px rgba(15, 23, 42, 0.15)',
-                  transition: 'transform 0.15s ease, box-shadow 0.15s ease',
+                  borderRadius: '12px',
+                  fontSize: '15px',
+                  fontWeight: 700,
+                  cursor: (loading || (isTurnstileEnabled() && !turnstileToken)) ? 'not-allowed' : 'pointer',
+                  opacity: (loading || (isTurnstileEnabled() && !turnstileToken)) ? 0.7 : 1,
+                  boxShadow: '0 4px 14px rgba(0, 184, 117, 0.25)',
+                  transition: 'all 0.2s ease',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: '8px'
                 }}
-                onMouseEnter={(e) => { if (!loading) e.target.style.transform = 'translateY(-1px)'; }}
-                onMouseLeave={(e) => { e.target.style.transform = 'none'; }}
+                onMouseEnter={(e) => {
+                  if (!loading && (!isTurnstileEnabled() || turnstileToken)) {
+                    e.currentTarget.style.transform = 'translateY(-1px)';
+                    e.currentTarget.style.boxShadow = '0 6px 20px rgba(0, 184, 117, 0.35)';
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = 'none';
+                  e.currentTarget.style.boxShadow = '0 4px 14px rgba(0, 184, 117, 0.25)';
+                }}
               >
                 {loading ? (
                   <>
@@ -766,52 +790,80 @@ export default function AdminSecureLoginPage() {
           /* STEP 2B: STANDARD DAILY VERIFICATION (GOOGLE AUTHENTICATOR OR BACKUP CODE) */
           <>
             {/* User Account Chip */}
-            <div style={{ textAlign: 'center', marginBottom: '16px' }}>
+            <div style={{ textAlign: 'center', marginBottom: '18px' }}>
               <div style={{
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '8px',
-                background: '#F1F5F9',
+                background: 'linear-gradient(135deg, #F8FAFC 0%, #F1F5F9 100%)',
                 border: '1px solid #E2E8F0',
-                padding: '6px 14px',
+                padding: '6px 16px',
                 borderRadius: '100px',
                 fontSize: '13px',
-                color: '#334155',
-                fontWeight: 600
+                color: '#1E293B',
+                fontWeight: 600,
+                boxShadow: '0 1px 3px rgba(0, 0, 0, 0.03)'
               }}>
-                <User size={15} color="#0D9488" />
+                <span style={{
+                  width: '7px',
+                  height: '7px',
+                  borderRadius: '50%',
+                  background: '#10B981',
+                  boxShadow: '0 0 6px rgba(16, 185, 129, 0.6)'
+                }} />
+                <User size={14} color="#00A88C" />
                 <span>{email || 'Admin'}</span>
               </div>
             </div>
 
-            <div style={{ textAlign: 'center', marginBottom: '22px' }}>
+            <div style={{ textAlign: 'center', marginBottom: '24px' }}>
               <div style={{
-                width: '52px',
-                height: '52px',
-                background: useBackupMode 
-                  ? 'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)' 
-                  : 'linear-gradient(135deg, #0D9488 0%, #0F766E 100%)',
+                width: '64px',
+                height: '64px',
                 borderRadius: '50%',
+                background: useBackupMode ? 'rgba(245, 158, 11, 0.1)' : 'rgba(0, 184, 117, 0.1)',
+                border: useBackupMode ? '1.5px solid rgba(245, 158, 11, 0.25)' : '1.5px solid rgba(0, 184, 117, 0.25)',
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                margin: '0 auto 12px',
-                boxShadow: useBackupMode 
-                  ? '0 4px 14px rgba(245, 158, 11, 0.25)' 
-                  : '0 4px 14px rgba(13, 148, 136, 0.25)',
-                color: '#FFFFFF'
+                margin: '0 auto 14px'
               }}>
-                {useBackupMode ? <Key size={24} /> : <Smartphone size={26} />}
+                <div style={{
+                  width: '48px',
+                  height: '48px',
+                  background: useBackupMode 
+                    ? 'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)' 
+                    : 'linear-gradient(135deg, #00B875 0%, #008f5a 100%)',
+                  borderRadius: '50%',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  boxShadow: useBackupMode 
+                    ? '0 6px 16px rgba(245, 158, 11, 0.3)' 
+                    : '0 6px 16px rgba(0, 184, 117, 0.3)',
+                  color: '#FFFFFF'
+                }}>
+                  {useBackupMode ? <Key size={22} /> : <Smartphone size={24} />}
+                </div>
               </div>
               <h2 style={{
                 color: '#0F172A',
-                fontWeight: 700,
-                fontSize: '20px',
-                marginBottom: '6px'
+                fontWeight: 800,
+                fontSize: '22px',
+                letterSpacing: '-0.02em',
+                marginBottom: '8px'
               }}>
                 {useBackupMode ? 'জরুরি ব্যাকআপ কোড' : '২-ধাপের যাচাইকরণ'}
               </h2>
-              <p style={{ color: '#64748B', fontSize: '13px', margin: 0, lineHeight: 1.5 }}>
+              <p style={{
+                color: '#64748B',
+                fontSize: '13.5px',
+                margin: 0,
+                lineHeight: 1.5,
+                whiteSpace: 'nowrap',
+                fontWeight: 500,
+                textAlign: 'center'
+              }}>
                 {useBackupMode 
                   ? 'আপনার ৮টি জরুরি রিকভারি কোডের যেকোনো একটি লিখুন।'
                   : 'আপনার Google Authenticator অ্যাপে প্রদর্শিত ৬-সংখ্যার কোডটি দিন।'}
@@ -838,7 +890,7 @@ export default function AdminSecureLoginPage() {
             )}
 
             <form onSubmit={handleVerify2Fa}>
-              <div style={{ marginBottom: '20px' }}>
+              <div style={{ marginBottom: '22px' }}>
                 <label style={{
                   display: 'block',
                   color: '#334155',
@@ -868,25 +920,30 @@ export default function AdminSecureLoginPage() {
                   placeholder={useBackupMode ? 'XXXX-XXXX' : '••••••'}
                   style={{
                     width: '100%',
-                    padding: '12px',
-                    background: '#FFFFFF',
+                    height: '56px',
+                    padding: '10px 16px',
+                    background: '#F8FAFC',
                     border: '2px solid #CBD5E1',
-                    borderRadius: '12px',
+                    borderRadius: '14px',
                     color: '#0F172A',
-                    fontSize: useBackupMode ? '20px' : '24px',
-                    fontWeight: 700,
-                    letterSpacing: useBackupMode ? '3px' : '8px',
+                    fontSize: useBackupMode ? '20px' : '26px',
+                    fontWeight: 800,
+                    letterSpacing: useBackupMode ? '3px' : '10px',
                     textAlign: 'center',
                     outline: 'none',
-                    transition: 'border-color 0.2s, box-shadow 0.2s'
+                    fontFamily: '"JetBrains Mono", monospace',
+                    transition: 'border-color 0.2s, box-shadow 0.2s, background 0.2s',
+                    boxShadow: 'inset 0 1px 3px rgba(0, 0, 0, 0.02)'
                   }}
                   onFocus={(e) => {
-                    e.target.style.borderColor = '#0D9488';
-                    e.target.style.boxShadow = '0 0 0 3px rgba(13, 148, 136, 0.12)';
+                    e.target.style.borderColor = '#00B875';
+                    e.target.style.background = '#FFFFFF';
+                    e.target.style.boxShadow = '0 0 0 4px rgba(0, 184, 117, 0.12), inset 0 1px 2px rgba(0, 0, 0, 0.02)';
                   }}
                   onBlur={(e) => {
                     e.target.style.borderColor = '#CBD5E1';
-                    e.target.style.boxShadow = 'none';
+                    e.target.style.background = '#F8FAFC';
+                    e.target.style.boxShadow = 'inset 0 1px 3px rgba(0, 0, 0, 0.02)';
                   }}
                 />
               </div>
@@ -896,21 +953,31 @@ export default function AdminSecureLoginPage() {
                 disabled={loading || !code.trim()}
                 style={{
                   width: '100%',
-                  padding: '12px',
-                  background: 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)',
+                  height: '48px',
+                  background: 'linear-gradient(135deg, #00B875 0%, #008f5a 100%)',
                   color: '#FFFFFF',
                   border: 'none',
-                  borderRadius: '100px',
-                  fontSize: '14.5px',
-                  fontWeight: 600,
+                  borderRadius: '12px',
+                  fontSize: '15px',
+                  fontWeight: 700,
                   cursor: (loading || !code.trim()) ? 'not-allowed' : 'pointer',
                   opacity: (loading || !code.trim()) ? 0.65 : 1,
-                  boxShadow: '0 4px 12px rgba(15, 23, 42, 0.15)',
-                  transition: 'transform 0.15s ease',
+                  boxShadow: '0 4px 14px rgba(0, 184, 117, 0.25)',
+                  transition: 'all 0.2s ease',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: '8px'
+                }}
+                onMouseEnter={(e) => {
+                  if (!loading && code.trim()) {
+                    e.currentTarget.style.transform = 'translateY(-1px)';
+                    e.currentTarget.style.boxShadow = '0 6px 20px rgba(0, 184, 117, 0.35)';
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = 'none';
+                  e.currentTarget.style.boxShadow = '0 4px 14px rgba(0, 184, 117, 0.25)';
                 }}
               >
                 {loading ? (
@@ -928,7 +995,7 @@ export default function AdminSecureLoginPage() {
             </form>
 
             {/* Toggle Between App Code and Backup Recovery Code */}
-            <div style={{ marginTop: '18px', textAlign: 'center' }}>
+            <div style={{ marginTop: '20px', textAlign: 'center' }}>
               <button
                 type="button"
                 onClick={() => {
@@ -937,15 +1004,26 @@ export default function AdminSecureLoginPage() {
                   setCodeError('');
                 }}
                 style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#0D9488',
+                  background: 'rgba(0, 184, 117, 0.06)',
+                  border: '1px solid rgba(0, 184, 117, 0.15)',
+                  borderRadius: '100px',
+                  padding: '7px 16px',
+                  color: '#008069',
                   fontSize: '12.5px',
                   cursor: 'pointer',
                   fontWeight: 600,
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '5px'
+                  gap: '6px',
+                  transition: 'all 0.2s ease'
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.background = 'rgba(0, 184, 117, 0.12)';
+                  e.currentTarget.style.borderColor = 'rgba(0, 184, 117, 0.25)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.background = 'rgba(0, 184, 117, 0.06)';
+                  e.currentTarget.style.borderColor = 'rgba(0, 184, 117, 0.15)';
                 }}
               >
                 {useBackupMode ? (
@@ -979,8 +1057,11 @@ export default function AdminSecureLoginPage() {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '6px',
-                  fontWeight: 500
+                  fontWeight: 500,
+                  transition: 'color 0.15s ease'
                 }}
+                onMouseEnter={(e) => { e.currentTarget.style.color = '#0F172A'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.color = '#64748B'; }}
               >
                 <ArrowLeft size={14} /> অন্য অ্যাকাউন্ট দিয়ে চেষ্টা করুন
               </button>

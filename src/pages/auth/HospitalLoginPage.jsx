@@ -6,6 +6,7 @@ import { useNavigate, useLocation, Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { hospitalCheckIdentifier } from '../../api/authApi'
 import TwoFactorLoginModal from '../../components/auth/TwoFactorLoginModal'
+import TurnstileWidget, { isTurnstileEnabled } from '../../components/common/TurnstileWidget'
 import { Eye, EyeOff } from 'lucide-react'
 import toast from 'react-hot-toast'
 import '../../styles/auth.css'
@@ -23,6 +24,8 @@ export default function HospitalLoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [turnstileToken, setTurnstileToken] = useState('')
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0)
 
   // 2FA Challenge Modal State
   const [twoFaData, setTwoFaData] = useState(null)
@@ -84,8 +87,11 @@ export default function HospitalLoginPage() {
 
     setLoading(true)
     setError('')
-    const result = await loginAsHospital(identifier, password)
+    const extraParams = turnstileToken ? { cf_turnstile_response: turnstileToken } : {}
+    const result = await loginAsHospital(identifier, password, extraParams)
     setLoading(false)
+    setTurnstileToken('')
+    setTurnstileResetKey((k) => k + 1)
 
     if (result.success) {
       handleSuccessfulAuth(result.user)
@@ -234,13 +240,32 @@ export default function HospitalLoginPage() {
                 {error && step === 2 && <div className="auth-field-error" style={{ marginTop: '8px' }}>{error}</div>}
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 16 }}>
-                <Link to="/forgot-password" style={{ fontSize: 13, color: '#0284c7', fontWeight: 600, textDecoration: 'none' }}>
+              <div style={{ margin: '8px 0' }}>
+                <TurnstileWidget
+                  onVerify={setTurnstileToken}
+                  resetKey={turnstileResetKey}
+                />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 4, marginBottom: 16 }}>
+                <Link
+                  to={{
+                    pathname: '/forgot-password',
+                    search: identifier?.trim() ? `?phone=${encodeURIComponent(identifier.trim())}` : ''
+                  }}
+                  state={{ phone: identifier?.trim() || '', identifier: identifier?.trim() || '' }}
+                  style={{ fontSize: 13, color: '#0284c7', fontWeight: 600, textDecoration: 'none' }}
+                >
                   Forgot password?
                 </Link>
               </div>
 
-              <button type="submit" className="auth-btn-primary" style={{ background: '#0284c7' }} disabled={loading}>
+              <button
+                type="submit"
+                className="auth-btn-primary"
+                style={{ background: '#0284c7' }}
+                disabled={loading || (isTurnstileEnabled() && !turnstileToken)}
+              >
                 {loading ? (
                   <><span className="spinner-border spinner-border-sm" /> Signing in...</>
                 ) : (

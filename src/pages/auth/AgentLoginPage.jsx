@@ -20,6 +20,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useSiteSettings } from '../../utils/contentService'
 import { getMediaUrl } from '../../utils/mediaUtils'
 import TwoFactorLoginModal from '../../components/auth/TwoFactorLoginModal'
+import TurnstileWidget, { isTurnstileEnabled } from '../../components/common/TurnstileWidget'
 import '../../styles/auth-premium.css'
 
 export default function AgentLoginPage() {
@@ -33,6 +34,8 @@ export default function AgentLoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
+  const [turnstileToken, setTurnstileToken] = useState('')
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0)
   const [showTwoFaModal, setShowTwoFaModal] = useState(false)
   const [twoFaData, setTwoFaData] = useState(null)
 
@@ -71,7 +74,8 @@ export default function AgentLoginPage() {
 
     setLoading(true)
     try {
-      const res = await loginAsAgent(cleanId, password)
+      const extraParams = turnstileToken ? { cf_turnstile_response: turnstileToken } : {}
+      const res = await loginAsAgent(cleanId, password, extraParams)
       if (res.success) {
         toast.success(`স্বাগতম, ${res.user?.name || 'Partner'}! ফিল্ড পার্টনার ডেস্কে সফলভাবে লগইন হয়েছে।`)
         navigate('/agent', { replace: true })
@@ -92,6 +96,8 @@ export default function AgentLoginPage() {
       setError(msg)
     } finally {
       setLoading(false)
+      setTurnstileToken('')
+      setTurnstileResetKey((k) => k + 1)
     }
   }
 
@@ -307,10 +313,18 @@ export default function AgentLoginPage() {
                 </div>
               </div>
 
+              {/* Turnstile Anti-Bot Widget */}
+              <div style={{ marginBottom: 16 }}>
+                <TurnstileWidget
+                  onVerify={setTurnstileToken}
+                  resetKey={turnstileResetKey}
+                />
+              </div>
+
               {/* Submit Button */}
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || (isTurnstileEnabled() && !turnstileToken)}
                 className="w-100 auth-btn-premium patient-btn"
                 style={{
                   display: 'flex',

@@ -81,6 +81,8 @@ export const bulkDeleteAppointments = (ids) => axiosInstance.post('/appointments
 // ===== USERS =====
 export const getUsers = (params) => axiosInstance.get('/users', { params })
 export const getUser = (id) => axiosInstance.get(`/users/${id}`)
+export const createAdminUser = (data) => axiosInstance.post('/admin/admins', data, { skipGlobalToast: true })
+export const resetUserTwoFactor = (id) => axiosInstance.post(`/users/${id}/reset-2fa`, {}, { skipGlobalToast: true })
 export const updateUserRole = (id, role) => axiosInstance.put(`/users/${id}/role`, { role }, { skipGlobalToast: true })
 export const toggleBlockUser = (id, isBlocked = null) => axiosInstance.put(`/users/${id}/block`, isBlocked !== null ? { is_blocked: isBlocked } : {}, { skipGlobalToast: true })
 export const deleteUser = (id) => axiosInstance.delete(`/users/${id}`, { skipGlobalToast: true })
@@ -242,6 +244,7 @@ export const toggleDoctorDesignationActive = (id) => axiosInstance.patch(`/docto
 
 // ===== PAYMENTS (filtered appointments view) =====
 export const getPayments = (params) => axiosInstance.get('/appointments', { params: { ...params, per_page: 50 } })
+export const getPaymentSummary = (params) => axiosInstance.get('/appointments/payment-summary', { params })
 export const updatePayment = (id, data) => axiosInstance.put(`/appointments/${id}`, data)
 export const deletePayment = (id) => axiosInstance.delete(`/appointments/${id}`)
 export const bulkDeletePayments = (ids) => axiosInstance.post('/appointments/bulk-delete', { ids })

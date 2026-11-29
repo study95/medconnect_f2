@@ -17,7 +17,7 @@ import {
   LayoutDashboard, Map, MapPin, Building2, Building, Stethoscope, BriefcaseMedical,
   CalendarCheck, CreditCard, FileText, ClipboardPlus, Pill, Sparkles, Receipt,
   ShoppingCart, Users, UserPlus, FileEdit, Zap, History, Bell, Package, Ticket,
-  Gift, MessageSquare, Shield, Tv, CalendarOff, DollarSign, Layers, Settings,
+  Gift, MessageSquare, Shield, ShieldCheck, Tv, CalendarOff, DollarSign, Layers, Settings,
   Tag, Clock, Megaphone, Mail, Activity, Gauge, FlaskConical, HeartHandshake,
   GraduationCap, Store
 } from 'lucide-react'
@@ -759,7 +759,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse
                   title={isCollapsed ? 'Pharmacies' : undefined}
                 >
                   <span className="nav-icon"><Store size={18} /></span>
-                  <span className="nav-text">ফার্মেসি ভেরিফিকেশন</span>
+                  <span className="nav-text">Pharmacies</span>
                 </PrefetchNavLink>
               )}
 
@@ -1024,7 +1024,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse
 
           {/* ── SYSTEM ── Admin, Manager, Doctor */}
           {(isAdmin || isManager || isDoctor || hasPermission('user.view') || hasPermission('content.update') || hasPermission('audit_log.view')) && (
-            <SidebarSection id="system" label="System" routes={['/admin/users', '/admin/content', '/admin/services', '/admin/contact-messages', '/admin/sms-settings', '/admin/sms-logs', '/admin/system-settings', '/admin/audit-logs', '/admin/system-health']} {...sectionProps}>
+            <SidebarSection id="system" label="System" routes={['/admin/users', '/admin/admins', '/admin/content', '/admin/services', '/admin/contact-messages', '/admin/sms-settings', '/admin/sms-logs', '/admin/system-settings', '/admin/audit-logs', '/admin/system-health']} {...sectionProps}>
               {/* Users — Admin only */}
               {(isAdmin || hasPermission('user.view')) && (
                 <PrefetchNavLink onHoverPrefetch={handleHoverPrefetch}
@@ -1035,6 +1035,19 @@ export default function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse
                 >
                   <span className="nav-icon"><UserPlus size={18} /></span>
                   <span className="nav-text">Users</span>
+                </PrefetchNavLink>
+              )}
+
+              {/* Admins & Staff — Admin only */}
+              {isAdmin && (
+                <PrefetchNavLink onHoverPrefetch={handleHoverPrefetch}
+                  to="/admin/admins"
+                  className={`sidebar-nav-item ${isActive('/admin/admins') ? 'active' : ''}`}
+                  onClick={onClose}
+                  title={isCollapsed ? 'Admins & Staff' : undefined}
+                >
+                  <span className="nav-icon"><ShieldCheck size={18} /></span>
+                  <span className="nav-text">Admins & Staff</span>
                 </PrefetchNavLink>
               )}
 

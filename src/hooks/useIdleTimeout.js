@@ -10,6 +10,8 @@ const AUTH_CHANNEL_NAME = 'medconnect_auth_sync'
  */
 export function getRoleIdleTimeoutMs(userType, isAdmin, isStaff, isAgent, runtimeMinutes = null) {
   const adminMin = Math.max(5, Number(runtimeMinutes?.admin) || 15)
+  const doctorMin = Math.max(10, Number(runtimeMinutes?.doctor) || Number(runtimeMinutes?.staff) || 120)
+  const hospitalMin = Math.max(10, Number(runtimeMinutes?.hospital) || Number(runtimeMinutes?.staff) || 30)
   const staffMin = Math.max(10, Number(runtimeMinutes?.staff) || 30)
   const agentMin = Math.max(15, Number(runtimeMinutes?.agent) || 60)
   const patientMin = Math.max(15, Number(runtimeMinutes?.patient) || 60)
@@ -17,7 +19,13 @@ export function getRoleIdleTimeoutMs(userType, isAdmin, isStaff, isAgent, runtim
   if (isAdmin || userType === 'admin') {
     return adminMin * 60 * 1000
   }
-  if (isStaff || userType === 'doctor' || userType === 'hospital') {
+  if (userType === 'doctor') {
+    return doctorMin * 60 * 1000
+  }
+  if (userType === 'hospital') {
+    return hospitalMin * 60 * 1000
+  }
+  if (isStaff) {
     return staffMin * 60 * 1000
   }
   if (isAgent || userType === 'agent') {

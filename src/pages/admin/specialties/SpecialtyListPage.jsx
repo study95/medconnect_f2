@@ -160,7 +160,7 @@ export default function SpecialtyListPage() {
           }}
         >
           <Clock size={16} />
-          অনুমোদনের অপেক্ষা ({pendingCount})
+          <span>অনুমোদনের অপেক্ষা</span>
           {pendingCount > 0 && (
             <span
               style={{
@@ -288,16 +288,16 @@ export default function SpecialtyListPage() {
                       </td>
                       <td>
                         {isPending ? (
-                          <span style={{ fontSize: 12, fontWeight: 700, color: '#B45309', background: '#FEF3C7', padding: '3px 10px', borderRadius: 12, border: '1px solid #FDE68A', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                            <Clock size={13} /> পেন্ডিং (Pending)
+                          <span style={{ fontSize: 12, fontWeight: 700, color: '#B45309', background: '#FEF3C7', padding: '3px 10px', borderRadius: 12, border: '1px solid #FDE68A', display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}>
+                            <Clock size={13} /> Pending
                           </span>
                         ) : isRejected ? (
-                          <span style={{ fontSize: 12, fontWeight: 700, color: '#DC2626', background: '#FEE2E2', padding: '3px 10px', borderRadius: 12, border: '1px solid #FCA5A5', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                            <X size={13} /> বাতিল (Rejected)
+                          <span style={{ fontSize: 12, fontWeight: 700, color: '#DC2626', background: '#FEE2E2', padding: '3px 10px', borderRadius: 12, border: '1px solid #FCA5A5', display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}>
+                            <X size={13} /> Rejected
                           </span>
                         ) : (
-                          <span style={{ fontSize: 12, fontWeight: 700, color: '#047857', background: '#ECFDF5', padding: '3px 10px', borderRadius: 12, border: '1px solid #A7F3D0', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                            <Check size={13} strokeWidth={3} /> সক্রিয় (Active)
+                          <span style={{ fontSize: 12, fontWeight: 700, color: '#047857', background: '#ECFDF5', padding: '3px 10px', borderRadius: 12, border: '1px solid #A7F3D0', display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}>
+                            <Check size={13} strokeWidth={3} /> Active
                           </span>
                         )}
                       </td>

@@ -14,8 +14,12 @@ export function isTurnstileEnabled() {
 
 /**
  * Reusable Cloudflare Turnstile anti-bot widget.
- * Reads live enabled/site_key from /api/v1/public/runtime-config (Admin System Settings)
- * with fallback to VITE_TURNSTILE_SITE_KEY so admins can toggle it live with zero rebuild.
+ * 
+ * Screen-wise adjustment:
+ * - Desktop: Renders in flexible mode (100% width) matching form inputs edge-to-edge.
+ * - Mobile / Tablet: Uses normal mode (300px horizontal bar) with responsive scaling,
+ *   so on any mobile screen (down to 280px) the complete bar with checkbox, text,
+ *   and Cloudflare branding is fully visible with ZERO clipping.
  */
 export default function TurnstileWidget({
   onVerify,
@@ -23,7 +27,6 @@ export default function TurnstileWidget({
   onError,
   resetKey = 0,
   theme = 'light',
-  size = 'flexible',
   className = '',
 }) {
   const runtime = useRuntimeConfig()
@@ -46,6 +49,7 @@ export default function TurnstileWidget({
 
     const renderWidget = () => {
       if (cancelled || !containerRef.current || !window.turnstile) return
+
       if (widgetIdRef.current !== null) {
         try {
           window.turnstile.remove(widgetIdRef.current)
@@ -53,28 +57,40 @@ export default function TurnstileWidget({
         widgetIdRef.current = null
       }
 
-      widgetIdRef.current = window.turnstile.render(containerRef.current, {
-        sitekey: siteKey,
-        theme,
-        size,
-        callback: (token) => {
-          callbacksRef.current.onVerify?.(token)
-        },
-        'expired-callback': () => {
-          callbacksRef.current.onVerify?.('')
-          callbacksRef.current.onExpire?.()
-        },
-        'error-callback': () => {
-          callbacksRef.current.onVerify?.('')
-          callbacksRef.current.onError?.()
-        },
-      })
+      if (containerRef.current) {
+        containerRef.current.innerHTML = ''
+      }
+
+      // Check whether we are on a desktop-width form or mobile
+      const isDesktop = window.innerWidth >= 768
+
+      try {
+        widgetIdRef.current = window.turnstile.render(containerRef.current, {
+          sitekey: siteKey,
+          theme,
+          size: isDesktop ? 'flexible' : 'normal',
+          callback: (token) => {
+            callbacksRef.current.onVerify?.(token)
+          },
+          'expired-callback': () => {
+            callbacksRef.current.onVerify?.('')
+            callbacksRef.current.onExpire?.()
+          },
+          'error-callback': () => {
+            callbacksRef.current.onVerify?.('')
+            callbacksRef.current.onError?.()
+          },
+        })
+      } catch (err) {
+        console.warn('Turnstile render error:', err)
+      }
     }
 
+    let script = null
     if (window.turnstile) {
       renderWidget()
     } else {
-      let script = document.getElementById(TURNSTILE_SCRIPT_ID)
+      script = document.getElementById(TURNSTILE_SCRIPT_ID)
       if (!script) {
         script = document.createElement('script')
         script.id = TURNSTILE_SCRIPT_ID
@@ -84,30 +100,75 @@ export default function TurnstileWidget({
         document.head.appendChild(script)
       }
       script.addEventListener('load', renderWidget)
-      return () => {
-        cancelled = true
-        script.removeEventListener('load', renderWidget)
-        if (widgetIdRef.current !== null && window.turnstile) {
-          try {
-            window.turnstile.remove(widgetIdRef.current)
-          } catch {}
-          widgetIdRef.current = null
-        }
-      }
     }
 
     return () => {
       cancelled = true
+      if (script) script.removeEventListener('load', renderWidget)
       if (widgetIdRef.current !== null && window.turnstile) {
         try {
           window.turnstile.remove(widgetIdRef.current)
         } catch {}
         widgetIdRef.current = null
       }
+      if (containerRef.current) {
+        containerRef.current.innerHTML = ''
+      }
     }
-  }, [siteKey, theme, size, resetKey])
+  }, [siteKey, theme, resetKey])
 
   if (!siteKey) return null
 
-  return <div ref={containerRef} className={className} style={{ marginTop: 8, marginBottom: 8 }} />
+  return (
+    <div
+      className={`turnstile-widget-outer ${className}`}
+      style={{
+        width: '100%',
+        margin: '12px 0 8px',
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        boxSizing: 'border-box',
+        overflow: 'visible',
+      }}
+    >
+      <div
+        className="turnstile-responsive-wrapper"
+        style={{
+          width: '100%',
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          overflow: 'visible',
+        }}
+      >
+        <div
+          ref={containerRef}
+          style={{
+            display: 'inline-block',
+            overflow: 'visible',
+            minHeight: '65px',
+          }}
+        />
+      </div>
+      <style>{`
+        .turnstile-widget-outer iframe {
+          border: none !important;
+          display: block !important;
+        }
+        @media (max-width: 350px) {
+          .turnstile-responsive-wrapper {
+            transform: scale(0.92);
+            transform-origin: center center;
+          }
+        }
+        @media (max-width: 320px) {
+          .turnstile-responsive-wrapper {
+            transform: scale(0.85);
+            transform-origin: center center;
+          }
+        }
+      `}</style>
+    </div>
+  )
 }

@@ -2134,6 +2134,7 @@ export default function AdminSmsSettingsPage() {
             }
             if (logsPurpose) {
               const purposeName = logsPurpose === 'otp' ? 'ওটিপি কোড'
+                : logsPurpose === '2fa_login' ? '২-ধাপ যাচাই (2FA)'
                 : logsPurpose === 'password_reset' ? 'পাসওয়ার্ড রিসেট'
                 : 'টেস্ট বার্তা'
               activeFilters.push({
@@ -2437,6 +2438,7 @@ export default function AdminSmsSettingsPage() {
                     >
                       <option value="">সব উদ্দেশ্য (All)</option>
                       <option value="otp">ওটিপি কোড (OTP)</option>
+                      <option value="2fa_login">২-ধাপ যাচাই (2FA)</option>
                       <option value="password_reset">পাসওয়ার্ড রিসেট</option>
                       <option value="test">টেস্ট ডায়াগনস্টিক</option>
                     </select>
@@ -2580,7 +2582,7 @@ export default function AdminSmsSettingsPage() {
                               </td>
 
                               <td style={{ padding: '12px 18px', color: '#475569', textTransform: 'capitalize' }}>
-                                {log.purpose === 'auth' ? 'ওটিপি ভেরিফিকেশন' : (log.purpose === 'password_reset' ? 'পাসওয়ার্ড রিসেট' : (log.purpose === 'test' ? 'টেস্ট এসএমএস' : log.purpose))}
+                                {log.purpose === 'auth' || log.purpose === 'otp' ? 'ওটিপি ভেরিফিকেশন' : (log.purpose === '2fa_login' ? '২-ধাপ যাচাই (2FA)' : (log.purpose === 'password_reset' ? 'পাসওয়ার্ড রিসেট' : (log.purpose === 'test' ? 'টেস্ট এসএমএস' : log.purpose)))}
                               </td>
 
                               <td style={{ padding: '12px 18px', color: '#1e293b', minWidth: 260, maxWidth: 450 }}>

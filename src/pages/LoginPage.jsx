@@ -4,8 +4,9 @@ import { Form, Button } from 'react-bootstrap'
 import { useAuth } from '../context/AuthContext'
 import { useSiteSettings } from '../utils/contentService'
 import { getMediaUrl } from '../utils/mediaUtils'
-import { User, ShieldCheck, Hotel, Mail, Lock, Shield, Clock, CalendarCheck, Heart, Eye, EyeOff, ArrowRight, ChevronDown, AlertTriangle, AlertCircle, LockKeyhole, Smartphone } from 'lucide-react'
+import { User, ShieldCheck, Hotel, Mail, Lock, Shield, Clock, CalendarCheck, Heart, Eye, EyeOff, ArrowRight, ChevronDown, AlertTriangle, AlertCircle, LockKeyhole, Smartphone, KeyRound } from 'lucide-react'
 import CustomCheckbox from '../components/common/CustomCheckbox'
+import TurnstileWidget, { isTurnstileEnabled } from '../components/common/TurnstileWidget'
 import '../styles/auth-premium.css'
 
 function LoginPage() {
@@ -29,13 +30,16 @@ function LoginPage() {
   const [loading, setLoading] = useState(false)
   const [showPass, setShowPass] = useState(false)
   const [fieldErrors, setFieldErrors] = useState({})
+  const [turnstileToken, setTurnstileToken] = useState('')
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0)
 
-  // Doctor 2FA verification states
+  // Doctor / Hospital 2FA verification states
   const [twoFactorState, setTwoFactorState] = useState(null)
   const [otp, setOtp] = useState('')
   const [trustDevice, setTrustDevice] = useState(true)
   const [otpLoading, setOtpLoading] = useState(false)
   const [otpError, setOtpError] = useState('')
+  const [useBackupCode, setUseBackupCode] = useState(false)
 
   useEffect(() => {
     if (location.state?.identifier) {
@@ -200,18 +204,23 @@ function LoginPage() {
     }
 
     setLoading(true)
-    const result = await login(identifier, password, role)
+    const extraParams = turnstileToken ? { cf_turnstile_response: turnstileToken } : {}
+    const result = await login(identifier, password, role, extraParams)
     setLoading(false)
+    setTurnstileToken('')
+    setTurnstileResetKey((k) => k + 1)
 
     if (result.requires_2fa) {
       setTwoFactorState({
         session_key: result.session_key,
-        masked_mobile: result.masked_mobile,
+        method: result.method || 'sms',
+        masked_mobile: result.masked_mobile || '',
         role: result.role || role
       })
       setOtp('')
       setTrustDevice(true)
       setOtpError('')
+      setUseBackupCode(false)
       return
     }
 
@@ -239,7 +248,19 @@ function LoginPage() {
 
   const handleVerifyDoctor2Fa = async (e) => {
     e.preventDefault()
-    if (!otp || otp.trim().length !== 6) {
+    const cleanCode = otp.trim()
+    if (!cleanCode) {
+      setOtpError(
+        useBackupCode
+          ? 'অনুগ্রহ করে জরুরি ব্যাকআপ কোড লিখুন।'
+          : twoFactorState?.method === 'totp'
+          ? 'অনুগ্রহ করে ৬-সংখ্যার গুগল অথেনটিকেটর কোড দিন।'
+          : 'অনুগ্রহ করে মোবাইলে পাঠানো ৬-সংখ্যার ওটিপি দিন।'
+      )
+      return
+    }
+
+    if (!useBackupCode && cleanCode.length !== 6) {
       setOtpError('অনুগ্রহ করে ৬-সংখ্যার সিকিউরিটি কোডটি লিখুন।')
       return
     }
@@ -249,7 +270,8 @@ function LoginPage() {
 
     const res = await verifyDoctor2Fa({
       session_key: twoFactorState.session_key,
-      otp: otp.trim(),
+      otp: cleanCode,
+      code: cleanCode,
       trust_device: trustDevice
     })
 
@@ -309,24 +331,40 @@ function LoginPage() {
         {/* ===== RIGHT PANEL — CLEAN WHITE ACTIVE LOGIN FORM / 2FA ===== */}
         <div className="auth-form-panel">
           <div className="auth-form-inner-content">
-          {twoFactorState ? (
+          {twoFactorState ? (() => {
+            const isTotp = twoFactorState.method === 'totp'
+            const roleLabel = (twoFactorState?.role === 'hospital' || role === 'hospital') ? 'হাসপাতাল' : 'ডাক্তার'
+
+            return (
             <div className="slide-in-right" style={{ width: '100%', maxWidth: 420 }}>
               <div style={{ textAlign: 'center', marginBottom: 20 }}>
                 <div style={{
                   width: 56, height: 56, borderRadius: '50%',
-                  background: 'linear-gradient(135deg, #0D9488 0%, #0F766E 100%)',
+                  background: isTotp 
+                    ? 'linear-gradient(135deg, #4F46E5 0%, #3730A3 100%)' 
+                    : 'linear-gradient(135deg, #0D9488 0%, #0F766E 100%)',
                   display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                  color: '#fff', boxShadow: '0 4px 14px rgba(13, 148, 136, 0.35)', marginBottom: 12
+                  color: '#fff', 
+                  boxShadow: isTotp ? '0 4px 14px rgba(79, 70, 229, 0.35)' : '0 4px 14px rgba(13, 148, 136, 0.35)', 
+                  marginBottom: 12
                 }}>
-                  <Smartphone size={28} />
+                  {isTotp ? <KeyRound size={28} /> : <Smartphone size={28} />}
                 </div>
                 <h3 style={{ fontWeight: 800, color: '#0F172A', fontSize: 20, marginBottom: 4 }}>
-                  নিরাপত্তা যাচাইকরণ (2FA)
+                  {isTotp ? 'Google Authenticator (২-ধাপ যাচাই)' : 'নিরাপত্তা যাচাইকরণ (2FA)'}
                 </h3>
                 <p style={{ color: '#64748B', fontSize: 13, margin: 0, lineHeight: 1.5 }}>
-                  নতুন ডিভাইস সনাক্ত হয়েছে। {(twoFactorState?.role === 'hospital' || role === 'hospital') ? 'হাসপাতাল' : 'ডাক্তার'} অ্যাকাউন্টের সুরক্ষায় আপনার নিবন্ধিত মোবাইল নম্বর{' '}
-                  <strong style={{ color: '#0F172A' }}>{twoFactorState.masked_mobile || '017****'}</strong>
-                  -এ ৬ ডিজিটের ওটিপি পাঠানো হয়েছে।
+                  {isTotp ? (
+                    useBackupCode
+                      ? 'আপনার ৮-সংখ্যার জরুরি এককালীন ব্যাকআপ রিকভারি কোডটি দিন (যেমন: A7E2-9K1F):'
+                      : 'আপনার মোবাইল ডিভাইসে Google Authenticator অ্যাপটি খুলুন এবং ৬-সংখ্যার কোডটি দিন:'
+                  ) : (
+                    <>
+                      নতুন ডিভাইস সনাক্ত হয়েছে। {roleLabel} অ্যাকাউন্টের সুরক্ষায় আপনার নিবন্ধিত মোবাইল নম্বর{' '}
+                      <strong style={{ color: '#0F172A' }}>{twoFactorState.masked_mobile || 'মোবাইলে'}</strong>
+                      -এ ৬ ডিজিটের ওটিপি পাঠানো হয়েছে।
+                    </>
+                  )}
                 </p>
               </div>
 
@@ -344,35 +382,59 @@ function LoginPage() {
               <form onSubmit={handleVerifyDoctor2Fa}>
                 <div style={{ marginBottom: 16 }}>
                   <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#334155', marginBottom: 6 }}>
-                    ৬ ডিজিটের ওটিপি কোড
+                    {isTotp 
+                      ? (useBackupCode ? 'জরুরি ব্যাকআপ কোড' : '৬ ডিজিটের অথেনটিকেটর কোড') 
+                      : '৬ ডিজিটের ওটিপি কোড'}
                   </label>
                   <input
                     type="text"
-                    maxLength={6}
+                    maxLength={useBackupCode ? 12 : 6}
                     autoFocus
-                    placeholder="••••••"
+                    placeholder={useBackupCode ? 'A1B2-C3D4' : '••••••'}
                     value={otp}
                     onChange={(e) => {
-                      setOtp(e.target.value.replace(/\D/g, ''))
+                      const val = useBackupCode
+                        ? e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '')
+                        : e.target.value.replace(/\D/g, '')
+                      setOtp(val)
                       setOtpError('')
                     }}
                     style={{
                       width: '100%',
                       padding: '12px',
-                      fontSize: 22,
+                      fontSize: useBackupCode ? 18 : 22,
                       fontWeight: 700,
                       textAlign: 'center',
-                      letterSpacing: '8px',
+                      letterSpacing: useBackupCode ? '3px' : '8px',
                       borderRadius: 10,
                       border: '2px solid #CBD5E1',
                       outline: 'none',
                       color: '#0F172A',
                       transition: 'border-color 0.2s',
                     }}
-                    onFocus={(e) => e.target.style.borderColor = '#0D9488'}
+                    onFocus={(e) => e.target.style.borderColor = isTotp ? '#4F46E5' : '#0D9488'}
                     onBlur={(e) => e.target.style.borderColor = '#CBD5E1'}
                   />
                 </div>
+
+                {isTotp && (
+                  <div style={{ textAlign: 'center', marginBottom: 14 }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUseBackupCode(!useBackupCode)
+                        setOtp('')
+                        setOtpError('')
+                      }}
+                      style={{
+                        background: 'none', border: 'none', color: '#4F46E5', fontSize: 12.5,
+                        cursor: 'pointer', fontWeight: 600, textDecoration: 'underline'
+                      }}
+                    >
+                      {useBackupCode ? '← ৬-সংখ্যার গুগল অথেনটিকেটর কোড দিন' : 'ফোন কাছে নেই? ব্যাকআপ কোড ব্যবহার করুন'}
+                    </button>
+                  </div>
+                )}
 
                 <div style={{ marginBottom: 20 }}>
                   <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13, color: '#334155', fontWeight: 500, userSelect: 'none' }}>
@@ -387,21 +449,23 @@ function LoginPage() {
 
                 <Button
                   type="submit"
-                  disabled={otpLoading || otp.length < 6}
+                  disabled={otpLoading || (useBackupCode ? otp.trim().length < 6 : otp.length < 6)}
                   style={{
                     width: '100%',
                     padding: '12px',
                     borderRadius: 10,
                     fontWeight: 700,
                     fontSize: 14,
-                    background: 'linear-gradient(135deg, #0D9488 0%, #0F766E 100%)',
+                    background: isTotp 
+                      ? 'linear-gradient(135deg, #4F46E5 0%, #3730A3 100%)' 
+                      : 'linear-gradient(135deg, #0D9488 0%, #0F766E 100%)',
                     border: 'none',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: 8,
-                    cursor: otpLoading || otp.length < 6 ? 'not-allowed' : 'pointer',
-                    opacity: otp.length < 6 ? 0.7 : 1
+                    cursor: otpLoading || (useBackupCode ? otp.trim().length < 6 : otp.length < 6) ? 'not-allowed' : 'pointer',
+                    opacity: (useBackupCode ? otp.trim().length < 6 : otp.length < 6) ? 0.7 : 1
                   }}
                 >
                   {otpLoading ? (
@@ -418,6 +482,7 @@ function LoginPage() {
                       setTwoFactorState(null)
                       setOtp('')
                       setOtpError('')
+                      setUseBackupCode(false)
                     }}
                     style={{
                       background: 'none', border: 'none', color: '#64748B', fontSize: 13,
@@ -429,7 +494,8 @@ function LoginPage() {
                 </div>
               </form>
             </div>
-          ) : (
+            )
+          })() : (
           <div className="slide-in-right">
             
             {/* Header */}
@@ -616,10 +682,22 @@ function LoginPage() {
                   </p>
                 )}
 
-                {/* Google Style Natural Placement: Forgot Password Link below input */}
-                <div style={{ textAlign: 'right', marginTop: 6, marginBottom: 2 }}>
+                {/* Turnstile Anti-Bot Widget (Clean bKash style placement) */}
+                <div style={{ margin: '8px 0 4px', width: '100%' }}>
+                  <TurnstileWidget
+                    onVerify={setTurnstileToken}
+                    resetKey={turnstileResetKey}
+                  />
+                </div>
+
+                {/* Forgot Password Link below Turnstile */}
+                <div style={{ textAlign: 'right', marginTop: 4, marginBottom: 8 }}>
                   <Link 
-                    to="/forgot-password" 
+                    to={{
+                      pathname: '/forgot-password',
+                      search: identifier?.trim() ? `?phone=${encodeURIComponent(identifier.trim())}` : ''
+                    }}
+                    state={{ phone: identifier?.trim() || '', identifier: identifier?.trim() || '' }}
                     style={{ 
                       fontSize: 12.5, 
                       color: !role ? '#CBD5E1' : '#0D9488', 
@@ -687,7 +765,7 @@ function LoginPage() {
               <Button
                 id="login-submit-btn"
                 type="submit"
-                disabled={loading}
+                disabled={loading || (isTurnstileEnabled() && !turnstileToken)}
                 className={`w-100 auth-btn-premium ${cfg.btnClass}`}
                 style={{
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,

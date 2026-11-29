@@ -13,6 +13,8 @@ let currentConfig = {
   },
   idle_timeouts_minutes: {
     admin: 15,
+    doctor: 120,
+    hospital: 30,
     staff: 30,
     agent: 60,
     patient: 60,
@@ -69,6 +71,8 @@ export async function fetchRuntimeConfig(force = false) {
           },
           idle_timeouts_minutes: {
             admin: Number(data.idle_timeouts_minutes?.admin) || 15,
+            doctor: Number(data.idle_timeouts_minutes?.doctor) || Number(data.idle_timeouts_minutes?.staff) || 120,
+            hospital: Number(data.idle_timeouts_minutes?.hospital) || Number(data.idle_timeouts_minutes?.staff) || 30,
             staff: Number(data.idle_timeouts_minutes?.staff) || 30,
             agent: Number(data.idle_timeouts_minutes?.agent) || 60,
             patient: Number(data.idle_timeouts_minutes?.patient) || 60,

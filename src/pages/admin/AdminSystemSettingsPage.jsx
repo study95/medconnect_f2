@@ -94,6 +94,8 @@ export default function AdminSystemSettingsPage() {
         },
         security: {
           idle_timeout_admin: Number(settings.security?.idle_timeout_admin) || 15,
+          idle_timeout_doctor: Number(settings.security?.idle_timeout_doctor) || 120,
+          idle_timeout_hospital: Number(settings.security?.idle_timeout_hospital) || 30,
           idle_timeout_staff: Number(settings.security?.idle_timeout_staff) || 30,
           idle_timeout_agent: Number(settings.security?.idle_timeout_agent) || 60,
           idle_timeout_patient: Number(settings.security?.idle_timeout_patient) || 60,
@@ -550,8 +552,12 @@ export default function AdminSystemSettingsPage() {
                   <input type="number" min={5} max={120} style={inputStyle} value={settings.security?.idle_timeout_admin ?? 15} onChange={(e) => updateField('security', 'idle_timeout_admin', e.target.value)} />
                 </div>
                 <div>
-                  <label style={labelStyle}>Doctor / Hospital (10–240 মি.)</label>
-                  <input type="number" min={10} max={240} style={inputStyle} value={settings.security?.idle_timeout_staff ?? 30} onChange={(e) => updateField('security', 'idle_timeout_staff', e.target.value)} />
+                  <label style={labelStyle}>Doctor Panel (10–240 মি.)</label>
+                  <input type="number" min={10} max={240} style={inputStyle} value={settings.security?.idle_timeout_doctor ?? settings.security?.idle_timeout_staff ?? 120} onChange={(e) => updateField('security', 'idle_timeout_doctor', e.target.value)} />
+                </div>
+                <div>
+                  <label style={labelStyle}>Hospital Panel (10–240 মি.)</label>
+                  <input type="number" min={10} max={240} style={inputStyle} value={settings.security?.idle_timeout_hospital ?? settings.security?.idle_timeout_staff ?? 30} onChange={(e) => updateField('security', 'idle_timeout_hospital', e.target.value)} />
                 </div>
                 <div>
                   <label style={labelStyle}>Field Agent (15–240 মি.)</label>

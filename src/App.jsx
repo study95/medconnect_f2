@@ -113,6 +113,7 @@ const DoctorCredentialListPage = lazy(() => import('./pages/admin/credentials/Do
 const CompanyListPage = lazy(() => import('./pages/admin/pharma/CompanyListPage'))
 const DosageTypeListPage = lazy(() => import('./pages/admin/pharma/DosageTypeListPage'))
 const UserListPage        = lazy(() => import('./pages/admin/users/UserListPage'))
+const AdminManagementPage = lazy(() => import('./pages/admin/AdminManagementPage'))
 const PatientProfilePage  = lazy(() => import('./pages/admin/users/PatientProfilePage'))
 const PaymentListPage     = lazy(() => import('./pages/admin/payments/PaymentListPage'))
 const ContentManagerPage  = lazy(() => import('./pages/admin/content/ContentManagerPage'))
@@ -386,9 +387,10 @@ function App() {
             {/* Pharmacies Management (Admin) */}
             <Route path="pharmacies" element={<AdminPharmaciesPage />} />
 
-            {/* Users */}
+            {/* Users & Admins */}
             <Route path="users" element={<UserListPage />} />
             <Route path="users/:id" element={<PatientProfilePage />} />
+            <Route path="admins" element={<AdminManagementPage />} />
 
             {/* Medicines */}
             <Route path="medicines" element={<SubscriptionGate moduleName="Medicines"><MedicineListPage /></SubscriptionGate>} />
