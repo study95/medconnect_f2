@@ -830,7 +830,7 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
     }, 265)
   }, [])
 
-  // ── UNIFIED BOTTOM SHEET 2-STAGE SNAP GESTURE LISTENER ──
+  // ── UNIFIED BOTTOM SHEET 2-STAGE SNAP GESTURE LISTENER (YOUTUBE-STYLE SCROLL + FORCE DISMISS) ──
   useEffect(() => {
     if (!showUnifiedModal) return
     const sheet = unifiedSheetRef.current
@@ -838,53 +838,105 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
     const body = unifiedBodyRef.current
     if (!sheet) return
 
+    let isTracking = false
     let startY = 0
     let startX = 0
+    let lastY = 0
+    let lastTime = 0
+    let velocityY = 0
     let initialHeight = 0
     let isDragging = false
     let dragMode = null // 'expand' | 'collapse' | 'dismiss'
     let startScrollTop = 0
+    let scrollableEl = null
+    let lockedToNativeScroll = false
     let isHandleTouch = false
     let currentDeltaY = 0
 
     const getMinHeight = () => Math.round(window.innerHeight * 0.70)
     const getMaxHeight = () => Math.round(window.innerHeight * 0.92)
 
+    const findScrollableAncestor = (target) => {
+      let el = target
+      while (el && el !== sheet) {
+        if (el.scrollHeight > el.clientHeight + 1) {
+          const oy = window.getComputedStyle(el).overflowY
+          if (oy === 'auto' || oy === 'scroll' || oy === 'overlay') {
+            return el
+          }
+        }
+        el = el.parentElement
+      }
+      return body || null
+    }
+
+    const isInteractiveExcluded = (target) => {
+      if (!target) return true
+      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') return true
+      if (target.closest('.hero-mobile-unified-footer')) return true
+      if (target.closest('.hero-mobile-unified-tabs')) return true
+      if (target.closest('.hero-mobile-unified-header button')) return true
+      return false
+    }
+
     const handleTouchStart = (e) => {
-      if (e.target.tagName === 'INPUT' && e.target.type === 'text') return
-      if (e.target.closest('button') || e.target.closest('a')) return
+      isTracking = false
+      isDragging = false
+      dragMode = null
+      lockedToNativeScroll = false
+      currentDeltaY = 0
+      velocityY = 0
+
+      if (e.touches.length > 1 || isInteractiveExcluded(e.target)) return
 
       const touch = e.touches[0]
+      isTracking = true
       startY = touch.clientY
       startX = touch.clientX
-      currentDeltaY = 0
+      lastY = touch.clientY
+      lastTime = performance.now()
 
       isHandleTouch = Boolean(
         e.target.closest('.hero-mobile-sheet-drag-zone') ||
         e.target.closest('.hero-mobile-unified-header')
       )
 
-      const isInsideBody = body && body.contains(e.target)
-      startScrollTop = isInsideBody ? body.scrollTop : 0
+      scrollableEl = isHandleTouch ? null : findScrollableAncestor(e.target)
+      startScrollTop = scrollableEl ? scrollableEl.scrollTop : 0
+      if (!isHandleTouch && startScrollTop > 1) {
+        lockedToNativeScroll = true
+      }
 
       initialHeight = sheet.getBoundingClientRect().height
-      isDragging = false
-      dragMode = null
     }
 
     const handleTouchMove = (e) => {
-      if (e.touches.length > 1) return
+      if (!isTracking || e.touches.length > 1) return
       const touch = e.touches[0]
+      const now = performance.now()
+      const dt = now - lastTime
+      if (dt > 0) {
+        const instantV = (touch.clientY - lastY) / dt
+        velocityY = velocityY * 0.4 + instantV * 0.6
+        lastY = touch.clientY
+        lastTime = now
+      }
+
       const deltaY = touch.clientY - startY
       const deltaX = touch.clientX - startX
 
-      if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 10 && !isDragging) return
+      if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 10 && !isDragging) {
+        lockedToNativeScroll = true
+        return
+      }
+
+      if (lockedToNativeScroll) return
 
       const minH = getMinHeight()
       const maxH = getMaxHeight()
       const isExpanded = isUnifiedSheetExpandedRef.current
 
-      // Drag up: only expand from handle/header
+      // Drag up: only expand from handle/header; inside body lock to native scroll
       if (deltaY < -5) {
         if (!isExpanded && isHandleTouch) {
           if (e.cancelable) e.preventDefault()
@@ -896,32 +948,46 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
           sheet.style.height = `${targetH}px`
           sheet.style.maxHeight = `${targetH}px`
           sheet.style.transform = ''
+        } else if (!isHandleTouch && !isDragging) {
+          lockedToNativeScroll = true
         }
       }
       // Drag down
       else if (deltaY > 5) {
+        // Never hijack scroll if the inner list still has scroll remaining
+        if (!isHandleTouch && scrollableEl && scrollableEl.scrollTop > 1) {
+          lockedToNativeScroll = true
+          return
+        }
+
+        // Body drag requires a deliberate dead-zone before moving the sheet
+        const deadZone = isHandleTouch ? 5 : 18
+        if (!isDragging && deltaY < deadZone) return
+
+        const effectiveDelta = Math.max(0, deltaY - (isHandleTouch ? 0 : deadZone))
+
         if (isExpanded) {
-          if (isHandleTouch || startScrollTop <= 0) {
+          if (isHandleTouch || startScrollTop <= 1) {
             if (e.cancelable) e.preventDefault()
             isDragging = true
             dragMode = 'collapse'
-            currentDeltaY = deltaY
-            const targetH = Math.max(minH, initialHeight - deltaY)
+            currentDeltaY = effectiveDelta
+            const targetH = Math.max(minH, initialHeight - effectiveDelta)
             sheet.style.transition = 'none'
             sheet.style.height = `${targetH}px`
             sheet.style.maxHeight = `${targetH}px`
             sheet.style.transform = ''
           }
         } else {
-          if (isHandleTouch || startScrollTop <= 0) {
+          if (isHandleTouch || startScrollTop <= 1) {
             if (e.cancelable) e.preventDefault()
             isDragging = true
             dragMode = 'dismiss'
-            currentDeltaY = deltaY
+            currentDeltaY = effectiveDelta
             sheet.style.transition = 'none'
-            sheet.style.transform = `translate3d(0, ${deltaY}px, 0)`
+            sheet.style.transform = `translate3d(0, ${effectiveDelta}px, 0)`
             if (overlay) {
-              const alpha = Math.max(0, 0.55 * (1 - deltaY / 320))
+              const alpha = Math.max(0, 0.55 * (1 - effectiveDelta / 320))
               overlay.style.animation = 'none'
               overlay.style.transition = 'none'
               overlay.style.backgroundColor = `rgba(15, 23, 42, ${alpha.toFixed(3)})`
@@ -931,13 +997,14 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
       }
     }
 
-    const handleTouchEnd = (e) => {
+    const handleTouchEnd = () => {
+      isTracking = false
       if (!isDragging) return
       isDragging = false
       lastUnifiedDragEndTimeRef.current = Date.now()
 
-      const endTouch = e.changedTouches ? e.changedTouches[0] : null
-      const finalDeltaY = Math.abs(currentDeltaY) > 0 ? currentDeltaY : (endTouch ? endTouch.clientY - startY : 0)
+      const finalDeltaY = currentDeltaY
+      const releaseVelocityY = (performance.now() - lastTime > 90) ? 0 : velocityY
 
       if (dragMode === 'expand') {
         sheet.style.transition = 'height 0.32s cubic-bezier(0.16, 1, 0.3, 1), max-height 0.32s cubic-bezier(0.16, 1, 0.3, 1)'
@@ -954,7 +1021,10 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
         }
       } else if (dragMode === 'collapse') {
         sheet.style.transition = 'height 0.32s cubic-bezier(0.16, 1, 0.3, 1), max-height 0.32s cubic-bezier(0.16, 1, 0.3, 1)'
-        if (finalDeltaY > 35) {
+        const shouldCollapse = isHandleTouch
+          ? (finalDeltaY > 45 || (finalDeltaY > 20 && releaseVelocityY >= 0.45))
+          : (finalDeltaY >= 120 || (finalDeltaY >= 55 && releaseVelocityY >= 0.65))
+        if (shouldCollapse) {
           sheet.style.height = '70dvh'
           sheet.style.maxHeight = '70dvh'
           setIsUnifiedSheetExpanded(false)
@@ -966,7 +1036,11 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
           isUnifiedSheetExpandedRef.current = true
         }
       } else if (dragMode === 'dismiss') {
-        if (finalDeltaY > 55) {
+        const shouldDismiss = isHandleTouch
+          ? (finalDeltaY > 75 || (finalDeltaY > 35 && releaseVelocityY >= 0.45))
+          : (finalDeltaY >= 155 || (finalDeltaY >= 65 && releaseVelocityY >= 0.65))
+
+        if (shouldDismiss) {
           closeUnifiedSheet()
         } else {
           sheet.style.transition = 'transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)'
@@ -980,31 +1054,50 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
     }
 
     const handleMouseDown = (e) => {
-      if (e.button !== 0) return
-      if (e.target.tagName === 'INPUT' && e.target.type === 'text') return
+      if (e.button !== 0 || isInteractiveExcluded(e.target)) return
       if (e.target.closest('button') || e.target.closest('a')) return
 
       startY = e.clientY
       startX = e.clientX
+      lastY = e.clientY
+      lastTime = performance.now()
+      velocityY = 0
       currentDeltaY = 0
+      lockedToNativeScroll = false
 
       isHandleTouch = Boolean(
         e.target.closest('.hero-mobile-sheet-drag-zone') ||
         e.target.closest('.hero-mobile-unified-header')
       )
 
-      const isInsideBody = body && body.contains(e.target)
-      startScrollTop = isInsideBody ? body.scrollTop : 0
+      scrollableEl = isHandleTouch ? null : findScrollableAncestor(e.target)
+      startScrollTop = scrollableEl ? scrollableEl.scrollTop : 0
+      if (!isHandleTouch && startScrollTop > 1) {
+        lockedToNativeScroll = true
+      }
 
       initialHeight = sheet.getBoundingClientRect().height
       isDragging = false
       dragMode = null
 
       const handleMouseMove = (moveEvent) => {
+        if (lockedToNativeScroll) return
+        const now = performance.now()
+        const dt = now - lastTime
+        if (dt > 0) {
+          const instantV = (moveEvent.clientY - lastY) / dt
+          velocityY = velocityY * 0.4 + instantV * 0.6
+          lastY = moveEvent.clientY
+          lastTime = now
+        }
+
         const deltaY = moveEvent.clientY - startY
         const deltaX = moveEvent.clientX - startX
 
-        if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 10 && !isDragging) return
+        if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 10 && !isDragging) {
+          lockedToNativeScroll = true
+          return
+        }
 
         const minH = getMinHeight()
         const maxH = getMaxHeight()
@@ -1021,30 +1114,40 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
             sheet.style.height = `${targetH}px`
             sheet.style.maxHeight = `${targetH}px`
             sheet.style.transform = ''
+          } else if (!isHandleTouch && !isDragging) {
+            lockedToNativeScroll = true
           }
         } else if (deltaY > 5) {
+          if (!isHandleTouch && scrollableEl && scrollableEl.scrollTop > 1) {
+            lockedToNativeScroll = true
+            return
+          }
+          const deadZone = isHandleTouch ? 5 : 18
+          if (!isDragging && deltaY < deadZone) return
+          const effectiveDelta = Math.max(0, deltaY - (isHandleTouch ? 0 : deadZone))
+
           if (isExpanded) {
-            if (isHandleTouch || startScrollTop <= 0) {
+            if (isHandleTouch || startScrollTop <= 1) {
               moveEvent.preventDefault()
               isDragging = true
               dragMode = 'collapse'
-              currentDeltaY = deltaY
-              const targetH = Math.max(minH, initialHeight - deltaY)
+              currentDeltaY = effectiveDelta
+              const targetH = Math.max(minH, initialHeight - effectiveDelta)
               sheet.style.transition = 'none'
               sheet.style.height = `${targetH}px`
               sheet.style.maxHeight = `${targetH}px`
               sheet.style.transform = ''
             }
           } else {
-            if (isHandleTouch || startScrollTop <= 0) {
+            if (isHandleTouch || startScrollTop <= 1) {
               moveEvent.preventDefault()
               isDragging = true
               dragMode = 'dismiss'
-              currentDeltaY = deltaY
+              currentDeltaY = effectiveDelta
               sheet.style.transition = 'none'
-              sheet.style.transform = `translate3d(0, ${deltaY}px, 0)`
+              sheet.style.transform = `translate3d(0, ${effectiveDelta}px, 0)`
               if (overlay) {
-                const alpha = Math.max(0, 0.55 * (1 - deltaY / 320))
+                const alpha = Math.max(0, 0.55 * (1 - effectiveDelta / 320))
                 overlay.style.animation = 'none'
                 overlay.style.transition = 'none'
                 overlay.style.backgroundColor = `rgba(15, 23, 42, ${alpha.toFixed(3)})`
@@ -1054,7 +1157,7 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
         }
       }
 
-      const handleMouseUp = (upEvent) => {
+      const handleMouseUp = () => {
         window.removeEventListener('mousemove', handleMouseMove)
         window.removeEventListener('mouseup', handleMouseUp)
 
@@ -1062,7 +1165,8 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
         isDragging = false
         lastUnifiedDragEndTimeRef.current = Date.now()
 
-        const finalDeltaY = Math.abs(currentDeltaY) > 0 ? currentDeltaY : (upEvent.clientY - startY)
+        const finalDeltaY = currentDeltaY
+        const releaseVelocityY = (performance.now() - lastTime > 90) ? 0 : velocityY
 
         if (dragMode === 'expand') {
           sheet.style.transition = 'height 0.32s cubic-bezier(0.16, 1, 0.3, 1), max-height 0.32s cubic-bezier(0.16, 1, 0.3, 1)'
@@ -1079,7 +1183,10 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
           }
         } else if (dragMode === 'collapse') {
           sheet.style.transition = 'height 0.32s cubic-bezier(0.16, 1, 0.3, 1), max-height 0.32s cubic-bezier(0.16, 1, 0.3, 1)'
-          if (finalDeltaY > 35) {
+          const shouldCollapse = isHandleTouch
+            ? (finalDeltaY > 45 || (finalDeltaY > 20 && releaseVelocityY >= 0.45))
+            : (finalDeltaY >= 120 || (finalDeltaY >= 55 && releaseVelocityY >= 0.65))
+          if (shouldCollapse) {
             sheet.style.height = '70dvh'
             sheet.style.maxHeight = '70dvh'
             setIsUnifiedSheetExpanded(false)
@@ -1091,7 +1198,11 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
             isUnifiedSheetExpandedRef.current = true
           }
         } else if (dragMode === 'dismiss') {
-          if (finalDeltaY > 55) {
+          const shouldDismiss = isHandleTouch
+            ? (finalDeltaY > 75 || (finalDeltaY > 35 && releaseVelocityY >= 0.45))
+            : (finalDeltaY >= 155 || (finalDeltaY >= 65 && releaseVelocityY >= 0.65))
+
+          if (shouldDismiss) {
             closeUnifiedSheet()
           } else {
             sheet.style.transition = 'transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)'
