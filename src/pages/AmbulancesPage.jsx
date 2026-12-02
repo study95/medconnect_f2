@@ -1112,7 +1112,7 @@ export default function AmbulancesPage() {
             margin-top: -16px !important;
           }
           .ambulance-hero-wrapper {
-            padding: 76px 0 28px !important; /* 58px mobile navbar + 18px top spacing */
+            padding: 82px 0 28px !important; /* 58px mobile navbar + 24px top spacing */
           }
           .ambulance-hero-badge {
             font-size: 11px !important;

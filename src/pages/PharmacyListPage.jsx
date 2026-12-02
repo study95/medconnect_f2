@@ -622,7 +622,7 @@ export default function PharmacyListPage() {
         }
         @media (max-width: 767px) {
           .pharmacy-hero-wrapper {
-            padding: 24px 0 32px !important;
+            padding: 80px 0 32px !important; /* 58px mobile navbar + 22px clean top gap */
           }
           .pharmacy-hero-watermark-cross,
           .pharmacy-hero-watermark-pill {

@@ -976,7 +976,7 @@ export default function BloodDonorsPage() {
             display: none !important;
           }
           .blood-hero-wrapper {
-            padding: 4px 0 12px !important;
+            padding: 16px 0 14px !important;
             margin-bottom: 10px !important;
           }
           .friendly-hero-pill {

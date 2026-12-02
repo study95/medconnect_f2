@@ -904,6 +904,11 @@ export default function LegalPage() {
             font-size: 13px !important;
           }
         }
+        @media (max-width: 767.98px) {
+          .legal-hero {
+            padding: 18px 0 28px !important;
+          }
+        }
       `}</style>
 
       {/* ── HERO SECTION ── */}

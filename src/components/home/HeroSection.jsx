@@ -799,12 +799,15 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
 
   const closeUnifiedSheet = useCallback(() => {
     if (unifiedSheetRef.current) {
-      unifiedSheetRef.current.style.transition = 'transform 0.28s cubic-bezier(0.32, 0.72, 0, 1)'
-      unifiedSheetRef.current.style.transform = 'translateY(100%)'
+      unifiedSheetRef.current.style.animation = 'none'
+      unifiedSheetRef.current.style.transition = 'transform 0.26s cubic-bezier(0.32, 0.72, 0, 1)'
+      unifiedSheetRef.current.style.transform = 'translate3d(0, 100%, 0)'
     }
     if (unifiedOverlayRef.current) {
-      unifiedOverlayRef.current.style.transition = 'opacity 0.25s ease'
-      unifiedOverlayRef.current.style.opacity = '0'
+      unifiedOverlayRef.current.style.animation = 'none'
+      unifiedOverlayRef.current.style.pointerEvents = 'none'
+      unifiedOverlayRef.current.style.transition = 'background-color 0.24s ease'
+      unifiedOverlayRef.current.style.backgroundColor = 'rgba(15, 23, 42, 0)'
     }
     setTimeout(() => {
       setShowUnifiedModal(false)
@@ -816,8 +819,15 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
         unifiedSheetRef.current.style.height = ''
         unifiedSheetRef.current.style.maxHeight = ''
         unifiedSheetRef.current.style.transition = ''
+        unifiedSheetRef.current.style.animation = ''
       }
-    }, 260)
+      if (unifiedOverlayRef.current) {
+        unifiedOverlayRef.current.style.backgroundColor = ''
+        unifiedOverlayRef.current.style.transition = ''
+        unifiedOverlayRef.current.style.animation = ''
+        unifiedOverlayRef.current.style.pointerEvents = ''
+      }
+    }, 265)
   }, [])
 
   // ── UNIFIED BOTTOM SHEET 2-STAGE SNAP GESTURE LISTENER ──
@@ -909,9 +919,12 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
             dragMode = 'dismiss'
             currentDeltaY = deltaY
             sheet.style.transition = 'none'
-            sheet.style.transform = `translateY(${deltaY}px)`
+            sheet.style.transform = `translate3d(0, ${deltaY}px, 0)`
             if (overlay) {
-              overlay.style.opacity = Math.max(0, 1 - deltaY / 300)
+              const alpha = Math.max(0, 0.55 * (1 - deltaY / 320))
+              overlay.style.animation = 'none'
+              overlay.style.transition = 'none'
+              overlay.style.backgroundColor = `rgba(15, 23, 42, ${alpha.toFixed(3)})`
             }
           }
         }
@@ -956,11 +969,11 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
         if (finalDeltaY > 55) {
           closeUnifiedSheet()
         } else {
-          sheet.style.transition = 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
+          sheet.style.transition = 'transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)'
           sheet.style.transform = ''
           if (overlay) {
-            overlay.style.transition = 'opacity 0.28s ease'
-            overlay.style.opacity = '1'
+            overlay.style.transition = 'background-color 0.24s ease'
+            overlay.style.backgroundColor = 'rgba(15, 23, 42, 0.55)'
           }
         }
       }
@@ -1029,9 +1042,12 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
               dragMode = 'dismiss'
               currentDeltaY = deltaY
               sheet.style.transition = 'none'
-              sheet.style.transform = `translateY(${deltaY}px)`
+              sheet.style.transform = `translate3d(0, ${deltaY}px, 0)`
               if (overlay) {
-                overlay.style.opacity = Math.max(0, 1 - deltaY / 300)
+                const alpha = Math.max(0, 0.55 * (1 - deltaY / 320))
+                overlay.style.animation = 'none'
+                overlay.style.transition = 'none'
+                overlay.style.backgroundColor = `rgba(15, 23, 42, ${alpha.toFixed(3)})`
               }
             }
           }
@@ -1078,11 +1094,11 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
           if (finalDeltaY > 55) {
             closeUnifiedSheet()
           } else {
-            sheet.style.transition = 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
+            sheet.style.transition = 'transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)'
             sheet.style.transform = ''
             if (overlay) {
-              overlay.style.transition = 'opacity 0.28s ease'
-              overlay.style.opacity = '1'
+              overlay.style.transition = 'background-color 0.24s ease'
+              overlay.style.backgroundColor = 'rgba(15, 23, 42, 0.55)'
             }
           }
         }
@@ -6369,17 +6385,21 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
             cursor: pointer;
           }
 
-          /* ── 8. Smart Unified Search Bottom Sheet Modal ── */
+          /* ── 8. Smart Unified Search Bottom Sheet Modal (YouTube-style solid sheet, clean backdrop) ── */
+          @keyframes ytBackdropDimIn {
+            from { background-color: rgba(15, 23, 42, 0); }
+            to { background-color: rgba(15, 23, 42, 0.55); }
+          }
+
           .hero-mobile-unified-overlay {
             position: fixed;
             inset: 0;
-            background: rgba(15, 23, 42, 0.65);
-            backdrop-filter: blur(4px);
+            background-color: rgba(15, 23, 42, 0.55);
             z-index: 99999;
             display: flex;
             align-items: flex-end;
             justify-content: center;
-            animation: locFadeIn 0.28s ease;
+            animation: ytBackdropDimIn 0.24s ease-out;
             touch-action: none;
             overscroll-behavior: none;
             overscroll-behavior-y: none;
@@ -6396,8 +6416,8 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
             display: flex;
             flex-direction: column;
             overflow: hidden;
-            box-shadow: 0 -12px 48px rgba(0, 0, 0, 0.28);
-            animation: mobileFilterSlideUp 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.22);
+            animation: mobileFilterSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1);
             will-change: transform;
             touch-action: pan-y;
             overscroll-behavior: none;

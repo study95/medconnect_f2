@@ -817,6 +817,11 @@ export default function SupportPage() {
           flex-shrink: 0;
           transition: all 0.2s ease;
         }
+        @media (max-width: 767.98px) {
+          .support-hero-section {
+            padding: 16px 0 52px !important;
+          }
+        }
       `}</style>
 
       {/* ── HERO SECTION (PREMIUM MEDICAL ENTERPRISE LOOK) ── */}
