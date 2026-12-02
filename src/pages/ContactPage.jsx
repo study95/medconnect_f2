@@ -764,15 +764,17 @@ export default function ContactPage() {
           color: #0F172A;
         }
 
-        /* ── MOBILE 3D STACKED CARD DECK (SWIPER EFFECTCARDS - RAZOR SHARP TEXT) ── */
+        /* ── MOBILE 3D STACKED CARD DECK (SWIPER EFFECTCARDS - RAZOR SHARP & CLEAN SHAPE) ── */
         .mobile-channel-deck-wrap {
           overflow: hidden;
-          padding: 10px 0 6px;
+          padding: 4px 0 6px;
         }
-        .mobile-channel-cards-swiper {
+        .mobile-channel-cards-swiper,
+        .mobile-channel-cards-swiper.swiper {
           width: 300px;
           max-width: calc(100% - 48px);
           margin: 0 auto;
+          padding-bottom: 0 !important;
           overflow: visible !important;
           perspective: none !important;
         }
@@ -790,34 +792,31 @@ export default function ContactPage() {
           -webkit-font-smoothing: subpixel-antialiased;
           text-rendering: optimizeLegibility;
           will-change: auto;
+          transition-property: transform, opacity;
+        }
+        .mobile-channel-cards-swiper .swiper-slide:not(.swiper-slide-active):not(.swiper-slide-prev):not(.swiper-slide-next) {
+          opacity: 0 !important;
+          pointer-events: none !important;
         }
         .mobile-channel-cards-swiper .channel-action-card {
           min-height: 214px;
           padding: 18px;
           background: #FFFFFF;
           border: 1.5px solid #D8E2EC;
-          box-shadow: 0 14px 30px -8px rgba(15, 23, 42, 0.14), 0 4px 10px rgba(15, 23, 42, 0.05);
-          transition: transform 0.25s ease, background-color 0.25s ease, border-color 0.25s ease;
+          box-shadow: 0 14px 28px -10px rgba(15, 23, 42, 0.14), 0 4px 10px rgba(15, 23, 42, 0.05);
+          transition: transform 0.25s ease, background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
         }
         .mobile-channel-cards-swiper .channel-action-card:hover {
           transform: none;
         }
         .mobile-channel-cards-swiper .swiper-slide:not(.swiper-slide-active) .channel-action-card {
           background: #F1F5F9;
-          border-color: #CBD5E1;
-          transform: scale(0.95);
-        }
-        .mobile-channel-cards-swiper .swiper-slide-active .swiper-slide-shadow {
-          opacity: 0 !important;
+          border-color: #D8E2EC;
+          box-shadow: 0 8px 18px -8px rgba(15, 23, 42, 0.08);
+          transform: scale(0.92);
         }
         .mobile-channel-cards-swiper .swiper-slide-shadow {
-          background: rgba(15, 23, 42, 0.08) !important;
-          border-radius: 18px;
-        }
-        @media (max-width: 575px) {
-          .contact-main-section {
-            padding-top: 20px !important;
-          }
+          display: none !important;
         }
 
         /* ── DEPARTMENT PILLS (MOBILE TOUCH-FRIENDLY & DESKTOP BALANCED GRID) ── */
@@ -1666,6 +1665,11 @@ export default function ContactPage() {
             padding: 24px 0 95px !important;
           }
         }
+        @media (max-width: 575px) {
+          .contact-main-section {
+            padding: 8px 0 95px !important;
+          }
+        }
       `}</style>
 
       {/* ── HERO SECTION ── */}
@@ -2053,10 +2057,10 @@ export default function ContactPage() {
                 }}
                 modules={[EffectCards, Autoplay]}
                 cardsEffect={{
-                  perSlideOffset: 9,
-                  perSlideRotate: 3,
-                  rotate: true,
-                  slideShadows: true,
+                  perSlideOffset: 10,
+                  perSlideRotate: 0,
+                  rotate: false,
+                  slideShadows: false,
                 }}
                 onSwiper={(swiper) => {
                   setTimeout(() => {
