@@ -4,7 +4,10 @@ import { getRuntimeConfig, useRuntimeConfig } from '../../utils/runtimeConfig'
 const TURNSTILE_SCRIPT_ID = 'cf-turnstile-script'
 const TURNSTILE_SCRIPT_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
 
-export function isTurnstileEnabled() {
+export function isTurnstileEnabled(runtime = null) {
+  if (runtime?._loaded) {
+    return Boolean(runtime.turnstile?.enabled && runtime.turnstile?.site_key)
+  }
   const cfg = getRuntimeConfig()
   if (cfg?._loaded) {
     return Boolean(cfg.turnstile?.enabled && cfg.turnstile?.site_key)
@@ -101,23 +104,43 @@ export default function TurnstileWidget({
     }
 
     let script = null
-    if (window.turnstile) {
-      renderWidget()
-    } else {
+    let pollInterval = null
+
+    const tryRender = () => {
+      if (cancelled) return false
+      if (window.turnstile && typeof window.turnstile.render === 'function') {
+        renderWidget()
+        return true
+      }
+      return false
+    }
+
+    if (!tryRender()) {
       script = document.getElementById(TURNSTILE_SCRIPT_ID)
       if (!script) {
         script = document.createElement('script')
         script.id = TURNSTILE_SCRIPT_ID
         script.src = TURNSTILE_SCRIPT_SRC
-        script.async = true
-        script.defer = true
         document.head.appendChild(script)
       }
-      script.addEventListener('load', renderWidget)
+      script.addEventListener('load', tryRender)
+
+      let attempts = 0
+      pollInterval = setInterval(() => {
+        attempts++
+        if (tryRender()) {
+          clearInterval(pollInterval)
+          pollInterval = null
+        } else if (attempts >= 50) {
+          clearInterval(pollInterval)
+          pollInterval = null
+        }
+      }, 100)
     }
 
     return () => {
       cancelled = true
+      if (pollInterval) clearInterval(pollInterval)
       if (script) script.removeEventListener('load', renderWidget)
       if (widgetIdRef.current !== null && window.turnstile) {
         try {

@@ -1,7 +1,12 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react'
 import { Container, Row, Col, Spinner, Modal, Form } from 'react-bootstrap'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
+import AuthPromptModal from '../components/common/AuthPromptModal'
 import BreadcrumbHUD from '../components/common/BreadcrumbHUD'
+import LocationPromptBanner from '../components/common/LocationPromptBanner'
+import { useUserLocation } from '../hooks/useUserLocation'
+import { calculateDistance, formatDistance, getGoogleMapsDirectionsUrl, isValidCoordinate } from '../utils/geoUtils'
 import {
   IconBuildingStore, IconSearch, IconMapPin, IconMap2, IconPhone, IconPhoneCall, IconBrandWhatsapp,
   IconClock, IconShieldCheck, IconTruckDelivery, IconDiscount, IconChevronDown,
@@ -9,7 +14,7 @@ import {
   IconX, IconFilter, IconExternalLink, IconInfoCircle, IconAlertCircle,
   IconPlus, IconSparkles, IconLock, IconEye, IconChecks, IconDeviceMobile,
   IconGridDots, IconListDetails, IconNavigation, IconArrowRight,
-  IconPill, IconPills, IconFirstAidKit
+  IconPill, IconPills, IconFirstAidKit, IconCurrentLocation, IconLoader2, IconWorld, IconMail
 } from '@tabler/icons-react'
 import { getPublicPharmacies, revealPharmacyContact } from '../api/pharmacyApi'
 import { getDivisions, getDistricts, getUpazilas, getUnions } from '../api/locationApi'
@@ -82,7 +87,38 @@ const PHARMACY_TYPES = {
   wholesaler: 'পাইকারি ওষুধ বিক্রেতা',
 }
 
+const RADIUS_OPTIONS = [
+  { id: '',   label: 'সকল দূরত্ব' },
+  { id: '1',  label: '১ কিমি এর মধ্যে' },
+  { id: '5',  label: '৫ কিমি এর মধ্যে' },
+  { id: '10', label: '১০ কিমি এর মধ্যে' },
+  { id: '25', label: '২৫ কিমি এর মধ্যে' },
+  { id: '50', label: '৫০ কিমি এর মধ্যে' },
+]
+
 export default function PharmacyListPage() {
+  const { isLoggedIn } = useAuth()
+  const navigate = useNavigate()
+  const [showAuthModal, setShowAuthModal] = useState(false)
+
+  // Live User Geolocation (shared enterprise hook matching HospitalsPage)
+  const {
+    userLocation,
+    loading: locationLoading,
+    error: locationError,
+    permissionStatus,
+    requestLocation,
+  } = useUserLocation()
+
+  const handleAddPharmacyClick = (e) => {
+    if (e) e.preventDefault()
+    if (isLoggedIn) {
+      navigate('/pharmacy-register')
+    } else {
+      setShowAuthModal(true)
+    }
+  }
+
   const [loading, setLoading] = useState(true)
   const [pharmacies, setPharmacies] = useState([])
   const [pagination, setPagination] = useState({ current_page: 1, last_page: 1, total: 0 })
@@ -98,6 +134,9 @@ export default function PharmacyListPage() {
   const [filterHasPharmacist, setFilterHasPharmacist] = useState(false)
   const [pharmacyType, setPharmacyType] = useState('')
   const [showFilters, setShowFilters] = useState(false)
+  const [isNearMeActive, setIsNearMeActive] = useState(false)
+  const [distanceRadius, setDistanceRadius] = useState('')
+  const [locationInlineError, setLocationInlineError] = useState('')
 
   // Locations state
   const [divisions, setDivisions] = useState([])
@@ -143,10 +182,58 @@ export default function PharmacyListPage() {
     setUnionId('')
   }, [upazilaId])
 
+  // Toggle Near Me filter (matching HospitalsPage UX)
+  const handleToggleNearMe = async () => {
+    setLocationInlineError('')
+    if (isNearMeActive) {
+      setIsNearMeActive(false)
+      setDistanceRadius('')
+      return
+    }
+
+    if (userLocation?.latitude && userLocation?.longitude) {
+      setIsNearMeActive(true)
+      return
+    }
+
+    try {
+      const res = await requestLocation()
+      if (res?.latitude && res?.longitude) {
+        setIsNearMeActive(true)
+      }
+    } catch (err) {
+      setLocationInlineError(err?.message || 'লোকেশন শনাক্ত করা যায়নি। অনুগ্রহ করে ব্রাউজারের লোকেশন পারমিশন দিন।')
+    }
+  }
+
+  const getPharmacyDistanceText = (pharmacy) => {
+    let effectiveDistance = pharmacy?.distance_km !== undefined && pharmacy?.distance_km !== null
+      ? Number(pharmacy.distance_km)
+      : null
+    if (effectiveDistance === null && userLocation?.latitude && userLocation?.longitude && isValidCoordinate(pharmacy?.latitude, pharmacy?.longitude)) {
+      effectiveDistance = calculateDistance(userLocation.latitude, userLocation.longitude, pharmacy.latitude, pharmacy.longitude)
+    }
+    return effectiveDistance !== null ? formatDistance(effectiveDistance, { locale: 'bn' }) : null
+  }
+
+  const getPharmacyMapUrl = (pharmacy) => {
+    if (isValidCoordinate(pharmacy?.latitude, pharmacy?.longitude)) {
+      return getGoogleMapsDirectionsUrl(
+        pharmacy.latitude,
+        pharmacy.longitude,
+        pharmacy.name || '',
+        userLocation?.latitude || null,
+        userLocation?.longitude || null
+      )
+    }
+    return pharmacy?.google_maps_link || null
+  }
+
   // Fetch Pharmacies
   const fetchPharmacies = async (page = 1) => {
     setLoading(true)
     try {
+      const hasUserGeo = Boolean(userLocation?.latitude && userLocation?.longitude)
       const params = {
         page,
         per_page: 12,
@@ -159,6 +246,10 @@ export default function PharmacyListPage() {
         is_home_delivery_available: filterHomeDelivery ? 1 : undefined,
         has_pharmacist: filterHasPharmacist ? 1 : undefined,
         pharmacy_type: pharmacyType || undefined,
+        latitude: hasUserGeo ? userLocation.latitude : undefined,
+        longitude: hasUserGeo ? userLocation.longitude : undefined,
+        radius: isNearMeActive && hasUserGeo && distanceRadius ? distanceRadius : undefined,
+        sort: isNearMeActive && hasUserGeo ? 'nearest' : undefined,
       }
       const res = await getPublicPharmacies(params)
       if (res.data?.success) {
@@ -185,7 +276,8 @@ export default function PharmacyListPage() {
     return () => clearTimeout(timer)
   }, [
     searchTerm, divisionId, districtId, upazilaId, unionId,
-    filter24Hours, filterHomeDelivery, filterHasPharmacist, pharmacyType
+    filter24Hours, filterHomeDelivery, filterHasPharmacist, pharmacyType,
+    isNearMeActive, distanceRadius, userLocation?.latitude, userLocation?.longitude
   ])
 
   // Open Details Modal and automatically reveal contact if not yet revealed
@@ -256,16 +348,20 @@ export default function PharmacyListPage() {
     setFilterHomeDelivery(false)
     setFilterHasPharmacist(false)
     setPharmacyType('')
+    setIsNearMeActive(false)
+    setDistanceRadius('')
+    setLocationInlineError('')
   }
 
   const hasActiveFilters = Boolean(
     searchTerm || divisionId || districtId || upazilaId || unionId ||
-    filter24Hours || filterHomeDelivery || filterHasPharmacist || pharmacyType
+    filter24Hours || filterHomeDelivery || filterHasPharmacist || pharmacyType ||
+    isNearMeActive || distanceRadius
   )
 
   const activeLocationAndTypeCount = [
     divisionId, districtId, upazilaId, unionId, pharmacyType,
-    filter24Hours, filterHomeDelivery, filterHasPharmacist
+    filter24Hours, filterHomeDelivery, filterHasPharmacist, isNearMeActive, distanceRadius
   ].filter(Boolean).length
 
   return (
@@ -748,17 +844,45 @@ export default function PharmacyListPage() {
                 যাচাইকৃত ফার্মেসি থেকে ওষুধ সংগ্রহ ও হোম ডেলিভারি সেবা
               </p>
 
-              {/* Mobile CTA: Add My Pharmacy Glassmorphic Button */}
+              {/* Mobile CTA: Crisp High-Contrast Pill Button */}
               <div className="d-block d-lg-none" style={{ marginBottom: 14 }}>
-                <Link
-                  to="/pharmacy-register"
-                  className="pharmacy-mobile-glass-cta"
+                <button
+                  type="button"
+                  onClick={handleAddPharmacyClick}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 8,
+                    background: '#FFFFFF',
+                    color: '#065F46',
+                    border: 'none',
+                    borderRadius: 9999,
+                    padding: '7px 15px 7px 9px',
+                    fontSize: 13,
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                    boxShadow: '0 6px 16px rgba(0, 0, 0, 0.16)',
+                    fontFamily: "'Hind Siliguri', sans-serif",
+                    transition: 'transform 0.15s ease'
+                  }}
                 >
-                  <span className="glass-icon-circle">
+                  <span style={{
+                    width: 24,
+                    height: 24,
+                    borderRadius: '50%',
+                    background: '#ECFDF5',
+                    color: '#059669',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0
+                  }}>
                     <IconPlus size={14} stroke={3} />
                   </span>
                   <span>আমার ফার্মেসি যুক্ত করুন</span>
-                </Link>
+                  <IconArrowRight size={14} color="#059669" style={{ flexShrink: 0 }} />
+                </button>
               </div>
 
               {/* Desktop-only Pharmacy Feature Trust Strip */}
@@ -816,8 +940,9 @@ export default function PharmacyListPage() {
                 }}>
                   আপনার ফার্মেসি যুক্ত করে নিকটস্থ রোগীদের কাছে সহজে ডিজিটাল ওষুধ সেবা পৌঁছে দিন।
                 </p>
-                <Link
-                  to="/pharmacy-register"
+                <button
+                  type="button"
+                  onClick={handleAddPharmacyClick}
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -830,7 +955,8 @@ export default function PharmacyListPage() {
                     fontSize: 14,
                     padding: '11px 20px',
                     borderRadius: 12,
-                    textDecoration: 'none',
+                    border: 'none',
+                    cursor: 'pointer',
                     boxShadow: '0 6px 18px rgba(0, 0, 0, 0.12)',
                     transition: 'all 0.2s ease',
                     fontFamily: "'Hind Siliguri', sans-serif"
@@ -846,7 +972,7 @@ export default function PharmacyListPage() {
                 >
                   <IconPlus size={16} stroke={2.5} />
                   <span>আমার ফার্মেসি যুক্ত করুন</span>
-                </Link>
+                </button>
               </div>
             </Col>
           </Row>
@@ -891,6 +1017,27 @@ export default function PharmacyListPage() {
 
             <button
               type="button"
+              onClick={handleToggleNearMe}
+              disabled={locationLoading}
+              className={`d-none d-md-inline-flex filter-toggle-btn ${isNearMeActive ? 'has-active' : ''}`}
+              style={isNearMeActive ? {
+                background: '#059669',
+                borderColor: '#059669',
+                color: '#FFFFFF',
+                boxShadow: '0 4px 12px rgba(5, 150, 105, 0.28)'
+              } : undefined}
+              title={isNearMeActive ? 'নিকটবর্তী ফিল্টার বন্ধ করুন' : 'আপনার কাছের ফার্মেসি খুঁজুন'}
+            >
+              {locationLoading ? (
+                <IconLoader2 size={17} style={{ animation: 'spin 1s linear infinite' }} />
+              ) : (
+                <IconCurrentLocation size={17} color={isNearMeActive ? '#FFFFFF' : '#059669'} />
+              )}
+              <span>{isNearMeActive ? 'নিকটবর্তী সক্রিয়' : 'কাছের ফার্মেসি'}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setShowFilters(!showFilters)}
               className={`filter-toggle-btn ${showFilters ? 'is-open' : ''} ${activeLocationAndTypeCount > 0 ? 'has-active' : ''}`}
             >
@@ -909,9 +1056,227 @@ export default function PharmacyListPage() {
             </button>
           </div>
 
+          {/* Inline Geolocation Error Banner */}
+          {locationInlineError && !isNearMeActive && (
+            <div style={{
+              marginTop: 10,
+              padding: '9px 14px',
+              borderRadius: 12,
+              background: '#FEF2F2',
+              border: '1px solid #FECACA',
+              color: '#B91C1C',
+              fontSize: 12.5,
+              fontWeight: 600,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8,
+              fontFamily: "'Hind Siliguri', sans-serif"
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                <IconAlertCircle size={16} style={{ flexShrink: 0 }} />
+                <span>{locationInlineError}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLocationInlineError('')}
+                style={{ background: 'none', border: 'none', color: '#B91C1C', cursor: 'pointer', padding: 2 }}
+              >
+                <IconX size={15} />
+              </button>
+            </div>
+          )}
+
+          {/* Desktop Active Near Me Distance Radius Bar (hidden on mobile; mobile lives inside filter panel) */}
+          {isNearMeActive && (
+            <div
+              className="d-none d-md-flex"
+              style={{
+                marginTop: 12,
+                padding: '10px 14px',
+                borderRadius: 14,
+                background: '#ECFDF5',
+                border: '1px solid #A7F3D0',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: 8,
+                fontFamily: "'Hind Siliguri', sans-serif"
+              }}
+            >
+              <span style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                fontSize: 12.5,
+                fontWeight: 800,
+                color: '#065F46',
+                marginRight: 4
+              }}>
+                <IconNavigation size={15} color="#059669" />
+                <span>দূরত্ব সীমা:</span>
+              </span>
+              {RADIUS_OPTIONS.map(r => {
+                const isSelected = distanceRadius === r.id
+                return (
+                  <button
+                    key={r.id || 'all'}
+                    type="button"
+                    onClick={() => setDistanceRadius(r.id)}
+                    style={{
+                      padding: '4px 12px',
+                      borderRadius: 99,
+                      fontSize: 12,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      border: isSelected ? '1.5px solid #059669' : '1px solid #A7F3D0',
+                      background: isSelected ? '#059669' : '#FFFFFF',
+                      color: isSelected ? '#FFFFFF' : '#047857',
+                      transition: 'all 0.15s ease'
+                    }}
+                  >
+                    {r.label}
+                  </button>
+                )
+              })}
+              <button
+                type="button"
+                onClick={handleToggleNearMe}
+                style={{
+                  marginLeft: 'auto',
+                  background: '#FFFFFF',
+                  border: '1px solid #FECACA',
+                  color: '#DC2626',
+                  borderRadius: 99,
+                  padding: '3px 10px',
+                  fontSize: 11.5,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4
+                }}
+              >
+                <IconX size={13} />
+                <span>বন্ধ করুন</span>
+              </button>
+            </div>
+          )}
+
           {/* Collapsible Filter Panel (Opens when filter button clicked) */}
           {showFilters && (
             <div className="collapsible-filter-panel">
+              {/* Mobile-only Unified Near Me + Radius Block (Collapses neatly with Filter Panel) */}
+              <div className="d-block d-md-none" style={{ marginBottom: 12, paddingBottom: 12, borderBottom: '1px solid #E2E8F0' }}>
+                {!isNearMeActive ? (
+                  <button
+                    type="button"
+                    onClick={handleToggleNearMe}
+                    disabled={locationLoading}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      borderRadius: 10,
+                      background: '#FFFFFF',
+                      color: '#047857',
+                      border: '1.5px solid #A7F3D0',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 7,
+                      fontSize: 12.5,
+                      fontWeight: 700,
+                      lineHeight: 1.3,
+                      cursor: locationLoading ? 'not-allowed' : 'pointer',
+                      fontFamily: "'Hind Siliguri', sans-serif",
+                      boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
+                      transition: 'all 0.2s ease'
+                    }}
+                  >
+                    {locationLoading ? (
+                      <IconLoader2 size={15} style={{ animation: 'spin 1s linear infinite', flexShrink: 0 }} />
+                    ) : (
+                      <IconCurrentLocation size={15} color="#059669" style={{ flexShrink: 0 }} />
+                    )}
+                    <span>{locationLoading ? 'লোকেশন শনাক্ত হচ্ছে...' : 'আপনার কাছের ফার্মেসি খুঁজুন'}</span>
+                  </button>
+                ) : (
+                  <div style={{
+                    background: '#ECFDF5',
+                    border: '1px solid #A7F3D0',
+                    borderRadius: 12,
+                    padding: '10px 11px',
+                    fontFamily: "'Hind Siliguri', sans-serif"
+                  }}>
+                    <div style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 8,
+                      marginBottom: 8
+                    }}>
+                      <span style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 5,
+                        fontSize: 12,
+                        fontWeight: 800,
+                        color: '#065F46'
+                      }}>
+                        <IconCurrentLocation size={14} color="#059669" style={{ flexShrink: 0 }} />
+                        <span>নিকটবর্তী ফার্মেসি সক্রিয়</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleToggleNearMe}
+                        style={{
+                          background: '#FFFFFF',
+                          border: '1px solid #FECACA',
+                          color: '#DC2626',
+                          borderRadius: 99,
+                          padding: '2px 9px',
+                          fontSize: 11,
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 3,
+                          flexShrink: 0
+                        }}
+                      >
+                        <IconX size={12} />
+                        <span>বন্ধ</span>
+                      </button>
+                    </div>
+
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                      {RADIUS_OPTIONS.map(r => {
+                        const isSelected = distanceRadius === r.id
+                        return (
+                          <button
+                            key={r.id || 'all-m'}
+                            type="button"
+                            onClick={() => setDistanceRadius(r.id)}
+                            style={{
+                              padding: '4px 10px',
+                              borderRadius: 99,
+                              fontSize: 11.5,
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                              border: isSelected ? '1.5px solid #059669' : '1px solid #A7F3D0',
+                              background: isSelected ? '#059669' : '#FFFFFF',
+                              color: isSelected ? '#FFFFFF' : '#047857',
+                              transition: 'all 0.15s ease'
+                            }}
+                          >
+                            {r.label}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <div style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -1113,12 +1478,13 @@ export default function PharmacyListPage() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
+          flexWrap: 'wrap',
           marginBottom: 18,
           paddingBottom: 12,
           borderBottom: '1px solid #E2E8F0',
-          gap: 8
+          gap: 10
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0, flexShrink: 1 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0, flexShrink: 0 }}>
             <div style={{
               width: 30,
               height: 30,
@@ -1324,6 +1690,8 @@ export default function PharmacyListPage() {
               const { cardAddress } = getPharmacyAddressInfo(pharmacy)
               const hoursText = formatPharmacyHoursBn(pharmacy)
               const pharmacyImage = pharmacy.logo_url || pharmacy.banner_url
+              const distanceText = getPharmacyDistanceText(pharmacy)
+              const mapUrl = getPharmacyMapUrl(pharmacy)
 
               return (
                 <div key={pharmacy.id} className="pharmacy-compact-card">
@@ -1381,23 +1749,41 @@ export default function PharmacyListPage() {
                         </div>
                       </div>
 
-                      {/* Right Text Column: Name, Category Ribbon, Live Status, Address & Hours */}
+                      {/* Right Text Column: Name + Live Status Dot, Category Ribbon, Distance, Address & Hours */}
                       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-                        <h4 style={{
-                          fontWeight: 800,
-                          color: '#0F172A',
-                          fontSize: 15.5,
-                          margin: 0,
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
-                          fontFamily: "'Hind Siliguri', sans-serif",
-                          lineHeight: 1.25
-                        }} title={pharmacy.name}>
-                          {pharmacy.name}
-                        </h4>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
+                          <h4 style={{
+                            fontWeight: 800,
+                            color: '#0F172A',
+                            fontSize: 15.5,
+                            margin: 0,
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                            fontFamily: "'Hind Siliguri', sans-serif",
+                            lineHeight: 1.3
+                          }} title={pharmacy.name}>
+                            {pharmacy.name}
+                          </h4>
+                          <span
+                            title={pharmacy.is_24_hours ? '২৪ ঘণ্টা খোলা' : (pharmacy.is_open_now ? 'এখন খোলা' : 'এখন বন্ধ')}
+                            aria-label={pharmacy.is_24_hours ? '২৪ ঘণ্টা খোলা' : (pharmacy.is_open_now ? 'এখন খোলা' : 'এখন বন্ধ')}
+                            style={{
+                              width: 8,
+                              height: 8,
+                              borderRadius: '50%',
+                              background: (pharmacy.is_24_hours || pharmacy.is_open_now) ? '#10B981' : '#EF4444',
+                              boxShadow: (pharmacy.is_24_hours || pharmacy.is_open_now)
+                                ? '0 0 0 2px rgba(16, 185, 129, 0.22)'
+                                : '0 0 0 2px rgba(239, 68, 68, 0.18)',
+                              display: 'inline-block',
+                              flexShrink: 0,
+                              transform: 'translateY(-1.5px)'
+                            }}
+                          />
+                        </div>
 
-                        {/* Signature Polygon Ribbon + Live Open Status Pill */}
+                        {/* Signature Polygon Ribbon + Live Distance Pill */}
                         <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap', margin: '2px 0' }}>
                           <span style={{
                             display: 'inline-block',
@@ -1413,44 +1799,22 @@ export default function PharmacyListPage() {
                             {PHARMACY_TYPES[pharmacy.pharmacy_type] || 'অনুমোদিত ফার্মেসি'}
                           </span>
 
-                          {pharmacy.is_24_hours ? (
+                          {distanceText && (
                             <span style={{
-                              background: '#EFF6FF',
-                              color: '#1D4ED8',
-                              border: '1px solid #BFDBFE',
+                              background: '#ECFDF5',
+                              color: '#059669',
+                              border: '1px solid #A7F3D0',
                               fontSize: 10,
                               fontWeight: 700,
-                              padding: '1px 5px',
+                              padding: '1px 6px',
                               borderRadius: 4,
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: 3,
                               fontFamily: "'Hind Siliguri', sans-serif"
                             }}>
-                              🌙 ২৪ ঘণ্টা
-                            </span>
-                          ) : (
-                            <span style={{
-                              background: pharmacy.is_open_now ? '#ECFDF5' : '#FEF2F2',
-                              color: pharmacy.is_open_now ? '#059669' : '#B91C1C',
-                              border: `1px solid ${pharmacy.is_open_now ? '#A7F3D0' : '#FECACA'}`,
-                              fontSize: 10,
-                              fontWeight: 700,
-                              padding: '1px 5px',
-                              borderRadius: 4,
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 3,
-                              fontFamily: "'Hind Siliguri', sans-serif"
-                            }}>
-                              <span style={{
-                                width: 5,
-                                height: 5,
-                                borderRadius: '50%',
-                                background: pharmacy.is_open_now ? '#10B981' : '#EF4444',
-                                display: 'inline-block'
-                              }} />
-                              {pharmacy.is_open_now ? 'এখন খোলা' : 'এখন বন্ধ'}
+                              <IconNavigation size={10} color="#059669" style={{ flexShrink: 0 }} />
+                              <span>{distanceText}</span>
                             </span>
                           )}
                         </div>
@@ -1521,12 +1885,12 @@ export default function PharmacyListPage() {
                     </div>
 
                     <div className="pharmacy-bottom-actions">
-                      {pharmacy.google_maps_link && (
+                      {mapUrl && (
                         <a
-                          href={pharmacy.google_maps_link}
+                          href={mapUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          title="গুগল ম্যাপে লোকেশন দেখুন"
+                          title="গুগল ম্যাপে দিকনির্দেশনা দেখুন"
                           style={{
                             width: 34,
                             height: 34,
@@ -1634,6 +1998,17 @@ export default function PharmacyListPage() {
                 overflow: hidden;
                 border-right: 1px solid #E2E8F0;
               }
+              .pharmacy-list-actions {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                flex-wrap: nowrap;
+              }
+              .pharmacy-list-action-btn {
+                white-space: nowrap !important;
+                justify-content: center !important;
+                flex-shrink: 0;
+              }
               @media (max-width: 767px) {
                 .pharmacy-list-card {
                   flex-direction: column !important;
@@ -1645,6 +2020,18 @@ export default function PharmacyListPage() {
                   border-right: none !important;
                   border-bottom: 1px solid #E2E8F0 !important;
                 }
+                .pharmacy-list-actions {
+                  width: 100% !important;
+                  gap: 6px !important;
+                }
+                .pharmacy-list-action-btn {
+                  flex: 1 1 0 !important;
+                  min-width: 0 !important;
+                  height: 36px !important;
+                  padding: 0 8px !important;
+                  font-size: 11.5px !important;
+                  gap: 4px !important;
+                }
               }
             `}</style>
             {pharmacies.map(pharmacy => {
@@ -1654,6 +2041,8 @@ export default function PharmacyListPage() {
               const { areaHierarchy, streetAddress } = getPharmacyAddressInfo(pharmacy)
               const hoursText = formatPharmacyHoursBn(pharmacy)
               const pharmacyImage = pharmacy.logo_url || pharmacy.banner_url
+              const distanceText = getPharmacyDistanceText(pharmacy)
+              const mapUrl = getPharmacyMapUrl(pharmacy)
 
               return (
                 <div
@@ -1697,16 +2086,35 @@ export default function PharmacyListPage() {
                   }}>
                     <div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
-                        <div>
-                          <h3 style={{
-                            fontSize: 18,
-                            fontWeight: 800,
-                            color: '#0F172A',
-                            margin: '0 0 6px 0',
-                            fontFamily: "'Hind Siliguri', sans-serif"
-                          }}>
-                            {pharmacy.name}
-                          </h3>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, minWidth: 0 }}>
+                            <h3 style={{
+                              fontSize: 18,
+                              fontWeight: 800,
+                              color: '#0F172A',
+                              margin: 0,
+                              lineHeight: 1.3,
+                              fontFamily: "'Hind Siliguri', sans-serif"
+                            }}>
+                              {pharmacy.name}
+                            </h3>
+                            <span
+                              title={pharmacy.is_24_hours ? '২৪ ঘণ্টা খোলা' : (pharmacy.is_open_now ? 'এখন খোলা' : 'এখন বন্ধ')}
+                              aria-label={pharmacy.is_24_hours ? '২৪ ঘণ্টা খোলা' : (pharmacy.is_open_now ? 'এখন খোলা' : 'এখন বন্ধ')}
+                              style={{
+                                width: 9,
+                                height: 9,
+                                borderRadius: '50%',
+                                background: (pharmacy.is_24_hours || pharmacy.is_open_now) ? '#10B981' : '#EF4444',
+                                boxShadow: (pharmacy.is_24_hours || pharmacy.is_open_now)
+                                  ? '0 0 0 2px rgba(16, 185, 129, 0.22)'
+                                  : '0 0 0 2px rgba(239, 68, 68, 0.18)',
+                                display: 'inline-block',
+                                flexShrink: 0,
+                                transform: 'translateY(-1.5px)'
+                              }}
+                            />
+                          </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
                             <span style={{
                               display: 'inline-block',
@@ -1730,32 +2138,85 @@ export default function PharmacyListPage() {
                             </span>
                           </div>
                         </div>
+                      </div>
 
-                        <div>
-                          {pharmacy.is_24_hours ? (
-                            <span style={{ background: '#EFF6FF', color: '#1D4ED8', border: '1px solid #BFDBFE', fontSize: 11.5, fontWeight: 700, padding: '3px 10px', borderRadius: 6 }}>
-                              🌙 ২৪ ঘণ্টা খোলা
-                            </span>
-                          ) : (
-                            <span style={{
-                              background: pharmacy.is_open_now ? '#ECFDF5' : '#FEF2F2',
-                              color: pharmacy.is_open_now ? '#059669' : '#B91C1C',
-                              border: `1px solid ${pharmacy.is_open_now ? '#A7F3D0' : '#FECACA'}`,
-                              fontSize: 11.5,
-                              fontWeight: 700,
-                              padding: '3px 10px',
-                              borderRadius: 6
-                            }}>
-                              {pharmacy.is_open_now ? '🟢 এখন খোলা' : '🔴 এখন বন্ধ'}
-                            </span>
+                      <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, fontSize: 13, color: '#0F172A', fontWeight: 700, marginBottom: 8, fontFamily: "'Hind Siliguri', sans-serif" }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          <IconMapPin size={15} color="#00A88C" style={{ flexShrink: 0 }} />
+                          <span>{areaHierarchy}{streetAddress ? ` • ${streetAddress}` : ''}</span>
+                        </span>
+                        {distanceText && (
+                          <span style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                            background: '#ECFDF5',
+                            color: '#059669',
+                            border: '1px solid #A7F3D0',
+                            borderRadius: 12,
+                            padding: '1px 8px',
+                            fontSize: 11.5,
+                            fontWeight: 700
+                          }}>
+                            <IconNavigation size={12} color="#059669" />
+                            <span>{distanceText}</span>
+                          </span>
+                        )}
+                      </div>
+
+                      {((pharmacy.website_url && /^https?:\/\//i.test(String(pharmacy.website_url).trim())) || pharmacy.email) && (
+                        <div style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          flexWrap: 'wrap',
+                          gap: 12,
+                          marginBottom: 8,
+                          fontSize: 12.5,
+                          fontFamily: "'Hind Siliguri', sans-serif"
+                        }}>
+                          {pharmacy.website_url && /^https?:\/\//i.test(String(pharmacy.website_url).trim()) && (
+                            <a
+                              href={String(pharmacy.website_url).trim()}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 5,
+                                color: '#0284C7',
+                                fontWeight: 700,
+                                textDecoration: 'none',
+                                maxWidth: '100%',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap'
+                              }}
+                              title={pharmacy.website_url}
+                            >
+                              <IconWorld size={14} style={{ flexShrink: 0 }} />
+                              <span>ফার্মেসির ওয়েবসাইট ভিজিট করুন</span>
+                              <IconExternalLink size={12} style={{ flexShrink: 0 }} />
+                            </a>
+                          )}
+                          {pharmacy.email && (
+                            <a
+                              href={`mailto:${pharmacy.email}`}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 5,
+                                color: '#475569',
+                                fontWeight: 600,
+                                textDecoration: 'none',
+                                wordBreak: 'break-all'
+                              }}
+                            >
+                              <IconMail size={14} color="#059669" style={{ flexShrink: 0 }} />
+                              <span>{pharmacy.email}</span>
+                            </a>
                           )}
                         </div>
-                      </div>
-
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#0F172A', fontWeight: 700, marginBottom: 8, fontFamily: "'Hind Siliguri', sans-serif" }}>
-                        <IconMapPin size={15} color="#00A88C" style={{ flexShrink: 0 }} />
-                        <span>{areaHierarchy}{streetAddress ? ` • ${streetAddress}` : ''}</span>
-                      </div>
+                      )}
 
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                         <span style={{ background: '#ECFDF5', color: '#047857', border: '1px solid #A7F3D0', padding: '2px 8px', borderRadius: 5, fontSize: 11.5, fontWeight: 700 }}>
@@ -1794,12 +2255,13 @@ export default function PharmacyListPage() {
                         <span style={{ fontSize: 14, fontWeight: 800, color: '#0F172A' }}>{toBn(displayContact || '০১৭********')}</span>
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        {pharmacy.google_maps_link && (
+                      <div className="pharmacy-list-actions">
+                        {mapUrl && (
                           <a
-                            href={pharmacy.google_maps_link}
+                            href={mapUrl}
                             target="_blank"
                             rel="noopener noreferrer"
+                            className="pharmacy-list-action-btn"
                             style={{
                               height: 38,
                               padding: '0 14px',
@@ -1809,13 +2271,15 @@ export default function PharmacyListPage() {
                               border: '1.5px solid #CBD5E1',
                               display: 'inline-flex',
                               alignItems: 'center',
+                              justifyContent: 'center',
                               gap: 5,
                               fontSize: 12.5,
                               fontWeight: 700,
-                              textDecoration: 'none'
+                              textDecoration: 'none',
+                              whiteSpace: 'nowrap'
                             }}
                           >
-                            <IconMapPin size={15} color="#00B875" />
+                            <IconMapPin size={15} color="#00B875" style={{ flexShrink: 0 }} />
                             <span>গুগল ম্যাপ</span>
                           </a>
                         )}
@@ -1824,6 +2288,7 @@ export default function PharmacyListPage() {
                             href={`https://wa.me/88${whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`হ্যালো, আমি ডক্টর বুকলেট (Doctor Booklet) এর মাধ্যমে ${pharmacy.name} এর সাথে যোগাযোগ করছি।`)}`}
                             target="_blank"
                             rel="noopener noreferrer"
+                            className="pharmacy-list-action-btn"
                             style={{
                               height: 38,
                               padding: '0 14px',
@@ -1832,13 +2297,15 @@ export default function PharmacyListPage() {
                               color: '#FFFFFF',
                               display: 'inline-flex',
                               alignItems: 'center',
+                              justifyContent: 'center',
                               gap: 5,
                               fontSize: 12.5,
                               fontWeight: 700,
-                              textDecoration: 'none'
+                              textDecoration: 'none',
+                              whiteSpace: 'nowrap'
                             }}
                           >
-                            <IconBrandWhatsapp size={17} />
+                            <IconBrandWhatsapp size={16} style={{ flexShrink: 0 }} />
                             <span>WhatsApp</span>
                           </a>
                         )}
@@ -1846,6 +2313,7 @@ export default function PharmacyListPage() {
                           type="button"
                           onClick={() => handleRevealContact(pharmacy)}
                           disabled={revealingId === pharmacy.id}
+                          className="pharmacy-list-action-btn"
                           style={{
                             height: 38,
                             padding: '0 16px',
@@ -1857,12 +2325,14 @@ export default function PharmacyListPage() {
                             fontWeight: 800,
                             display: 'inline-flex',
                             alignItems: 'center',
-                            gap: 6,
+                            justifyContent: 'center',
+                            gap: 5,
                             cursor: 'pointer',
+                            whiteSpace: 'nowrap',
                             boxShadow: '0 4px 12px rgba(0, 184, 117, 0.25)'
                           }}
                         >
-                          <IconPhoneCall size={16} />
+                          <IconPhoneCall size={15} style={{ flexShrink: 0 }} />
                           <span>{isRevealed ? 'কল করুন' : 'নম্বর দেখুন'}</span>
                         </button>
                       </div>
@@ -2335,25 +2805,84 @@ export default function PharmacyListPage() {
                           {streetAddress}
                         </div>
                       )}
-                      {p.google_maps_link && (
-                        <a
-                          href={p.google_maps_link}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          style={{
+                      {getPharmacyDistanceText(p) && (
+                        <div style={{ marginBottom: 6 }}>
+                          <span style={{
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: 4,
-                            fontSize: 11,
-                            fontWeight: 700,
+                            background: '#ECFDF5',
                             color: '#059669',
-                            textDecoration: 'none'
-                          }}
-                        >
-                          <IconExternalLink size={12} />
-                          <span>গুগল ম্যাপে দেখুন</span>
-                        </a>
+                            border: '1px solid #A7F3D0',
+                            borderRadius: 12,
+                            padding: '2px 8px',
+                            fontSize: 11,
+                            fontWeight: 700
+                          }}>
+                            <IconNavigation size={11} color="#059669" />
+                            <span>আপনার অবস্থান থেকে {getPharmacyDistanceText(p)} দূরে</span>
+                          </span>
+                        </div>
                       )}
+                      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
+                        {getPharmacyMapUrl(p) && (
+                          <a
+                            href={getPharmacyMapUrl(p)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
+                              fontSize: 11,
+                              fontWeight: 700,
+                              color: '#059669',
+                              textDecoration: 'none'
+                            }}
+                          >
+                            <IconExternalLink size={12} />
+                            <span>গুগল ম্যাপে দিকনির্দেশনা দেখুন</span>
+                          </a>
+                        )}
+                        {p.website_url && /^https?:\/\//i.test(String(p.website_url).trim()) && (
+                          <a
+                            href={String(p.website_url).trim()}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
+                              fontSize: 11,
+                              fontWeight: 700,
+                              color: '#0284C7',
+                              textDecoration: 'none'
+                            }}
+                          >
+                            <IconWorld size={13} />
+                            <span>ফার্মেসির ওয়েবসাইট ভিজিট করুন</span>
+                            <IconExternalLink size={11} />
+                          </a>
+                        )}
+                        {p.email && (
+                          <a
+                            href={`mailto:${p.email}`}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
+                              fontSize: 11,
+                              fontWeight: 700,
+                              color: '#475569',
+                              textDecoration: 'none',
+                              wordBreak: 'break-all'
+                            }}
+                          >
+                            <IconMail size={13} color="#059669" style={{ flexShrink: 0 }} />
+                            <span>{p.email}</span>
+                          </a>
+                        )}
+                      </div>
                     </div>
                   </Col>
 
@@ -2510,6 +3039,27 @@ export default function PharmacyListPage() {
           )
         })()}
       </Modal>
+
+      {/* ── AUTH PROMPT CENTER POP-UP MODAL ── */}
+      <AuthPromptModal
+        show={showAuthModal}
+        onHide={() => setShowAuthModal(false)}
+        targetUrl="/pharmacy-register"
+        type="pharmacy"
+      />
+
+      {/* ── LIVE LOCATION PROMPT BANNER (Hospital Standard) ── */}
+      <LocationPromptBanner
+        userLocation={userLocation}
+        loading={locationLoading}
+        error={locationError}
+        permissionStatus={permissionStatus}
+        onRequestLocation={requestLocation}
+        entityType="pharmacy"
+        onSuccess={() => {
+          setIsNearMeActive(true)
+        }}
+      />
     </div>
   )
 }

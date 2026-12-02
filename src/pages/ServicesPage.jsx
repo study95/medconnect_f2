@@ -543,7 +543,7 @@ export default function ServicesPage() {
             variant="light"
             links={[
               { label: 'হোম', href: '/' },
-              { label: 'আমাদের প্ল্যাটফর্ম সেবা সমূহ' }
+              { label: 'আমাদের ই-সেবাসমূহ' }
             ]}
           />
         </div>

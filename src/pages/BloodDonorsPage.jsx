@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { Container, Row, Col, Modal, Button, Form, Spinner, Badge } from 'react-bootstrap'
 import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
+import AuthPromptModal from '../components/common/AuthPromptModal'
 import BreadcrumbHUD from '../components/common/BreadcrumbHUD'
 import { 
   IconDroplet, IconHeart, IconSearch, IconMapPin, IconPhone, IconPhoneCall, 
@@ -116,6 +118,17 @@ function BloodDonorSkeletonGrid({ count = 6, viewMode = 'grid' }) {
 
 export default function BloodDonorsPage() {
   const navigate = useNavigate()
+  const { isLoggedIn } = useAuth()
+  const [showAuthModal, setShowAuthModal] = useState(false)
+
+  const handleRegisterClick = (e) => {
+    if (e) e.preventDefault()
+    if (isLoggedIn) {
+      navigate('/blood-donors/register')
+    } else {
+      setShowAuthModal(true)
+    }
+  }
 
   // Filter States
   const [searchQuery, setSearchQuery] = useState('')
@@ -1145,9 +1158,11 @@ export default function BloodDonorsPage() {
 
               {/* CTA Action: Donor Registration */}
               <div className="hero-cta-btns">
-                <Link
-                  to="/blood-donors/register"
+                <button
+                  type="button"
+                  onClick={handleRegisterClick}
                   className="hero-btn-register"
+                  style={{ border: 'none', cursor: 'pointer', textAlign: 'center' }}
                 >
                   <span style={{
                     width: 26, height: 26, borderRadius: '50%',
@@ -1159,7 +1174,7 @@ export default function BloodDonorsPage() {
                   </span>
                   <span style={{ fontWeight: 800 }}>রক্তদাতা হিসেবে নিবন্ধন করুন</span>
                   <IconArrowRight size={15} color="#FFFFFF" style={{ opacity: 0.9 }} />
-                </Link>
+                </button>
               </div>
             </Col>
 
@@ -2606,6 +2621,14 @@ export default function BloodDonorsPage() {
           )}
         </Modal.Body>
       </Modal>
+
+      {/* ── AUTH PROMPT CENTER POP-UP MODAL ── */}
+      <AuthPromptModal
+        show={showAuthModal}
+        onHide={() => setShowAuthModal(false)}
+        targetUrl="/blood-donors/register"
+        type="blood"
+      />
     </div>
   )
 }

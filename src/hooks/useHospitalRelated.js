@@ -16,8 +16,18 @@ export default function useHospitalRelated(identifier) {
     staleTime: 5 * 60 * 1000,
   })
 
+  const doctors = query.data?.doctors || []
+  const totalDoctorsCount = Number(
+    query.data?.total_doctors_count ?? query.data?.meta?.total ?? doctors.length
+  )
+  const hasMoreDoctors = Boolean(
+    query.data?.meta?.has_more ?? totalDoctorsCount > doctors.length
+  )
+
   return {
-    doctors: query.data?.doctors || [],
+    doctors,
+    totalDoctorsCount,
+    hasMoreDoctors,
     relatedHospitals: query.data?.related_hospitals || [],
     specialties: query.data?.specialties || [],
     districtLink: query.data?.district_link || '',

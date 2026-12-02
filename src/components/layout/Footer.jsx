@@ -80,7 +80,7 @@ function Footer() {
     { label: 'ফার্মেসি ডিরেক্টরি', to: '/pharmacies', icon: <IconBuildingStore size={16} /> },
     { label: 'রক্তদাতা নেটওয়ার্ক', to: '/blood-donors', icon: <IconDroplet size={16} /> },
     { label: 'জরুরি অ্যাম্বুলেন্স', to: '/ambulances', icon: <IconAmbulance size={16} /> },
-    { label: 'স্বাস্থ্য সেবা', to: '/services', icon: <IconServer size={16} /> },
+    { label: 'ই-সেবা', to: '/services', icon: <IconServer size={16} /> },
     { label: 'যোগাযোগ করুন', to: '/contact', icon: <IconMessage size={16} /> },
   ]
 

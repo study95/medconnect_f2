@@ -397,6 +397,18 @@ export default function AdminPharmaciesPage() {
                           WhatsApp: {p.whatsapp_number}
                         </div>
                       )}
+                      {p.website_url && /^https?:\/\//i.test(String(p.website_url).trim()) && (
+                        <div style={{ fontSize: 11.5, marginTop: 3 }}>
+                          <a
+                            href={String(p.website_url).trim()}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ color: '#0284C7', fontWeight: 600, textDecoration: 'none' }}
+                          >
+                            🌐 ওয়েবসাইট দেখুন ↗
+                          </a>
+                        </div>
+                      )}
                       {p.is_24_hours ? (
                         <span style={{ fontSize: 11, color: '#2563EB', background: '#EFF6FF', padding: '2px 6px', borderRadius: 4, display: 'inline-block', marginTop: 4, fontWeight: 700 }}>
                           🌙 ২৪ ঘণ্টা খোলা

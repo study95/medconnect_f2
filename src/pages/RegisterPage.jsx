@@ -18,6 +18,7 @@ import { validateStrongPassword } from '../utils/passwordValidator'
 import LegalDocumentModal from '../components/common/LegalDocumentModal'
 import CustomCheckbox from '../components/common/CustomCheckbox'
 import TurnstileWidget, { isTurnstileEnabled } from '../components/common/TurnstileWidget'
+import { useRuntimeConfig } from '../utils/runtimeConfig'
 import { useSiteSettings } from '../utils/contentService'
 import { getMediaUrl } from '../utils/mediaUtils'
 import '../styles/auth-premium.css'
@@ -35,6 +36,7 @@ const HOSPITAL_TYPES = [
 ]
 
 const RegisterPage = () => {
+  const runtimeConfig = useRuntimeConfig()
   const navigate = useNavigate()
   const location = useLocation()
   const site = useSiteSettings()
@@ -1579,31 +1581,34 @@ const RegisterPage = () => {
                             পুনরায় পাঠান ({formatCountdown(throttleTimer)})
                           </span>
                         ) : (
-                          <>
-                            <TurnstileWidget
-                              onVerify={setTurnstileToken}
-                              resetKey={turnstileResetKey}
-                            />
-                            <button
-                              type="button"
-                              onClick={handleSendOTP}
-                              disabled={loading || (isTurnstileEnabled() && !turnstileToken)}
-                              style={{
-                                background: 'none',
-                                border: 'none',
-                                color: (isTurnstileEnabled() && !turnstileToken) ? '#94A3B8' : '#00B875',
-                                fontWeight: 700,
-                                fontSize: 13,
-                                cursor: (loading || (isTurnstileEnabled() && !turnstileToken)) ? 'not-allowed' : 'pointer',
-                                textDecoration: (isTurnstileEnabled() && !turnstileToken) ? 'none' : 'underline',
-                                padding: 0
-                              }}
-                            >
-                              {loading ? 'পাঠানো হচ্ছে...' : 'পুনরায় পাঠান'}
-                            </button>
-                          </>
+                          <button
+                            type="button"
+                            onClick={handleSendOTP}
+                            disabled={loading || (isTurnstileEnabled() && !turnstileToken)}
+                            style={{
+                              background: 'none',
+                              border: 'none',
+                              color: (isTurnstileEnabled() && !turnstileToken) ? '#94A3B8' : '#00B875',
+                              fontWeight: 700,
+                              fontSize: 13,
+                              cursor: (loading || (isTurnstileEnabled() && !turnstileToken)) ? 'not-allowed' : 'pointer',
+                              textDecoration: (isTurnstileEnabled() && !turnstileToken) ? 'none' : 'underline',
+                              padding: 0
+                            }}
+                          >
+                            {loading ? 'পাঠানো হচ্ছে...' : 'পুনরায় পাঠান'}
+                          </button>
                         )}
                       </div>
+
+                      {otpTimer <= 0 && throttleTimer <= 0 && (
+                        <div style={{ marginTop: 10 }}>
+                          <TurnstileWidget
+                            onVerify={setTurnstileToken}
+                            resetKey={turnstileResetKey}
+                          />
+                        </div>
+                      )}
                     </Form.Group>
 
                     <Button

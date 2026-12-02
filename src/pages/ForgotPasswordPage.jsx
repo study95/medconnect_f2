@@ -495,20 +495,30 @@ export default function ForgotPasswordPage() {
               </div>
 
               {/* Resend Timer / Action */}
-              <div className="fp-resend-row">
+              <div className="fp-resend-row" style={{ flexDirection: 'column', gap: 10 }}>
                 {timer > 0 ? (
                   <span className="fp-timer-text">
                     পুনরায় ওটিপি পাঠাতে অপেক্ষা করুন: <strong>{formatCountdown(timer)}</strong>
                   </span>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={handleSendOtp}
-                    disabled={loading}
-                    className="fp-resend-btn"
-                  >
-                    আবার ওটিপি পাঠান
-                  </button>
+                  <>
+                    {isTurnstileEnabled() && (
+                      <div style={{ width: '100%', maxWidth: 300, margin: '0 auto' }}>
+                        <TurnstileWidget
+                          onVerify={setTurnstileToken}
+                          resetKey={turnstileResetKey}
+                        />
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleSendOtp}
+                      disabled={loading || (isTurnstileEnabled() && !turnstileToken)}
+                      className="fp-resend-btn"
+                    >
+                      আবার ওটিপি পাঠান
+                    </button>
+                  </>
                 )}
               </div>
 

@@ -15,7 +15,13 @@ export default function PatientLoginPage() {
   const location = useLocation()
   const { loginAsPatient } = useAuth()
 
-  const from = location.state?.from?.pathname || '/'
+  const resolveReturnUrl = (raw) => {
+    if (!raw) return null
+    if (typeof raw === 'string') return raw
+    if (raw.pathname) return raw.pathname + (raw.search || '') + (raw.hash || '')
+    return null
+  }
+  const from = resolveReturnUrl(location.state?.from) || '/'
 
   const [step, setStep] = useState(1) // 1 = identifier, 2 = password
   const [identifier, setIdentifier] = useState('')
@@ -67,7 +73,22 @@ export default function PatientLoginPage() {
         savedReturnPath = sessionStorage.getItem('post_idle_return_url')
         if (savedReturnPath) sessionStorage.removeItem('post_idle_return_url')
       } catch {}
-      const target = (from && from !== '/' && !from.startsWith('/login')) ? from : (savedReturnPath || '/')
+
+      const isAuthRoute = (path) => {
+        if (!path || typeof path !== 'string') return true
+        const lower = path.toLowerCase()
+        return (
+          lower.startsWith('/login') ||
+          lower.startsWith('/register') ||
+          lower.startsWith('/pending-verification') ||
+          lower.startsWith('/forgot-password') ||
+          lower.startsWith('/reset-password')
+        )
+      }
+
+      const target = (from && from !== '/' && !isAuthRoute(from))
+        ? from
+        : (savedReturnPath && !isAuthRoute(savedReturnPath) ? savedReturnPath : '/')
       navigate(target, { replace: true })
     } else {
       setError(result.message || 'Invalid credentials. Please try again.')

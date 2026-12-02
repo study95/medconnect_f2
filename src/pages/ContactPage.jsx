@@ -1,14 +1,18 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { Container, Row, Col, Modal } from 'react-bootstrap'
+import { Swiper, SwiperSlide } from 'swiper/react'
+import { EffectCards, Autoplay } from 'swiper/modules'
+import 'swiper/css/effect-cards'
 import { 
   MapPin, Phone, Mail, Globe, Clock, Send, ShieldCheck, 
   Headset, CheckCircle2, Copy, ExternalLink,
   Building2, ArrowRight, MessageSquare, ChevronDown,
   Sparkles, MessageCircle, User, Stethoscope, 
   CreditCard, Wrench, Navigation, Check, HelpCircle, Plus, Minus, AlertTriangle,
-  Search, RefreshCw, Calendar, ArrowLeft, X
+  Search, RefreshCw, Calendar, ArrowLeft, X, Lock
 } from 'lucide-react'
+import { useAuth } from '../context/AuthContext'
 import { getContent, fetchContentFromBackend } from '../utils/contentService'
 import { safeHttpUrl } from '../utils/sanitizeHtml'
 import axiosInstance from '../api/axiosInstance'
@@ -16,7 +20,30 @@ import BreadcrumbHUD from '../components/common/BreadcrumbHUD'
 import TurnstileWidget, { isTurnstileEnabled } from '../components/common/TurnstileWidget'
 
 export default function ContactPage() {
+  const { isLoggedIn, user } = useAuth()
   const [cms, setCms] = useState(getContent())
+
+  const normalizeBdPhone = (raw) => {
+    if (!raw) return ''
+    const bn = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯']
+    const en = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
+    let str = String(raw)
+    bn.forEach((b, i) => { str = str.replaceAll(b, en[i]) })
+    const digits = str.replace(/[^\d]/g, '')
+    return (digits.startsWith('8801') && digits.length === 13) ? digits.slice(2) : digits
+  }
+
+  const lockedName = isLoggedIn && user?.name?.trim() ? user.name.trim() : ''
+  const rawUserPhone = isLoggedIn ? normalizeBdPhone(user?.phone || user?.mobile || '') : ''
+  const lockedPhone = /^01[3-9]\d{8}$/.test(rawUserPhone) ? rawUserPhone : ''
+  const rawUserEmail = isLoggedIn && user?.email?.trim() ? user.email.trim() : ''
+  const lockedEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawUserEmail) ? rawUserEmail : ''
+
+  const isNameLocked = Boolean(lockedName)
+  const isPhoneLocked = Boolean(lockedPhone)
+  const isEmailLocked = Boolean(lockedEmail)
+
+  const wasLoggedInRef = useRef(isLoggedIn)
 
   useEffect(() => {
     const handleUpdate = () => setCms(getContent())
@@ -32,13 +59,42 @@ export default function ContactPage() {
   const [activeFormTab, setActiveFormTab] = useState('send') // 'send' or 'track'
   const [activeDepartment, setActiveDepartment] = useState('general')
   const [form, setForm] = useState({ 
-    name: '', 
-    email: '', 
-    phone: '', 
+    name: lockedName, 
+    email: lockedEmail, 
+    phone: lockedPhone, 
     subject: 'অ্যাপয়েন্টমেন্ট ও রোগী সেবা', 
     extraField: '', 
     message: '' 
   })
+
+  // Auto-fill and lock verified account info whenever authenticated user loads or changes
+  useEffect(() => {
+    if (isLoggedIn) {
+      setForm(prev => ({
+        ...prev,
+        name: lockedName || prev.name,
+        phone: lockedPhone || prev.phone,
+        email: lockedEmail || prev.email,
+      }))
+      setFieldErrors(prev => {
+        if (!prev.name && !prev.phone && !prev.email) return prev
+        const next = { ...prev }
+        if (lockedName) delete next.name
+        if (lockedPhone) delete next.phone
+        if (lockedEmail) delete next.email
+        return next
+      })
+    } else if (wasLoggedInRef.current) {
+      // Clear previously locked account details on logout
+      setForm(prev => ({
+        ...prev,
+        name: '',
+        phone: '',
+        email: '',
+      }))
+    }
+    wasLoggedInRef.current = isLoggedIn
+  }, [isLoggedIn, lockedName, lockedPhone, lockedEmail])
   const [loading, setLoading] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [submitError, setSubmitError] = useState('')
@@ -195,6 +251,13 @@ export default function ContactPage() {
   }, [submitError])
 
   const handleFieldChange = (field, value) => {
+    if (
+      (field === 'name' && isNameLocked) ||
+      (field === 'phone' && isPhoneLocked) ||
+      (field === 'email' && isEmailLocked)
+    ) {
+      return
+    }
     setForm(prev => ({ ...prev, [field]: value }))
     if (fieldErrors[field]) {
       setFieldErrors(prev => {
@@ -216,24 +279,27 @@ export default function ContactPage() {
       return
     }
 
+    const effectiveName = isNameLocked ? lockedName : (form.name || '').trim()
+    const effectivePhoneRaw = isPhoneLocked ? lockedPhone : (form.phone || '')
+    const cleanPhone = normalizeBdPhone(effectivePhoneRaw)
+    const effectiveEmail = isEmailLocked ? lockedEmail : (form.email || '').trim()
+
     const errs = {}
 
-    if (!form.name?.trim()) {
+    if (!effectiveName) {
       errs.name = 'আপনার পুরো নাম লিখুন।'
     }
 
-    const rawDigits = form.phone.replace(/[^\d]/g, '')
-    const cleanPhone = (rawDigits.startsWith('8801') && rawDigits.length === 13) ? rawDigits.slice(2) : rawDigits
     const bdPhoneRegex = /^01[3-9]\d{8}$/
-    if (!form.phone?.trim()) {
+    if (!effectivePhoneRaw.trim()) {
       errs.phone = 'মোবাইল নম্বর প্রদান করুন।'
     } else if (!bdPhoneRegex.test(cleanPhone)) {
       errs.phone = 'সঠিক ১১ ডিজিটের বাংলাদেশি মোবাইল নম্বর প্রদান করুন (যেমন: 017XXXXXXXX)।'
     }
 
-    if (!form.email?.trim()) {
+    if (!effectiveEmail) {
       errs.email = 'ইমেইল ঠিকানা প্রদান করুন।'
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(effectiveEmail)) {
       errs.email = 'সঠিক ইমেইল ফরম্যাট প্রদান করুন (যেমন: example@domain.com)।'
     }
 
@@ -261,9 +327,9 @@ export default function ContactPage() {
         : form.subject
 
       const payload = {
-        name: form.name.trim(),
+        name: effectiveName,
         phone: cleanPhone,
-        email: form.email.trim(),
+        email: effectiveEmail,
         department: form.subject,
         extra_field: form.extraField?.trim() || null,
         subject: fullSubject,
@@ -295,9 +361,9 @@ export default function ContactPage() {
       } catch {}
 
       setForm({ 
-        name: '', 
-        email: '', 
-        phone: '', 
+        name: lockedName, 
+        email: lockedEmail, 
+        phone: lockedPhone, 
         subject: DEPARTMENTS.find(d => d.id === activeDepartment)?.label || 'অ্যাপয়েন্টমেন্ট ও রোগী সেবা', 
         extraField: '', 
         message: '' 
@@ -429,6 +495,36 @@ export default function ContactPage() {
             padding-bottom: 55px;
           }
         }
+        @media (max-width: 767.98px) {
+          .contact-hero {
+            padding-top: 16px;
+          }
+        }
+        @media (max-width: 575px) {
+          .contact-hero {
+            padding-top: 18px;
+            padding-bottom: 44px;
+          }
+          .contact-hero-badge {
+            font-size: 11px !important;
+            padding: 4px 11px !important;
+            margin-bottom: 10px !important;
+            gap: 6px !important;
+          }
+          .contact-hero-title {
+            font-size: 20px !important;
+            line-height: 1.32 !important;
+            margin-bottom: 8px !important;
+            font-weight: 800 !important;
+            letter-spacing: -0.2px !important;
+          }
+          .contact-hero-subtitle {
+            font-size: 12.5px !important;
+            line-height: 1.55 !important;
+            margin-bottom: 16px !important;
+            color: rgba(255, 255, 255, 0.86) !important;
+          }
+        }
         .contact-hero-grid {
           position: absolute;
           inset: 0;
@@ -533,20 +629,195 @@ export default function ContactPage() {
 
         .channel-action-card {
           background: #FFFFFF;
-          border-radius: 20px;
-          padding: 22px 20px;
-          border: 1.5px solid #E2E8F0;
-          box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.05), 0 8px 10px -6px rgba(15, 23, 42, 0.02);
-          transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+          border-radius: 18px;
+          padding: 20px;
+          border: 1px solid #E2E8F0;
+          box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.03);
+          transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease, border-color 0.22s ease;
           height: 100%;
           display: flex;
           flex-direction: column;
           justify-content: space-between;
           position: relative;
-          overflow: hidden;
         }
         .channel-action-card:hover {
-          transform: translateY(-5px);
+          transform: translateY(-4px);
+          box-shadow: 0 18px 36px -10px rgba(15, 23, 42, 0.12), 0 4px 10px rgba(15, 23, 42, 0.04);
+        }
+        .channel-action-card.theme-phone:hover { border-color: #A7F3D0; }
+        .channel-action-card.theme-whatsapp:hover { border-color: #86EFAC; }
+        .channel-action-card.theme-email:hover { border-color: #BFDBFE; }
+        .channel-action-card.theme-messenger:hover { border-color: #BAE6FD; }
+
+        .channel-icon-box {
+          width: 44px;
+          height: 44px;
+          border-radius: 12px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+          transition: transform 0.22s ease;
+        }
+        .channel-action-card:hover .channel-icon-box {
+          transform: scale(1.05);
+        }
+
+        .channel-status-pill {
+          font-size: 11px;
+          font-weight: 700;
+          color: #475569;
+          background: #F8FAFC;
+          border: 1px solid #E2E8F0;
+          padding: 3px 9px;
+          border-radius: 99px;
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          white-space: nowrap;
+        }
+
+        .channel-cta-btn {
+          flex: 1;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 7px;
+          border-radius: 11px;
+          padding: 9px 12px;
+          font-weight: 700;
+          font-size: 13px;
+          text-decoration: none;
+          border: 1px solid transparent;
+          transition: all 0.2s ease;
+          white-space: nowrap;
+        }
+        .channel-cta-btn.btn-phone {
+          background: #ECFDF5;
+          color: #008754;
+          border-color: #C6F6E2;
+        }
+        .channel-action-card.theme-phone:hover .channel-cta-btn.btn-phone,
+        .channel-cta-btn.btn-phone:hover {
+          background: #00B875;
+          color: #FFFFFF;
+          border-color: #00B875;
+          box-shadow: 0 4px 12px rgba(0, 184, 117, 0.25);
+        }
+
+        .channel-cta-btn.btn-whatsapp {
+          background: #F0FDF4;
+          color: #15803D;
+          border-color: #BBF7D0;
+        }
+        .channel-action-card.theme-whatsapp:hover .channel-cta-btn.btn-whatsapp,
+        .channel-cta-btn.btn-whatsapp:hover {
+          background: #16A34A;
+          color: #FFFFFF;
+          border-color: #16A34A;
+          box-shadow: 0 4px 12px rgba(22, 163, 74, 0.25);
+        }
+
+        .channel-cta-btn.btn-email {
+          background: #EFF6FF;
+          color: #1D4ED8;
+          border-color: #BFDBFE;
+        }
+        .channel-action-card.theme-email:hover .channel-cta-btn.btn-email,
+        .channel-cta-btn.btn-email:hover {
+          background: #2563EB;
+          color: #FFFFFF;
+          border-color: #2563EB;
+          box-shadow: 0 4px 12px rgba(37, 99, 235, 0.24);
+        }
+
+        .channel-cta-btn.btn-messenger {
+          background: #F0F9FF;
+          color: #0369A1;
+          border-color: #BAE6FD;
+        }
+        .channel-action-card.theme-messenger:hover .channel-cta-btn.btn-messenger,
+        .channel-cta-btn.btn-messenger:hover {
+          background: #0284C7;
+          color: #FFFFFF;
+          border-color: #0284C7;
+          box-shadow: 0 4px 12px rgba(2, 132, 199, 0.24);
+        }
+
+        .channel-copy-btn {
+          width: 39px;
+          height: 39px;
+          border-radius: 11px;
+          border: 1px solid #E2E8F0;
+          background: #F8FAFC;
+          color: #64748B;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+          transition: all 0.2s ease;
+        }
+        .channel-copy-btn:hover {
+          background: #F1F5F9;
+          border-color: #CBD5E1;
+          color: #0F172A;
+        }
+
+        /* ── MOBILE 3D STACKED CARD DECK (SWIPER EFFECTCARDS - RAZOR SHARP TEXT) ── */
+        .mobile-channel-deck-wrap {
+          overflow: hidden;
+          padding: 10px 0 6px;
+        }
+        .mobile-channel-cards-swiper {
+          width: 300px;
+          max-width: calc(100% - 48px);
+          margin: 0 auto;
+          overflow: visible !important;
+          perspective: none !important;
+        }
+        .mobile-channel-cards-swiper.swiper-3d,
+        .mobile-channel-cards-swiper.swiper-3d .swiper-wrapper {
+          perspective: none !important;
+          transform-style: flat !important;
+        }
+        .mobile-channel-cards-swiper .swiper-slide {
+          border-radius: 18px;
+          height: auto;
+          background: transparent;
+          transform-style: flat !important;
+          backface-visibility: visible !important;
+          -webkit-font-smoothing: subpixel-antialiased;
+          text-rendering: optimizeLegibility;
+          will-change: auto;
+        }
+        .mobile-channel-cards-swiper .channel-action-card {
+          min-height: 214px;
+          padding: 18px;
+          background: #FFFFFF;
+          border: 1.5px solid #D8E2EC;
+          box-shadow: 0 14px 30px -8px rgba(15, 23, 42, 0.14), 0 4px 10px rgba(15, 23, 42, 0.05);
+          transition: transform 0.25s ease, background-color 0.25s ease, border-color 0.25s ease;
+        }
+        .mobile-channel-cards-swiper .channel-action-card:hover {
+          transform: none;
+        }
+        .mobile-channel-cards-swiper .swiper-slide:not(.swiper-slide-active) .channel-action-card {
+          background: #F1F5F9;
+          border-color: #CBD5E1;
+          transform: scale(0.95);
+        }
+        .mobile-channel-cards-swiper .swiper-slide-active .swiper-slide-shadow {
+          opacity: 0 !important;
+        }
+        .mobile-channel-cards-swiper .swiper-slide-shadow {
+          background: rgba(15, 23, 42, 0.08) !important;
+          border-radius: 18px;
+        }
+        @media (max-width: 575px) {
+          .contact-main-section {
+            padding-top: 20px !important;
+          }
         }
 
         /* ── DEPARTMENT PILLS (MOBILE TOUCH-FRIENDLY & DESKTOP BALANCED GRID) ── */
@@ -662,6 +933,42 @@ export default function ContactPage() {
           border-color: #00B875;
           background: #FFFFFF;
           box-shadow: 0 0 0 3.5px rgba(0, 184, 117, 0.15);
+        }
+        .contact-input.is-locked {
+          background: #F1F5F9 !important;
+          color: #0F172A !important;
+          font-weight: 600;
+          border-color: #CBD5E1 !important;
+          cursor: not-allowed !important;
+          user-select: none;
+          padding-right: 40px !important;
+        }
+        .contact-input.is-locked:focus {
+          border-color: #CBD5E1 !important;
+          background: #F1F5F9 !important;
+          box-shadow: none !important;
+        }
+        .input-group-custom .input-lock-icon {
+          position: absolute;
+          right: 14px;
+          top: 50%;
+          transform: translateY(-50%);
+          color: #64748B;
+          pointer-events: none;
+          display: flex;
+          align-items: center;
+        }
+        .verified-field-tag {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          font-size: 11px;
+          font-weight: 700;
+          color: #059669;
+          background: #ECFDF5;
+          border: 1px solid #A7F3D0;
+          padding: 1px 8px;
+          border-radius: 99px;
         }
         .contact-input::placeholder {
           color: #94A3B8;
@@ -1382,7 +1689,7 @@ export default function ContactPage() {
         <Container style={{ position: 'relative', zIndex: 2, marginTop: 12 }}>
           <Row className="align-items-center g-4">
             <Col lg={8} md={12}>
-              <div style={{
+              <div className="contact-hero-badge" style={{
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 8,
@@ -1406,7 +1713,7 @@ export default function ContactPage() {
                 <span>{contact.hero_badge || 'সার্বক্ষণিক কানেক্টিভিটি ও কাস্টমার কেয়ার'}</span>
               </div>
 
-              <h1 style={{ 
+              <h1 className="contact-hero-title" style={{ 
                 color: 'white', 
                 fontWeight: 900, 
                 fontSize: 'clamp(26px, 4.5vw, 42px)', 
@@ -1415,10 +1722,15 @@ export default function ContactPage() {
                 letterSpacing: '-0.3px',
                 textShadow: '0 2px 20px rgba(0, 0, 0, 0.2)'
               }}>
-                {contact.hero_title || 'ডাক্তার বুকলেট কন্টাক্ট হাব: আমরা সার্বক্ষণিক আপনার পাশে'}
+                <span className="d-none d-sm-inline">
+                  {contact.hero_title || 'ডাক্তার বুকলেট কন্টাক্ট হাব: আমরা সার্বক্ষণিক আপনার পাশে'}
+                </span>
+                <span className="d-inline d-sm-none">
+                  আমরা সার্বক্ষণিক আপনার পাশে
+                </span>
               </h1>
 
-              <p style={{ 
+              <p className="contact-hero-subtitle" style={{ 
                 color: 'rgba(255,255,255,0.92)', 
                 fontSize: 'clamp(14px, 1.8vw, 16px)', 
                 lineHeight: 1.7, 
@@ -1426,7 +1738,12 @@ export default function ContactPage() {
                 maxWidth: 620,
                 fontWeight: 400
               }}>
-                {contact.hero_subtitle || 'রোগী, নিবন্ধিত ডাক্তার কিংবা হাসপাতাল কর্তৃপক্ষ—যেকোনো প্রশ্ন, প্রযুক্তিগত সহায়তা বা প্রাতিষ্ঠানিক অংশীদারিত্বের জন্য আমাদের বিশেষজ্ঞ টিমের সাথে যোগাযোগ করুন।'}
+                <span className="d-none d-sm-inline">
+                  {contact.hero_subtitle || 'রোগী, নিবন্ধিত ডাক্তার কিংবা হাসপাতাল কর্তৃপক্ষ—যেকোনো প্রশ্ন, প্রযুক্তিগত সহায়তা বা প্রাতিষ্ঠানিক অংশীদারিত্বের জন্য আমাদের বিশেষজ্ঞ টিমের সাথে যোগাযোগ করুন।'}
+                </span>
+                <span className="d-inline d-sm-none">
+                  যেকোনো প্রশ্ন বা সহায়তার জন্য সরাসরি যোগাযোগ করুন।
+                </span>
               </p>
 
               {/* Service SLA Highlights: Balanced 2x2 Grid with Zero Gaps */}
@@ -1507,344 +1824,259 @@ export default function ContactPage() {
         </Container>
       </section>
 
-      {/* ── QUICK ACTION CHANNELS STRIP (INSTANT BRAND RECOGNITION) ── */}
-      <Container className="contact-strip-container">
-        <Row className="g-3">
-          {/* 1. Phone Hotline Card */}
-          <Col lg={3} sm={6} xs={12}>
-            <div 
-              className="channel-action-card" 
-              style={{
-                background: 'linear-gradient(180deg, #F0FDF4 0%, #FFFFFF 35%)',
-                borderColor: '#BBF7D0'
-              }}
-            >
-              {/* Brand Top Line */}
-              <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 4, background: '#00B875' }} />
-              
-              {/* Watermark Icon */}
-              <div style={{ position: 'absolute', right: -12, bottom: -12, color: '#00B875', opacity: 0.05, pointerEvents: 'none' }}>
-                <Phone size={95} />
-              </div>
-
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-                  <div style={{ 
-                    width: 48, height: 48, borderRadius: 14, 
-                    background: '#00B875', color: 'white', 
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    boxShadow: '0 6px 14px rgba(0, 184, 117, 0.3)'
-                  }}>
-                    <Phone size={22} />
+      {/* ── QUICK ACTION CHANNELS STRIP (DESKTOP GRID + MOBILE 3D STACKED CARD DECK) ── */}
+      {(() => {
+        const channelCards = [
+          {
+            key: 'phone',
+            pillLabel: 'কল',
+            pillIcon: <Phone size={12} />,
+            pillActiveClass: 'active-phone',
+            node: (
+              <div className="channel-action-card theme-phone">
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 14 }}>
+                    <div
+                      className="channel-icon-box"
+                      style={{ background: '#ECFDF5', color: '#009E64', border: '1px solid #C6F6E2' }}
+                    >
+                      <Phone size={20} strokeWidth={2.1} />
+                    </div>
+                    <span className="channel-status-pill">
+                      <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#10B981', display: 'inline-block' }} />
+                      {contact.phone_badge || '২৪/৭ সচল'}
+                    </span>
                   </div>
-                  <span style={{ 
-                    fontSize: 11.5, fontWeight: 800, 
-                    background: '#DCFCE7', color: '#166534', 
-                    border: '1px solid #86EFAC',
-                    padding: '4px 10px', borderRadius: 99,
-                    display: 'inline-flex', alignItems: 'center', gap: 5
-                  }}>
-                    <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#16A34A', display: 'inline-block' }} />
-                    {contact.phone_badge || '২৪/৭ হেল্পলাইন'}
-                  </span>
+                  <h5 style={{ fontWeight: 800, fontSize: 15.5, color: '#0F172A', marginBottom: 4 }}>টেলিফোন কল</h5>
+                  <p style={{ color: '#008754', fontWeight: 800, fontSize: 15, margin: 0, letterSpacing: '0.2px' }}>
+                    {phoneValue}
+                  </p>
+                  <p style={{ color: '#64748B', fontSize: 12, margin: '4px 0 0', lineHeight: 1.45 }}>
+                    {contact.phone_subtitle || 'সরাসরি সেন্ট্রাল কল সেন্টারে কথা বলুন'}
+                  </p>
                 </div>
-                <h5 style={{ fontWeight: 900, fontSize: 16, color: '#0F172A', marginBottom: 4 }}>টেলিফোন কল</h5>
-                <p style={{ color: '#00B875', fontWeight: 900, fontSize: 16, margin: 0, letterSpacing: '0.3px' }}>
-                  {phoneValue}
-                </p>
-                <p style={{ color: '#64748B', fontSize: 12, margin: '3px 0 0' }}>
-                  {contact.phone_subtitle || 'সরাসরি সেন্ট্রাল কল সেন্টারে কথা বলুন'}
-                </p>
+
+                <div style={{ marginTop: 16, display: 'flex', gap: 8 }}>
+                  <a
+                    href={`tel:${phoneValue.replace(/[^0-9+]/g, '')}`}
+                    className="channel-cta-btn btn-phone"
+                  >
+                    <Phone size={15} />
+                    <span>সরাসরি কল করুন</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => handleCopy(phoneValue, 'topPhone')}
+                    className="channel-copy-btn"
+                    title="নম্বর কপি করুন"
+                  >
+                    {copiedField === 'topPhone' ? <Check size={15} color="#059669" /> : <Copy size={15} />}
+                  </button>
+                </div>
               </div>
-
-              <div style={{ marginTop: 18, position: 'relative', zIndex: 2 }}>
-                <a 
-                  href={`tel:${phoneValue.replace(/[^0-9+]/g, '')}`} 
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 8,
-                    background: '#00B875',
-                    color: 'white',
-                    borderRadius: 12,
-                    padding: '10px 14px',
-                    fontWeight: 800,
-                    fontSize: 13.5,
-                    textDecoration: 'none',
-                    boxShadow: '0 4px 12px rgba(0, 184, 117, 0.25)',
-                    transition: 'all 0.2s ease'
-                  }}
-                >
-                  <Phone size={15} />
-                  <span>সরাসরি কল করুন</span>
-                </a>
-              </div>
-            </div>
-          </Col>
-
-          {/* 2. WhatsApp Direct Card (Instant Green Recognition) */}
-          <Col lg={3} sm={6} xs={12}>
-            <div 
-              className="channel-action-card" 
-              style={{
-                background: 'linear-gradient(180deg, #F0FDF4 0%, #FFFFFF 35%)',
-                borderColor: '#86EFAC'
-              }}
-            >
-              {/* WhatsApp Brand Top Line */}
-              <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 4, background: '#25D366' }} />
-
-              {/* Watermark WhatsApp Logo */}
-              <div style={{ position: 'absolute', right: -12, bottom: -12, color: '#25D366', opacity: 0.06, pointerEvents: 'none' }}>
-                <svg width="95" height="95" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>
-                </svg>
-              </div>
-
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-                  <div style={{ 
-                    width: 48, height: 48, borderRadius: 14, 
-                    background: '#25D366', color: 'white', 
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    boxShadow: '0 6px 14px rgba(37, 211, 102, 0.35)'
-                  }}>
-                    {/* Official WhatsApp SVG Logo */}
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="white">
-                      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>
-                    </svg>
+            ),
+          },
+          {
+            key: 'whatsapp',
+            pillLabel: 'হোয়াটসঅ্যাপ',
+            pillIcon: <MessageCircle size={12} />,
+            pillActiveClass: 'active-whatsapp',
+            node: (
+              <div className="channel-action-card theme-whatsapp">
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 14 }}>
+                    <div
+                      className="channel-icon-box"
+                      style={{ background: '#F0FDF4', color: '#16A34A', border: '1px solid #BBF7D0' }}
+                    >
+                      <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>
+                      </svg>
+                    </div>
+                    <span className="channel-status-pill">
+                      <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#22C55E', display: 'inline-block' }} />
+                      {contact.whatsapp_badge || 'তাৎক্ষণিক চ্যাট'}
+                    </span>
                   </div>
-                  <span style={{ 
-                    fontSize: 11.5, fontWeight: 800, 
-                    background: '#DCFCE7', color: '#15803D', 
-                    border: '1px solid #86EFAC',
-                    padding: '4px 10px', borderRadius: 99,
-                    display: 'inline-flex', alignItems: 'center', gap: 5
-                  }}>
-                    <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#25D366', display: 'inline-block' }} />
-                    {contact.whatsapp_badge || 'WhatsApp Live'}
-                  </span>
+                  <h5 style={{ fontWeight: 800, fontSize: 15.5, color: '#0F172A', marginBottom: 4 }}>হোয়াটসঅ্যাপ সাপোর্ট</h5>
+                  <p style={{ color: '#15803D', fontWeight: 700, fontSize: 13.5, margin: 0 }}>
+                    {contact.whatsapp_title || 'তাৎক্ষণিক চ্যাট ও প্রেসক্রিপশন'}
+                  </p>
+                  <p style={{ color: '#64748B', fontSize: 12, margin: '4px 0 0', lineHeight: 1.45 }}>
+                    {contact.whatsapp_subtitle || 'ডকুমেন্ট, ছবি ও প্রশ্ন সরাসরি পাঠান'}
+                  </p>
                 </div>
-                <h5 style={{ fontWeight: 900, fontSize: 16, color: '#0F172A', marginBottom: 4 }}>হোয়াটসঅ্যাপ সাপোর্ট</h5>
-                <p style={{ color: '#15803D', fontWeight: 800, fontSize: 14.5, margin: 0 }}>
-                  {contact.whatsapp_title || 'তাৎক্ষণিক চ্যাট ও প্রেসক্রিপশন'}
-                </p>
-                <p style={{ color: '#64748B', fontSize: 12, margin: '3px 0 0' }}>
-                  {contact.whatsapp_subtitle || 'ডকুমেন্ট, ছবি ও প্রশ্ন সরাসরি পাঠান'}
-                </p>
+
+                <div style={{ marginTop: 16, display: 'flex' }}>
+                  <a
+                    href={`https://wa.me/${cleanWhatsappPhone}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="channel-cta-btn btn-whatsapp"
+                  >
+                    <MessageCircle size={15} />
+                    <span>হোয়াটসঅ্যাপে মেসেজ দিন</span>
+                  </a>
+                </div>
               </div>
-
-              <div style={{ marginTop: 18, position: 'relative', zIndex: 2 }}>
-                <a 
-                  href={`https://wa.me/${cleanWhatsappPhone}`} 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 8,
-                    background: '#25D366',
-                    color: 'white',
-                    borderRadius: 12,
-                    padding: '10px 14px',
-                    fontWeight: 800,
-                    fontSize: 13.5,
-                    textDecoration: 'none',
-                    boxShadow: '0 4px 12px rgba(37, 211, 102, 0.3)',
-                    transition: 'all 0.2s ease'
-                  }}
-                >
-                  <MessageCircle size={16} />
-                  <span>WhatsApp-এ মেসেজ দিন</span>
-                </a>
-              </div>
-            </div>
-          </Col>
-
-          {/* 3. Official Email Card */}
-          <Col lg={3} sm={6} xs={12}>
-            <div 
-              className="channel-action-card" 
-              style={{
-                background: 'linear-gradient(180deg, #EFF6FF 0%, #FFFFFF 35%)',
-                borderColor: '#BFDBFE'
-              }}
-            >
-              {/* Brand Top Line */}
-              <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 4, background: '#2563EB' }} />
-
-              {/* Watermark Mail Icon */}
-              <div style={{ position: 'absolute', right: -12, bottom: -12, color: '#2563EB', opacity: 0.05, pointerEvents: 'none' }}>
-                <Mail size={95} />
-              </div>
-
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-                  <div style={{ 
-                    width: 48, height: 48, borderRadius: 14, 
-                    background: '#2563EB', color: 'white', 
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    boxShadow: '0 6px 14px rgba(37, 99, 235, 0.3)'
-                  }}>
-                    <Mail size={22} />
+            ),
+          },
+          {
+            key: 'email',
+            pillLabel: 'ইমেইল',
+            pillIcon: <Mail size={12} />,
+            pillActiveClass: 'active-email',
+            node: (
+              <div className="channel-action-card theme-email">
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 14 }}>
+                    <div
+                      className="channel-icon-box"
+                      style={{ background: '#EFF6FF', color: '#2563EB', border: '1px solid #DBEAFE' }}
+                    >
+                      <Mail size={20} strokeWidth={2.1} />
+                    </div>
+                    <span className="channel-status-pill">
+                      <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#3B82F6', display: 'inline-block' }} />
+                      {contact.email_badge || 'অফিশিয়াল'}
+                    </span>
                   </div>
-                  <span style={{ 
-                    fontSize: 11.5, fontWeight: 800, 
-                    background: '#DBEAFE', color: '#1E40AF', 
-                    border: '1px solid #93C5FD',
-                    padding: '4px 10px', borderRadius: 99,
-                    display: 'inline-flex', alignItems: 'center', gap: 5
-                  }}>
-                    <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#2563EB', display: 'inline-block' }} />
-                    {contact.email_badge || 'অফিসিয়াল ইমেইল'}
-                  </span>
+                  <h5 style={{ fontWeight: 800, fontSize: 15.5, color: '#0F172A', marginBottom: 4 }}>ইমেইল হেল্পডেস্ক</h5>
+                  <p style={{ color: '#1D4ED8', fontWeight: 700, fontSize: 13, margin: 0, wordBreak: 'break-all' }}>
+                    {emailValue}
+                  </p>
+                  <p style={{ color: '#64748B', fontSize: 12, margin: '4px 0 0', lineHeight: 1.45 }}>
+                    {contact.email_subtitle || 'সর্বোচ্চ ২ ঘণ্টার মধ্যে আনুষ্ঠানিক উত্তর'}
+                  </p>
                 </div>
-                <h5 style={{ fontWeight: 900, fontSize: 16, color: '#0F172A', marginBottom: 4 }}>ইমেইল হেল্পডেস্ক</h5>
-                <p style={{ color: '#1E40AF', fontWeight: 800, fontSize: 13, margin: 0, wordBreak: 'break-all' }}>
-                  {emailValue}
-                </p>
-                <p style={{ color: '#64748B', fontSize: 12, margin: '3px 0 0' }}>
-                  {contact.email_subtitle || 'সর্বোচ্চ ২ ঘণ্টার মধ্যে আনুষ্ঠানিক উত্তর'}
-                </p>
+
+                <div style={{ marginTop: 16, display: 'flex', gap: 8 }}>
+                  <a
+                    href={`mailto:${emailValue}`}
+                    className="channel-cta-btn btn-email"
+                  >
+                    <Mail size={15} />
+                    <span>ইমেইল পাঠান</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => handleCopy(emailValue, 'topEmail')}
+                    className="channel-copy-btn"
+                    title="ইমেইল কপি করুন"
+                  >
+                    {copiedField === 'topEmail' ? <Check size={15} color="#059669" /> : <Copy size={15} />}
+                  </button>
+                </div>
               </div>
+            ),
+          },
+          {
+            key: 'messenger',
+            pillLabel: 'মেসেঞ্জার',
+            pillIcon: (
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2C6.477 2 2 6.145 2 11.258C2 14.17 3.433 16.745 5.672 18.39V22L9.123 20.106C10.038 20.364 11.002 20.516 12 20.516C17.523 20.516 22 16.371 22 11.258C22 6.145 17.523 2 12 2ZM13.082 14.437L10.938 12.146L6.758 14.437L11.353 9.549L13.528 11.84L17.677 9.549L13.082 14.437Z" />
+              </svg>
+            ),
+            pillActiveClass: 'active-messenger',
+            node: (
+              <div className="channel-action-card theme-messenger">
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 14 }}>
+                    <div
+                      className="channel-icon-box"
+                      style={{ background: '#F0F9FF', color: '#0284C7', border: '1px solid #BAE6FD' }}
+                    >
+                      <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2C6.477 2 2 6.145 2 11.258C2 14.17 3.433 16.745 5.672 18.39V22L9.123 20.106C10.038 20.364 11.002 20.516 12 20.516C17.523 20.516 22 16.371 22 11.258C22 6.145 17.523 2 12 2ZM13.082 14.437L10.938 12.146L6.758 14.437L11.353 9.549L13.528 11.84L17.677 9.549L13.082 14.437Z" />
+                      </svg>
+                    </div>
+                    <span className="channel-status-pill">
+                      <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#0EA5E9', display: 'inline-block' }} />
+                      {contact.messenger_badge || 'ইনবক্স সচল'}
+                    </span>
+                  </div>
+                  <h5 style={{ fontWeight: 800, fontSize: 15.5, color: '#0F172A', marginBottom: 4 }}>ফেসবুক মেসেঞ্জার</h5>
+                  <p style={{ color: '#0369A1', fontWeight: 700, fontSize: 13.5, margin: 0 }}>
+                    {contact.messenger_title || 'সরাসরি অফিসিয়াল ইনবক্স'}
+                  </p>
+                  <p style={{ color: '#64748B', fontSize: 12, margin: '4px 0 0', lineHeight: 1.45 }}>
+                    {contact.messenger_subtitle || 'সোশ্যাল সাপোর্ট টিম সার্বক্ষণিক সক্রিয়'}
+                  </p>
+                </div>
 
-              <div style={{ marginTop: 18, position: 'relative', zIndex: 2, display: 'flex', gap: 8 }}>
-                <a 
-                  href={`mailto:${emailValue}`}
-                  style={{
-                    flex: 1,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 6,
-                    background: '#2563EB',
-                    color: 'white',
-                    borderRadius: 12,
-                    padding: '10px 12px',
-                    fontWeight: 800,
-                    fontSize: 13.5,
-                    textDecoration: 'none',
-                    boxShadow: '0 4px 12px rgba(37, 99, 235, 0.25)',
-                    transition: 'all 0.2s ease'
-                  }}
-                >
-                  <Mail size={15} />
-                  <span>ইমেইল পাঠান</span>
-                </a>
-                <button
-                  type="button"
-                  onClick={() => handleCopy(emailValue, 'topEmail')}
-                  style={{
-                    padding: '10px 12px',
-                    borderRadius: 12,
-                    border: '1.5px solid #CBD5E1',
-                    background: '#F8FAFC',
-                    color: '#475569',
-                    fontSize: 12,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    transition: 'all 0.2s ease'
-                  }}
-                  title="ইমেইল কপি করুন"
-                >
-                  {copiedField === 'topEmail' ? <Check size={15} color="#059669" /> : <Copy size={15} />}
-                </button>
-              </div>
-            </div>
-          </Col>
-
-          {/* 4. Facebook Messenger Card (Instant Messenger Gradient Recognition) */}
-          <Col lg={3} sm={6} xs={12}>
-            <div 
-              className="channel-action-card" 
-              style={{
-                background: 'linear-gradient(180deg, #F0F9FF 0%, #FFFFFF 35%)',
-                borderColor: '#BAE6FD'
-              }}
-            >
-              {/* Messenger Official Gradient Top Line */}
-              <div style={{ 
-                position: 'absolute', 
-                top: 0, left: 0, right: 0, height: 4, 
-                background: 'linear-gradient(90deg, #00C6FF 0%, #0072FF 50%, #9B51E0 100%)' 
-              }} />
-
-              {/* Watermark Messenger Lightning Logo */}
-              <div style={{ position: 'absolute', right: -12, bottom: -12, color: '#0084FF', opacity: 0.05, pointerEvents: 'none' }}>
-                <svg width="95" height="95" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M12 2C6.477 2 2 6.145 2 11.258C2 14.17 3.433 16.745 5.672 18.39V22L9.123 20.106C10.038 20.364 11.002 20.516 12 20.516C17.523 20.516 22 16.371 22 11.258C22 6.145 17.523 2 12 2ZM13.082 14.437L10.938 12.146L6.758 14.437L11.353 9.549L13.528 11.84L17.677 9.549L13.082 14.437Z" />
-                </svg>
-              </div>
-
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-                  <div style={{ 
-                    width: 48, height: 48, borderRadius: 14, 
-                    background: 'linear-gradient(135deg, #00C6FF 0%, #0072FF 50%, #9B51E0 100%)', 
-                    color: 'white', 
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    boxShadow: '0 6px 14px rgba(0, 114, 255, 0.35)'
-                  }}>
-                    {/* Official Messenger SVG Lightning Logo */}
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="white">
+                <div style={{ marginTop: 16, display: 'flex' }}>
+                  <a
+                    href={safeHttpUrl(messengerUrl, '#')}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="channel-cta-btn btn-messenger"
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
                       <path d="M12 2C6.477 2 2 6.145 2 11.258C2 14.17 3.433 16.745 5.672 18.39V22L9.123 20.106C10.038 20.364 11.002 20.516 12 20.516C17.523 20.516 22 16.371 22 11.258C22 6.145 17.523 2 12 2ZM13.082 14.437L10.938 12.146L6.758 14.437L11.353 9.549L13.528 11.84L17.677 9.549L13.082 14.437Z" />
                     </svg>
-                  </div>
-                  <span style={{ 
-                    fontSize: 11.5, fontWeight: 800, 
-                    background: '#E0F2FE', color: '#0369A1', 
-                    border: '1px solid #7DD3FC',
-                    padding: '4px 10px', borderRadius: 99,
-                    display: 'inline-flex', alignItems: 'center', gap: 5
-                  }}>
-                    <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#0284C7', display: 'inline-block' }} />
-                    {contact.messenger_badge || 'Messenger Chat'}
-                  </span>
+                    <span>মেসেঞ্জারে নক দিন</span>
+                  </a>
                 </div>
-                <h5 style={{ fontWeight: 900, fontSize: 16, color: '#0F172A', marginBottom: 4 }}>ফেসবুক মেসেঞ্জার</h5>
-                <p style={{ color: '#0284C7', fontWeight: 800, fontSize: 14.5, margin: 0 }}>
-                  {contact.messenger_title || 'সরাসরি অফিসিয়াল ইনবক্স'}
-                </p>
-                <p style={{ color: '#64748B', fontSize: 12, margin: '3px 0 0' }}>
-                  {contact.messenger_subtitle || 'সোশ্যাল সাপোর্ট টিম সার্বক্ষণিক সক্রিয়'}
-                </p>
               </div>
+            ),
+          },
+        ]
 
-              <div style={{ marginTop: 18, position: 'relative', zIndex: 2 }}>
-                <a 
-                  href={safeHttpUrl(messengerUrl, '#')}
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 8,
-                    background: 'linear-gradient(135deg, #00B2FF 0%, #006AFF 100%)',
-                    color: 'white',
-                    borderRadius: 12,
-                    padding: '10px 14px',
-                    fontWeight: 800,
-                    fontSize: 13.5,
-                    textDecoration: 'none',
-                    boxShadow: '0 4px 12px rgba(0, 106, 255, 0.3)',
-                    transition: 'all 0.2s ease'
-                  }}
-                >
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="white">
-                    <path d="M12 2C6.477 2 2 6.145 2 11.258C2 14.17 3.433 16.745 5.672 18.39V22L9.123 20.106C10.038 20.364 11.002 20.516 12 20.516C17.523 20.516 22 16.371 22 11.258C22 6.145 17.523 2 12 2ZM13.082 14.437L10.938 12.146L6.758 14.437L11.353 9.549L13.528 11.84L17.677 9.549L13.082 14.437Z" />
-                  </svg>
-                  <span>মেসেঞ্জারে নক দিন</span>
-                </a>
-              </div>
+        return (
+          <Container className="contact-strip-container">
+            {/* Desktop & Tablet Grid (unchanged 4-col / 2-col layout) */}
+            <Row className="g-3 d-none d-sm-flex">
+              {channelCards.map((card) => (
+                <Col key={card.key} lg={3} sm={6}>
+                  {card.node}
+                </Col>
+              ))}
+            </Row>
+
+            {/* Mobile 3D Stacked Card Deck (< 576px) */}
+            <div className="d-block d-sm-none mobile-channel-deck-wrap">
+              <Swiper
+                effect="cards"
+                initialSlide={1}
+                loop={true}
+                observer={true}
+                observeParents={true}
+                speed={550}
+                grabCursor={true}
+                preventClicks={true}
+                preventClicksPropagation={true}
+                autoplay={{
+                  delay: 3200,
+                  disableOnInteraction: false,
+                  pauseOnMouseEnter: false,
+                }}
+                modules={[EffectCards, Autoplay]}
+                cardsEffect={{
+                  perSlideOffset: 9,
+                  perSlideRotate: 3,
+                  rotate: true,
+                  slideShadows: true,
+                }}
+                onSwiper={(swiper) => {
+                  setTimeout(() => {
+                    swiper.update()
+                    swiper.autoplay?.start()
+                  }, 150)
+                }}
+                className="mobile-channel-cards-swiper"
+              >
+                {/* 3x4 = 12 slides satisfies Swiper EffectCards loop minimum (slidesPerView + loopedSlides * 2 = 9) */}
+                {[...channelCards, ...channelCards, ...channelCards].map((card, loopIdx) => (
+                  <SwiperSlide key={`${card.key}-${loopIdx}`}>
+                    {card.node}
+                  </SwiperSlide>
+                ))}
+              </Swiper>
             </div>
-          </Col>
-        </Row>
-      </Container>
+          </Container>
+        )
+      })()}
 
       {/* ── MAIN INTERACTIVE CONTACT SECTION ── */}
       <section className="contact-main-section" style={{ padding: '48px 0 65px' }}>
@@ -2009,19 +2241,35 @@ export default function ContactPage() {
                     <Row className="g-3">
                       {/* Name */}
                       <Col md={6} xs={12}>
-                        <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', display: 'block', marginBottom: 6 }}>
-                          আপনার পুরো নাম <span style={{ color: '#EF4444' }}>*</span>
-                        </label>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginBottom: 6 }}>
+                          <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', margin: 0 }}>
+                            আপনার পুরো নাম <span style={{ color: '#EF4444' }}>*</span>
+                          </label>
+                          {isNameLocked && (
+                            <span className="verified-field-tag">
+                              <Lock size={11} /> অ্যাকাউন্টে যাচাইকৃত
+                            </span>
+                          )}
+                        </div>
                         <div className="input-group-custom">
                           <User size={17} className="input-icon" />
                           <input
                             id="contact-name"
                             maxLength={100}
-                            value={form.name}
-                            onChange={e => handleFieldChange('name', e.target.value.slice(0, 100))}
+                            readOnly={isNameLocked}
+                            tabIndex={isNameLocked ? -1 : undefined}
+                            aria-readonly={isNameLocked || undefined}
+                            title={isNameLocked ? 'নিরাপত্তার স্বার্থে আপনার নিবন্ধিত নামটি অপরিবর্তনযোগ্য।' : undefined}
+                            value={isNameLocked ? lockedName : form.name}
+                            onChange={e => !isNameLocked && handleFieldChange('name', e.target.value.slice(0, 100))}
                             placeholder="উদাঃ মোঃ রহিম আহমেদ"
-                            className={`contact-input ${fieldErrors.name ? 'has-error' : ''}`}
+                            className={`contact-input ${fieldErrors.name ? 'has-error' : ''} ${isNameLocked ? 'is-locked' : ''}`}
                           />
+                          {isNameLocked && (
+                            <span className="input-lock-icon" aria-hidden="true">
+                              <Lock size={15} />
+                            </span>
+                          )}
                         </div>
                         {fieldErrors.name && (
                           <p className="field-error-msg">
@@ -2033,23 +2281,40 @@ export default function ContactPage() {
 
                       {/* Phone */}
                       <Col md={6} xs={12}>
-                        <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', display: 'block', marginBottom: 6 }}>
-                          মোবাইল নম্বর <span style={{ color: '#EF4444' }}>*</span>
-                        </label>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginBottom: 6 }}>
+                          <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', margin: 0 }}>
+                            মোবাইল নম্বর <span style={{ color: '#EF4444' }}>*</span>
+                          </label>
+                          {isPhoneLocked && (
+                            <span className="verified-field-tag">
+                              <Lock size={11} /> অ্যাকাউন্টে যাচাইকৃত
+                            </span>
+                          )}
+                        </div>
                         <div className="input-group-custom">
                           <Phone size={17} className="input-icon" />
                           <input
                             id="contact-phone"
                             type="tel"
-                            value={form.phone}
+                            readOnly={isPhoneLocked}
+                            tabIndex={isPhoneLocked ? -1 : undefined}
+                            aria-readonly={isPhoneLocked || undefined}
+                            title={isPhoneLocked ? 'নিরাপত্তার স্বার্থে আপনার নিবন্ধিত মোবাইল নম্বরটি অপরিবর্তনযোগ্য।' : undefined}
+                            value={isPhoneLocked ? lockedPhone : form.phone}
                             onChange={e => {
+                              if (isPhoneLocked) return
                               const digitsOnly = e.target.value.replace(/[^\d+]/g, '').slice(0, 14)
                               handleFieldChange('phone', digitsOnly)
                             }}
                             placeholder="017XXXXXXXX"
-                            className={`contact-input ${fieldErrors.phone ? 'has-error' : ''}`}
+                            className={`contact-input ${fieldErrors.phone ? 'has-error' : ''} ${isPhoneLocked ? 'is-locked' : ''}`}
                             maxLength={14}
                           />
+                          {isPhoneLocked && (
+                            <span className="input-lock-icon" aria-hidden="true">
+                              <Lock size={15} />
+                            </span>
+                          )}
                         </div>
                         {fieldErrors.phone && (
                           <p className="field-error-msg">
@@ -2061,20 +2326,36 @@ export default function ContactPage() {
 
                       {/* Email */}
                       <Col md={6} xs={12}>
-                        <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', display: 'block', marginBottom: 6 }}>
-                          ইমেইল ঠিকানা <span style={{ color: '#EF4444' }}>*</span>
-                        </label>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginBottom: 6 }}>
+                          <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', margin: 0 }}>
+                            ইমেইল ঠিকানা <span style={{ color: '#EF4444' }}>*</span>
+                          </label>
+                          {isEmailLocked && (
+                            <span className="verified-field-tag">
+                              <Lock size={11} /> অ্যাকাউন্টে যাচাইকৃত
+                            </span>
+                          )}
+                        </div>
                         <div className="input-group-custom">
                           <Mail size={17} className="input-icon" />
                           <input
                             id="contact-email"
                             type="email"
                             maxLength={100}
-                            value={form.email}
-                            onChange={e => handleFieldChange('email', e.target.value.slice(0, 100))}
+                            readOnly={isEmailLocked}
+                            tabIndex={isEmailLocked ? -1 : undefined}
+                            aria-readonly={isEmailLocked || undefined}
+                            title={isEmailLocked ? 'নিরাপত্তার স্বার্থে আপনার নিবন্ধিত ইমেইল ঠিকানাটি অপরিবর্তনযোগ্য।' : undefined}
+                            value={isEmailLocked ? lockedEmail : form.email}
+                            onChange={e => !isEmailLocked && handleFieldChange('email', e.target.value.slice(0, 100))}
                             placeholder="rahim@example.com"
-                            className={`contact-input ${fieldErrors.email ? 'has-error' : ''}`}
+                            className={`contact-input ${fieldErrors.email ? 'has-error' : ''} ${isEmailLocked ? 'is-locked' : ''}`}
                           />
+                          {isEmailLocked && (
+                            <span className="input-lock-icon" aria-hidden="true">
+                              <Lock size={15} />
+                            </span>
+                          )}
                         </div>
                         {fieldErrors.email && (
                           <p className="field-error-msg">

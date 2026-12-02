@@ -49,6 +49,7 @@ const BloodDonorRegisterPage = lazy(() => import('./pages/BloodDonorRegisterPage
 const PharmacyRegisterPage   = lazy(() => import('./pages/PharmacyRegisterPage'))
 const PharmacyListPage       = lazy(() => import('./pages/PharmacyListPage'))
 const AmbulancesPage         = lazy(() => import('./pages/AmbulancesPage'))
+const AmbulanceRegisterPage  = lazy(() => import('./pages/AmbulanceRegisterPage'))
 
 // Auth pages (NEW — dual patient/doctor system)
 const RegistrationChoicePage = lazy(() => import('./pages/auth/RegistrationChoicePage'))
@@ -124,6 +125,7 @@ const PatientListPage     = lazy(() => import('./pages/admin/patients/PatientLis
 const PatientFormPage     = lazy(() => import('./pages/admin/patients/PatientFormPage'))
 const AdminBloodDonorsPage = lazy(() => import('./pages/admin/AdminBloodDonorsPage'))
 const AdminPharmaciesPage  = lazy(() => import('./pages/admin/AdminPharmaciesPage'))
+const AdminAmbulancesPage  = lazy(() => import('./pages/admin/AdminAmbulancesPage'))
 
 // Doctor Leave pages
 const DoctorLeavePage      = lazy(() => import('./pages/admin/leaves/DoctorLeavePage'))
@@ -386,6 +388,9 @@ function App() {
 
             {/* Pharmacies Management (Admin) */}
             <Route path="pharmacies" element={<AdminPharmaciesPage />} />
+
+            {/* Ambulances Management (Admin) */}
+            <Route path="ambulances" element={<AdminAmbulancesPage />} />
 
             {/* Users & Admins */}
             <Route path="users" element={<UserListPage />} />
@@ -739,6 +744,7 @@ function App() {
                   <Route path="/pharmacies"      element={<PharmacyListPage />} />
                   <Route path="/pharmacy-register" element={<ProtectedRoute><PharmacyRegisterPage /></ProtectedRoute>} />
                   <Route path="/ambulances"      element={<AmbulancesPage />} />
+                  <Route path="/ambulance-register" element={<ProtectedRoute><AmbulanceRegisterPage /></ProtectedRoute>} />
                   
                   {/* Info Routes */}
                   <Route path="/about"           element={<AboutPage />} />

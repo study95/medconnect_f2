@@ -8,7 +8,8 @@ import {
   IconCheck, IconCircleCheck, IconLock, IconArrowRight, IconHeart,
   IconFileCheck, IconSparkles, IconInfoCircle, IconDiscount2, IconExternalLink,
   IconCamera, IconX, IconFileTypePdf, IconPhoto, IconBuildingHospital,
-  IconArrowLeft, IconCircleDot, IconCertificate, IconMoon, IconEdit, IconTrash, IconEye
+  IconArrowLeft, IconCircleDot, IconCertificate, IconMoon, IconEdit, IconTrash, IconEye,
+  IconCurrentLocation, IconLoader2, IconMap2, IconWorld
 } from '@tabler/icons-react'
 import { useAuth } from '../context/AuthContext'
 import { getMyPharmacy, savePharmacy } from '../api/pharmacyApi'
@@ -63,6 +64,7 @@ export default function PharmacyRegisterPage() {
   const [alternateContactNumber, setAlternateContactNumber] = useState('')
   const [whatsappNumber, setWhatsappNumber] = useState('')
   const [email, setEmail] = useState('')
+  const [websiteUrl, setWebsiteUrl] = useState('')
   const [pharmacyType, setPharmacyType] = useState('retail')
 
   // Location Cascade Dropdown States
@@ -73,6 +75,11 @@ export default function PharmacyRegisterPage() {
   const [villageOrArea, setVillageOrArea] = useState('')
   const [addressLine, setAddressLine] = useState('')
   const [googleMapsLink, setGoogleMapsLink] = useState('')
+  const [latitude, setLatitude] = useState('')
+  const [longitude, setLongitude] = useState('')
+  const [gpsSource, setGpsSource] = useState(null) // 'auto' | 'manual' | 'link' | 'saved' | null
+  const [gpsLoading, setGpsLoading] = useState(false)
+  const [gpsFeedback, setGpsFeedback] = useState(null) // { type: 'success' | 'error', text: string }
 
   // Operations & Services
   const [is24Hours, setIs24Hours] = useState(false)
@@ -144,6 +151,7 @@ export default function PharmacyRegisterPage() {
   const scrollToFirstError = (errors) => {
     const fieldOrder = [
       'name', 'proprietor_name', 'contact_number', 'alternate_contact_number', 'whatsapp_number',
+      'email', 'website_url',
       'division_id', 'district_id', 'upazila_id', 'union_id', 'village_or_area', 'address_line',
       'opening_time', 'closing_time', 'drug_license_number', 'drug_license_file',
       'nid_number', 'nid_file', 'trade_license_number', 'trade_license_file'
@@ -208,6 +216,7 @@ export default function PharmacyRegisterPage() {
     setAlternateContactNumber(p.alternate_contact_number || '')
     setWhatsappNumber(p.whatsapp_number || '')
     setEmail(p.email || '')
+    setWebsiteUrl(p.website_url || '')
     setPharmacyType(p.pharmacy_type || 'retail')
 
     setDivisionId(p.division_id ? String(p.division_id) : '')
@@ -217,6 +226,11 @@ export default function PharmacyRegisterPage() {
     setVillageOrArea(p.village_or_area || '')
     setAddressLine(p.address_line || '')
     setGoogleMapsLink(p.google_maps_link || '')
+    const hasSavedGps = p.latitude !== null && p.latitude !== undefined && p.latitude !== '' && p.longitude !== null && p.longitude !== undefined && p.longitude !== ''
+    setLatitude(hasSavedGps ? String(p.latitude) : '')
+    setLongitude(hasSavedGps ? String(p.longitude) : '')
+    setGpsSource(hasSavedGps ? 'saved' : null)
+    setGpsFeedback(null)
 
     setIs24Hours(Boolean(p.is_24_hours))
     if (p.opening_time) setOpeningTime(p.opening_time.substring(0, 5))
@@ -287,6 +301,102 @@ export default function PharmacyRegisterPage() {
       .finally(() => setLoading(false))
   }, [authLoading, isLoggedIn, user])
 
+  // Extract lat/lng from common Google Maps URL formats (fallback when pasted manually)
+  const extractCoordsFromMapsUrl = (url = '') => {
+    const patterns = [
+      /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/,
+      /@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/,
+      /[?&](?:q|ll|query|destination)=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/,
+    ]
+    for (const pattern of patterns) {
+      const match = String(url).match(pattern)
+      if (match) {
+        const lat = Number(parseFloat(match[1]).toFixed(7))
+        const lng = Number(parseFloat(match[2]).toFixed(7))
+        if (!Number.isNaN(lat) && !Number.isNaN(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180 && !(Math.abs(lat) < 0.0001 && Math.abs(lng) < 0.0001)) {
+          return { latitude: String(lat), longitude: String(lng) }
+        }
+      }
+    }
+    return null
+  }
+
+  // 1-Click Live GPS Pinning (Matching Hospital Form Standard)
+  const handleAutoPinGps = () => {
+    if (typeof window === 'undefined' || !navigator?.geolocation) {
+      setGpsFeedback({ type: 'error', text: 'আপনার ব্রাউজারে লাইভ জিপিএস লোকেশন সার্ভিস সাপোর্ট করে না।' })
+      return
+    }
+    setGpsLoading(true)
+    setGpsFeedback(null)
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(7))
+        const lng = Number(pos.coords.longitude.toFixed(7))
+        setLatitude(String(lat))
+        setLongitude(String(lng))
+        setGoogleMapsLink(`https://www.google.com/maps?q=${lat},${lng}`)
+        setGpsSource('auto')
+        clearError('latitude')
+        clearError('longitude')
+        setGpsLoading(false)
+        setGpsFeedback({
+          type: 'success',
+          text: `লাইভ লোকেশন সফলভাবে পিন করা হয়েছে (${lat}, ${lng})। ম্যাপে যাচাই করে নিন।`
+        })
+      },
+      (err) => {
+        setGpsLoading(false)
+        if (err.code === err.PERMISSION_DENIED) {
+          setGpsFeedback({
+            type: 'error',
+            text: 'লোকেশন পারমিশন বন্ধ আছে। ব্রাউজারের অ্যাড্রেস বারের লক (🔒) আইকন থেকে Location "Allow" করে পুনরায় ক্লিক করুন।'
+          })
+        } else if (err.code === err.TIMEOUT) {
+          setGpsFeedback({
+            type: 'error',
+            text: 'জিপিএস সংকেত পেতে সময় লাগছে। ইন্টারনেট/জিপিএস চালু আছে কিনা দেখে আবার চেষ্টা করুন।'
+          })
+        } else {
+          setGpsFeedback({
+            type: 'error',
+            text: 'লোকেশন শনাক্ত করা যায়নি। ডিভাইসের GPS চালু আছে কিনা নিশ্চিত করুন।'
+          })
+        }
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+    )
+  }
+
+  const handleClearGps = () => {
+    const isAutoLink = /^https?:\/\/(www\.)?google\.com\/maps\?q=-?\d+(\.\d+)?,-?\d+(\.\d+)?$/i.test(googleMapsLink.trim())
+    setLatitude('')
+    setLongitude('')
+    setGpsSource(null)
+    if (isAutoLink) {
+      setGoogleMapsLink('')
+    }
+    clearError('latitude')
+    clearError('longitude')
+    setGpsFeedback({ type: 'success', text: 'জিপিএস লোকেশন মুছে ফেলা হয়েছে। এখন নতুন করে অটো-পিন বা ম্যানুয়ালি যুক্ত করতে পারেন।' })
+  }
+
+  const handleGoogleMapsLinkChange = (val) => {
+    setGoogleMapsLink(val)
+    const extracted = extractCoordsFromMapsUrl(val)
+    if (extracted) {
+      setLatitude(extracted.latitude)
+      setLongitude(extracted.longitude)
+      setGpsSource('link')
+      clearError('latitude')
+      clearError('longitude')
+      setGpsFeedback({
+        type: 'success',
+        text: `গুগল ম্যাপস লিংক থেকে কোঅর্ডিনেট স্বয়ংক্রিয়ভাবে শনাক্ত হয়েছে (${extracted.latitude}, ${extracted.longitude})।`
+      })
+    }
+  }
+
   // Phone input formatting helpers
   const handlePhoneInput = (val, setter, fieldKey) => {
     const cleanDigits = val.replace(/\D/g, '').slice(0, 11)
@@ -353,6 +463,21 @@ export default function PharmacyRegisterPage() {
       clientErrors.whatsapp_number = 'সঠিক ১১ ডিজিটের বাংলাদেশী হোয়াটসঅ্যাপ নম্বর দিন।'
     }
 
+    if (websiteUrl.trim()) {
+      const rawSite = websiteUrl.trim()
+      const normalizedSite = (!/^[a-zA-Z][a-zA-Z0-9+\-.]*:\/\//.test(rawSite) && !rawSite.includes(':'))
+        ? `https://${rawSite}`
+        : rawSite
+      try {
+        const parsed = new URL(normalizedSite)
+        if (!['http:', 'https:'].includes(parsed.protocol) || !parsed.hostname.includes('.')) {
+          clientErrors.website_url = 'সঠিক ওয়েবসাইট লিংক দিন (যেমনঃ https://example.com)।'
+        }
+      } catch {
+        clientErrors.website_url = 'সঠিক ওয়েবসাইট লিংক দিন (যেমনঃ https://example.com)।'
+      }
+    }
+
     if (!divisionId) clientErrors.division_id = 'বিভাগ নির্বাচন করুন।'
     if (!districtId) clientErrors.district_id = 'জেলা নির্বাচন করুন।'
     if (!upazilaId) clientErrors.upazila_id = 'উপজেলা নির্বাচন করুন।'
@@ -406,6 +531,7 @@ export default function PharmacyRegisterPage() {
     if (alternateContactNumber) formData.append('alternate_contact_number', alternateContactNumber.trim())
     if (whatsappNumber) formData.append('whatsapp_number', whatsappNumber.trim())
     if (email) formData.append('email', email.trim())
+    formData.append('website_url', websiteUrl.trim())
     formData.append('pharmacy_type', pharmacyType)
 
     formData.append('division_id', divisionId)
@@ -414,7 +540,9 @@ export default function PharmacyRegisterPage() {
     if (unionId) formData.append('union_id', unionId)
     if (villageOrArea) formData.append('village_or_area', villageOrArea.trim())
     if (addressLine) formData.append('address_line', addressLine.trim())
-    if (googleMapsLink) formData.append('google_maps_link', googleMapsLink.trim())
+    formData.append('google_maps_link', googleMapsLink.trim())
+    formData.append('latitude', latitude !== '' && latitude !== null ? String(latitude).trim() : '')
+    formData.append('longitude', longitude !== '' && longitude !== null ? String(longitude).trim() : '')
 
     formData.append('is_24_hours', is24Hours ? '1' : '0')
     if (!is24Hours) {
@@ -1771,6 +1899,28 @@ export default function PharmacyRegisterPage() {
                     প্রধান মোবাইল: <strong>{pharmacyData.contact_number || contactNumber}</strong>
                     {(pharmacyData.whatsapp_number || whatsappNumber) ? ` • WhatsApp: ${pharmacyData.whatsapp_number || whatsappNumber}` : ''}
                   </div>
+                  {(pharmacyData.website_url || websiteUrl) && /^https?:\/\//i.test(pharmacyData.website_url || websiteUrl) && (
+                    <div style={{ marginTop: 5 }}>
+                      <a
+                        href={pharmacyData.website_url || websiteUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{
+                          fontSize: 12,
+                          color: '#A7F3D0',
+                          fontWeight: 700,
+                          textDecoration: 'none',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 5
+                        }}
+                      >
+                        <IconWorld size={14} />
+                        <span>{(pharmacyData.website_url || websiteUrl).replace(/^https?:\/\//i, '')}</span>
+                        <IconExternalLink size={12} />
+                      </a>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -1837,10 +1987,31 @@ export default function PharmacyRegisterPage() {
                         <strong>বিস্তারিত ঠিকানা:</strong> {pharmacyData.address_line || addressLine}
                       </div>
                     )}
-                    {(pharmacyData.google_maps_link || googleMapsLink) && (
-                      <div style={{ marginTop: 8 }}>
+                    {((pharmacyData.latitude && pharmacyData.longitude) || (latitude && longitude) || pharmacyData.google_maps_link || googleMapsLink) && (
+                      <div style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+                        {((pharmacyData.latitude && pharmacyData.longitude) || (latitude && longitude)) && (
+                          <span style={{
+                            fontSize: 11.5,
+                            fontWeight: 700,
+                            color: '#047857',
+                            background: '#ECFDF5',
+                            border: '1px solid #A7F3D0',
+                            padding: '3px 9px',
+                            borderRadius: 99,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4
+                          }}>
+                            <IconCurrentLocation size={13} />
+                            জিপিএস পিন্ড ({Number(pharmacyData.latitude || latitude).toFixed(5)}, {Number(pharmacyData.longitude || longitude).toFixed(5)})
+                          </span>
+                        )}
                         <a
-                          href={pharmacyData.google_maps_link || googleMapsLink}
+                          href={
+                            pharmacyData.google_maps_link ||
+                            googleMapsLink ||
+                            `https://www.google.com/maps?q=${pharmacyData.latitude || latitude},${pharmacyData.longitude || longitude}`
+                          }
                           target="_blank"
                           rel="noreferrer"
                           style={{ fontSize: 12, fontWeight: 700, color: '#059669', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}
@@ -2366,6 +2537,26 @@ export default function PharmacyRegisterPage() {
                   </div>
                 </Col>
 
+                <Col md={6} id="field-website_url">
+                  <label className="form-label-styled">ফার্মেসি ওয়েবসাইট লিংক (ঐচ্ছিক)</label>
+                  <div className="input-icon-wrap">
+                    <span className="input-left-icon"><IconWorld size={17} /></span>
+                    <input
+                      type="text"
+                      value={websiteUrl}
+                      onChange={e => {
+                        setWebsiteUrl(e.target.value)
+                        clearError('website_url')
+                      }}
+                      placeholder="https://www.yourpharmacy.com"
+                      className={`form-control-styled ${fieldErrors.website_url ? 'has-field-error' : ''}`}
+                    />
+                  </div>
+                  {fieldErrors.website_url && (
+                    <div className="field-error-text"><IconAlertCircle size={14} /><span>{fieldErrors.website_url}</span></div>
+                  )}
+                </Col>
+
                 {/* Interactive Pharmacy Type Selector */}
                 <Col md={12} id="field-pharmacy_type" style={{ marginTop: 6 }}>
                   <label className="form-label-styled">ফার্মেসির ধরন নির্বাচন করুন</label>
@@ -2517,15 +2708,232 @@ export default function PharmacyRegisterPage() {
                   />
                 </Col>
 
+                {/* 1-Click Live GPS Location Card (Hospital Standard) */}
+                <Col md={12} id="field-latitude">
+                  <div style={{
+                    background: latitude && longitude ? '#F8FAFC' : '#F0FDF4',
+                    border: `1.5px dashed ${latitude && longitude ? '#94A3B8' : '#059669'}`,
+                    borderRadius: 16,
+                    padding: '16px 18px',
+                    transition: 'all 0.2s ease'
+                  }}>
+                    <div style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      flexWrap: 'wrap',
+                      gap: 12
+                    }}>
+                      <div style={{ flex: 1, minWidth: 220 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 13.5, fontWeight: 800, color: '#0F172A' }}>
+                          <span>📍 লাইভ জিপিএস লোকেশন (GPS Coordinates)</span>
+                          {latitude && longitude ? (
+                            gpsSource === 'auto' ? (
+                              <span style={{ fontSize: 11, fontWeight: 700, background: '#DCFCE7', color: '#15803D', padding: '2px 9px', borderRadius: 20, border: '1px solid #86EFAC' }}>
+                                ✓ ডিভাইস জিপিএস থেকে পিন্ড
+                              </span>
+                            ) : gpsSource === 'link' ? (
+                              <span style={{ fontSize: 11, fontWeight: 700, background: '#E0F2FE', color: '#0369A1', padding: '2px 9px', borderRadius: 20, border: '1px solid #BAE6FD' }}>
+                                🔗 ম্যাপ লিংক থেকে প্রাপ্ত
+                              </span>
+                            ) : gpsSource === 'manual' ? (
+                              <span style={{ fontSize: 11, fontWeight: 700, background: '#EEF2FF', color: '#4338CA', padding: '2px 9px', borderRadius: 20, border: '1px solid #C7D2FE' }}>
+                                ✍️ ম্যানুয়ালি ইনপুটকৃত
+                              </span>
+                            ) : (
+                              <span style={{ fontSize: 11, fontWeight: 700, background: '#ECFDF5', color: '#047857', padding: '2px 9px', borderRadius: 20, border: '1px solid #A7F3D0' }}>
+                                ✓ সক্রিয় লোকেশন
+                              </span>
+                            )
+                          ) : (
+                            <span style={{ fontSize: 11, fontWeight: 700, background: '#FEF3C7', color: '#B45309', padding: '2px 9px', borderRadius: 20, border: '1px solid #FDE68A' }}>
+                              ⚠️ লোকেশন পিন করা নেই
+                            </span>
+                          )}
+                        </div>
+                        <div style={{ fontSize: 12, color: '#475569', marginTop: 4, lineHeight: 1.5 }}>
+                          {latitude && longitude
+                            ? 'জিপিএস কোঅর্ডিনেট সংরক্ষিত আছে — রোগীরা ফার্মেসি কার্ডে আপনার দূরত্ব (কিমি/মিটার) দেখতে পারবে। পরিবর্তন করতে মুছুন বাটনে চাপ দিন।'
+                            : 'ফার্মেসিতে উপস্থিত থেকে ১ ক্লিকে লাইভ লোকেশন পিন করুন, যাতে রোগীরা আপনার ফার্মেসি কত দূরে আছে তা নির্ভুলভাবে দেখতে পারে।'}
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                        {latitude && longitude ? (
+                          <>
+                            <a
+                              href={`https://www.google.com/maps?q=${latitude},${longitude}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{
+                                background: '#FFFFFF',
+                                color: '#0284C7',
+                                border: '1px solid #BAE6FD',
+                                borderRadius: 10,
+                                padding: '8px 13px',
+                                fontSize: 12.5,
+                                fontWeight: 700,
+                                textDecoration: 'none',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 6,
+                                boxShadow: '0 1px 2px rgba(0,0,0,0.04)'
+                              }}
+                            >
+                              <IconMap2 size={15} />
+                              <span>ম্যাপে যাচাই করুন</span>
+                            </a>
+                            <button
+                              type="button"
+                              onClick={handleClearGps}
+                              style={{
+                                background: '#FEF2F2',
+                                color: '#DC2626',
+                                border: '1px solid #FECACA',
+                                borderRadius: 10,
+                                padding: '8px 13px',
+                                fontSize: 12.5,
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 6
+                              }}
+                            >
+                              <IconTrash size={15} />
+                              <span>মুছুন / পরিবর্তন করুন</span>
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={handleAutoPinGps}
+                            disabled={gpsLoading}
+                            style={{
+                              background: gpsLoading ? '#6EE7B7' : '#059669',
+                              color: '#FFFFFF',
+                              border: 'none',
+                              borderRadius: 10,
+                              padding: '10px 16px',
+                              fontSize: 13,
+                              fontWeight: 700,
+                              cursor: gpsLoading ? 'not-allowed' : 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 7,
+                              boxShadow: '0 4px 12px rgba(5, 150, 105, 0.28)'
+                            }}
+                          >
+                            {gpsLoading ? (
+                              <>
+                                <IconLoader2 size={16} className="spin-icon" style={{ animation: 'spin 1s linear infinite' }} />
+                                <span>লোকেশন শনাক্ত হচ্ছে...</span>
+                              </>
+                            ) : (
+                              <>
+                                <IconCurrentLocation size={16} />
+                                <span>বর্তমান লোকেশন থেকে অটো-পিন করুন</span>
+                              </>
+                            )}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {gpsFeedback && (
+                      <div style={{
+                        marginTop: 12,
+                        padding: '8px 12px',
+                        borderRadius: 10,
+                        fontSize: 12,
+                        fontWeight: 600,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 7,
+                        background: gpsFeedback.type === 'success' ? '#ECFDF5' : '#FEF2F2',
+                        color: gpsFeedback.type === 'success' ? '#047857' : '#B91C1C',
+                        border: `1px solid ${gpsFeedback.type === 'success' ? '#A7F3D0' : '#FECACA'}`
+                      }}>
+                        {gpsFeedback.type === 'success' ? <IconCheck size={15} style={{ flexShrink: 0 }} /> : <IconAlertCircle size={15} style={{ flexShrink: 0 }} />}
+                        <span>{gpsFeedback.text}</span>
+                      </div>
+                    )}
+
+                    {/* Latitude & Longitude Coordinate Inputs */}
+                    <Row className="g-3 mt-1">
+                      <Col sm={6}>
+                        <label style={{ fontSize: 12, fontWeight: 700, color: '#475569', marginBottom: 4, display: 'flex', justifyContent: 'space-between' }}>
+                          <span>অক্ষাংশ (Latitude)</span>
+                          {latitude && longitude && gpsSource !== 'manual' && (
+                            <span style={{ fontSize: 11, color: '#64748B' }}>🔒 অটো-পিন্ড</span>
+                          )}
+                        </label>
+                        <input
+                          type="number"
+                          step="any"
+                          value={latitude}
+                          readOnly={Boolean(latitude && longitude && gpsSource !== 'manual')}
+                          onChange={(e) => {
+                            setLatitude(e.target.value)
+                            setGpsSource('manual')
+                            clearError('latitude')
+                          }}
+                          placeholder="যেমন: 24.374512"
+                          className={`form-control-styled ${fieldErrors.latitude ? 'has-field-error' : ''}`}
+                          style={{
+                            height: 40,
+                            fontSize: 13,
+                            background: Boolean(latitude && longitude && gpsSource !== 'manual') ? '#F1F5F9' : '#FFFFFF',
+                            cursor: Boolean(latitude && longitude && gpsSource !== 'manual') ? 'not-allowed' : 'text'
+                          }}
+                        />
+                        {fieldErrors.latitude && (
+                          <div className="field-error-text"><IconAlertCircle size={14} /><span>{fieldErrors.latitude}</span></div>
+                        )}
+                      </Col>
+                      <Col sm={6} id="field-longitude">
+                        <label style={{ fontSize: 12, fontWeight: 700, color: '#475569', marginBottom: 4, display: 'flex', justifyContent: 'space-between' }}>
+                          <span>দ্রাঘিমাংশ (Longitude)</span>
+                          {latitude && longitude && gpsSource !== 'manual' && (
+                            <span style={{ fontSize: 11, color: '#64748B' }}>🔒 অটো-পিন্ড</span>
+                          )}
+                        </label>
+                        <input
+                          type="number"
+                          step="any"
+                          value={longitude}
+                          readOnly={Boolean(latitude && longitude && gpsSource !== 'manual')}
+                          onChange={(e) => {
+                            setLongitude(e.target.value)
+                            setGpsSource('manual')
+                            clearError('longitude')
+                          }}
+                          placeholder="যেমন: 91.415210"
+                          className={`form-control-styled ${fieldErrors.longitude ? 'has-field-error' : ''}`}
+                          style={{
+                            height: 40,
+                            fontSize: 13,
+                            background: Boolean(latitude && longitude && gpsSource !== 'manual') ? '#F1F5F9' : '#FFFFFF',
+                            cursor: Boolean(latitude && longitude && gpsSource !== 'manual') ? 'not-allowed' : 'text'
+                          }}
+                        />
+                        {fieldErrors.longitude && (
+                          <div className="field-error-text"><IconAlertCircle size={14} /><span>{fieldErrors.longitude}</span></div>
+                        )}
+                      </Col>
+                    </Row>
+                  </div>
+                </Col>
+
                 <Col md={12} id="field-google_maps_link">
-                  <label className="form-label-styled">গুগল ম্যাপস লোকেশন লিংক (ঐচ্ছিক)</label>
+                  <label className="form-label-styled">গুগল ম্যাপস লোকেশন লিংক (ঐচ্ছিক — অটো-পিন করলে স্বয়ংক্রিয়ভাবে যুক্ত হবে)</label>
                   <div className="input-icon-wrap">
                     <span className="input-left-icon"><IconMapPin size={17} /></span>
                     <input
                       type="url"
                       value={googleMapsLink}
-                      onChange={e => setGoogleMapsLink(e.target.value)}
-                      placeholder="https://maps.app.goo.gl/..."
+                      onChange={e => handleGoogleMapsLinkChange(e.target.value)}
+                      placeholder="https://www.google.com/maps?q=... অথবা গুগল ম্যাপস লিংক পেস্ট করুন"
                       className="form-control-styled"
                     />
                   </div>

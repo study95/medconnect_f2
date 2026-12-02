@@ -2,12 +2,13 @@ import { useState, useMemo, useRef, useEffect, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { useParams, useNavigate } from 'react-router-dom'
 import { Container, Row, Col, Nav, Modal } from 'react-bootstrap'
+import { useQueryClient } from '@tanstack/react-query'
 import useHospitalDetail from '../hooks/useHospitalDetail'
-import useDoctors from '../hooks/useDoctors'
+import { getDoctors } from '../api/doctorApi'
 import DoctorCard from '../components/common/DoctorCard'
 import HospitalCard from '../components/common/HospitalCard'
 import useHospitalRelated from '../hooks/useHospitalRelated'
-import { HospitalDetailSkeleton } from '../components/common/Skeletons'
+import { HospitalDetailSkeleton, DoctorCardSkeleton } from '../components/common/Skeletons'
 import BreadcrumbHUD from '../components/common/BreadcrumbHUD'
 import { ReviewList, ReviewReplyModal, ReviewReportModal, ReviewFormModal } from '../components/reviews'
 import { useDeleteReview, useHospitalReviews } from '../features/reviews/useReviews'
@@ -34,7 +35,7 @@ import {
   IconChevronRight, IconPhoto,
   IconCalendarEvent, IconCheck, IconDiscountCheckFilled,
   IconScissors, IconEye, IconBuildingHospital, IconSend, IconLayoutGrid, IconActivity, IconPlus, IconX, IconSearch, IconMail, IconCompass, IconBrandLinkedin, IconBrandX, IconBrandYoutube, IconBrandFacebook,
-  IconNavigation, IconArrowLeft
+  IconNavigation, IconArrowLeft, IconArrowRight
 } from '@tabler/icons-react'
 
 const DEMO_BANNER = DEFAULT_HOSPITAL_IMAGE
@@ -45,6 +46,7 @@ const toBengaliNumber = (str) => (str !== null && str !== undefined && str !== '
 function HospitalDetailPage() {
   const { district, upazila, slug, id } = useParams()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const { isHospitalFavorite, toggleFavoriteHospital } = useFavorites()
   const { user } = useAuth() || {}
   const { triggerShare, shareModalOpen, shareData, closeShareModal } = useShare()
@@ -432,9 +434,44 @@ function HospitalDetailPage() {
   const distanceText = effectiveDistance !== null ? formatDistance(effectiveDistance, { locale: 'bn' }) : null
 
   const hospitalIdentifier = hospital?.slug || slug || hospital?.public_id || hospital?.id || id
-  const { doctors, loading: loadingDocs } = useDoctors({ hospital_id: hospital?.id || hospital?.public_id || id })
-  const { doctors: relatedDoctors, relatedHospitals, loading: loadingRelated } = useHospitalRelated(hospitalIdentifier)
-  const displayDoctors = relatedDoctors && relatedDoctors.length > 0 ? relatedDoctors : (doctors || [])
+  const {
+    doctors: relatedDoctors,
+    totalDoctorsCount,
+    hasMoreDoctors,
+    relatedHospitals,
+    loading: loadingRelated,
+  } = useHospitalRelated(hospitalIdentifier)
+  const displayDoctors = relatedDoctors || []
+  const effectiveDoctorsCount = Math.max(
+    Number(totalDoctorsCount || 0),
+    Number(hospital?.doctors_count || hospital?.doctor_count || 0),
+    displayDoctors.length
+  )
+  const hasMoreHospitalDoctors = Boolean(hasMoreDoctors) || effectiveDoctorsCount > 4
+
+  const prefetchHospitalDoctors = useCallback(() => {
+    const hId = hospital?.id || hospital?.public_id || id
+    if (!hId) return
+    const filters = { hospital_id: String(hId), sort: 'relevance' }
+    queryClient.prefetchInfiniteQuery({
+      queryKey: ['doctors-infinite', filters],
+      queryFn: async ({ pageParam = 1 }) => {
+        const res = await getDoctors({ ...filters, page: pageParam, per_page: 6 })
+        const raw = res.data
+        if (raw?.data && Array.isArray(raw.data)) {
+          return {
+            doctors: raw.data,
+            currentPage: raw.current_page || raw.meta?.current_page || pageParam,
+            lastPage:    raw.last_page    || raw.meta?.last_page    || 1,
+            total:       raw.total        || raw.meta?.total        || raw.data.length,
+          }
+        }
+        return { doctors: Array.isArray(raw) ? raw : [], currentPage: 1, lastPage: 1, total: Array.isArray(raw) ? raw.length : 0 }
+      },
+      initialPageParam: 1,
+      staleTime: 5 * 60 * 1000,
+    })
+  }, [hospital?.id, hospital?.public_id, id, queryClient])
 
   const hospitalDbId = hospital?.id || hospital?.public_id || id
   const { data: reviewsData } = useHospitalReviews(hospitalDbId, {}, { enabled: Boolean(hospitalDbId) })
@@ -1758,7 +1795,7 @@ function HospitalDetailPage() {
               </div>
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: 14.5, fontWeight: 900, color: '#1E293B', lineHeight: 1.1 }}>
-                  {stats?.doctors?.available ? `${stats.doctors.count}+` : (displayDoctors?.length > 0 ? `${displayDoctors.length}+` : '২+')}
+                  {effectiveDoctorsCount > 0 ? `${effectiveDoctorsCount}+` : (stats?.doctors?.available ? `${stats.doctors.count}+` : '২+')}
                 </div>
                 <div style={{ fontSize: 11, fontWeight: 700, color: '#64748B', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   বিশেষজ্ঞ ডাক্তার
@@ -1975,7 +2012,7 @@ function HospitalDetailPage() {
                     </div>
                     <div>
                       <h4 style={{ fontSize: 'clamp(17px, 1.5vw, 21px)', fontWeight: 950, color: textColor, margin: 0, lineHeight: 1.1 }}>
-                        {stats?.doctors?.available ? `${stats.doctors.count}+` : (displayDoctors?.length > 0 ? `${displayDoctors.length}+` : 'উপলব্ধ')}
+                        {effectiveDoctorsCount > 0 ? `${effectiveDoctorsCount}+` : (stats?.doctors?.available ? `${stats.doctors.count}+` : 'উপলব্ধ')}
                       </h4>
                       <p style={{ fontSize: 12, fontWeight: 700, color: mutedColor, margin: '3px 0 0 0' }}>
                         বিশেষজ্ঞ ডাক্তার
@@ -2392,27 +2429,6 @@ function HospitalDetailPage() {
                     <h3 style={{ fontSize: 'clamp(17px, 3.8vw, 20px)', fontWeight: 950, color: textColor, margin: 0, whiteSpace: 'nowrap' }}>
                       আমাদের বিশেষজ্ঞ ডাক্তার সমূহ
                     </h3>
-                    {hospital?.id && (
-                      <button
-                        type="button"
-                        onClick={() => { const hId = hospital?.id || hospital?.public_id || id; const hName = hospital?.name || hospital?.name_bn || ''; navigate(`/doctors?hospital_id=${hId}${hName ? `&hospital_name=${encodeURIComponent(hName)}` : ''}`); }}
-                        style={{
-                          background: 'transparent',
-                          border: 'none',
-                          color: primaryGreen,
-                          fontWeight: 800,
-                          fontSize: 13.5,
-                          textDecoration: 'underline',
-                          textUnderlineOffset: 3,
-                          cursor: 'pointer',
-                          padding: 0,
-                          whiteSpace: 'nowrap',
-                          flexShrink: 0
-                        }}
-                      >
-                        সব দেখুন
-                      </button>
-                    )}
                   </div>
                   <p style={{
                     fontSize: 12.5,
@@ -2427,14 +2443,75 @@ function HospitalDetailPage() {
                   </p>
                 </div>
 
-                {displayDoctors && displayDoctors.length > 0 ? (
+                {loadingRelated && displayDoctors.length === 0 ? (
                   <Row className="g-3">
-                    {displayDoctors.slice(0, 4).map((doc, idx) => (
-                      <Col key={doc.id || idx} xs={12} sm={6}>
-                        <DoctorCard doctor={doc} viewMode="grid" userLocation={userLocation} />
+                    {[0, 1, 2, 3].map((idx) => (
+                      <Col key={idx} xs={12} sm={6}>
+                        <DoctorCardSkeleton />
                       </Col>
                     ))}
                   </Row>
+                ) : displayDoctors && displayDoctors.length > 0 ? (
+                  <>
+                    <Row className="g-3">
+                      {displayDoctors.slice(0, 4).map((doc, idx) => (
+                        <Col key={doc.id || idx} xs={12} sm={6}>
+                          <DoctorCard doctor={doc} viewMode="grid" userLocation={userLocation} />
+                        </Col>
+                      ))}
+                    </Row>
+
+                    {hasMoreHospitalDoctors && (hospital?.id || hospital?.public_id || id) && (
+                      <div style={{ marginTop: 18, display: 'flex', justifyContent: 'center' }}>
+                        <button
+                          type="button"
+                          onMouseEnter={prefetchHospitalDoctors}
+                          onFocus={prefetchHospitalDoctors}
+                          onClick={() => {
+                            const hId = hospital?.id || hospital?.public_id || id
+                            const hName = hospital?.name || hospital?.name_bn || ''
+                            navigate(`/doctors?hospital_id=${hId}${hName ? `&hospital_name=${encodeURIComponent(hName)}` : ''}`)
+                          }}
+                          style={{
+                            width: '100%',
+                            maxWidth: 360,
+                            height: 44,
+                            padding: '0 20px',
+                            borderRadius: 12,
+                            border: '1.5px solid #A7F3D0',
+                            background: '#E6F8F3',
+                            color: '#007A65',
+                            fontWeight: 800,
+                            fontSize: 14,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: 8,
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap',
+                            transition: 'all 0.2s ease',
+                            boxShadow: '0 2px 6px rgba(0, 122, 101, 0.08)',
+                          }}
+                          onMouseOver={(e) => {
+                            e.currentTarget.style.background = '#D1FAE5'
+                            e.currentTarget.style.borderColor = '#6EE7B7'
+                            e.currentTarget.style.transform = 'translateY(-1px)'
+                          }}
+                          onMouseOut={(e) => {
+                            e.currentTarget.style.background = '#E6F8F3'
+                            e.currentTarget.style.borderColor = '#A7F3D0'
+                            e.currentTarget.style.transform = 'translateY(0)'
+                          }}
+                        >
+                          <span>
+                            সকল ডাক্তার দেখুন
+                            {effectiveDoctorsCount > 4 ? ` (মোট ${toBengaliNumber(effectiveDoctorsCount)} জন)` : ''}
+                          </span>
+                          <IconArrowRight size={17} stroke={2.4} style={{ flexShrink: 0 }} />
+                        </button>
+                      </div>
+                    )}
+                  </>
                 ) : (
                   <div className="text-center py-4 bg-light rounded-4 border">
                     <p style={{ color: mutedColor, margin: 0, fontWeight: 600 }}>এই মুহূর্তে কোনো ডাক্তারের তথ্য পাওয়া যায়নি</p>

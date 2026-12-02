@@ -8,14 +8,37 @@ import {
   ChevronDown, ChevronUp, ArrowRight, LifeBuoy, Sparkles,
   CheckCircle2, AlertTriangle, AlertCircle, Send, RefreshCw, ThumbsUp, ThumbsDown,
   Ticket, FileText, Headphones, PhoneCall, Copy, Search, X, Plus, Minus,
-  Layers, Calendar, CreditCard, UserCheck, Stethoscope
+  Layers, Calendar, CreditCard, UserCheck, Stethoscope, Lock
 } from 'lucide-react'
+import { useAuth } from '../../context/AuthContext'
 import BreadcrumbHUD from '../../components/common/BreadcrumbHUD'
 import TurnstileWidget, { isTurnstileEnabled } from '../../components/common/TurnstileWidget'
 
 export default function SupportPage() {
   const navigate = useNavigate()
+  const { isLoggedIn, user } = useAuth()
   const [cms, setCms] = useState(getContent())
+
+  const normalizeBdPhone = (raw) => {
+    if (!raw) return ''
+    const bn = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯']
+    const en = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
+    let str = String(raw)
+    bn.forEach((b, i) => { str = str.replaceAll(b, en[i]) })
+    const digits = str.replace(/[^\d]/g, '')
+    return (digits.startsWith('8801') && digits.length === 13) ? digits.slice(2) : digits
+  }
+
+  const lockedName = isLoggedIn && user?.name?.trim() ? user.name.trim() : ''
+  const rawUserPhone = isLoggedIn ? normalizeBdPhone(user?.phone || user?.mobile || '') : ''
+  const validUserPhone = /^01[3-9]\d{8}$/.test(rawUserPhone) ? rawUserPhone : ''
+  const rawUserEmail = isLoggedIn && user?.email?.trim() ? user.email.trim() : ''
+  const validUserEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawUserEmail) ? rawUserEmail : ''
+  const lockedContact = validUserPhone || validUserEmail
+
+  const isNameLocked = Boolean(lockedName)
+  const isContactLocked = Boolean(lockedContact)
+  const wasLoggedInRef = React.useRef(isLoggedIn)
 
   useEffect(() => {
     const handleUpdate = () => setCms(getContent())
@@ -36,13 +59,41 @@ export default function SupportPage() {
 
   // Ticket Submission Form State
   const [ticketForm, setTicketForm] = useState({
-    name: '',
-    contact: '',
+    name: lockedName,
+    contact: lockedContact,
     category: 'অ্যাপয়েন্টমেন্ট সমস্যা',
     priority: 'সাধারণ',
     subject: '',
     message: ''
   })
+
+  // Auto-fill and lock verified account details when authenticated user is available
+  useEffect(() => {
+    if (isLoggedIn) {
+      setTicketForm(prev => ({
+        ...prev,
+        name: lockedName || prev.name,
+        contact: lockedContact || prev.contact,
+      }))
+      setTicketFieldErrors(prev => {
+        if (!prev.name && !prev.contact) return prev
+        const next = { ...prev }
+        if (lockedName) delete next.name
+        if (lockedContact) delete next.contact
+        return next
+      })
+      if (lockedContact) {
+        setContactIsUnregistered(false)
+      }
+    } else if (wasLoggedInRef.current) {
+      setTicketForm(prev => ({
+        ...prev,
+        name: '',
+        contact: '',
+      }))
+    }
+    wasLoggedInRef.current = isLoggedIn
+  }, [isLoggedIn, lockedName, lockedContact])
   const [ticketSubmitting, setTicketSubmitting] = useState(false)
   const [submittedTicket, setSubmittedTicket] = useState(null)
   const [autoDismissSeconds, setAutoDismissSeconds] = useState(120)
@@ -193,8 +244,8 @@ export default function SupportPage() {
   const handleTicketSubmit = async (e) => {
     e.preventDefault()
 
-    const name = ticketForm.name.trim()
-    const contact = ticketForm.contact.trim()
+    const name = isNameLocked ? lockedName : ticketForm.name.trim()
+    const contact = isContactLocked ? lockedContact : ticketForm.contact.trim()
     const subject = ticketForm.subject.trim()
     const message = ticketForm.message.trim()
 
@@ -202,7 +253,7 @@ export default function SupportPage() {
 
     if (!name) {
       errs.name = 'আপনার পুরো নাম লিখুন।'
-    } else if (name.length < 3) {
+    } else if (!isNameLocked && name.length < 3) {
       errs.name = 'আপনার পুরো নাম কমপক্ষে ৩ অক্ষরের হতে হবে।'
     } else if (name.length > 100) {
       errs.name = 'আপনার পুরো নাম সর্বোচ্চ ১০০ অক্ষরের মধ্যে রাখুন।'
@@ -212,8 +263,7 @@ export default function SupportPage() {
       errs.contact = 'মোবাইল নম্বর অথবা ইমেইল ঠিকানা প্রদান করুন।'
     } else {
       const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)
-      const rawDigits = contact.replace(/[^\d]/g, '')
-      const cleanPhone = (rawDigits.startsWith('8801') && rawDigits.length === 13) ? rawDigits.slice(2) : rawDigits
+      const cleanPhone = normalizeBdPhone(contact)
       const isPhone = /^01[3-9]\d{8}$/.test(cleanPhone)
 
       if (!isEmail && !isPhone) {
@@ -258,8 +308,7 @@ export default function SupportPage() {
     setTicketSubmitting(true)
 
     try {
-      const rawDigits = contact.replace(/[^\d]/g, '')
-      const cleanPhone = (rawDigits.startsWith('8801') && rawDigits.length === 13) ? rawDigits.slice(2) : rawDigits
+      const cleanPhone = normalizeBdPhone(contact)
       const isPhone = /^01[3-9]\d{8}$/.test(cleanPhone)
 
       const payload = {
@@ -282,6 +331,8 @@ export default function SupportPage() {
       const newTicket = {
         id: ticketId,
         ...ticketForm,
+        name,
+        contact: isPhone ? cleanPhone : contact,
         status: 'অপেক্ষমাণ (Pending)',
         date: new Date().toLocaleDateString('bn-BD', { year: 'numeric', month: 'long', day: 'numeric' }),
         estimatedTime: cms.support_ticket?.response_estimate || '২ ঘণ্টা'
@@ -289,7 +340,7 @@ export default function SupportPage() {
       
       setSubmittedTicket(newTicket)
       setAutoDismissSeconds(120) // Reset 2 minutes countdown
-      setTicketForm({ name: '', contact: '', category: 'অ্যাপয়েন্টমেন্ট সমস্যা', priority: 'সাধারণ', subject: '', message: '' })
+      setTicketForm({ name: lockedName, contact: lockedContact, category: 'অ্যাপয়েন্টমেন্ট সমস্যা', priority: 'সাধারণ', subject: '', message: '' })
       setTicketFieldErrors({})
       setTicketGeneralError('')
       setContactIsUnregistered(false)
@@ -1254,28 +1305,71 @@ export default function SupportPage() {
                 <form onSubmit={handleTicketSubmit}>
                   <Row className="g-3">
                     <Col md={6}>
-                      <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', display: 'block', marginBottom: 6 }}>
-                        আপনার নাম <span style={{ color: '#EF4444' }}>*</span>
-                      </label>
-                      <input
-                        id="ticket-name-input"
-                        maxLength={100}
-                        value={ticketForm.name}
-                        onChange={e => {
-                          setTicketForm({ ...ticketForm, name: e.target.value.slice(0, 100) })
-                          if (ticketFieldErrors.name) setTicketFieldErrors(prev => ({ ...prev, name: '' }))
-                        }}
-                        placeholder="উদাঃ সাকিব হাসান"
-                        style={{
-                          width: '100%',
-                          padding: '12px 16px',
-                          borderRadius: 12,
-                          border: ticketFieldErrors.name ? '1.5px solid #EF4444' : '1.5px solid #E2E8F0',
-                          background: ticketFieldErrors.name ? '#FEF2F2' : 'white',
-                          outline: 'none',
-                          fontSize: 14
-                        }}
-                      />
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginBottom: 6 }}>
+                        <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', margin: 0 }}>
+                          আপনার নাম <span style={{ color: '#EF4444' }}>*</span>
+                        </label>
+                        {isNameLocked && (
+                          <span style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                            fontSize: 11,
+                            fontWeight: 700,
+                            color: '#059669',
+                            background: '#ECFDF5',
+                            border: '1px solid #A7F3D0',
+                            padding: '1px 8px',
+                            borderRadius: 99
+                          }}>
+                            <Lock size={11} /> অ্যাকাউন্টে যাচাইকৃত
+                          </span>
+                        )}
+                      </div>
+                      <div style={{ position: 'relative' }}>
+                        <input
+                          id="ticket-name-input"
+                          maxLength={100}
+                          readOnly={isNameLocked}
+                          tabIndex={isNameLocked ? -1 : undefined}
+                          aria-readonly={isNameLocked || undefined}
+                          title={isNameLocked ? 'নিরাপত্তার স্বার্থে আপনার নিবন্ধিত নামটি অপরিবর্তনযোগ্য।' : undefined}
+                          value={isNameLocked ? lockedName : ticketForm.name}
+                          onChange={e => {
+                            if (isNameLocked) return
+                            setTicketForm({ ...ticketForm, name: e.target.value.slice(0, 100) })
+                            if (ticketFieldErrors.name) setTicketFieldErrors(prev => ({ ...prev, name: '' }))
+                          }}
+                          placeholder="উদাঃ সাকিব হাসান"
+                          style={{
+                            width: '100%',
+                            padding: isNameLocked ? '12px 40px 12px 16px' : '12px 16px',
+                            borderRadius: 12,
+                            border: ticketFieldErrors.name ? '1.5px solid #EF4444' : isNameLocked ? '1.5px solid #CBD5E1' : '1.5px solid #E2E8F0',
+                            background: ticketFieldErrors.name ? '#FEF2F2' : isNameLocked ? '#F1F5F9' : 'white',
+                            color: isNameLocked ? '#0F172A' : undefined,
+                            fontWeight: isNameLocked ? 600 : undefined,
+                            cursor: isNameLocked ? 'not-allowed' : undefined,
+                            userSelect: isNameLocked ? 'none' : undefined,
+                            outline: 'none',
+                            fontSize: 14
+                          }}
+                        />
+                        {isNameLocked && (
+                          <span style={{
+                            position: 'absolute',
+                            right: 14,
+                            top: '50%',
+                            transform: 'translateY(-50%)',
+                            color: '#64748B',
+                            pointerEvents: 'none',
+                            display: 'flex',
+                            alignItems: 'center'
+                          }} aria-hidden="true">
+                            <Lock size={15} />
+                          </span>
+                        )}
+                      </div>
                       {ticketFieldErrors.name && (
                         <div style={{ color: '#DC2626', fontSize: 12.5, fontWeight: 600, marginTop: 5, display: 'flex', alignItems: 'center', gap: 5 }}>
                           <AlertCircle size={14} /> {ticketFieldErrors.name}
@@ -1284,14 +1378,37 @@ export default function SupportPage() {
                     </Col>
 
                     <Col md={6}>
-                      <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', display: 'block', marginBottom: 6 }}>
-                        মোবাইল নম্বর / ইমেইল <span style={{ color: '#EF4444' }}>*</span>
-                      </label>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginBottom: 6 }}>
+                        <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', margin: 0 }}>
+                          মোবাইল নম্বর / ইমেইল <span style={{ color: '#EF4444' }}>*</span>
+                        </label>
+                        {isContactLocked && (
+                          <span style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                            fontSize: 11,
+                            fontWeight: 700,
+                            color: '#059669',
+                            background: '#ECFDF5',
+                            border: '1px solid #A7F3D0',
+                            padding: '1px 8px',
+                            borderRadius: 99
+                          }}>
+                            <Lock size={11} /> অ্যাকাউন্টে যাচাইকৃত
+                          </span>
+                        )}
+                      </div>
                       <div style={{ position: 'relative' }}>
                         <input
                           id="ticket-contact-input"
-                          value={ticketForm.contact}
+                          readOnly={isContactLocked}
+                          tabIndex={isContactLocked ? -1 : undefined}
+                          aria-readonly={isContactLocked || undefined}
+                          title={isContactLocked ? 'নিরাপত্তার স্বার্থে আপনার নিবন্ধিত যোগাযোগের তথ্য অপরিবর্তনযোগ্য।' : undefined}
+                          value={isContactLocked ? lockedContact : ticketForm.contact}
                           onChange={e => {
+                            if (isContactLocked) return
                             setTicketForm({ ...ticketForm, contact: e.target.value })
                             if (ticketFieldErrors.contact) {
                               setTicketFieldErrors(prev => ({ ...prev, contact: '' }))
@@ -1302,14 +1419,32 @@ export default function SupportPage() {
                           placeholder="017XXXXXXXX / email@example.com"
                           style={{
                             width: '100%',
-                            padding: '12px 16px',
+                            padding: isContactLocked ? '12px 40px 12px 16px' : '12px 16px',
                             borderRadius: 12,
-                            border: ticketFieldErrors.contact ? '1.5px solid #EF4444' : '1.5px solid #E2E8F0',
+                            border: ticketFieldErrors.contact ? '1.5px solid #EF4444' : isContactLocked ? '1.5px solid #CBD5E1' : '1.5px solid #E2E8F0',
                             outline: 'none',
                             fontSize: 14,
-                            background: ticketFieldErrors.contact ? '#FEF2F2' : 'white'
+                            background: ticketFieldErrors.contact ? '#FEF2F2' : isContactLocked ? '#F1F5F9' : 'white',
+                            color: isContactLocked ? '#0F172A' : undefined,
+                            fontWeight: isContactLocked ? 600 : undefined,
+                            cursor: isContactLocked ? 'not-allowed' : undefined,
+                            userSelect: isContactLocked ? 'none' : undefined
                           }}
                         />
+                        {isContactLocked && (
+                          <span style={{
+                            position: 'absolute',
+                            right: 14,
+                            top: '50%',
+                            transform: 'translateY(-50%)',
+                            color: '#64748B',
+                            pointerEvents: 'none',
+                            display: 'flex',
+                            alignItems: 'center'
+                          }} aria-hidden="true">
+                            <Lock size={15} />
+                          </span>
+                        )}
                       </div>
                       {ticketFieldErrors.contact && (
                         <div style={{ color: '#DC2626', fontSize: 12.5, fontWeight: 600, marginTop: 6, display: 'flex', alignItems: 'flex-start', gap: 6, lineHeight: 1.4 }}>

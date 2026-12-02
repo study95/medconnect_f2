@@ -15,7 +15,7 @@ import { getColor, getInitials } from '../utils/avatar'
 import BreadcrumbHUD from '../components/common/BreadcrumbHUD'
 import { 
   IconUser, IconMail, IconPhone, IconBriefcase, IconCalendar, 
-  IconDroplet, IconStethoscope, IconBuildingHospital, IconBuildingStore,
+  IconDroplet, IconStethoscope, IconBuildingHospital, IconBuildingStore, IconAmbulance,
   IconMapPin, IconEdit, IconLogout, IconX, IconCamera, 
   IconHeart, IconShieldCheck, IconCheck, IconSparkles,
   IconArrowRight, IconArrowLeft, IconActivity, IconBookmark, IconChevronDown, IconChevronUp,
@@ -969,6 +969,20 @@ function ProfilePage() {
                       </button>
 
                       <button
+                        onClick={() => navigate('/ambulance-register')}
+                        style={{
+                          width: '100%', padding: '13px', borderRadius: 12,
+                          background: '#FEF2F2', border: '1.5px solid #FECACA', color: '#991B1B',
+                          fontWeight: 800, fontSize: 14.5, cursor: 'pointer',
+                          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                          transition: '0.2s', marginTop: 6
+                        }}
+                      >
+                        <IconAmbulance size={18} color="#DC2626" />
+                        অ্যাম্বুলেন্স প্রোফাইল ও জরুরি সেবা
+                      </button>
+
+                      <button
                         onClick={handleLogout}
                         style={{
                           width: '100%', padding: '13px', borderRadius: 12,
@@ -1777,6 +1791,37 @@ function ProfilePage() {
                     <span>ফার্মেসি প্রোফাইল ও ওষুধ সেবা</span>
                   </div>
                   <div style={{ width: 28, height: 28, borderRadius: 5, background: '#D1FAE5', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <IconArrowRight size={16} />
+                  </div>
+                </button>
+
+                {/* Item 2.7: Ambulance Profile & Management */}
+                <button
+                  onClick={() => navigate('/ambulance-register')}
+                  style={{
+                    width: '100%',
+                    padding: '16px 18px',
+                    borderRadius: 5,
+                    border: '1.5px solid #FECACA',
+                    background: '#FEF2F2',
+                    color: '#991B1B',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    fontWeight: 800,
+                    fontSize: 15,
+                    cursor: 'pointer',
+                    boxShadow: '0 4px 14px rgba(220,38,38,0.06)',
+                    transition: 'all 0.25s ease'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                    <div style={{ width: 38, height: 38, borderRadius: 5, background: '#FEE2E2', color: '#DC2626', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <IconAmbulance size={20} />
+                    </div>
+                    <span>অ্যাম্বুলেন্স প্রোফাইল ও জরুরি সেবা</span>
+                  </div>
+                  <div style={{ width: 28, height: 28, borderRadius: 5, background: '#FEE2E2', color: '#DC2626', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <IconArrowRight size={16} />
                   </div>
                 </button>

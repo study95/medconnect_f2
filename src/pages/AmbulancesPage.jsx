@@ -1,21 +1,41 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { Container, Row, Col, Spinner, Form, Modal } from 'react-bootstrap'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
+import AuthPromptModal from '../components/common/AuthPromptModal'
 import BreadcrumbHUD from '../components/common/BreadcrumbHUD'
 import {
   IconAmbulance, IconPhone, IconMapPin, IconSearch, IconBuildingHospital,
   IconShieldCheck, IconClock, IconAlertTriangle, IconX, IconExternalLink,
   IconFilter, IconChevronDown, IconCheck, IconBed, IconActivity,
   IconStethoscope, IconMicroscope, IconInfoCircle, IconMail, IconArrowRight,
-  IconChecks, IconChevronLeft, IconChevronRight
+  IconChecks, IconChevronLeft, IconChevronRight, IconPlus, IconUser, IconSparkles, IconCircleCheck,
+  IconLock, IconCopy
 } from '@tabler/icons-react'
-import { getAmbulances } from '../api/ambulanceApi'
+import { getAmbulances, getCommunityAmbulances } from '../api/ambulanceApi'
 import { getHospitalById } from '../api/hospitalApi'
 import { getHospitalUrl } from '../utils/identifierHelper'
 import { getDivisions, getDistricts, getUpazilas } from '../api/locationApi'
+import axiosInstance from '../api/axiosInstance'
 
 const enToBn = { '0': '০', '1': '১', '2': '২', '3': '৩', '4': '৪', '5': '৫', '6': '৬', '7': '৭', '8': '৮', '9': '৯' }
 const toBn = (str) => str !== null && str !== undefined && str !== '' ? String(str).replace(/\d/g, d => enToBn[d] || d) : ''
+
+const AMBULANCE_TYPES = {
+  basic: { label: 'সাধারণ (BLS)', color: '#0284c7', bg: '#E0F2FE' },
+  icu: { label: 'আইসিইউ (ALS)', color: '#DC2626', bg: '#FEE2E2' },
+  ac: { label: 'এসি অ্যাম্বুলেন্স', color: '#059669', bg: '#ECFDF5' },
+  freezer: { label: 'ফ্রিজার ভ্যান', color: '#7C3AED', bg: '#EDE9FE' },
+  hospital: { label: 'হাসপাতাল ফ্লিট', color: '#D97706', bg: '#FEF3C7' }
+}
+
+const FEATURE_MAP = {
+  '24_7': '২৪/৭ সার্ভিস',
+  'oxygen': 'অক্সিজেন সুবিধা',
+  'icu': 'আইসিইউ সাপোর্ট',
+  'ac': 'এসি কেবিন',
+  'freezer': 'ফ্রিজার সুবিধা'
+}
 
 /* ── SKELETON SHIMMER LOADER (Matching Blood & Pharmacy High-Perf Standard) ── */
 function AmbulanceSkeletonGrid({ count = 6 }) {
@@ -56,6 +76,9 @@ function AmbulanceSkeletonGrid({ count = 6 }) {
 
 export default function AmbulancesPage() {
   const [loading, setLoading] = useState(true)
+  const [sourceFilter, setSourceFilter] = useState('all') // 'all' | 'hospital' | 'community'
+  const [hospitalCount, setHospitalCount] = useState(0)
+  const [communityCount, setCommunityCount] = useState(0)
   const [ambulances, setAmbulances] = useState([])
   const [pagination, setPagination] = useState({ current_page: 1, last_page: 1, total: 0 })
 
@@ -103,6 +126,31 @@ export default function AmbulancesPage() {
     setShowReceptionModal(false)
     setSelectedHospital(null)
     setHospitalProfile(null)
+  }
+
+  // ── Auth Guard for Dedicated /ambulance-register Page (Matching Pharmacy Pattern) ──
+  const { isLoggedIn } = useAuth()
+  const navigate = useNavigate()
+  const [showAuthModal, setShowAuthModal] = useState(false)
+  const [altPhoneModal, setAltPhoneModal] = useState(null)
+  const [altPhoneTab, setAltPhoneTab] = useState('alt') // 'alt' | 'main'
+  const [copiedAltPhone, setCopiedAltPhone] = useState(false)
+
+  const handleCopyAltPhone = (num) => {
+    if (!num) return
+    try {
+      navigator.clipboard?.writeText(num)
+      setCopiedAltPhone(true)
+      setTimeout(() => setCopiedAltPhone(false), 2000)
+    } catch {}
+  }
+
+  const handleAddAmbulanceClick = () => {
+    if (isLoggedIn) {
+      navigate('/ambulance-register')
+    } else {
+      setShowAuthModal(true)
+    }
   }
 
   // Animated Typing Placeholder Effect
@@ -166,52 +214,130 @@ export default function AmbulancesPage() {
     setUpazilaId('')
   }, [districtId])
 
-  const fetchAmbulances = async (page = 1) => {
+  const fetchAmbulances = async (page = 1, targetSource = sourceFilter) => {
     setLoading(true)
     try {
       const params = {
         page,
-        per_page: 12,
+        per_page: 20,
         search: searchTerm.trim() || undefined,
         division_id: divisionId || undefined,
         district_id: districtId || undefined,
         upazila_id: upazilaId || undefined,
       }
-      const res = await getAmbulances(params)
-      if (res.data?.success) {
-        setAmbulances(res.data.data || [])
+
+      if (targetSource === 'all') {
+        const [hRes, cRes] = await Promise.allSettled([
+          getAmbulances(params),
+          getCommunityAmbulances(params)
+        ])
+
+        const hItems = (hRes.status === 'fulfilled' && hRes.value.data?.success)
+          ? (hRes.value.data.data || []).map(item => ({ ...item, _source: 'hospital' }))
+          : []
+        const cItems = (cRes.status === 'fulfilled' && cRes.value.data?.success)
+          ? (cRes.value.data.data || []).map(item => ({ ...item, _source: 'community' }))
+          : []
+
+        const hTotal = (hRes.status === 'fulfilled' && hRes.value.data?.success) ? (hRes.value.data.meta?.total || hItems.length) : 0
+        const cTotal = (cRes.status === 'fulfilled' && cRes.value.data?.success) ? (cRes.value.data.meta?.total || cItems.length) : 0
+
+        setHospitalCount(hTotal)
+        setCommunityCount(cTotal)
+
+        // Community verified ambulances + hospital fleet combined
+        const combined = [...cItems, ...hItems]
+        setAmbulances(combined)
         setPagination({
-          current_page: res.data.meta?.current_page || 1,
-          last_page: res.data.meta?.last_page || 1,
-          total: res.data.meta?.total || 0,
+          current_page: 1,
+          last_page: 1,
+          total: hTotal + cTotal
         })
+      } else if (targetSource === 'hospital') {
+        const res = await getAmbulances(params)
+        if (res.data?.success) {
+          const items = (res.data.data || []).map(item => ({ ...item, _source: 'hospital' }))
+          setAmbulances(items)
+          const total = res.data.meta?.total || items.length
+          setHospitalCount(total)
+          setPagination({
+            current_page: res.data.meta?.current_page || 1,
+            last_page: res.data.meta?.last_page || 1,
+            total: total
+          })
+        } else {
+          setAmbulances([])
+        }
+      } else if (targetSource === 'community') {
+        const res = await getCommunityAmbulances(params)
+        if (res.data?.success) {
+          const items = (res.data.data || []).map(item => ({ ...item, _source: 'community' }))
+          setAmbulances(items)
+          const total = res.data.meta?.total || items.length
+          setCommunityCount(total)
+          setPagination({
+            current_page: res.data.meta?.current_page || 1,
+            last_page: res.data.meta?.last_page || 1,
+            total: total
+          })
+        } else {
+          setAmbulances([])
+        }
       }
     } catch (err) {
       console.error('Failed to load ambulances', err)
+      setAmbulances([])
     } finally {
       setLoading(false)
     }
   }
 
+  const fetchCounts = async () => {
+    try {
+      const countParams = {
+        page: 1,
+        per_page: 1,
+        search: searchTerm.trim() || undefined,
+        division_id: divisionId || undefined,
+        district_id: districtId || undefined,
+        upazila_id: upazilaId || undefined,
+      }
+      const [hRes, cRes] = await Promise.allSettled([
+        getAmbulances(countParams),
+        getCommunityAmbulances(countParams)
+      ])
+      if (hRes.status === 'fulfilled' && hRes.value.data?.success) {
+        setHospitalCount(hRes.value.data.meta?.total || 0)
+      }
+      if (cRes.status === 'fulfilled' && cRes.value.data?.success) {
+        setCommunityCount(cRes.value.data.meta?.total || 0)
+      }
+    } catch (err) {
+      // silent
+    }
+  }
+
   useEffect(() => {
     const timer = setTimeout(() => {
-      fetchAmbulances(1)
+      fetchAmbulances(1, sourceFilter)
+      fetchCounts()
     }, 300)
     return () => clearTimeout(timer)
-  }, [searchTerm, divisionId, districtId, upazilaId])
+  }, [searchTerm, divisionId, districtId, upazilaId, sourceFilter])
 
   const resetFilters = () => {
     setSearchTerm('')
     setDivisionId('')
     setDistrictId('')
     setUpazilaId('')
+    setSourceFilter('all')
   }
 
-  const activeLocationCount = [divisionId, districtId, upazilaId].filter(Boolean).length
-  const hasActiveFilters = Boolean(searchTerm || divisionId || districtId || upazilaId)
+  const activeLocationCount = [divisionId, districtId, upazilaId, sourceFilter !== 'all' ? sourceFilter : null].filter(Boolean).length
+  const hasActiveFilters = Boolean(searchTerm || divisionId || districtId || upazilaId || sourceFilter !== 'all')
 
   return (
-    <div style={{ backgroundColor: '#F8FAFC', minHeight: '100vh', paddingBottom: 60 }}>
+    <div style={{ backgroundColor: '#F8FAFC', minHeight: '100vh', paddingBottom: 110 }}>
       <style>{`
         .ambulance-hero-wrapper {
           position: relative;
@@ -408,18 +534,97 @@ export default function AmbulancesPage() {
           box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12) !important;
         }
 
+        /* ── SOURCE BADGES & FILTER PILLS ── */
+        .ambulance-source-badge {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          font-size: 11px;
+          font-weight: 700;
+          padding: 2px 7px;
+          border-radius: 6px;
+          font-family: 'Hind Siliguri', sans-serif;
+          flex-shrink: 0;
+        }
+        .ambulance-source-badge.hospital {
+          background: #EFF6FF;
+          color: #1D4ED8;
+          border: 1px solid #BFDBFE;
+        }
+        .ambulance-source-badge.community {
+          background: #FEF2F2;
+          color: #B91C1C;
+          border: 1px solid #FECACA;
+        }
+
+        .ambulance-source-filter-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 7px 14px;
+          border-radius: 99px;
+          font-size: 13px;
+          font-weight: 700;
+          border: 1.5px solid #E2E8F0;
+          background: #FFFFFF;
+          color: #475569;
+          cursor: pointer;
+          transition: all 0.2s ease;
+          font-family: 'Hind Siliguri', sans-serif;
+        }
+        .ambulance-source-filter-pill:hover {
+          border-color: #DC2626;
+          color: #DC2626;
+          background: #FFF5F5;
+        }
+        .ambulance-source-filter-pill.active {
+          background: #DC2626;
+          border-color: #DC2626;
+          color: #FFFFFF;
+          box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25);
+        }
+        .ambulance-source-filter-pill .ambulance-pill-count {
+          font-size: 11px;
+          font-weight: 800;
+          padding: 1px 7px;
+          border-radius: 12px;
+          background: rgba(0, 0, 0, 0.08);
+        }
+        .ambulance-source-filter-pill.active .ambulance-pill-count {
+          background: rgba(255, 255, 255, 0.25);
+          color: #FFFFFF;
+        }
+
         /* ── RECEPTION MODAL STYLING ── */
+        .reception-modal-wrap {
+          padding-left: 14px !important;
+          padding-right: 14px !important;
+        }
         .reception-modal-dialog {
-          max-width: 440px !important;
-          margin: 1.5rem auto !important;
+          max-width: 420px !important;
+          width: 100% !important;
+          margin: 1rem auto !important;
         }
         .reception-modal-content {
-          border-radius: 20px !important;
+          border-radius: 18px !important;
           border: 1px solid #E2E8F0 !important;
-          box-shadow: 0 20px 45px -10px rgba(15, 23, 42, 0.2) !important;
+          box-shadow: 0 20px 45px -10px rgba(15, 23, 42, 0.22) !important;
           overflow: hidden !important;
           background: #FFFFFF !important;
           font-family: 'Hind Siliguri', sans-serif !important;
+        }
+        .reception-modal-body {
+          padding: 14px 16px;
+          max-height: 72vh;
+          overflow-y: auto;
+          scrollbar-width: thin;
+        }
+        .reception-modal-body::-webkit-scrollbar {
+          width: 4px;
+        }
+        .reception-modal-body::-webkit-scrollbar-thumb {
+          background: #CBD5E1;
+          border-radius: 99px;
         }
         /* ── AMBULANCE CARD CLEAN & MINIMAL DESIGN ── */
         .ambulance-card {
@@ -611,7 +816,7 @@ export default function AmbulancesPage() {
         }
         .ambulance-trust-strip {
           display: flex;
-          flex-wrap: wrap;
+          flex-wrap: nowrap;
           align-items: center;
           gap: 10px;
           margin-top: 20px;
@@ -630,6 +835,7 @@ export default function AmbulancesPage() {
           color: #FFFFFF;
           font-weight: 700;
           font-family: 'Hind Siliguri', sans-serif;
+          white-space: nowrap;
         }
         .trust-dot {
           width: 8px;
@@ -642,6 +848,151 @@ export default function AmbulancesPage() {
         .trust-dot.blue { background: #38BDF8; box-shadow: 0 0 6px #38BDF8; }
         .trust-dot.green { background: #34D399; box-shadow: 0 0 6px #34D399; }
         .trust-dot.amber { background: #FBBF24; box-shadow: 0 0 6px #FBBF24; }
+
+        /* ── HERO ADD AMBULANCE BUTTON ── */
+        .ambulance-hero-cta-strip {
+          margin-top: 16px;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          flex-wrap: wrap;
+        }
+        .ambulance-hero-add-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 9px;
+          background: #FFFFFF;
+          color: #991B1B;
+          border: 1.5px solid rgba(255, 255, 255, 0.95);
+          padding: 8px 20px;
+          border-radius: 999px;
+          font-weight: 800;
+          font-size: 14.5px;
+          font-family: 'Hind Siliguri', sans-serif;
+          box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25), 0 0 0 3px rgba(255, 255, 255, 0.2);
+          cursor: pointer;
+          transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+          text-decoration: none;
+        }
+        .ambulance-hero-add-btn:hover {
+          background: #FFF1F2;
+          color: #7F1D1D;
+          transform: translateY(-2px);
+          box-shadow: 0 8px 25px rgba(0, 0, 0, 0.35), 0 0 0 4px rgba(255, 255, 255, 0.3);
+        }
+        .ambulance-btn-pulse-icon {
+          width: 24px;
+          height: 24px;
+          border-radius: 50%;
+          background: #FEE2E2;
+          color: #DC2626;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+          transition: transform 0.2s ease;
+        }
+        .ambulance-hero-add-btn:hover .ambulance-btn-pulse-icon {
+          transform: rotate(90deg);
+        }
+        .ambulance-hero-add-hint {
+          font-size: 13px;
+          color: #FECDD3;
+          font-weight: 600;
+          font-family: 'Hind Siliguri', sans-serif;
+        }
+
+        /* ── ADD AMBULANCE MODAL ── */
+        .ambulance-add-modal-dialog {
+          max-width: 540px !important;
+          margin: 1.75rem auto;
+        }
+        .ambulance-add-modal-content {
+          border-radius: 24px !important;
+          border: none !important;
+          overflow: hidden !important;
+          box-shadow: 0 25px 60px -15px rgba(153, 27, 27, 0.35) !important;
+        }
+        .ambulance-add-modal-header {
+          background: linear-gradient(135deg, #991B1B 0%, #7F1D1D 60%, #450A0A 100%);
+          padding: 20px 22px 18px;
+          color: #FFFFFF;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          position: relative;
+        }
+        .ambulance-add-modal-body {
+          padding: 22px;
+          background: #FFFFFF;
+          max-height: 80vh;
+          overflow-y: auto;
+        }
+        .ambulance-type-selector {
+          display: grid;
+          grid-template-columns: repeat(2, 1fr);
+          gap: 8px;
+          margin-bottom: 14px;
+        }
+        .ambulance-type-btn {
+          padding: 10px 12px;
+          border-radius: 12px;
+          border: 1.5px solid #E2E8F0;
+          background: #F8FAFC;
+          font-size: 12px;
+          font-weight: 700;
+          color: #475569;
+          text-align: left;
+          cursor: pointer;
+          transition: all 0.18s ease;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+        .ambulance-type-btn.active {
+          border-color: #EF4444;
+          background: #FEF2F2;
+          color: #991B1B;
+          box-shadow: 0 2px 8px rgba(239, 68, 68, 0.15);
+        }
+        .ambulance-form-label {
+          font-size: 13px;
+          font-weight: 700;
+          color: #334155;
+          margin-bottom: 5px;
+          display: block;
+        }
+        .ambulance-form-input {
+          border-radius: 10px;
+          border: 1.5px solid #E2E8F0;
+          padding: 9px 13px;
+          font-size: 13.5px;
+          transition: border-color 0.18s ease;
+        }
+        .ambulance-form-input:focus {
+          border-color: #EF4444;
+          box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12);
+        }
+        .ambulance-form-input.is-invalid {
+          border-color: #EF4444 !important;
+          background-color: #FEF2F2 !important;
+          box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15) !important;
+        }
+        .ambulance-inline-error {
+          display: flex;
+          align-items: center;
+          gap: 5px;
+          color: #DC2626;
+          font-size: 11.5px;
+          font-weight: 700;
+          margin-top: 4px;
+          line-height: 1.3;
+          animation: errorFadeIn 0.2s ease-in-out;
+        }
+        @keyframes errorFadeIn {
+          from { opacity: 0; transform: translateY(-3px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
 
         /* ── EMERGENCY 999 CARD ── */
         .ambulance-emergency-card {
@@ -934,7 +1285,7 @@ export default function AmbulancesPage() {
                 রোগী দ্রুত স্থানান্তরে সরাসরি হাসপাতালের অ্যাম্বুলেন্সে কল করুন।
               </p>
 
-              {/* Emergency Feature Trust Strip - Visible on desktop, hidden on mobile */}
+              {/* Emergency Feature Trust Strip - 3 Badges in One Row */}
               <div className="ambulance-trust-strip d-none d-lg-flex">
                 <span className="ambulance-trust-pill">
                   <span className="trust-dot red" /> আইসিইউ (ICU) ও লাইফ সাপোর্ট
@@ -945,8 +1296,24 @@ export default function AmbulancesPage() {
                 <span className="ambulance-trust-pill">
                   <span className="trust-dot green" /> অনুমোদিত হাসপাতাল হটলাইন
                 </span>
-                <span className="ambulance-trust-pill">
-                  <span className="trust-dot amber" /> দ্রুততম স্থানান্তর নেটওয়ার্ক
+              </div>
+
+              {/* ── Direct Ambulance Add CTA Button ── */}
+              <div className="ambulance-hero-cta-strip">
+                <button
+                  type="button"
+                  className="ambulance-hero-add-btn"
+                  onClick={handleAddAmbulanceClick}
+                  title="আপনার অ্যাম্বুলেন্স সার্ভিস তালিকাভুক্ত করুন"
+                >
+                  <span className="ambulance-btn-pulse-icon">
+                    <IconPlus size={16} stroke={3} />
+                  </span>
+                  <span>অ্যাম্বুলেন্স যুক্ত করুন</span>
+                </button>
+
+                <span className="ambulance-hero-add-hint d-none d-sm-inline">
+                  🚑 আপনার অ্যাম্বুলেন্স বা হাসপাতাল সেবা বিনামূল্যে ডিরেক্টরিতে যুক্ত করুন
                 </span>
               </div>
 
@@ -1128,6 +1495,44 @@ export default function AmbulancesPage() {
                 )}
               </div>
 
+              {/* Category / Source Type Filter */}
+              <div style={{ marginBottom: 16 }}>
+                <label className="ambulance-filter-label" style={{ marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <IconAmbulance size={16} color="#DC2626" />
+                  <span>অ্যাম্বুলেন্সের ধরন / উৎস ফিল্টার:</span>
+                </label>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    onClick={() => setSourceFilter('all')}
+                    className={`ambulance-source-filter-pill ${sourceFilter === 'all' ? 'active' : ''}`}
+                  >
+                    <span>সকল অ্যাম্বুলেন্স</span>
+                    <span className="ambulance-pill-count">{toBn(hospitalCount + communityCount)}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setSourceFilter('hospital')}
+                    className={`ambulance-source-filter-pill ${sourceFilter === 'hospital' ? 'active' : ''}`}
+                  >
+                    <IconBuildingHospital size={15} />
+                    <span>হাসপাতাল অ্যাম্বুলেন্স</span>
+                    <span className="ambulance-pill-count">{toBn(hospitalCount)}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setSourceFilter('community')}
+                    className={`ambulance-source-filter-pill ${sourceFilter === 'community' ? 'active' : ''}`}
+                  >
+                    <IconAmbulance size={15} />
+                    <span>স্বতন্ত্র / অন-কল অ্যাম্বুলেন্স</span>
+                    <span className="ambulance-pill-count">{toBn(communityCount)}</span>
+                  </button>
+                </div>
+              </div>
+
               <Row className="g-3">
                 <Col md={4}>
                   <label className="ambulance-filter-label">বিভাগ</label>
@@ -1178,9 +1583,22 @@ export default function AmbulancesPage() {
         </div>
 
         {/* ── RESULTS HEADER ── */}
-        <div style={{ marginBottom: 20 }}>
-          <div style={{ fontSize: 15, fontWeight: 700, color: '#334155' }}>
-            মোট <span style={{ color: '#DC2626', fontWeight: 900 }}>{toBn(pagination.total)}</span> টি হাসপাতালে জরুরি অ্যাম্বুলেন্স সেবা রয়েছে
+        <div style={{ marginBottom: 16 }}>
+          <div style={{
+            fontSize: 'clamp(13px, 3.5vw, 15px)',
+            fontWeight: 700,
+            color: '#334155',
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis'
+          }}>
+            {sourceFilter === 'all' ? (
+              <>মোট <span style={{ color: '#DC2626', fontWeight: 900 }}>{toBn(pagination.total)}</span> টি জরুরি অ্যাম্বুলেন্স সেবা পাওয়া গেছে<span className="d-none d-sm-inline"> (হাসপাতাল ও স্বতন্ত্র)</span></>
+            ) : sourceFilter === 'hospital' ? (
+              <>মোট <span style={{ color: '#DC2626', fontWeight: 900 }}>{toBn(pagination.total)}</span> টি হাসপাতাল অ্যাম্বুলেন্স<span className="d-none d-sm-inline"> সেবা রয়েছে</span></>
+            ) : (
+              <>মোট <span style={{ color: '#DC2626', fontWeight: 900 }}>{toBn(pagination.total)}</span> টি স্বতন্ত্র অ্যাম্বুলেন্স<span className="d-none d-sm-inline"> সেবা রয়েছে</span></>
+            )}
           </div>
         </div>
 
@@ -1200,7 +1618,12 @@ export default function AmbulancesPage() {
             </div>
             <h4 style={{ fontWeight: 800, color: '#1E293B', marginBottom: 8 }}>কোনো অ্যাম্বুলেন্স পাওয়া যায়নি</h4>
             <p style={{ color: '#64748B', fontSize: 14, maxWidth: 440, margin: '0 auto 20px' }}>
-              আপনার অনুসন্ধানকৃত এলাকায় বর্তমানে কোনো হাসপাতালের নিজস্ব অ্যাম্বুলেন্স তালিকাভুক্ত নেই। এলাকা পরিবর্তন করে চেষ্টা করুন।
+              {sourceFilter === 'all'
+                ? 'আপনার অনুসন্ধানকৃত এলাকায় বর্তমানে কোনো জরুরি অ্যাম্বুলেন্স পাওয়া যায়নি। এলাকা পরিবর্তন করে বা ফিল্টার রিসেট করে চেষ্টা করুন।'
+                : sourceFilter === 'hospital'
+                  ? 'আপনার অনুসন্ধানকৃত এলাকায় বর্তমানে কোনো হাসপাতালের নিজস্ব অ্যাম্বুলেন্স তালিকাভুক্ত নেই। এলাকা পরিবর্তন করে চেষ্টা করুন।'
+                  : 'আপনার অনুসন্ধানকৃত এলাকায় বর্তমানে কোনো অনুমোদিত স্বতন্ত্র অ্যাম্বুলেন্স পাওয়া যায়নি। এলাকা পরিবর্তন করে চেষ্টা করুন।'
+              }
             </p>
             {hasActiveFilters && (
               <button
@@ -1221,36 +1644,163 @@ export default function AmbulancesPage() {
           </div>
         ) : (
           <Row className="g-4">
-            {ambulances.map(hospital => {
+            {ambulances.map(item => {
+              const isHospital = item._source !== 'community' && !item.service_name
+
+              if (isHospital) {
+                const hospital = item
+                const locationParts = [
+                  hospital.upazila?.bangla_name || hospital.upazila?.name_bn || hospital.upazila?.name,
+                  hospital.district?.bangla_name || hospital.district?.name_bn || hospital.district?.name,
+                ].filter(Boolean).join(', ')
+
+                const hotlineNum = hospital.ambulance_number || hospital.ambulance_phone || hospital.phone
+
+                return (
+                  <Col key={`hosp-${hospital.id}`} lg={4} md={6}>
+                    <div className="ambulance-card">
+                      <div>
+                        {/* Hospital Identity Row (Clean & Direct) */}
+                        <Link
+                          to={getHospitalUrl(hospital)}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 12,
+                            textDecoration: 'none',
+                            color: 'inherit'
+                          }}
+                          title="হাসপাতালের প্রোফাইল দেখুন"
+                        >
+                          <div className="ambulance-card-avatar">
+                            {hospital.logo_url ? (
+                              <img src={hospital.logo_url} alt={hospital.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                            ) : (
+                              <IconBuildingHospital size={24} stroke={1.8} />
+                            )}
+                          </div>
+
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                              <h3 style={{
+                                fontSize: 16.5,
+                                fontWeight: 800,
+                                color: '#0F172A',
+                                margin: 0,
+                                lineHeight: 1.3,
+                                fontFamily: "'Hind Siliguri', sans-serif",
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap'
+                              }}
+                              title={hospital.name_bn || hospital.name}
+                              >
+                                {hospital.name_bn || hospital.name}
+                              </h3>
+                              <span
+                                style={{
+                                  width: 8,
+                                  height: 8,
+                                  borderRadius: '50%',
+                                  background: '#10B981',
+                                  display: 'inline-block',
+                                  flexShrink: 0
+                                }}
+                                title="সচল প্রতিষ্ঠান"
+                              />
+                            </div>
+
+                            <div style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 6,
+                              marginTop: 4,
+                              flexWrap: 'wrap'
+                            }}>
+                              <span className="ambulance-source-badge hospital">
+                                <IconBuildingHospital size={12} stroke={2} /> হাসপাতাল সার্ভিস
+                              </span>
+                              <span style={{
+                                fontSize: 12,
+                                fontWeight: 600,
+                                color: '#64748B'
+                              }}>
+                                {hospital.hospital_type ? (hospital.hospital_type.toLowerCase() === 'private' ? 'বেসরকারি হাসপাতাল' : hospital.hospital_type.toLowerCase() === 'government' ? 'সরকারি হাসপাতাল' : hospital.hospital_type) : 'সাধারণ হাসপাতাল'}
+                              </span>
+                            </div>
+                          </div>
+                        </Link>
+
+                        {/* Clean Ambulance Hotline Row */}
+                        {hotlineNum && (
+                          <div className="ambulance-hotline-row">
+                            <div>
+                              <div className="ambulance-hotline-label">
+                                জরুরি অ্যাম্বুলেন্স হটলাইন:
+                              </div>
+                              <div className="ambulance-hotline-number">
+                                {hotlineNum}
+                              </div>
+                            </div>
+                            <IconAmbulance size={22} color="#DC2626" stroke={2} style={{ opacity: 0.85 }} />
+                          </div>
+                        )}
+
+                        {/* Simple Location Text */}
+                        <div className="ambulance-location-row">
+                          <IconMapPin size={15} style={{ flexShrink: 0, color: '#DC2626' }} />
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {hospital.address ? `${hospital.address}, ` : ''}
+                            <strong style={{ color: '#1E293B' }}>{locationParts || 'বাংলাদেশ'}</strong>
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Bottom Action Buttons Row */}
+                      <div style={{ paddingTop: 12, borderTop: '1px solid #F1F5F9' }}>
+                        <div style={{ display: 'flex', gap: 8 }}>
+                          {hotlineNum && (
+                            <a
+                              href={`tel:${hotlineNum}`}
+                              className="ambulance-call-btn-primary"
+                              title="সরাসরি অ্যাম্বুলেন্সে কল করুন"
+                            >
+                              <IconPhone size={16} stroke={2.4} />
+                              <span>অ্যাম্বুলেন্সে কল দিন</span>
+                            </a>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => openReceptionModal(hospital)}
+                            className="ambulance-reception-btn"
+                            title="হাসপাতালের তথ্য ও রিসেপশন"
+                          >
+                            <IconBuildingHospital size={15} stroke={2} />
+                            <span>রিসেপশন</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </Col>
+                )
+              }
+
+              // Community / Independent Ambulance Card
+              const amb = item
               const locationParts = [
-                hospital.upazila?.bangla_name || hospital.upazila?.name_bn || hospital.upazila?.name,
-                hospital.district?.bangla_name || hospital.district?.name_bn || hospital.district?.name,
+                amb.upazila?.bangla_name || amb.upazila?.name_bn || amb.upazila?.name,
+                amb.district?.bangla_name || amb.district?.name_bn || amb.district?.name,
               ].filter(Boolean).join(', ')
 
-              const hotlineNum = hospital.ambulance_number || hospital.ambulance_phone || hospital.phone
-
               return (
-                <Col key={hospital.id} lg={4} md={6}>
+                <Col key={`comm-${amb.id}`} lg={4} md={6}>
                   <div className="ambulance-card">
                     <div>
-                      {/* Hospital Identity Row (Clean & Direct) */}
-                      <Link
-                        to={getHospitalUrl(hospital)}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 12,
-                          textDecoration: 'none',
-                          color: 'inherit'
-                        }}
-                        title="হাসপাতালের প্রোফাইল দেখুন"
-                      >
-                        <div className="ambulance-card-avatar">
-                          {hospital.logo_url ? (
-                            <img src={hospital.logo_url} alt={hospital.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                          ) : (
-                            <IconBuildingHospital size={24} stroke={1.8} />
-                          )}
+                      {/* Community Ambulance Identity Row */}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                        <div className="ambulance-card-avatar" style={{ background: '#FEF2F2', borderColor: '#FECACA', color: '#DC2626' }}>
+                          <IconAmbulance size={24} stroke={1.8} />
                         </div>
 
                         <div style={{ flex: 1, minWidth: 0 }}>
@@ -1266,43 +1816,62 @@ export default function AmbulancesPage() {
                               textOverflow: 'ellipsis',
                               whiteSpace: 'nowrap'
                             }}
-                            title={hospital.name_bn || hospital.name}
+                            title={amb.service_name}
                             >
-                              {hospital.name_bn || hospital.name}
+                              {amb.service_name}
                             </h3>
                             <span
                               style={{
-                                width: 8,
-                                height: 8,
-                                borderRadius: '50%',
-                                background: '#10B981',
-                                display: 'inline-block',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 3,
+                                fontSize: 11,
+                                fontWeight: 700,
+                                color: '#059669',
+                                background: '#ECFDF5',
+                                border: '1px solid #A7F3D0',
+                                padding: '2px 7px',
+                                borderRadius: 12,
                                 flexShrink: 0
                               }}
-                              title="সচল প্রতিষ্ঠান"
-                            />
+                              title="কর্তৃপক্ষ কর্তৃক অনুমোদিত"
+                            >
+                              <IconCircleCheck size={12} stroke={2.5} /> অনুমোদিত
+                            </span>
                           </div>
 
-                          <div style={{
-                            fontSize: 12,
-                            fontWeight: 600,
-                            color: '#64748B',
-                            marginTop: 2
-                          }}>
-                            {hospital.hospital_type ? (hospital.hospital_type.toLowerCase() === 'private' ? 'বেসরকারি হাসপাতাল' : hospital.hospital_type.toLowerCase() === 'government' ? 'সরকারি হাসপাতাল' : hospital.hospital_type) : 'সাধারণ হাসপাতাল'}
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
+                            <span className="ambulance-source-badge community">
+                              <IconAmbulance size={12} stroke={2} /> স্বতন্ত্র অ্যাম্বুলেন্স
+                            </span>
+                            <span style={{
+                              fontSize: 11.5,
+                              fontWeight: 700,
+                              color: AMBULANCE_TYPES[amb.ambulance_type]?.color || '#0284c7',
+                              background: AMBULANCE_TYPES[amb.ambulance_type]?.bg || '#E0F2FE',
+                              padding: '2px 8px',
+                              borderRadius: 6
+                            }}>
+                              {AMBULANCE_TYPES[amb.ambulance_type]?.label || 'জরুরি অ্যাম্বুলেন্স'}
+                            </span>
+                            {amb.contact_person && (
+                              <span style={{ fontSize: 12, color: '#64748B', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                • প্রতিনিধি: {amb.contact_person}
+                              </span>
+                            )}
                           </div>
                         </div>
-                      </Link>
+                      </div>
 
                       {/* Clean Ambulance Hotline Row */}
-                      {hotlineNum && (
+                      {amb.phone && (
                         <div className="ambulance-hotline-row">
                           <div>
                             <div className="ambulance-hotline-label">
                               জরুরি অ্যাম্বুলেন্স হটলাইন:
                             </div>
                             <div className="ambulance-hotline-number">
-                              {hotlineNum}
+                              {amb.phone}
                             </div>
                           </div>
                           <IconAmbulance size={22} color="#DC2626" stroke={2} style={{ opacity: 0.85 }} />
@@ -1312,20 +1881,40 @@ export default function AmbulancesPage() {
                       {/* Simple Location Text */}
                       <div className="ambulance-location-row">
                         <IconMapPin size={15} style={{ flexShrink: 0, color: '#DC2626' }} />
-                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {hospital.address ? `${hospital.address}, ` : ''}
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={amb.stand_address || locationParts}>
+                          {amb.stand_address ? `${amb.stand_address}, ` : ''}
                           <strong style={{ color: '#1E293B' }}>{locationParts || 'বাংলাদেশ'}</strong>
                         </span>
                       </div>
+
+                      {/* Features Badges */}
+                      {Array.isArray(amb.features) && amb.features.length > 0 && (
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, margin: '8px 0 4px' }}>
+                          {amb.features.map(f => (
+                            <span key={f} style={{
+                              fontSize: 11,
+                              fontWeight: 600,
+                              color: '#475569',
+                              background: '#F1F5F9',
+                              border: '1px solid #E2E8F0',
+                              padding: '2px 8px',
+                              borderRadius: 12
+                            }}>
+                              {FEATURE_MAP[f] || f}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </div>
 
                     {/* Bottom Action Buttons Row */}
                     <div style={{ paddingTop: 12, borderTop: '1px solid #F1F5F9' }}>
                       <div style={{ display: 'flex', gap: 8 }}>
-                        {hotlineNum && (
+                        {amb.phone && (
                           <a
-                            href={`tel:${hotlineNum}`}
+                            href={`tel:${amb.phone}`}
                             className="ambulance-call-btn-primary"
+                            style={{ flex: 1, textDecoration: 'none' }}
                             title="সরাসরি অ্যাম্বুলেন্সে কল করুন"
                           >
                             <IconPhone size={16} stroke={2.4} />
@@ -1333,15 +1922,21 @@ export default function AmbulancesPage() {
                           </a>
                         )}
 
-                        <button
-                          type="button"
-                          onClick={() => openReceptionModal(hospital)}
-                          className="ambulance-reception-btn"
-                          title="হাসপাতালের তথ্য ও রিসেপশন"
-                        >
-                          <IconBuildingHospital size={15} stroke={2} />
-                          <span>রিসেপশন</span>
-                        </button>
+                        {amb.alt_phone && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAltPhoneModal(amb)
+                              setAltPhoneTab('alt')
+                              setCopiedAltPhone(false)
+                            }}
+                            className="ambulance-reception-btn"
+                            title="বিকল্প নম্বর দেখুন"
+                          >
+                            <IconPhone size={15} stroke={2} />
+                            <span>বিকল্প নম্বর</span>
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -1379,7 +1974,7 @@ export default function AmbulancesPage() {
                 type="button"
                 disabled={pagination.current_page <= 1}
                 onClick={() => {
-                  fetchAmbulances(pagination.current_page - 1)
+                  fetchAmbulances(pagination.current_page - 1, sourceFilter)
                   window.scrollTo({ top: 300, behavior: 'smooth' })
                 }}
                 style={{
@@ -1406,7 +2001,7 @@ export default function AmbulancesPage() {
                   key={page}
                   type="button"
                   onClick={() => {
-                    fetchAmbulances(page)
+                    fetchAmbulances(page, sourceFilter)
                     window.scrollTo({ top: 300, behavior: 'smooth' })
                   }}
                   style={{
@@ -1432,7 +2027,7 @@ export default function AmbulancesPage() {
                 type="button"
                 disabled={pagination.current_page >= pagination.last_page}
                 onClick={() => {
-                  fetchAmbulances(pagination.current_page + 1)
+                  fetchAmbulances(pagination.current_page + 1, sourceFilter)
                   window.scrollTo({ top: 300, behavior: 'smooth' })
                 }}
                 style={{
@@ -1475,7 +2070,7 @@ export default function AmbulancesPage() {
             margin: '28px auto 0'
           }}>
             <IconChecks size={16} color="#DC2626" />
-            <span>সকল হাসপাতাল অ্যাম্বুলেন্স প্রদর্শিত হয়েছে ({toBn(pagination.total)} টি)</span>
+            <span>সকল {sourceFilter === 'all' ? 'জরুরি' : sourceFilter === 'hospital' ? 'হাসপাতাল' : 'অনুমোদিত স্বতন্ত্র'} অ্যাম্বুলেন্স প্রদর্শিত হয়েছে ({toBn(pagination.total)} টি)</span>
           </div>
         ) : null}
 
@@ -1484,6 +2079,7 @@ export default function AmbulancesPage() {
         show={showReceptionModal}
         onHide={closeReceptionModal}
         centered
+        className="reception-modal-wrap"
         dialogClassName="reception-modal-dialog"
         contentClassName="reception-modal-content"
       >
@@ -1513,22 +2109,22 @@ export default function AmbulancesPage() {
           const totalBeds = (icuBeds + ccuBeds + hduBeds + cabins) > 0 ? (icuBeds + ccuBeds + hduBeds + cabins) : (Number(profile?.bed_count) || 0)
 
           return (
-            <div style={{ background: '#FFFFFF', borderRadius: 20, overflow: 'hidden' }}>
-              {/* Header */}
+            <div style={{ background: '#FFFFFF', borderRadius: 18, overflow: 'hidden' }}>
+              {/* Slim & Balanced Header */}
               <div style={{
                 background: '#FFFFFF',
-                padding: '16px 20px',
+                padding: '14px 16px',
                 borderBottom: '1px solid #F1F5F9',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                gap: 12
+                gap: 10
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
                   <div style={{
-                    width: 46,
-                    height: 46,
-                    borderRadius: 14,
+                    width: 40,
+                    height: 40,
+                    borderRadius: 11,
                     background: '#FEF2F2',
                     border: '1.5px solid #FECACA',
                     display: 'flex',
@@ -1541,16 +2137,16 @@ export default function AmbulancesPage() {
                     {hosp.logo_url ? (
                       <img src={hosp.logo_url} alt={hosp.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     ) : (
-                      <IconBuildingHospital size={26} stroke={1.8} />
+                      <IconBuildingHospital size={22} stroke={1.8} />
                     )}
                   </div>
-                  <div style={{ minWidth: 0 }}>
+                  <div style={{ minWidth: 0, flex: 1 }}>
                     <h4 style={{
                       margin: 0,
-                      fontSize: 17,
+                      fontSize: 15.5,
                       fontWeight: 800,
                       color: '#0F172A',
-                      lineHeight: 1.3,
+                      lineHeight: 1.25,
                       fontFamily: "'Hind Siliguri', sans-serif",
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
@@ -1558,21 +2154,23 @@ export default function AmbulancesPage() {
                     }}>
                       {profile?.name_bn || hosp.name_bn || profile?.name || hosp.name}
                     </h4>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 3 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 3, minWidth: 0 }}>
                       <span style={{
-                        fontSize: 11,
-                        fontWeight: 700,
-                        color: '#047857',
-                        background: '#ECFDF5',
-                        border: '1px solid #A7F3D0',
-                        padding: '1px 7px',
-                        borderRadius: 6
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 3,
+                        color: '#64748B',
+                        fontSize: 12,
+                        fontWeight: 600,
+                        minWidth: 0,
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap'
                       }}>
-                        {hosp.hospital_type ? (hosp.hospital_type.toLowerCase() === 'private' ? 'বেসরকারি হাসপাতাল' : hosp.hospital_type.toLowerCase() === 'government' ? 'সরকারি হাসপাতাল' : hosp.hospital_type) : 'হাসপাতাল'}
-                      </span>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: '#64748B', fontSize: 11.5, fontWeight: 600 }}>
-                        <IconMapPin size={13} color="#DC2626" />
-                        <span>{locString || hosp.address || 'বাংলাদেশ'}</span>
+                        <IconMapPin size={13} color="#DC2626" style={{ flexShrink: 0 }} />
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {locString || hosp.address || 'বাংলাদেশ'}
+                        </span>
                       </span>
                     </div>
                   </div>
@@ -1585,8 +2183,8 @@ export default function AmbulancesPage() {
                     background: '#F1F5F9',
                     border: 'none',
                     borderRadius: '50%',
-                    width: 32,
-                    height: 32,
+                    width: 30,
+                    height: 30,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -1597,55 +2195,70 @@ export default function AmbulancesPage() {
                   }}
                   title="বন্ধ করুন"
                 >
-                  <IconX size={16} />
+                  <IconX size={15} />
                 </button>
               </div>
 
               {/* Body */}
-              <div style={{ padding: '16px 20px', maxHeight: '68vh', overflowY: 'auto' }}>
+              <div className="reception-modal-body">
                 {loadingProfile && (
-                  <div style={{ textAlign: 'center', padding: '4px 0 10px' }}>
-                    <Spinner animation="border" size="sm" style={{ color: '#059669', width: 15, height: 15 }} />
+                  <div style={{ textAlign: 'center', padding: '2px 0 8px' }}>
+                    <Spinner animation="border" size="sm" style={{ color: '#059669', width: 14, height: 14 }} />
                     <span style={{ fontSize: 11.5, color: '#64748B', marginLeft: 6, fontWeight: 600 }}>
-                      হাসপাতাল প্রোফাইল থেকে বিস্তারিত তথ্য লোড হচ্ছে...
+                      বিস্তারিত তথ্য লোড হচ্ছে...
                     </span>
                   </div>
                 )}
 
-                {/* 1. Reception Hotline Card */}
+                {/* 1. Reception Hotline Card (Slim, zero collision) */}
                 {hotNumber && (
                   <div style={{
                     background: 'linear-gradient(135deg, #ECFDF5 0%, #F0FDF4 100%)',
-                    border: '1.5px solid #A7F3D0',
-                    borderRadius: 14,
-                    padding: '12px 14px',
+                    border: '1px solid #A7F3D0',
+                    borderRadius: 12,
+                    padding: '10px 12px',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    gap: 10,
-                    marginBottom: 12,
-                    boxShadow: '0 2px 8px rgba(5, 150, 105, 0.06)'
+                    gap: 8,
+                    marginBottom: 10
                   }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0, flex: 1 }}>
                       <div style={{
-                        width: 40,
-                        height: 40,
-                        borderRadius: 10,
+                        width: 34,
+                        height: 34,
+                        borderRadius: 9,
                         background: '#059669',
                         color: '#FFFFFF',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        flexShrink: 0,
-                        boxShadow: '0 3px 8px rgba(5, 150, 105, 0.25)'
+                        flexShrink: 0
                       }}>
-                        <IconPhone size={20} stroke={2.4} />
+                        <IconPhone size={17} stroke={2.4} />
                       </div>
-                      <div style={{ minWidth: 0 }}>
-                        <div style={{ fontSize: 11, fontWeight: 800, color: '#047857', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
-                          হটলাইন (রিসেপশন ও ভর্তি ডেস্ক)
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{
+                          fontSize: 10.5,
+                          fontWeight: 700,
+                          color: '#047857',
+                          lineHeight: 1.2,
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis'
+                        }}>
+                          হটলাইন (রিসেপশন)
                         </div>
-                        <div style={{ fontSize: 18, fontWeight: 900, color: '#064E3B', letterSpacing: '0.5px', lineHeight: 1.2 }}>
+                        <div style={{
+                          fontSize: 'clamp(14.5px, 4vw, 17px)',
+                          fontWeight: 900,
+                          color: '#064E3B',
+                          letterSpacing: '0.01em',
+                          lineHeight: 1.25,
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis'
+                        }}>
                           {hotNumber}
                         </div>
                       </div>
@@ -1656,59 +2269,72 @@ export default function AmbulancesPage() {
                         display: 'inline-flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        gap: 6,
+                        width: 36,
+                        height: 36,
                         background: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
                         color: '#FFFFFF',
-                        padding: '8px 15px',
                         borderRadius: 10,
-                        fontSize: 13,
-                        fontWeight: 800,
                         textDecoration: 'none',
-                        boxShadow: '0 3px 10px rgba(5, 150, 105, 0.25)',
+                        boxShadow: '0 3px 8px rgba(5, 150, 105, 0.25)',
                         flexShrink: 0
                       }}
                       title="রিসেপশনে কল দিন"
+                      aria-label="রিসেপশনে কল দিন"
                     >
-                      <IconPhone size={14} stroke={2.5} />
-                      <span>কল দিন</span>
+                      <IconPhone size={17} stroke={2.4} />
                     </a>
                   </div>
                 )}
 
-                {/* 2. Ambulance Hotline Card */}
+                {/* 2. Ambulance Hotline Card (Slim, zero collision) */}
                 {ambulanceContact && (
                   <div style={{
                     background: 'linear-gradient(135deg, #FEF2F2 0%, #FFF1F2 100%)',
-                    border: '1.5px solid #FECACA',
-                    borderRadius: 14,
-                    padding: '12px 14px',
+                    border: '1px solid #FECACA',
+                    borderRadius: 12,
+                    padding: '10px 12px',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    gap: 10,
-                    marginBottom: 14,
-                    boxShadow: '0 2px 8px rgba(220, 38, 38, 0.05)'
+                    gap: 8,
+                    marginBottom: 12
                   }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0, flex: 1 }}>
                       <div style={{
-                        width: 40,
-                        height: 40,
-                        borderRadius: 10,
+                        width: 34,
+                        height: 34,
+                        borderRadius: 9,
                         background: '#DC2626',
                         color: '#FFFFFF',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        flexShrink: 0,
-                        boxShadow: '0 3px 8px rgba(220, 38, 38, 0.25)'
+                        flexShrink: 0
                       }}>
-                        <IconAmbulance size={20} stroke={2.2} />
+                        <IconAmbulance size={17} stroke={2.2} />
                       </div>
-                      <div style={{ minWidth: 0 }}>
-                        <div style={{ fontSize: 11, fontWeight: 800, color: '#991B1B', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
-                          জরুরি অ্যাম্বুলেন্স কন্ট্রোল রুম
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{
+                          fontSize: 10.5,
+                          fontWeight: 700,
+                          color: '#991B1B',
+                          lineHeight: 1.2,
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis'
+                        }}>
+                          জরুরি অ্যাম্বুলেন্স হটলাইন
                         </div>
-                        <div style={{ fontSize: 18, fontWeight: 900, color: '#B91C1C', letterSpacing: '0.5px', lineHeight: 1.2 }}>
+                        <div style={{
+                          fontSize: 'clamp(14.5px, 4vw, 17px)',
+                          fontWeight: 900,
+                          color: '#B91C1C',
+                          letterSpacing: '0.01em',
+                          lineHeight: 1.25,
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis'
+                        }}>
                           {ambulanceContact}
                         </div>
                       </div>
@@ -1719,223 +2345,121 @@ export default function AmbulancesPage() {
                         display: 'inline-flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        gap: 6,
+                        width: 36,
+                        height: 36,
                         background: 'linear-gradient(135deg, #DC2626 0%, #B91C1C 100%)',
                         color: '#FFFFFF',
-                        padding: '8px 15px',
                         borderRadius: 10,
-                        fontSize: 13,
-                        fontWeight: 800,
                         textDecoration: 'none',
-                        boxShadow: '0 3px 10px rgba(220, 38, 38, 0.25)',
+                        boxShadow: '0 3px 8px rgba(220, 38, 38, 0.25)',
                         flexShrink: 0
                       }}
                       title="অ্যাম্বুলেন্সে কল দিন"
+                      aria-label="অ্যাম্বুলেন্সে কল দিন"
                     >
-                      <IconAmbulance size={14} stroke={2.2} />
-                      <span>কল দিন</span>
+                      <IconPhone size={17} stroke={2.4} />
                     </a>
                   </div>
                 )}
 
-                {/* 3. Dynamic Facility Capacity & Statistics (Image 2 Fields) */}
-                <div style={{ marginBottom: 14 }}>
+                {/* 3. Slim Facility Capacity & Stats Grid */}
+                <div style={{ marginBottom: 12 }}>
                   <div style={{
-                    fontSize: 12.5,
+                    fontSize: 12,
                     fontWeight: 800,
-                    color: '#0F172A',
+                    color: '#334155',
                     marginBottom: 8,
                     display: 'flex',
                     alignItems: 'center',
-                    gap: 6
+                    gap: 5
                   }}>
-                    <IconActivity size={15} color="#2563EB" />
-                    <span>হাসপাতালের সক্ষমতা ও সুবিধা (Capacity & Stats):</span>
+                    <IconActivity size={14} color="#2563EB" />
+                    <span>হাসপাতালের সক্ষমতা ও সুবিধা</span>
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
                     {/* ICU Beds */}
                     <div style={{
                       background: '#FEF2F2',
                       border: '1px solid #FECACA',
-                      borderRadius: 12,
-                      padding: '10px 12px',
-                      display: 'flex',
-                      alignItems: 'flex-start',
-                      gap: 10
+                      borderRadius: 10,
+                      padding: '8px 10px'
                     }}>
-                      <div style={{
-                        width: 32,
-                        height: 32,
-                        borderRadius: 8,
-                        background: '#FFFFFF',
-                        color: '#DC2626',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        flexShrink: 0,
-                        fontSize: 16,
-                        border: '1px solid #FCA5A5'
-                      }}>
-                        🏥
+                      <div style={{ fontSize: 11, color: '#991B1B', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4, marginBottom: 2 }}>
+                        <span>🏥</span>
+                        <span>আইসিইউ বেড</span>
                       </div>
-                      <div>
-                        <div style={{ fontSize: 11, color: '#991B1B', fontWeight: 700 }}>আইসিইউ বেড</div>
-                        <div style={{ fontSize: 13.5, fontWeight: 900, color: '#0F172A' }}>
-                          {icuBeds > 0 ? `${toBn(icuBeds)} টি বেড` : 'জরুরি সুবিধা প্রস্তুত'}
+                      <div style={{ fontSize: 12.5, fontWeight: 800, color: '#0F172A', lineHeight: 1.3 }}>
+                        {icuBeds > 0 ? `${toBn(icuBeds)} টি বেড` : 'জরুরি সুবিধা প্রস্তুত'}
+                      </div>
+                      {ccuBeds > 0 && (
+                        <div style={{ fontSize: 10.5, color: '#DC2626', fontWeight: 700 }}>
+                          সিসিইউ: {toBn(ccuBeds)} টি
                         </div>
-                        {ccuBeds > 0 && (
-                          <div style={{ fontSize: 10.5, color: '#DC2626', fontWeight: 700, marginTop: 1 }}>
-                            সিসিইউ: {toBn(ccuBeds)} টি
-                          </div>
-                        )}
-                      </div>
+                      )}
                     </div>
 
-                    {/* Private Cabins / Beds */}
+                    {/* Cabins / Beds */}
                     <div style={{
                       background: '#EFF6FF',
                       border: '1px solid #BFDBFE',
-                      borderRadius: 12,
-                      padding: '10px 12px',
-                      display: 'flex',
-                      alignItems: 'flex-start',
-                      gap: 10
+                      borderRadius: 10,
+                      padding: '8px 10px'
                     }}>
-                      <div style={{
-                        width: 32,
-                        height: 32,
-                        borderRadius: 8,
-                        background: '#FFFFFF',
-                        color: '#1D4ED8',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        flexShrink: 0,
-                        fontSize: 16,
-                        border: '1px solid #93C5FD'
-                      }}>
-                        🏠
+                      <div style={{ fontSize: 11, color: '#1E40AF', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4, marginBottom: 2 }}>
+                        <span>🏠</span>
+                        <span>কেবিন ও বেড</span>
                       </div>
-                      <div>
-                        <div style={{ fontSize: 11, color: '#1E40AF', fontWeight: 700 }}>কেবিন ও বেড</div>
-                        <div style={{ fontSize: 13.5, fontWeight: 900, color: '#0F172A' }}>
-                          {cabins > 0 ? `${toBn(cabins)} টি কেবিন` : (totalBeds > 0 ? `${toBn(totalBeds)} টি বেড` : 'ইনডোর বেড সুবিধা')}
+                      <div style={{ fontSize: 12.5, fontWeight: 800, color: '#0F172A', lineHeight: 1.3 }}>
+                        {cabins > 0 ? `${toBn(cabins)} টি কেবিন` : (totalBeds > 0 ? `${toBn(totalBeds)} টি বেড` : 'ইনডোর বেড সুবিধা')}
+                      </div>
+                      {hduBeds > 0 && (
+                        <div style={{ fontSize: 10.5, color: '#1D4ED8', fontWeight: 700 }}>
+                          এইচডিইউ: {toBn(hduBeds)} টি
                         </div>
-                        {hduBeds > 0 && (
-                          <div style={{ fontSize: 10.5, color: '#1D4ED8', fontWeight: 700, marginTop: 1 }}>
-                            এইচডিইউ: {toBn(hduBeds)} টি
-                          </div>
-                        )}
-                      </div>
+                      )}
                     </div>
 
-                    {/* Doctors & Staff */}
+                    {/* Doctors */}
                     <div style={{
                       background: '#ECFDF5',
                       border: '1px solid #A7F3D0',
-                      borderRadius: 12,
-                      padding: '10px 12px',
-                      display: 'flex',
-                      alignItems: 'flex-start',
-                      gap: 10
+                      borderRadius: 10,
+                      padding: '8px 10px'
                     }}>
-                      <div style={{
-                        width: 32,
-                        height: 32,
-                        borderRadius: 8,
-                        background: '#FFFFFF',
-                        color: '#059669',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        flexShrink: 0,
-                        fontSize: 16,
-                        border: '1px solid #6EE7B7'
-                      }}>
-                        👨‍⚕️
+                      <div style={{ fontSize: 11, color: '#065F46', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4, marginBottom: 2 }}>
+                        <span>👨‍⚕️</span>
+                        <span>চিকিৎসক ও নার্স</span>
                       </div>
-                      <div>
-                        <div style={{ fontSize: 11, color: '#065F46', fontWeight: 700 }}>চিকিৎসক ও নার্স</div>
-                        <div style={{ fontSize: 13.5, fontWeight: 900, color: '#0F172A' }}>
-                          {docCount > 0 ? `${toBn(docCount)} জন ডাক্তার` : 'অন-কল চিকিৎসক'}
+                      <div style={{ fontSize: 12.5, fontWeight: 800, color: '#0F172A', lineHeight: 1.3 }}>
+                        {docCount > 0 ? `${toBn(docCount)} জন ডাক্তার` : 'অন-কল চিকিৎসক'}
+                      </div>
+                      {nurseCount > 0 && (
+                        <div style={{ fontSize: 10.5, color: '#047857', fontWeight: 700 }}>
+                          নার্স: {toBn(nurseCount)} জন
                         </div>
-                        {nurseCount > 0 && (
-                          <div style={{ fontSize: 10.5, color: '#047857', fontWeight: 700, marginTop: 1 }}>
-                            নার্স: {toBn(nurseCount)} জন
-                          </div>
-                        )}
-                      </div>
+                      )}
                     </div>
 
-                    {/* Emergency Service */}
+                    {/* Emergency */}
                     <div style={{
                       background: '#FFFBEB',
                       border: '1px solid #FDE68A',
-                      borderRadius: 12,
-                      padding: '10px 12px',
-                      display: 'flex',
-                      alignItems: 'flex-start',
-                      gap: 10
+                      borderRadius: 10,
+                      padding: '8px 10px'
                     }}>
-                      <div style={{
-                        width: 32,
-                        height: 32,
-                        borderRadius: 8,
-                        background: '#FFFFFF',
-                        color: '#D97706',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        flexShrink: 0,
-                        fontSize: 16,
-                        border: '1px solid #FCD34D'
-                      }}>
-                        ⚡
+                      <div style={{ fontSize: 11, color: '#92400E', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4, marginBottom: 2 }}>
+                        <span>⚡</span>
+                        <span>জরুরি চিকিৎসা</span>
                       </div>
-                      <div>
-                        <div style={{ fontSize: 11, color: '#92400E', fontWeight: 700 }}>জরুরি চিকিৎসা</div>
-                        <div style={{ fontSize: 13.5, fontWeight: 900, color: '#0F172A' }}>
-                          ২৪/৭ ইমার্জেন্সি
-                        </div>
-                        <div style={{ fontSize: 10.5, color: '#D97706', fontWeight: 700, marginTop: 1 }}>
-                          সার্বক্ষণিক সচল
-                        </div>
+                      <div style={{ fontSize: 12.5, fontWeight: 800, color: '#0F172A', lineHeight: 1.3 }}>
+                        ২৪/৭ ইমার্জেন্সি
                       </div>
                     </div>
                   </div>
                 </div>
 
-                {/* 4. Departments (if available in profile) */}
-                {profile?.departments && profile.departments.length > 0 && (
-                  <div style={{ marginBottom: 14 }}>
-                    <div style={{ fontSize: 12, fontWeight: 800, color: '#334155', marginBottom: 6 }}>
-                      চিকিৎসা বিভাগসমূহ (Departments):
-                    </div>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
-                      {profile.departments.slice(0, 6).map((dept, idx) => (
-                        <span key={idx} style={{
-                          background: '#F8FAFC',
-                          border: '1px solid #E2E8F0',
-                          color: '#334155',
-                          padding: '3px 8px',
-                          borderRadius: 6,
-                          fontSize: 11.5,
-                          fontWeight: 700
-                        }}>
-                          {dept.name || dept.name_en}
-                        </span>
-                      ))}
-                      {profile.departments.length > 6 && (
-                        <span style={{ fontSize: 11, color: '#059669', fontWeight: 700, padding: '3px 6px', background: '#ECFDF5', borderRadius: 6 }}>
-                          +{toBn(profile.departments.length - 6)} টি আরও
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {/* 5. View Full Profile Link Button */}
+                {/* 4. View Full Profile Link Button (Single Row) */}
                 <Link
                   to={getHospitalUrl(profile || hosp)}
                   onClick={closeReceptionModal}
@@ -1948,11 +2472,12 @@ export default function AmbulancesPage() {
                     background: '#F8FAFC',
                     border: '1.5px solid #CBD5E1',
                     color: '#1E293B',
-                    padding: '10px 16px',
-                    borderRadius: 12,
-                    fontSize: 13,
+                    padding: '9px 14px',
+                    borderRadius: 11,
+                    fontSize: 12.5,
                     fontWeight: 800,
                     textDecoration: 'none',
+                    whiteSpace: 'nowrap',
                     transition: 'all 0.2s ease',
                     boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
                     cursor: 'pointer'
@@ -1966,15 +2491,241 @@ export default function AmbulancesPage() {
                     e.currentTarget.style.borderColor = '#CBD5E1';
                   }}
                 >
-                  <IconBuildingHospital size={16} stroke={2} color="#059669" />
-                  <span>হাসপাতালের পূর্ণাঙ্গ প্রোফাইল ও বিস্তারিত দেখুন</span>
-                  <IconArrowRight size={14} />
+                  <IconBuildingHospital size={15} stroke={2} color="#059669" style={{ flexShrink: 0 }} />
+                  <span>হাসপাতালের পূর্ণাঙ্গ প্রোফাইল দেখুন</span>
+                  <IconArrowRight size={14} style={{ flexShrink: 0 }} />
                 </Link>
               </div>
             </div>
           )
         })()}
       </Modal>
+
+      {/* ── COMPACT CENTER POP-UP FOR ALTERNATE PHONE NUMBER ── */}
+      <Modal
+        show={Boolean(altPhoneModal)}
+        onHide={() => setAltPhoneModal(null)}
+        centered
+        size="sm"
+      >
+        {altPhoneModal && (() => {
+          const hasMainPhone = Boolean(altPhoneModal.phone)
+          const isMain = hasMainPhone && altPhoneTab === 'main'
+          const activeNumber = isMain ? altPhoneModal.phone : altPhoneModal.alt_phone
+          const activeLabel = isMain ? 'জরুরি হটলাইন (মূল নম্বর)' : 'বিকল্প মোবাইল নম্বর'
+
+          return (
+            <div style={{
+              padding: '20px',
+              borderRadius: 16,
+              background: '#FFFFFF',
+              fontFamily: "'Hind Siliguri', sans-serif",
+              position: 'relative'
+            }}>
+              <button
+                type="button"
+                onClick={() => setAltPhoneModal(null)}
+                aria-label="বন্ধ করুন"
+                style={{
+                  position: 'absolute',
+                  top: 12,
+                  right: 12,
+                  width: 28,
+                  height: 28,
+                  borderRadius: '50%',
+                  border: 'none',
+                  background: '#F1F5F9',
+                  color: '#64748B',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer'
+                }}
+              >
+                <IconX size={15} />
+              </button>
+
+              <div style={{ textAlign: 'center', marginBottom: 12 }}>
+                <div style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 12,
+                  background: '#FEF2F2',
+                  color: '#DC2626',
+                  border: '1px solid #FECACA',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginBottom: 8
+                }}>
+                  <IconPhone size={22} />
+                </div>
+                <h6 style={{ fontWeight: 800, color: '#0F172A', fontSize: 15.5, margin: '0 0 2px 0' }}>
+                  {altPhoneModal.service_name}
+                </h6>
+                <div style={{ fontSize: 12, color: '#64748B', fontWeight: 600 }}>
+                  জরুরি যোগাযোগ নম্বর
+                  {altPhoneModal.contact_person ? ` • ${altPhoneModal.contact_person}` : ''}
+                </div>
+              </div>
+
+              {/* Compact Sliding / Moving Toggle Switch (বিকল্প নম্বর ⇄ মূল নম্বর) */}
+              {hasMainPhone && (
+                <div style={{
+                  position: 'relative',
+                  display: 'grid',
+                  gridTemplateColumns: '1fr 1fr',
+                  background: '#F1F5F9',
+                  borderRadius: 999,
+                  padding: 3,
+                  marginBottom: 12,
+                  border: '1px solid #E2E8F0'
+                }}>
+                  {/* Moving Pill Highlight */}
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      position: 'absolute',
+                      top: 3,
+                      bottom: 3,
+                      left: 3,
+                      width: 'calc(50% - 3px)',
+                      borderRadius: 999,
+                      background: 'linear-gradient(135deg, #DC2626 0%, #B91C1C 100%)',
+                      boxShadow: '0 2px 8px rgba(220, 38, 38, 0.28)',
+                      transform: isMain ? 'translateX(100%)' : 'translateX(0%)',
+                      transition: 'transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)',
+                      pointerEvents: 'none'
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAltPhoneTab('alt')
+                      setCopiedAltPhone(false)
+                    }}
+                    style={{
+                      position: 'relative',
+                      zIndex: 1,
+                      border: 'none',
+                      background: 'transparent',
+                      padding: '6px 8px',
+                      borderRadius: 999,
+                      fontSize: 12,
+                      fontWeight: 800,
+                      color: !isMain ? '#FFFFFF' : '#475569',
+                      cursor: 'pointer',
+                      transition: 'color 0.2s ease'
+                    }}
+                  >
+                    বিকল্প নম্বর
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAltPhoneTab('main')
+                      setCopiedAltPhone(false)
+                    }}
+                    style={{
+                      position: 'relative',
+                      zIndex: 1,
+                      border: 'none',
+                      background: 'transparent',
+                      padding: '6px 8px',
+                      borderRadius: 999,
+                      fontSize: 12,
+                      fontWeight: 800,
+                      color: isMain ? '#FFFFFF' : '#475569',
+                      cursor: 'pointer',
+                      transition: 'color 0.2s ease'
+                    }}
+                  >
+                    মূল নম্বর
+                  </button>
+                </div>
+              )}
+
+              <div style={{
+                background: '#FEF2F2',
+                border: '1.5px solid #FECACA',
+                borderRadius: 12,
+                padding: '12px 14px',
+                textAlign: 'center',
+                marginBottom: 14,
+                transition: 'all 0.2s ease'
+              }}>
+                <div style={{ fontSize: 11, color: '#991B1B', fontWeight: 700, marginBottom: 2 }}>
+                  {activeLabel}
+                </div>
+                <div style={{
+                  fontSize: 21,
+                  fontWeight: 900,
+                  color: '#B91C1C',
+                  letterSpacing: '0.03em'
+                }}>
+                  {activeNumber}
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button
+                  type="button"
+                  onClick={() => handleCopyAltPhone(activeNumber)}
+                  style={{
+                    flex: 1,
+                    height: 38,
+                    borderRadius: 10,
+                    border: copiedAltPhone ? '1.5px solid #10B981' : '1.5px solid #CBD5E1',
+                    background: copiedAltPhone ? '#ECFDF5' : '#FFFFFF',
+                    color: copiedAltPhone ? '#059669' : '#334155',
+                    fontSize: 12.5,
+                    fontWeight: 700,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 5,
+                    cursor: 'pointer'
+                  }}
+                >
+                  {copiedAltPhone ? <IconCheck size={15} /> : <IconCopy size={15} />}
+                  <span>{copiedAltPhone ? 'কপি হয়েছে' : 'কপি করুন'}</span>
+                </button>
+
+                <a
+                  href={`tel:${activeNumber}`}
+                  style={{
+                    flex: 1,
+                    height: 38,
+                    borderRadius: 10,
+                    border: 'none',
+                    background: 'linear-gradient(135deg, #DC2626 0%, #B91C1C 100%)',
+                    color: '#FFFFFF',
+                    fontSize: 12.5,
+                    fontWeight: 800,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 5,
+                    textDecoration: 'none',
+                    boxShadow: '0 4px 10px rgba(220, 38, 38, 0.24)'
+                  }}
+                >
+                  <IconPhone size={15} />
+                  <span>কল করুন</span>
+                </a>
+              </div>
+            </div>
+          )
+        })()}
+      </Modal>
+
+      {/* ── AUTH PROMPT CENTER POP-UP MODAL FOR AMBULANCE ── */}
+      <AuthPromptModal
+        show={showAuthModal}
+        onHide={() => setShowAuthModal(false)}
+        targetUrl="/ambulance-register"
+        type="ambulance"
+      />
       </Container>
     </div>
   )

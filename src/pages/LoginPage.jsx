@@ -60,7 +60,29 @@ function LoginPage() {
     )
   }, [location.pathname])
 
-  const from = location.state?.from?.pathname || '/'
+  const resolveReturnUrl = (raw) => {
+    if (!raw) return null
+    if (typeof raw === 'string') return raw
+    if (raw.pathname) return raw.pathname + (raw.search || '') + (raw.hash || '')
+    return null
+  }
+  const fromState = resolveReturnUrl(location.state?.from)
+
+  // Persist to sessionStorage whenever a valid return target arrives
+  useEffect(() => {
+    if (fromState && !fromState.startsWith('/login') && !fromState.startsWith('/register')) {
+      try {
+        sessionStorage.setItem('post_login_return_url', fromState)
+      } catch {}
+    }
+  }, [fromState])
+
+  let savedSessionPath = null
+  try {
+    savedSessionPath = sessionStorage.getItem('post_login_return_url') || sessionStorage.getItem('post_idle_return_url')
+  } catch {}
+
+  const from = fromState || savedSessionPath || '/'
 
   const roleConfigs = {
     patient: {
@@ -160,15 +182,45 @@ function LoginPage() {
     // Smart Role-Based Redirect:
     let savedReturnPath = null
     try {
-      savedReturnPath = sessionStorage.getItem('post_idle_return_url')
-      if (savedReturnPath) sessionStorage.removeItem('post_idle_return_url')
+      savedReturnPath = sessionStorage.getItem('post_login_return_url') || sessionStorage.getItem('post_idle_return_url')
+      if (savedReturnPath) {
+        sessionStorage.removeItem('post_login_return_url')
+        sessionStorage.removeItem('post_idle_return_url')
+      }
     } catch {}
-    const effectiveTarget = (from && from !== '/' && !from.startsWith('/login') && !from.startsWith('/register'))
-      ? from
-      : (savedReturnPath && !savedReturnPath.startsWith('/login') && !savedReturnPath.startsWith('/register') ? savedReturnPath : null)
 
-    if (effectiveTarget) {
-      navigate(effectiveTarget, { replace: true })
+    const isDoctorOrStaff = role === 'doctor' || roles.includes('doctor') || userData?.role_id === 2 ||
+                            role === 'hospital' || roles.includes('hospital') || roles.includes('manager') || userData?.role_id === 3 ||
+                            roles.includes('admin') || roles.includes('super-admin') || userData?.role_id === 1 ||
+                            roles.includes('agent') || isStaffUser
+
+    const isAuthRoute = (path) => {
+      if (!path || typeof path !== 'string') return true
+      const lower = path.toLowerCase()
+      return (
+        lower.startsWith('/login') ||
+        lower.startsWith('/register') ||
+        lower.startsWith('/pending-verification') ||
+        lower.startsWith('/forgot-password') ||
+        lower.startsWith('/reset-password')
+      )
+    }
+
+    let target = (from && from !== '/' && !isAuthRoute(from)) ? from : null
+    if (!target && savedReturnPath && !isAuthRoute(savedReturnPath)) {
+      target = savedReturnPath
+    }
+
+    // If doctor/admin/staff logs in, ensure public browse pages don't trap them away from their dashboard unless the target belongs to their portal
+    if (isDoctorOrStaff && target) {
+      const isRoleSpecific = target.startsWith('/admin') || target.startsWith('/doctor') || target.startsWith('/hospital') || target.startsWith('/agent')
+      if (!isRoleSpecific) {
+        target = null
+      }
+    }
+
+    if (target) {
+      navigate(target, { replace: true })
     } else if (role === 'doctor' || roles.includes('doctor') || userData?.role_id === 2) {
       navigate('/doctor/dashboard', { replace: true })
     } else if (role === 'hospital' || roles.includes('hospital') || roles.includes('manager') || userData?.role_id === 3) {
@@ -522,9 +574,9 @@ function LoginPage() {
                     const val = e.target.value
                     setRole(val)
                     setFieldErrors(prev => ({ ...prev, role: '' }))
-                    if (val === 'doctor') navigate('/login/doctor', { replace: true })
-                    else if (val === 'hospital') navigate('/login/hospital', { replace: true })
-                    else if (val === 'patient') navigate('/login/patient', { replace: true })
+                    if (val === 'doctor') navigate('/login/doctor', { replace: true, state: location.state })
+                    else if (val === 'hospital') navigate('/login/hospital', { replace: true, state: location.state })
+                    else if (val === 'patient') navigate('/login/patient', { replace: true, state: location.state })
                   }}
                   className="auth-input-premium"
                   style={{

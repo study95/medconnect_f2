@@ -40,7 +40,9 @@ export function useTableUrlFilters({
 
   // Flag to avoid overwriting URL when internal state is being updated FROM the URL (back/forward)
   const isSyncingFromUrl = useRef(false)
+  const isSyncingToUrl = useRef(false)
   const isInitialMount = useRef(true)
+  const isInitialMountForUrlSync = useRef(true)
   const lastSyncedUrlQuery = useRef(searchParams.toString())
 
   // 1. Helper to cast URL string values to match initialFilters types
@@ -196,6 +198,7 @@ export function useTableUrlFilters({
     const newQueryStr = newParams.toString()
     if (currentQueryStr !== newQueryStr) {
       lastSyncedUrlQuery.current = newQueryStr
+      isSyncingToUrl.current = true
       setSearchParams(newParams, { replace: true })
     }
 
@@ -217,7 +220,20 @@ export function useTableUrlFilters({
 
   // 5. Handle Browser Back / Forward navigation (Listen to external URL changes)
   useEffect(() => {
+    // Skip initial mount: the state is already initialized by getInitialState() on mount
+    if (isInitialMountForUrlSync.current) {
+      isInitialMountForUrlSync.current = false
+      return
+    }
+
     const currentQueryStr = searchParams.toString()
+
+    // If query was updated internally by Effect 4 (state -> URL), acknowledge and skip
+    if (isSyncingToUrl.current) {
+      isSyncingToUrl.current = false
+      lastSyncedUrlQuery.current = currentQueryStr
+      return
+    }
 
     // If query string matches what we last wrote or initialized, ignore (internal update)
     if (currentQueryStr === lastSyncedUrlQuery.current) {

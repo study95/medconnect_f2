@@ -1392,6 +1392,10 @@ export default function QuickAppointmentPage() {
       })
       return
     }
+    if (isTurnstileEnabled() && !turnstileToken) {
+      setOtpNotice('নিরাপত্তা যাচাইকরণ (Anti-Bot Check) সম্পন্ন করে আবার চেষ্টা করুন।')
+      return
+    }
     setIsOtpSending(true)
     setOtpNotice('')
     try {
@@ -4267,7 +4271,10 @@ export default function QuickAppointmentPage() {
                 {/* Turnstile Anti-Bot Protection */}
                 <div style={{ marginBottom: 16 }}>
                   <TurnstileWidget
-                    onVerify={setTurnstileToken}
+                    onVerify={(token) => {
+                      setTurnstileToken(token)
+                      if (token) setStep2Error('')
+                    }}
                     resetKey={turnstileResetKey}
                   />
                 </div>
@@ -4432,33 +4439,46 @@ export default function QuickAppointmentPage() {
                       <span>পুনরায় ওটিপি পাঠানোর বাকি: <strong style={{ color: '#0F172A', fontWeight: 800 }}>{formatOtpTimerBn(otpTimer)}</strong></span>
                     </div>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={handleResendOtp}
-                      disabled={isOtpSending}
-                      style={{
-                        background: 'none',
-                        border: 'none',
-                        color: '#00B875',
-                        fontSize: 13.5,
-                        fontWeight: 800,
-                        cursor: isOtpSending ? 'not-allowed' : 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 6,
-                        fontFamily: "'Hind Siliguri', sans-serif",
-                        padding: '4px 8px'
-                      }}
-                    >
-                      {isOtpSending ? (
-                        <>
-                          <IconLoader2 className="spin" size={14} />
-                          <span>পাঠানো হচ্ছে...</span>
-                        </>
-                      ) : (
-                        <span>আবার ওটিপি পাঠান ↻</span>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
+                      {isTurnstileEnabled() && (
+                        <div style={{ marginBottom: 12, width: '100%' }}>
+                          <TurnstileWidget
+                            onVerify={(token) => {
+                              setTurnstileToken(token)
+                              if (token) setOtpNotice('')
+                            }}
+                            resetKey={turnstileResetKey}
+                          />
+                        </div>
                       )}
-                    </button>
+                      <button
+                        type="button"
+                        onClick={handleResendOtp}
+                        disabled={isOtpSending || (isTurnstileEnabled() && !turnstileToken)}
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          color: (isTurnstileEnabled() && !turnstileToken) ? '#94A3B8' : '#00B875',
+                          fontSize: 13.5,
+                          fontWeight: 800,
+                          cursor: (isOtpSending || (isTurnstileEnabled() && !turnstileToken)) ? 'not-allowed' : 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                          fontFamily: "'Hind Siliguri', sans-serif",
+                          padding: '4px 8px'
+                        }}
+                      >
+                        {isOtpSending ? (
+                          <>
+                            <IconLoader2 className="spin" size={14} />
+                            <span>পাঠানো হচ্ছে...</span>
+                          </>
+                        ) : (
+                          <span>আবার ওটিপি পাঠান ↻</span>
+                        )}
+                      </button>
+                    </div>
                   )}
                 </div>
 

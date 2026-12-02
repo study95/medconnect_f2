@@ -19,7 +19,7 @@ import {
   ShoppingCart, Users, UserPlus, FileEdit, Zap, History, Bell, Package, Ticket,
   Gift, MessageSquare, Shield, ShieldCheck, Tv, CalendarOff, DollarSign, Layers, Settings,
   Tag, Clock, Megaphone, Mail, Activity, Gauge, FlaskConical, HeartHandshake,
-  GraduationCap, Store
+  GraduationCap, Store, Truck
 } from 'lucide-react'
 
 // ─── Collapsible Section Component ────────────────────────────────────────────
@@ -718,7 +718,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse
               id="bookings"
               label={isDoctor ? 'My Patients' : 'Bookings'}
               routes={[
-                '/admin/patients', '/admin/blood-donors', '/admin/pharmacies', '/admin/appointments', '/admin/serial-display', '/admin/prescriptions',
+                '/admin/patients', '/admin/blood-donors', '/admin/pharmacies', '/admin/ambulances', '/admin/appointments', '/admin/serial-display', '/admin/prescriptions',
                 '/doctor/patients', '/doctor/appointments', '/doctor/serial-display', '/doctor/prescriptions', '/doctor/notes', '/doctor/doctor-reviews',
                 '/hospital/patients', '/hospital/appointments', '/hospital/serial-display', '/hospital/prescriptions',
               ]}
@@ -760,6 +760,19 @@ export default function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse
                 >
                   <span className="nav-icon"><Store size={18} /></span>
                   <span className="nav-text">Pharmacies</span>
+                </PrefetchNavLink>
+              )}
+
+              {/* Ambulances Management — Admin only */}
+              {isAdmin && (
+                <PrefetchNavLink onHoverPrefetch={handleHoverPrefetch}
+                  to="/admin/ambulances"
+                  className={`sidebar-nav-item ${isActive('/admin/ambulances') ? 'active' : ''}`}
+                  onClick={onClose}
+                  title={isCollapsed ? 'Ambulances' : undefined}
+                >
+                  <span className="nav-icon"><Truck size={18} /></span>
+                  <span className="nav-text">Ambulances</span>
                 </PrefetchNavLink>
               )}
 

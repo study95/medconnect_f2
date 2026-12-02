@@ -178,6 +178,8 @@ function AppNavbar() {
                      location.pathname.startsWith('/forgot-password') ||
                      location.pathname.startsWith('/reset-password')
 
+  const authRedirectState = isAuthPage ? undefined : { from: location }
+
 
   useEffect(() => {
     if (expanded) {
@@ -193,21 +195,73 @@ function AppNavbar() {
   const [topbarVisible, setTopbarVisible] = useState(true)
   const [mobileHeaderVisible, setMobileHeaderVisible] = useState(true)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
+  const [servicesMenuOpen, setServicesMenuOpen] = useState(false)
+  const [mobileServicesOpen, setMobileServicesOpen] = useState(false)
   const userMenuRef = useRef(null)
+  const servicesMenuRef = useRef(null)
+  const servicesCloseTimerRef = useRef(null)
   const lastScrollYRef = useRef(0)
+
+  const isServicesRouteActive = (pathname) => (
+    pathname === '/pharmacies' || pathname.startsWith('/pharmacies/') || pathname === '/pharmacy-register' ||
+    pathname === '/blood-donors' || pathname.startsWith('/blood-donors/') ||
+    pathname === '/ambulances' || pathname.startsWith('/ambulances/') ||
+    pathname === '/services' || pathname.startsWith('/services/')
+  )
+  const isAnyServiceActive = isServicesRouteActive(location.pathname)
+
+  const openServicesMenu = () => {
+    if (servicesCloseTimerRef.current) {
+      clearTimeout(servicesCloseTimerRef.current)
+      servicesCloseTimerRef.current = null
+    }
+    setServicesMenuOpen(true)
+  }
+
+  const scheduleCloseServicesMenu = () => {
+    if (servicesCloseTimerRef.current) clearTimeout(servicesCloseTimerRef.current)
+    servicesCloseTimerRef.current = setTimeout(() => {
+      setServicesMenuOpen(false)
+      servicesCloseTimerRef.current = null
+    }, 120)
+  }
 
   useEffect(() => {
     setMobileHeaderVisible(true)
+    setTopbarVisible(true)
+    setScrolled(false)
+    setServicesMenuOpen(false)
+    setMobileServicesOpen(isServicesRouteActive(location.pathname))
   }, [location.pathname])
+
+  useEffect(() => {
+    if (isSearchableListing && scrolled) {
+      setServicesMenuOpen(false)
+    }
+  }, [isSearchableListing, scrolled])
 
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (userMenuRef.current && !userMenuRef.current.contains(e.target)) {
         setUserMenuOpen(false)
       }
+      if (servicesMenuRef.current && !servicesMenuRef.current.contains(e.target)) {
+        setServicesMenuOpen(false)
+      }
+    }
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setServicesMenuOpen(false)
+        setUserMenuOpen(false)
+      }
     }
     document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      document.removeEventListener('keydown', handleKeyDown)
+      if (servicesCloseTimerRef.current) clearTimeout(servicesCloseTimerRef.current)
+    }
   }, [])
 
   useEffect(() => {
@@ -233,9 +287,12 @@ function AppNavbar() {
         } else if (deltaY < -18) {
           setMobileHeaderVisible(true)
         }
+      } else if (isDetailPage) {
+        setTopbarVisible(true)
+        setScrolled(false)
+        setMobileHeaderVisible(true)
       } else {
         // On all other pages (Home, About, Services, Contact, etc.)
-        if (isDetailPage) return
         setTopbarVisible(true)
         setScrolled(currentScrollY > 20)
         setMobileHeaderVisible(true)
@@ -249,7 +306,7 @@ function AppNavbar() {
     return () => {
       window.removeEventListener('scroll', handleScroll)
     }
-  }, [isSearchableListing])
+  }, [isSearchableListing, isDetailPage])
 
   const closeMenu = () => setExpanded(false)
 
@@ -483,25 +540,61 @@ function AppNavbar() {
     return '/admin/dashboard'
   }
 
+  const SERVICE_DROPDOWN_ITEMS = [
+    {
+      label: 'ফার্মেসি',
+      desc: 'নিকটস্থ যাচাইকৃত ফার্মেসি খুঁজুন',
+      path: '/pharmacies',
+      matchPaths: ['/pharmacies', '/pharmacy-register'],
+      icon: <Store size={17} strokeWidth={2.1} />,
+      color: '#059669',
+      bg: '#ECFDF5',
+    },
+    {
+      label: 'রক্তদাতা',
+      desc: 'জরুরি রক্তদাতা নেটওয়ার্ক ও নিবন্ধন',
+      path: '/blood-donors',
+      matchPaths: ['/blood-donors'],
+      icon: <Droplet size={17} strokeWidth={2.1} />,
+      color: '#E11D48',
+      bg: '#FFF1F2',
+    },
+    {
+      label: 'অ্যাম্বুলেন্স',
+      desc: '২৪/৭ জরুরি অ্যাম্বুলেন্স হটলাইন',
+      path: '/ambulances',
+      matchPaths: ['/ambulances'],
+      icon: <Ambulance size={17} strokeWidth={2.1} />,
+      color: '#DC2626',
+      bg: '#FEF2F2',
+    },
+    {
+      label: 'ই-সেবা',
+      desc: 'ডিজিটাল প্ল্যাটফর্ম ও স্মার্ট সুবিধাসমূহ',
+      path: '/services',
+      matchPaths: ['/services'],
+      icon: <Activity size={17} strokeWidth={2.1} />,
+      color: '#0284C7',
+      bg: '#F0F9FF',
+    },
+  ]
+
+  const isServiceItemActive = (item) =>
+    item.matchPaths.some(p => location.pathname === p || location.pathname.startsWith(p + '/'))
+
   const NAV_LINKS = [
-    { label: 'হোম', path: '/', isHome: true },
-    { label: 'ডাক্তার', path: '/doctors' },
-    { label: 'হাসপাতাল', path: '/hospitals' },
-    { label: 'ফার্মেসি', path: '/pharmacies' },
-    { label: 'রক্তদাতা', path: '/blood-donors' },
-    { label: 'অ্যাম্বুলেন্স', path: '/ambulances' },
-    { label: 'সেবা সমূহ', path: '/services' },
-    { label: 'যোগাযোগ', path: '/contact' },
+    { label: 'হোম', path: '/', Icon: Home },
+    { label: 'ডাক্তার', path: '/doctors', Icon: Stethoscope },
+    { label: 'হাসপাতাল', path: '/hospitals', Icon: Building2 },
+    { label: 'সেবাসমূহ', isServicesDropdown: true, Icon: LayoutGrid },
+    { label: 'যোগাযোগ', path: '/contact', Icon: Headphones },
   ]
 
   const MOBILE_NAV_LINKS = [
     { label: 'হোম', path: '/', icon: <Home size={17} /> },
     { label: 'ডাক্তার', path: '/doctors', icon: <Stethoscope size={17} /> },
     { label: 'হাসপাতাল', path: '/hospitals', icon: <Building2 size={17} /> },
-    { label: 'ফার্মেসি', path: '/pharmacies', icon: <Store size={17} /> },
-    { label: 'রক্তদাতা', path: '/blood-donors', icon: <Droplet size={17} /> },
-    { label: 'অ্যাম্বুলেন্স', path: '/ambulances', icon: <Ambulance size={17} /> },
-    { label: 'সেবা সমূহ', path: '/services', icon: <Activity size={17} /> },
+    { label: 'সেবাসমূহ', isServicesDropdown: true, icon: <LayoutGrid size={17} /> },
     { label: 'যোগাযোগ', path: '/contact', icon: <Headphones size={17} /> },
   ]
 
@@ -621,8 +714,9 @@ function AppNavbar() {
           color: #334155;
           font-size: 14.5px;
           font-weight: 700;
-          padding: 8px 14px !important;
-          border-radius: 8px;
+          padding: 7px 15px !important;
+          border-radius: 99px;
+          border: 1px solid transparent;
           text-decoration: none;
           display: inline-flex;
           align-items: center;
@@ -632,24 +726,151 @@ function AppNavbar() {
           font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
         }
         .db-nav-item:hover {
-          color: #00B875;
-          background-color: rgba(0, 184, 117, 0.06);
+          color: #008754;
+          background-color: rgba(0, 184, 117, 0.08);
+        }
+        .db-nav-icon {
+          color: #64748B;
+          flex-shrink: 0;
+          transition: color 0.2s ease;
+        }
+        .db-nav-item:hover .db-nav-icon,
+        .db-nav-item.active-item .db-nav-icon,
+        .db-services-trigger.is-open .db-nav-icon {
+          color: #009E64;
         }
         .db-nav-item.active-item {
-          background-color: transparent !important;
-          color: #00B875 !important;
-          font-weight: 850;
+          background-color: #ECFDF5 !important;
+          color: #008754 !important;
+          border-color: #C6F6E2 !important;
+          font-weight: 800;
         }
-        .db-nav-item.active-item::after {
-          content: '';
+
+        /* SERVICES DROPDOWN (DESKTOP) */
+        .db-services-dropdown-wrap {
+          position: relative;
+          display: inline-flex;
+          align-items: center;
+        }
+        .db-services-trigger {
+          background: transparent;
+          border: 1px solid transparent;
+          cursor: pointer;
+          outline: none;
+        }
+        .db-services-trigger.is-open {
+          color: #008754;
+          background-color: #ECFDF5;
+          border-color: #D1FAE5;
+        }
+        .db-services-chevron {
+          transition: transform 0.2s ease;
+          display: inline-flex;
+          align-items: center;
+        }
+        .db-services-trigger.is-open .db-services-chevron {
+          transform: rotate(180deg);
+        }
+        .db-services-dropdown-bridge {
           position: absolute;
-          bottom: 0px;
-          left: 12px;
-          right: 12px;
-          height: 2.5px;
-          background: #00B875;
-          border-radius: 99px;
-          box-shadow: 0 2px 6px rgba(0, 184, 117, 0.35);
+          top: 100%;
+          left: 50%;
+          transform: translateX(-50%);
+          padding-top: 10px;
+          z-index: 1050;
+        }
+        .db-services-dropdown-panel {
+          width: 306px;
+          background: #FFFFFF;
+          border: 1px solid #E2E8F0;
+          border-radius: 16px;
+          padding: 8px;
+          box-shadow: 0 18px 42px -10px rgba(15, 23, 42, 0.16), 0 4px 14px rgba(15, 23, 42, 0.06);
+          animation: dbServicesFadeIn 0.18s ease-out;
+          font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+        }
+        @keyframes dbServicesFadeIn {
+          from { opacity: 0; transform: translateY(-6px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .db-services-dropdown-item {
+          display: flex;
+          align-items: center;
+          gap: 11px;
+          padding: 9px 11px;
+          border-radius: 12px;
+          text-decoration: none;
+          color: #0F172A;
+          transition: background-color 0.16s ease, transform 0.16s ease;
+        }
+        .db-services-dropdown-item:hover {
+          background-color: #F8FAFC;
+          color: #0F172A;
+          transform: translateX(2px);
+        }
+        .db-services-dropdown-item.is-active {
+          background-color: #ECFDF5;
+        }
+        .db-services-dropdown-icon {
+          width: 36px;
+          height: 36px;
+          border-radius: 10px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+        .db-services-dropdown-title {
+          font-size: 14px;
+          font-weight: 800;
+          color: #0F172A;
+          line-height: 1.25;
+        }
+        .db-services-dropdown-item.is-active .db-services-dropdown-title {
+          color: #008754;
+        }
+        .db-services-dropdown-desc {
+          font-size: 11.5px;
+          font-weight: 500;
+          color: #64748B;
+          line-height: 1.3;
+          margin-top: 1px;
+        }
+
+        /* SERVICES ACCORDION (MOBILE DRAWER) */
+        .mobile-services-submenu {
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+          padding: 4px 0 4px 16px;
+          margin: 2px 0 6px 14px;
+          border-left: 2px solid #E2E8F0;
+        }
+        .mobile-services-subitem {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          padding: 8px 10px;
+          border-radius: 10px;
+          text-decoration: none;
+          color: #334155;
+          font-size: 13.5px;
+          font-weight: 700;
+          transition: background-color 0.16s ease;
+        }
+        .mobile-services-subitem:hover,
+        .mobile-services-subitem.active {
+          background-color: #ECFDF5;
+          color: #008754;
+        }
+        .mobile-services-subicon {
+          width: 30px;
+          height: 30px;
+          border-radius: 8px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
         }
 
         .db-btn-primary {
@@ -1210,6 +1431,9 @@ function AppNavbar() {
                             <Link to="/pharmacy-register" onClick={() => setUserMenuOpen(false)} className="user-dropdown-item">
                               <Store size={15} className="me-2 text-success" /> আমার ফার্মেসি
                             </Link>
+                            <Link to="/ambulance-register" onClick={() => setUserMenuOpen(false)} className="user-dropdown-item">
+                              <Ambulance size={15} className="me-2 text-danger" /> আমার অ্যাম্বুলেন্স
+                            </Link>
                             {!isDoctor && !isManager && (
                               <Link to="/my-appointments" onClick={() => setUserMenuOpen(false)} className="user-dropdown-item">
                                 <Calendar size={15} className="me-2" /> আমার অ্যাপয়েন্টমেন্ট
@@ -1239,7 +1463,18 @@ function AppNavbar() {
                   )}
                 </div>
               ) : (
-                <Link to="/login" className="db-topbar-auth-btn">
+                <Link
+                  to="/login"
+                  state={authRedirectState}
+                  onClick={() => {
+                    if (!isAuthPage) {
+                      try {
+                        sessionStorage.setItem('post_login_return_url', location.pathname + location.search + location.hash)
+                      } catch {}
+                    }
+                  }}
+                  className="db-topbar-auth-btn"
+                >
                   <User size={14} strokeWidth={2.2} />
                   <span>লগইন / রেজিস্টার</span>
                 </Link>
@@ -1344,7 +1579,65 @@ function AppNavbar() {
             ) : (
               <Nav className="mx-auto d-flex align-items-center" style={{ gap: '8px' }}>
                 {NAV_LINKS.map(item => {
+                  if (item.isServicesDropdown) {
+                    return (
+                      <div
+                        key="services-dropdown"
+                        ref={servicesMenuRef}
+                        className="db-services-dropdown-wrap"
+                        onMouseEnter={openServicesMenu}
+                        onMouseLeave={scheduleCloseServicesMenu}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setServicesMenuOpen(prev => !prev)}
+                          aria-expanded={servicesMenuOpen}
+                          aria-haspopup="menu"
+                          className={`db-nav-item db-services-trigger ${isAnyServiceActive ? 'active-item' : ''} ${servicesMenuOpen ? 'is-open' : ''}`}
+                        >
+                          {item.Icon && <item.Icon size={16} strokeWidth={2.1} className="db-nav-icon" />}
+                          <span>{item.label}</span>
+                          <span className="db-services-chevron">
+                            <ChevronDown size={15} strokeWidth={2.4} />
+                          </span>
+                        </button>
+
+                        {servicesMenuOpen && (
+                          <div className="db-services-dropdown-bridge" role="menu">
+                            <div className="db-services-dropdown-panel">
+                              {SERVICE_DROPDOWN_ITEMS.map(sub => {
+                                const subActive = isServiceItemActive(sub)
+                                return (
+                                  <Link
+                                    key={sub.path}
+                                    to={sub.path}
+                                    role="menuitem"
+                                    onClick={() => setServicesMenuOpen(false)}
+                                    className={`db-services-dropdown-item ${subActive ? 'is-active' : ''}`}
+                                  >
+                                    <div
+                                      className="db-services-dropdown-icon"
+                                      style={{ backgroundColor: sub.bg, color: sub.color }}
+                                    >
+                                      {sub.icon}
+                                    </div>
+                                    <div style={{ flex: 1, minWidth: 0 }}>
+                                      <div className="db-services-dropdown-title">{sub.label}</div>
+                                      <div className="db-services-dropdown-desc">{sub.desc}</div>
+                                    </div>
+                                    <ChevronRight size={14} color={subActive ? '#008754' : '#94A3B8'} />
+                                  </Link>
+                                )
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )
+                  }
+
                   const isActive = location.pathname === item.path
+                  const NavIcon = item.Icon
                   return (
                     <Nav.Link
                       key={item.path}
@@ -1352,9 +1645,7 @@ function AppNavbar() {
                       to={item.path}
                       className={`db-nav-item ${isActive ? 'active-item' : ''}`}
                     >
-                      {item.isHome && (
-                        <Home size={16} strokeWidth={2.2} style={{ color: isActive ? '#00B875' : '#475569' }} />
-                      )}
+                      {NavIcon && <NavIcon size={16} strokeWidth={2.1} className="db-nav-icon" />}
                       <span>{item.label}</span>
                     </Nav.Link>
                   )
@@ -1459,6 +1750,61 @@ function AppNavbar() {
             <div className="mobile-drawer-section-title">প্রধান মেনু</div>
             <div className="d-flex flex-column gap-1">
               {MOBILE_NAV_LINKS.map(item => {
+                if (item.isServicesDropdown) {
+                  return (
+                    <div key="mobile-services-dropdown">
+                      <button
+                        type="button"
+                        onClick={() => setMobileServicesOpen(prev => !prev)}
+                        aria-expanded={mobileServicesOpen}
+                        className={`mobile-drawer-nav-item w-100 border-0 text-start ${isAnyServiceActive ? 'active' : ''}`}
+                        style={{ background: isAnyServiceActive ? undefined : 'transparent' }}
+                      >
+                        <div className="mobile-drawer-item-icon">
+                          {item.icon}
+                        </div>
+                        <span>{item.label}</span>
+                        <ChevronDown
+                          size={16}
+                          className="mobile-drawer-item-arrow"
+                          style={{
+                            transform: mobileServicesOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                            transition: 'transform 0.2s ease'
+                          }}
+                        />
+                      </button>
+
+                      {mobileServicesOpen && (
+                        <div className="mobile-services-submenu">
+                          {SERVICE_DROPDOWN_ITEMS.map(sub => {
+                            const subActive = isServiceItemActive(sub)
+                            return (
+                              <Link
+                                key={sub.path}
+                                to={sub.path}
+                                onClick={closeMenu}
+                                className={`mobile-services-subitem ${subActive ? 'active' : ''}`}
+                              >
+                                <div
+                                  className="mobile-services-subicon"
+                                  style={{ backgroundColor: sub.bg, color: sub.color }}
+                                >
+                                  {sub.icon}
+                                </div>
+                                <div style={{ flex: 1, minWidth: 0 }}>
+                                  <div>{sub.label}</div>
+                                  <div style={{ fontSize: 11, fontWeight: 500, color: '#64748B' }}>{sub.desc}</div>
+                                </div>
+                                <ChevronRight size={14} color={subActive ? '#008754' : '#94A3B8'} />
+                              </Link>
+                            )
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )
+                }
+
                 const isActive = location.pathname === item.path
                 return (
                   <Link
@@ -1539,6 +1885,9 @@ function AppNavbar() {
                     <Link to="/pharmacy-register" onClick={closeMenu} className="mobile-drawer-sub-item">
                       <Store size={16} className="text-success" /> <span>আমার ফার্মেসি</span>
                     </Link>
+                    <Link to="/ambulance-register" onClick={closeMenu} className="mobile-drawer-sub-item">
+                      <Ambulance size={16} className="text-danger" /> <span>আমার অ্যাম্বুলেন্স</span>
+                    </Link>
                     {!isDoctor && !isManager && (
                       <Link to="/my-appointments" onClick={closeMenu} className="mobile-drawer-sub-item">
                         <Calendar size={16} className="text-secondary" /> <span>আমার অ্যাপয়েন্টমেন্ট</span>
@@ -1556,7 +1905,19 @@ function AppNavbar() {
                 </button>
               </div>
             ) : (
-              <Link to="/login" onClick={closeMenu} className="mobile-drawer-login-btn">
+              <Link
+                to="/login"
+                state={authRedirectState}
+                onClick={() => {
+                  closeMenu()
+                  if (!isAuthPage) {
+                    try {
+                      sessionStorage.setItem('post_login_return_url', location.pathname + location.search + location.hash)
+                    } catch {}
+                  }
+                }}
+                className="mobile-drawer-login-btn"
+              >
                 <User size={17} />
                 <span>লগইন / রেজিস্টার</span>
               </Link>
