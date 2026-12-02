@@ -47,6 +47,7 @@ import { useAuth } from '../../context/AuthContext'
 import { trackLiveSerialByPhone } from '../../api/appointmentApi'
 import ScrollReveal from '../common/ScrollReveal'
 import QuickLiveSerialModal from '../common/QuickLiveSerialModal'
+import { useBottomSheetGestures, animateBottomSheetClose } from '../../hooks/useBottomSheetGestures'
 
 // ── Location Popup Picker ───────────────────────────────────────────────────
 function LocationPopup({ onClose, onSelect }) {
@@ -1254,314 +1255,31 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
   }, [isSpecPopupExpanded])
 
   const closeSpecialtiesPopup = useCallback(() => {
-    if (specSheetRef.current) {
-      specSheetRef.current.style.transition = 'transform 0.28s cubic-bezier(0.32, 0.72, 0, 1)'
-      specSheetRef.current.style.transform = 'translateY(100%)'
-    }
-    if (specOverlayRef.current) {
-      specOverlayRef.current.style.transition = 'opacity 0.25s ease'
-      specOverlayRef.current.style.opacity = '0'
-    }
-    setTimeout(() => {
-      setShowAllSpecialtiesPopup(false)
-      setIsSpecPopupExpanded(false)
-      isSpecPopupExpandedRef.current = false
-      specSheetCurrentY.current = 0
-      if (specSheetRef.current) {
-        specSheetRef.current.style.transform = ''
-        specSheetRef.current.style.height = ''
-        specSheetRef.current.style.maxHeight = ''
-        specSheetRef.current.style.transition = ''
-      }
-    }, 260)
+    animateBottomSheetClose({
+      sheetRef: specSheetRef,
+      overlayRef: specOverlayRef,
+      onDone: () => {
+        setShowAllSpecialtiesPopup(false)
+        setIsSpecPopupExpanded(false)
+        isSpecPopupExpandedRef.current = false
+        specSheetCurrentY.current = 0
+      },
+    })
   }, [])
 
-  // ── ALL SPECIALTIES POPUP 2-STAGE SNAP GESTURE LISTENER ──
-  useEffect(() => {
-    if (!showAllSpecialtiesPopup) return
-    const sheet = specSheetRef.current
-    const overlay = specOverlayRef.current
-    const body = specBodyRef.current
-    if (!sheet) return
-
-    let startY = 0
-    let startX = 0
-    let initialHeight = 0
-    let isDragging = false
-    let dragMode = null // 'expand' | 'collapse' | 'dismiss'
-    let startScrollTop = 0
-    let isHandleTouch = false
-    let currentDeltaY = 0
-
-    const getMinHeight = () => Math.round(window.innerHeight * 0.70)
-    const getMaxHeight = () => Math.round(window.innerHeight * 0.92)
-
-    const handleTouchStart = (e) => {
-      if (e.target.tagName === 'INPUT' && e.target.type === 'text') return
-      if (e.target.closest('button') || e.target.closest('a')) return
-
-      const touch = e.touches[0]
-      startY = touch.clientY
-      startX = touch.clientX
-      currentDeltaY = 0
-
-      isHandleTouch = Boolean(
-        e.target.closest('.hero-mobile-sheet-drag-zone') ||
-        e.target.closest('.hero-mobile-specialties-popup-header')
-      )
-
-      const isInsideBody = body && body.contains(e.target)
-      startScrollTop = isInsideBody ? body.scrollTop : 0
-
-      initialHeight = sheet.getBoundingClientRect().height
-      isDragging = false
-      dragMode = null
-    }
-
-    const handleTouchMove = (e) => {
-      if (e.touches.length > 1) return
-      const touch = e.touches[0]
-      const deltaY = touch.clientY - startY
-      const deltaX = touch.clientX - startX
-
-      if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 10 && !isDragging) return
-
-      const minH = getMinHeight()
-      const maxH = getMaxHeight()
-      const isExpanded = isSpecPopupExpandedRef.current
-
-      // Drag up: only expand from handle/header
-      if (deltaY < -5) {
-        if (!isExpanded && isHandleTouch) {
-          if (e.cancelable) e.preventDefault()
-          isDragging = true
-          dragMode = 'expand'
-          currentDeltaY = deltaY
-          const targetH = Math.min(maxH, initialHeight - deltaY)
-          sheet.style.transition = 'none'
-          sheet.style.height = `${targetH}px`
-          sheet.style.maxHeight = `${targetH}px`
-          sheet.style.transform = ''
-        }
-      }
-      // Drag down
-      else if (deltaY > 5) {
-        if (isExpanded) {
-          if (isHandleTouch || startScrollTop <= 0) {
-            if (e.cancelable) e.preventDefault()
-            isDragging = true
-            dragMode = 'collapse'
-            currentDeltaY = deltaY
-            const targetH = Math.max(minH, initialHeight - deltaY)
-            sheet.style.transition = 'none'
-            sheet.style.height = `${targetH}px`
-            sheet.style.maxHeight = `${targetH}px`
-            sheet.style.transform = ''
-          }
-        } else {
-          if (isHandleTouch || startScrollTop <= 0) {
-            if (e.cancelable) e.preventDefault()
-            isDragging = true
-            dragMode = 'dismiss'
-            currentDeltaY = deltaY
-            sheet.style.transition = 'none'
-            sheet.style.transform = `translateY(${deltaY}px)`
-            if (overlay) {
-              overlay.style.opacity = Math.max(0, 1 - deltaY / 300)
-            }
-          }
-        }
-      }
-    }
-
-    const handleTouchEnd = (e) => {
-      if (!isDragging) return
-      isDragging = false
-      lastSpecPopupDragEndTimeRef.current = Date.now()
-
-      const endTouch = e.changedTouches ? e.changedTouches[0] : null
-      const finalDeltaY = Math.abs(currentDeltaY) > 0 ? currentDeltaY : (endTouch ? endTouch.clientY - startY : 0)
-
-      if (dragMode === 'expand') {
-        sheet.style.transition = 'height 0.32s cubic-bezier(0.16, 1, 0.3, 1), max-height 0.32s cubic-bezier(0.16, 1, 0.3, 1)'
-        if (finalDeltaY < -30) {
-          sheet.style.height = '92dvh'
-          sheet.style.maxHeight = '92dvh'
-          setIsSpecPopupExpanded(true)
-          isSpecPopupExpandedRef.current = true
-        } else {
-          sheet.style.height = '70dvh'
-          sheet.style.maxHeight = '70dvh'
-          setIsSpecPopupExpanded(false)
-          isSpecPopupExpandedRef.current = false
-        }
-      } else if (dragMode === 'collapse') {
-        sheet.style.transition = 'height 0.32s cubic-bezier(0.16, 1, 0.3, 1), max-height 0.32s cubic-bezier(0.16, 1, 0.3, 1)'
-        if (finalDeltaY > 35) {
-          sheet.style.height = '70dvh'
-          sheet.style.maxHeight = '70dvh'
-          setIsSpecPopupExpanded(false)
-          isSpecPopupExpandedRef.current = false
-        } else {
-          sheet.style.height = '92dvh'
-          sheet.style.maxHeight = '92dvh'
-          setIsSpecPopupExpanded(true)
-          isSpecPopupExpandedRef.current = true
-        }
-      } else if (dragMode === 'dismiss') {
-        if (finalDeltaY > 55) {
-          closeSpecialtiesPopup()
-        } else {
-          sheet.style.transition = 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
-          sheet.style.transform = ''
-          if (overlay) {
-            overlay.style.transition = 'opacity 0.28s ease'
-            overlay.style.opacity = '1'
-          }
-        }
-      }
-    }
-
-    const handleMouseDown = (e) => {
-      if (e.button !== 0) return
-      if (e.target.tagName === 'INPUT' && e.target.type === 'text') return
-      if (e.target.closest('button') || e.target.closest('a')) return
-
-      startY = e.clientY
-      startX = e.clientX
-      currentDeltaY = 0
-
-      isHandleTouch = Boolean(
-        e.target.closest('.hero-mobile-sheet-drag-zone') ||
-        e.target.closest('.hero-mobile-specialties-popup-header')
-      )
-
-      const isInsideBody = body && body.contains(e.target)
-      startScrollTop = isInsideBody ? body.scrollTop : 0
-
-      initialHeight = sheet.getBoundingClientRect().height
-      isDragging = false
-      dragMode = null
-
-      const handleMouseMove = (moveEvent) => {
-        const deltaY = moveEvent.clientY - startY
-        const deltaX = moveEvent.clientX - startX
-
-        if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 10 && !isDragging) return
-
-        const minH = getMinHeight()
-        const maxH = getMaxHeight()
-        const isExpanded = isSpecPopupExpandedRef.current
-
-        if (deltaY < -5) {
-          if (!isExpanded && isHandleTouch) {
-            moveEvent.preventDefault()
-            isDragging = true
-            dragMode = 'expand'
-            currentDeltaY = deltaY
-            const targetH = Math.min(maxH, initialHeight - deltaY)
-            sheet.style.transition = 'none'
-            sheet.style.height = `${targetH}px`
-            sheet.style.maxHeight = `${targetH}px`
-            sheet.style.transform = ''
-          }
-        } else if (deltaY > 5) {
-          if (isExpanded) {
-            if (isHandleTouch || startScrollTop <= 0) {
-              moveEvent.preventDefault()
-              isDragging = true
-              dragMode = 'collapse'
-              currentDeltaY = deltaY
-              const targetH = Math.max(minH, initialHeight - deltaY)
-              sheet.style.transition = 'none'
-              sheet.style.height = `${targetH}px`
-              sheet.style.maxHeight = `${targetH}px`
-              sheet.style.transform = ''
-            }
-          } else {
-            if (isHandleTouch || startScrollTop <= 0) {
-              moveEvent.preventDefault()
-              isDragging = true
-              dragMode = 'dismiss'
-              currentDeltaY = deltaY
-              sheet.style.transition = 'none'
-              sheet.style.transform = `translateY(${deltaY}px)`
-              if (overlay) {
-                overlay.style.opacity = Math.max(0, 1 - deltaY / 300)
-              }
-            }
-          }
-        }
-      }
-
-      const handleMouseUp = (upEvent) => {
-        window.removeEventListener('mousemove', handleMouseMove)
-        window.removeEventListener('mouseup', handleMouseUp)
-
-        if (!isDragging) return
-        isDragging = false
-        lastSpecPopupDragEndTimeRef.current = Date.now()
-
-        const finalDeltaY = Math.abs(currentDeltaY) > 0 ? currentDeltaY : (upEvent.clientY - startY)
-
-        if (dragMode === 'expand') {
-          sheet.style.transition = 'height 0.32s cubic-bezier(0.16, 1, 0.3, 1), max-height 0.32s cubic-bezier(0.16, 1, 0.3, 1)'
-          if (finalDeltaY < -30) {
-            sheet.style.height = '92dvh'
-            sheet.style.maxHeight = '92dvh'
-            setIsSpecPopupExpanded(true)
-            isSpecPopupExpandedRef.current = true
-          } else {
-            sheet.style.height = '70dvh'
-            sheet.style.maxHeight = '70dvh'
-            setIsSpecPopupExpanded(false)
-            isSpecPopupExpandedRef.current = false
-          }
-        } else if (dragMode === 'collapse') {
-          sheet.style.transition = 'height 0.32s cubic-bezier(0.16, 1, 0.3, 1), max-height 0.32s cubic-bezier(0.16, 1, 0.3, 1)'
-          if (finalDeltaY > 35) {
-            sheet.style.height = '70dvh'
-            sheet.style.maxHeight = '70dvh'
-            setIsSpecPopupExpanded(false)
-            isSpecPopupExpandedRef.current = false
-          } else {
-            sheet.style.height = '92dvh'
-            sheet.style.maxHeight = '92dvh'
-            setIsSpecPopupExpanded(true)
-            isSpecPopupExpandedRef.current = true
-          }
-        } else if (dragMode === 'dismiss') {
-          if (finalDeltaY > 55) {
-            closeSpecialtiesPopup()
-          } else {
-            sheet.style.transition = 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
-            sheet.style.transform = ''
-            if (overlay) {
-              overlay.style.transition = 'opacity 0.28s ease'
-              overlay.style.opacity = '1'
-            }
-          }
-        }
-      }
-
-      window.addEventListener('mousemove', handleMouseMove)
-      window.addEventListener('mouseup', handleMouseUp)
-    }
-
-    sheet.addEventListener('touchstart', handleTouchStart, { passive: true })
-    sheet.addEventListener('touchmove', handleTouchMove, { passive: false })
-    sheet.addEventListener('touchend', handleTouchEnd, { passive: true })
-    sheet.addEventListener('touchcancel', handleTouchEnd, { passive: true })
-    sheet.addEventListener('mousedown', handleMouseDown)
-
-    return () => {
-      sheet.removeEventListener('touchstart', handleTouchStart)
-      sheet.removeEventListener('touchmove', handleTouchMove)
-      sheet.removeEventListener('touchend', handleTouchEnd)
-      sheet.removeEventListener('touchcancel', handleTouchEnd)
-      sheet.removeEventListener('mousedown', handleMouseDown)
-    }
-  }, [showAllSpecialtiesPopup, closeSpecialtiesPopup])
+  // ── ALL SPECIALTIES POPUP 2-STAGE SNAP GESTURE LISTENER (YOUTUBE-STYLE SCROLL + FORCE DISMISS) ──
+  useBottomSheetGestures({
+    isOpen: showAllSpecialtiesPopup,
+    sheetRef: specSheetRef,
+    overlayRef: specOverlayRef,
+    bodyRef: specBodyRef,
+    isExpandedRef: isSpecPopupExpandedRef,
+    setIsExpanded: setIsSpecPopupExpanded,
+    lastDragEndTimeRef: lastSpecPopupDragEndTimeRef,
+    onClose: closeSpecialtiesPopup,
+    handleSelectors: ['.hero-mobile-sheet-drag-zone', '.hero-mobile-specialties-popup-header'],
+    excludeSelectors: ['.hero-mobile-specialties-popup-header button'],
+  })
 
   const handleSpecSheetTouchStart = () => {}
   const handleSpecSheetTouchMove = () => {}
@@ -6181,18 +5899,16 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
             100% { background-position: -200% 0; }
           }
 
-          /* ── 6.1 All Specialties Mobile Popup / Bottom Sheet ── */
+          /* ── 6.1 All Specialties Mobile Popup / Bottom Sheet (YouTube-style solid sheet) ── */
           .hero-mobile-specialties-overlay {
             position: fixed;
             inset: 0;
-            background: rgba(15, 23, 42, 0.65);
+            background-color: rgba(15, 23, 42, 0.55);
             z-index: 999999;
             display: flex;
             align-items: flex-end;
             justify-content: center;
-            backdrop-filter: blur(4px);
-            -webkit-backdrop-filter: blur(4px);
-            animation: locFadeIn 0.2s ease;
+            animation: ytBackdropDimIn 0.24s ease-out;
             touch-action: none;
             overscroll-behavior: none;
             overscroll-behavior-y: none;
@@ -6209,8 +5925,8 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
             display: flex;
             flex-direction: column;
             overflow: hidden;
-            box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.25);
-            animation: mobileFilterSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.22);
+            animation: mobileFilterSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1);
             will-change: transform;
             overscroll-behavior: none;
             overscroll-behavior-y: none;

@@ -1,8 +1,9 @@
-import React, { useState, useRef, useEffect } from 'react'
+import React, { useState, useRef, useEffect, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { trackLiveSerialByPhone } from '../../api/appointmentApi'
+import { useBottomSheetGestures, animateBottomSheetClose } from '../../hooks/useBottomSheetGestures'
 import {
   IconPhone,
   IconX,
@@ -106,6 +107,31 @@ export default function QuickLiveSerialModal({ isOpen, onClose }) {
   const [results, setResults] = useState([])
   const [errorMsg, setErrorMsg] = useState('')
   const inputRef = useRef(null)
+  const qlsSheetRef = useRef(null)
+  const qlsOverlayRef = useRef(null)
+
+  const handleClose = useCallback(() => {
+    if (typeof window !== 'undefined' && window.innerWidth <= 576) {
+      animateBottomSheetClose({
+        sheetRef: qlsSheetRef,
+        overlayRef: qlsOverlayRef,
+        onDone: onClose,
+      })
+    } else {
+      onClose?.()
+    }
+  }, [onClose])
+
+  useBottomSheetGestures({
+    isOpen,
+    sheetRef: qlsSheetRef,
+    overlayRef: qlsOverlayRef,
+    onClose: handleClose,
+    handleSelectors: ['.qls-drag-indicator', '.qls-modal-header'],
+    excludeSelectors: ['.qls-close-btn', '.qls-search-form'],
+    mobileOnly: true,
+    enableExpand: false,
+  })
 
   useEffect(() => {
     if (isOpen) {
@@ -185,8 +211,8 @@ export default function QuickLiveSerialModal({ isOpen, onClose }) {
   if (!isOpen) return null
 
   return createPortal(
-    <div className="qls-modal-overlay" onClick={onClose}>
-      <div className="qls-modal-content" onClick={e => e.stopPropagation()}>
+    <div ref={qlsOverlayRef} className="qls-modal-overlay" onClick={handleClose}>
+      <div ref={qlsSheetRef} className="qls-modal-content" onClick={e => e.stopPropagation()}>
         {/* Mobile Swipe handle */}
         <div className="qls-drag-indicator" />
 
@@ -200,7 +226,7 @@ export default function QuickLiveSerialModal({ isOpen, onClose }) {
             <h3 className="qls-title">লাইভ সিরিয়াল ট্র্যাকিং</h3>
             <p className="qls-subtitle">মোবাইল নম্বর বা অ্যাপয়েন্টমেন্ট আইডি দিয়ে বর্তমান সিরিয়াল জানুন</p>
           </div>
-          <button className="qls-close-btn" onClick={onClose} aria-label="Close">
+          <button className="qls-close-btn" onClick={handleClose} aria-label="Close">
             <IconX size={20} />
           </button>
         </div>
@@ -517,20 +543,18 @@ export default function QuickLiveSerialModal({ isOpen, onClose }) {
           left: 0;
           right: 0;
           bottom: 0;
-          background: rgba(15, 23, 42, 0.65);
-          backdrop-filter: blur(5px);
-          -webkit-backdrop-filter: blur(5px);
+          background-color: rgba(15, 23, 42, 0.55);
           z-index: 999999;
           display: flex;
           align-items: center;
           justify-content: center;
           padding: 16px;
-          animation: qlsOverlayFade 0.2s ease-out;
+          animation: qlsOverlayFade 0.24s ease-out;
         }
 
         @keyframes qlsOverlayFade {
-          from { opacity: 0; }
-          to { opacity: 1; }
+          from { background-color: rgba(15, 23, 42, 0); }
+          to { background-color: rgba(15, 23, 42, 0.55); }
         }
 
         .qls-modal-content {

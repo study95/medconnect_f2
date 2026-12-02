@@ -16,6 +16,7 @@ import useSpecialties from '../hooks/useSpecialties'
 import useInfiniteHospitals from '../hooks/useInfiniteHospitals'
 import useDebounce from '../hooks/useDebounce'
 import { useTypewriter } from '../hooks/useTypewriter'
+import { useBottomSheetGestures, animateBottomSheetClose } from '../hooks/useBottomSheetGestures'
 
 const HOSPITAL_SEARCH_PHRASES_DESKTOP = [
   'হাসপাতালের নাম লিখুন... (যেমন: অ্যাপোলো, ঢাকা মেডিকেল)',
@@ -186,323 +187,30 @@ function HospitalsPage() {
   const hospScrollBodyRef = useRef(null)
 
   const closeMobileFilter = useCallback(() => {
-    if (hospFilterSheetRef.current) {
-      hospFilterSheetRef.current.style.transition = 'transform 0.28s cubic-bezier(0.32, 0.72, 0, 1)'
-      hospFilterSheetRef.current.style.transform = 'translateY(100%)'
-    }
-    if (hospFilterOverlayRef.current) {
-      hospFilterOverlayRef.current.style.transition = 'opacity 0.25s ease'
-      hospFilterOverlayRef.current.style.opacity = '0'
-    }
-    setTimeout(() => {
-      setIsMobileFilterOpen(false)
-      setIsHospSheetExpanded(false)
-      isHospSheetExpandedRef.current = false
-      if (hospFilterSheetRef.current) {
-        hospFilterSheetRef.current.style.transform = ''
-        hospFilterSheetRef.current.style.height = ''
-        hospFilterSheetRef.current.style.maxHeight = ''
-        hospFilterSheetRef.current.style.transition = ''
-      }
-    }, 260)
+    animateBottomSheetClose({
+      sheetRef: hospFilterSheetRef,
+      overlayRef: hospFilterOverlayRef,
+      onDone: () => {
+        setIsMobileFilterOpen(false)
+        setIsHospSheetExpanded(false)
+        isHospSheetExpandedRef.current = false
+      },
+    })
   }, [])
 
-  // ── YOUTUBE / FB STYLE BOTTOM SHEET GESTURES (2-STAGE SNAP: 70dvh <-> 92dvh, NO CONTENT-SCROLL EXPANSION, SWIPE DOWN TO RESTORE THEN CLOSE) ──
-  useEffect(() => {
-    if (!isMobileFilterOpen) return
-    const sheet = hospFilterSheetRef.current
-    const scrollBody = hospScrollBodyRef.current
-    const overlay = hospFilterOverlayRef.current
-    if (!sheet) return
-
-    let startY = 0
-    let startX = 0
-    let initialHeight = 0
-    let isDragging = false
-    let dragMode = null // 'expand' | 'collapse' | 'dismiss'
-    let startScrollTop = 0
-    let isHandleTouch = false
-    let currentDeltaY = 0
-
-    const getMinHeight = () => Math.round(window.innerHeight * 0.70)
-    const getMaxHeight = () => Math.round(window.innerHeight * 0.92)
-
-    // ── TOUCH GESTURES (Mobile / Touch Devices) ──
-    const handleTouchStart = (e) => {
-      // Don't intercept if user is typing or clicking buttons
-      if (e.target.tagName === 'INPUT' && e.target.type === 'text') return
-      if (e.target.closest('button') || e.target.closest('a')) return
-
-      const touch = e.touches[0]
-      startY = touch.clientY
-      startX = touch.clientX
-      currentDeltaY = 0
-
-      // Drag can be initiated from the top drag handle bar or the top sheet header
-      isHandleTouch = Boolean(
-        e.target.closest('.hosp-sheet-drag-zone') ||
-        e.target.closest('.hosp-mobile-sheet-header')
-      )
-
-      const isInsideScrollBody = scrollBody && scrollBody.contains(e.target)
-      startScrollTop = isInsideScrollBody ? scrollBody.scrollTop : 0
-
-      initialHeight = sheet.getBoundingClientRect().height
-      isDragging = false
-      dragMode = null
-    }
-
-    const handleTouchMove = (e) => {
-      if (e.touches.length > 1) return
-      const touch = e.touches[0]
-      const deltaY = touch.clientY - startY
-      const deltaX = touch.clientX - startX
-
-      // Ignore horizontal scrolls
-      if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 10 && !isDragging) return
-
-      const minH = getMinHeight()
-      const maxH = getMaxHeight()
-      const isExpanded = isHospSheetExpandedRef.current
-
-      // 1. DRAG UP (deltaY < -5):
-      // YouTube style: ONLY dragging the top bar/handle expands drawer to 92dvh. Scrolling inside content does NOT expand!
-      if (deltaY < -5) {
-        if (!isExpanded && isHandleTouch) {
-          if (e.cancelable) e.preventDefault()
-          isDragging = true
-          dragMode = 'expand'
-          currentDeltaY = deltaY
-          const targetH = Math.min(maxH, initialHeight - deltaY)
-          sheet.style.transition = 'none'
-          sheet.style.height = `${targetH}px`
-          sheet.style.maxHeight = `${targetH}px`
-          sheet.style.transform = ''
-        }
-      }
-
-      // 2. DRAG DOWN (deltaY > 5):
-      else if (deltaY > 5) {
-        // Stage 2 (When already expanded at 92dvh): Pulling down collapses back to normal 70dvh without closing!
-        if (isExpanded) {
-          if (isHandleTouch || startScrollTop <= 0) {
-            if (e.cancelable) e.preventDefault()
-            isDragging = true
-            dragMode = 'collapse'
-            currentDeltaY = deltaY
-            const targetH = Math.max(minH, initialHeight - deltaY)
-            sheet.style.transition = 'none'
-            sheet.style.height = `${targetH}px`
-            sheet.style.maxHeight = `${targetH}px`
-            sheet.style.transform = ''
-          }
-        }
-        // Stage 1 (When at normal 70dvh): Pulling down dismisses / closes drawer
-        else {
-          if (isHandleTouch || startScrollTop <= 0) {
-            if (e.cancelable) e.preventDefault()
-            isDragging = true
-            dragMode = 'dismiss'
-            currentDeltaY = deltaY
-            sheet.style.transition = 'none'
-            sheet.style.transform = `translateY(${deltaY}px)`
-            if (overlay) {
-              overlay.style.opacity = Math.max(0, 1 - deltaY / 300)
-            }
-          }
-        }
-      }
-    }
-
-    const handleTouchEnd = (e) => {
-      if (!isDragging) return
-      isDragging = false
-      lastHospDragEndTimeRef.current = Date.now()
-
-      const endTouch = e.changedTouches ? e.changedTouches[0] : null
-      const finalDeltaY = Math.abs(currentDeltaY) > 0 ? currentDeltaY : (endTouch ? endTouch.clientY - startY : 0)
-
-      if (dragMode === 'expand') {
-        sheet.style.transition = 'height 0.32s cubic-bezier(0.16, 1, 0.3, 1), max-height 0.32s cubic-bezier(0.16, 1, 0.3, 1)'
-        if (finalDeltaY < -30) {
-          sheet.style.height = '92dvh'
-          sheet.style.maxHeight = '92dvh'
-          setIsHospSheetExpanded(true)
-          isHospSheetExpandedRef.current = true
-        } else {
-          sheet.style.height = '70dvh'
-          sheet.style.maxHeight = '70dvh'
-          setIsHospSheetExpanded(false)
-          isHospSheetExpandedRef.current = false
-        }
-      } else if (dragMode === 'collapse') {
-        sheet.style.transition = 'height 0.32s cubic-bezier(0.16, 1, 0.3, 1), max-height 0.32s cubic-bezier(0.16, 1, 0.3, 1)'
-        if (finalDeltaY > 35) {
-          sheet.style.height = '70dvh'
-          sheet.style.maxHeight = '70dvh'
-          setIsHospSheetExpanded(false)
-          isHospSheetExpandedRef.current = false
-        } else {
-          sheet.style.height = '92dvh'
-          sheet.style.maxHeight = '92dvh'
-          setIsHospSheetExpanded(true)
-          isHospSheetExpandedRef.current = true
-        }
-      } else if (dragMode === 'dismiss') {
-        if (finalDeltaY > 55) {
-          closeMobileFilter()
-        } else {
-          sheet.style.transition = 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
-          sheet.style.transform = ''
-          if (overlay) {
-            overlay.style.transition = 'opacity 0.28s ease'
-            overlay.style.opacity = '1'
-          }
-        }
-      }
-    }
-
-    // ── MOUSE GESTURES (Desktop DevTools mobile mode / mouse drag) ──
-    const handleMouseDown = (e) => {
-      if (e.button !== 0) return
-      if (e.target.tagName === 'INPUT' && e.target.type === 'text') return
-      if (e.target.closest('button') || e.target.closest('a')) return
-
-      startY = e.clientY
-      startX = e.clientX
-      currentDeltaY = 0
-
-      isHandleTouch = Boolean(
-        e.target.closest('.hosp-sheet-drag-zone') ||
-        e.target.closest('.hosp-mobile-sheet-header')
-      )
-
-      const isInsideScrollBody = scrollBody && scrollBody.contains(e.target)
-      startScrollTop = isInsideScrollBody ? scrollBody.scrollTop : 0
-
-      initialHeight = sheet.getBoundingClientRect().height
-      isDragging = false
-      dragMode = null
-
-      const handleMouseMove = (moveEvent) => {
-        const deltaY = moveEvent.clientY - startY
-        const deltaX = moveEvent.clientX - startX
-
-        if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 10 && !isDragging) return
-
-        const minH = getMinHeight()
-        const maxH = getMaxHeight()
-        const isExpanded = isHospSheetExpandedRef.current
-
-        if (deltaY < -5) {
-          if (!isExpanded && isHandleTouch) {
-            moveEvent.preventDefault()
-            isDragging = true
-            dragMode = 'expand'
-            currentDeltaY = deltaY
-            const targetH = Math.min(maxH, initialHeight - deltaY)
-            sheet.style.transition = 'none'
-            sheet.style.height = `${targetH}px`
-            sheet.style.maxHeight = `${targetH}px`
-            sheet.style.transform = ''
-          }
-        } else if (deltaY > 5) {
-          if (isExpanded) {
-            if (isHandleTouch || startScrollTop <= 0) {
-              moveEvent.preventDefault()
-              isDragging = true
-              dragMode = 'collapse'
-              currentDeltaY = deltaY
-              const targetH = Math.max(minH, initialHeight - deltaY)
-              sheet.style.transition = 'none'
-              sheet.style.height = `${targetH}px`
-              sheet.style.maxHeight = `${targetH}px`
-              sheet.style.transform = ''
-            }
-          } else {
-            if (isHandleTouch || startScrollTop <= 0) {
-              moveEvent.preventDefault()
-              isDragging = true
-              dragMode = 'dismiss'
-              currentDeltaY = deltaY
-              sheet.style.transition = 'none'
-              sheet.style.transform = `translateY(${deltaY}px)`
-              if (overlay) {
-                overlay.style.opacity = Math.max(0, 1 - deltaY / 300)
-              }
-            }
-          }
-        }
-      }
-
-      const handleMouseUp = (upEvent) => {
-        window.removeEventListener('mousemove', handleMouseMove)
-        window.removeEventListener('mouseup', handleMouseUp)
-
-        if (!isDragging) return
-        isDragging = false
-        lastHospDragEndTimeRef.current = Date.now()
-
-        const finalDeltaY = Math.abs(currentDeltaY) > 0 ? currentDeltaY : (upEvent.clientY - startY)
-
-        if (dragMode === 'expand') {
-          sheet.style.transition = 'height 0.32s cubic-bezier(0.16, 1, 0.3, 1), max-height 0.32s cubic-bezier(0.16, 1, 0.3, 1)'
-          if (finalDeltaY < -30) {
-            sheet.style.height = '92dvh'
-            sheet.style.maxHeight = '92dvh'
-            setIsHospSheetExpanded(true)
-            isHospSheetExpandedRef.current = true
-          } else {
-            sheet.style.height = '70dvh'
-            sheet.style.maxHeight = '70dvh'
-            setIsHospSheetExpanded(false)
-            isHospSheetExpandedRef.current = false
-          }
-        } else if (dragMode === 'collapse') {
-          sheet.style.transition = 'height 0.32s cubic-bezier(0.16, 1, 0.3, 1), max-height 0.32s cubic-bezier(0.16, 1, 0.3, 1)'
-          if (finalDeltaY > 35) {
-            sheet.style.height = '70dvh'
-            sheet.style.maxHeight = '70dvh'
-            setIsHospSheetExpanded(false)
-            isHospSheetExpandedRef.current = false
-          } else {
-            sheet.style.height = '92dvh'
-            sheet.style.maxHeight = '92dvh'
-            setIsHospSheetExpanded(true)
-            isHospSheetExpandedRef.current = true
-          }
-        } else if (dragMode === 'dismiss') {
-          if (finalDeltaY > 55) {
-            closeMobileFilter()
-          } else {
-            sheet.style.transition = 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
-            sheet.style.transform = ''
-            if (overlay) {
-              overlay.style.transition = 'opacity 0.28s ease'
-              overlay.style.opacity = '1'
-            }
-          }
-        }
-      }
-
-      window.addEventListener('mousemove', handleMouseMove)
-      window.addEventListener('mouseup', handleMouseUp)
-    }
-
-    sheet.addEventListener('touchstart', handleTouchStart, { passive: true })
-    sheet.addEventListener('touchmove', handleTouchMove, { passive: false })
-    sheet.addEventListener('touchend', handleTouchEnd, { passive: true })
-    sheet.addEventListener('touchcancel', handleTouchEnd, { passive: true })
-    sheet.addEventListener('mousedown', handleMouseDown)
-
-    return () => {
-      sheet.removeEventListener('touchstart', handleTouchStart)
-      sheet.removeEventListener('touchmove', handleTouchMove)
-      sheet.removeEventListener('touchend', handleTouchEnd)
-      sheet.removeEventListener('touchcancel', handleTouchEnd)
-      sheet.removeEventListener('mousedown', handleMouseDown)
-    }
-  }, [isMobileFilterOpen, closeMobileFilter])
+  // ── YOUTUBE-STYLE 2-STAGE SNAP & SCROLL-AWARE FORCE-DISMISS GESTURES FOR MOBILE FILTER ──
+  useBottomSheetGestures({
+    isOpen: isMobileFilterOpen,
+    sheetRef: hospFilterSheetRef,
+    overlayRef: hospFilterOverlayRef,
+    bodyRef: hospScrollBodyRef,
+    isExpandedRef: isHospSheetExpandedRef,
+    setIsExpanded: setIsHospSheetExpanded,
+    lastDragEndTimeRef: lastHospDragEndTimeRef,
+    onClose: closeMobileFilter,
+    handleSelectors: ['.hosp-sheet-drag-zone', '.hosp-mobile-sheet-header'],
+    excludeSelectors: ['.hosp-mobile-sheet-header button', '.drawer-sticky-footer'],
+  })
 
   // Prevent background scroll on desktop when mobile filter is open
   useEffect(() => {
@@ -1277,9 +985,9 @@ function HospitalsPage() {
       
       {/* ── RESPONSIVE FILTER DRAWER CSS ── */}
       <style>{`
-        @keyframes hospSheetFadeIn {
-          from { opacity: 0; }
-          to { opacity: 1; }
+        @keyframes hospBackdropDimIn {
+          from { background-color: rgba(15, 23, 42, 0); }
+          to { background-color: rgba(15, 23, 42, 0.55); }
         }
         @keyframes hospSheetSlideUp {
           from { transform: translateY(100%); }
@@ -1289,12 +997,12 @@ function HospitalsPage() {
         .filter-drawer-backdrop {
           position: fixed;
           inset: 0;
-          background: rgba(15, 23, 42, 0.65);
+          background-color: rgba(15, 23, 42, 0.55);
           z-index: 99999;
           display: flex;
           align-items: flex-end;
           justify-content: center;
-          animation: hospSheetFadeIn 0.28s ease;
+          animation: hospBackdropDimIn 0.24s ease-out;
           touch-action: none;
           overscroll-behavior: none;
           overscroll-behavior-y: none;

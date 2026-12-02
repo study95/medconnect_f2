@@ -25,6 +25,7 @@ import { useTheme } from '../context/ThemeContext'
 import { useFavorites } from '../context/FavoritesContext'
 import { useAuth } from '../context/AuthContext'
 import useShare from '../hooks/useShare'
+import { useBottomSheetGestures, animateBottomSheetClose } from '../hooks/useBottomSheetGestures'
 import ShareModal from '../components/common/ShareModal'
 import useUserLocation from '../hooks/useUserLocation'
 import { calculateDistance, formatDistance, getGoogleMapsDirectionsUrl } from '../utils/geoUtils'
@@ -76,314 +77,31 @@ function HospitalDetailPage() {
   }, [isDeptSheetExpanded])
 
   const closeDeptModal = useCallback(() => {
-    if (deptSheetRef.current) {
-      deptSheetRef.current.style.transition = 'transform 0.28s cubic-bezier(0.32, 0.72, 0, 1)'
-      deptSheetRef.current.style.transform = 'translateY(100%)'
-    }
-    if (deptOverlayRef.current) {
-      deptOverlayRef.current.style.transition = 'opacity 0.25s ease'
-      deptOverlayRef.current.style.opacity = '0'
-    }
-    setTimeout(() => {
-      setDeptModalOpen(false)
-      setIsDeptSheetExpanded(false)
-      isDeptSheetExpandedRef.current = false
-      setDeptSearchQuery('')
-      if (deptSheetRef.current) {
-        deptSheetRef.current.style.transform = ''
-        deptSheetRef.current.style.height = ''
-        deptSheetRef.current.style.maxHeight = ''
-        deptSheetRef.current.style.transition = ''
-      }
-    }, 260)
+    animateBottomSheetClose({
+      sheetRef: deptSheetRef,
+      overlayRef: deptOverlayRef,
+      onDone: () => {
+        setDeptModalOpen(false)
+        setIsDeptSheetExpanded(false)
+        isDeptSheetExpandedRef.current = false
+        setDeptSearchQuery('')
+      },
+    })
   }, [])
 
-  // ── YOUTUBE / FB STYLE 2-STAGE SNAP BOTTOM SHEET GESTURES FOR ALL DEPARTMENTS DRAWER ──
-  useEffect(() => {
-    if (!deptModalOpen) return
-    const sheet = deptSheetRef.current
-    const overlay = deptOverlayRef.current
-    const body = deptBodyRef.current
-    if (!sheet) return
-
-    let startY = 0
-    let startX = 0
-    let initialHeight = 0
-    let isDragging = false
-    let dragMode = null // 'expand' | 'collapse' | 'dismiss'
-    let startScrollTop = 0
-    let isHandleTouch = false
-    let currentDeltaY = 0
-
-    const getMinHeight = () => Math.round(window.innerHeight * 0.70)
-    const getMaxHeight = () => Math.round(window.innerHeight * 0.92)
-
-    const handleTouchStart = (e) => {
-      if (e.target.tagName === 'INPUT' && e.target.type === 'text') return
-      if (e.target.closest('button') || e.target.closest('a')) return
-
-      const touch = e.touches[0]
-      startY = touch.clientY
-      startX = touch.clientX
-      currentDeltaY = 0
-
-      isHandleTouch = Boolean(
-        e.target.closest('.hosp-dept-drag-zone') ||
-        e.target.closest('.hosp-dept-header')
-      )
-
-      const isInsideBody = body && body.contains(e.target)
-      startScrollTop = isInsideBody ? body.scrollTop : 0
-
-      initialHeight = sheet.getBoundingClientRect().height
-      isDragging = false
-      dragMode = null
-    }
-
-    const handleTouchMove = (e) => {
-      if (e.touches.length > 1) return
-      const touch = e.touches[0]
-      const deltaY = touch.clientY - startY
-      const deltaX = touch.clientX - startX
-
-      if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 10 && !isDragging) return
-
-      const minH = getMinHeight()
-      const maxH = getMaxHeight()
-      const isExpanded = isDeptSheetExpandedRef.current
-
-      // Drag up: only expand from handle/header
-      if (deltaY < -5) {
-        if (!isExpanded && isHandleTouch) {
-          if (e.cancelable) e.preventDefault()
-          isDragging = true
-          dragMode = 'expand'
-          currentDeltaY = deltaY
-          const targetH = Math.min(maxH, initialHeight - deltaY)
-          sheet.style.transition = 'none'
-          sheet.style.height = `${targetH}px`
-          sheet.style.maxHeight = `${targetH}px`
-          sheet.style.transform = ''
-        }
-      }
-      // Drag down
-      else if (deltaY > 5) {
-        if (isExpanded) {
-          if (isHandleTouch || startScrollTop <= 0) {
-            if (e.cancelable) e.preventDefault()
-            isDragging = true
-            dragMode = 'collapse'
-            currentDeltaY = deltaY
-            const targetH = Math.max(minH, initialHeight - deltaY)
-            sheet.style.transition = 'none'
-            sheet.style.height = `${targetH}px`
-            sheet.style.maxHeight = `${targetH}px`
-            sheet.style.transform = ''
-          }
-        } else {
-          if (isHandleTouch || startScrollTop <= 0) {
-            if (e.cancelable) e.preventDefault()
-            isDragging = true
-            dragMode = 'dismiss'
-            currentDeltaY = deltaY
-            sheet.style.transition = 'none'
-            sheet.style.transform = `translateY(${deltaY}px)`
-            if (overlay) {
-              overlay.style.opacity = Math.max(0, 1 - deltaY / 300)
-            }
-          }
-        }
-      }
-    }
-
-    const handleTouchEnd = (e) => {
-      if (!isDragging) return
-      isDragging = false
-      lastDeptDragEndTimeRef.current = Date.now()
-
-      const endTouch = e.changedTouches ? e.changedTouches[0] : null
-      const finalDeltaY = Math.abs(currentDeltaY) > 0 ? currentDeltaY : (endTouch ? endTouch.clientY - startY : 0)
-
-      if (dragMode === 'expand') {
-        sheet.style.transition = 'height 0.32s cubic-bezier(0.16, 1, 0.3, 1), max-height 0.32s cubic-bezier(0.16, 1, 0.3, 1)'
-        if (finalDeltaY < -30) {
-          sheet.style.height = '92dvh'
-          sheet.style.maxHeight = '92dvh'
-          setIsDeptSheetExpanded(true)
-          isDeptSheetExpandedRef.current = true
-        } else {
-          sheet.style.height = '70dvh'
-          sheet.style.maxHeight = '70dvh'
-          setIsDeptSheetExpanded(false)
-          isDeptSheetExpandedRef.current = false
-        }
-      } else if (dragMode === 'collapse') {
-        sheet.style.transition = 'height 0.32s cubic-bezier(0.16, 1, 0.3, 1), max-height 0.32s cubic-bezier(0.16, 1, 0.3, 1)'
-        if (finalDeltaY > 35) {
-          sheet.style.height = '70dvh'
-          sheet.style.maxHeight = '70dvh'
-          setIsDeptSheetExpanded(false)
-          isDeptSheetExpandedRef.current = false
-        } else {
-          sheet.style.height = '92dvh'
-          sheet.style.maxHeight = '92dvh'
-          setIsDeptSheetExpanded(true)
-          isDeptSheetExpandedRef.current = true
-        }
-      } else if (dragMode === 'dismiss') {
-        if (finalDeltaY > 55) {
-          closeDeptModal()
-        } else {
-          sheet.style.transition = 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
-          sheet.style.transform = ''
-          if (overlay) {
-            overlay.style.transition = 'opacity 0.28s ease'
-            overlay.style.opacity = '1'
-          }
-        }
-      }
-    }
-
-    const handleMouseDown = (e) => {
-      if (e.button !== 0) return
-      if (e.target.tagName === 'INPUT' && e.target.type === 'text') return
-      if (e.target.closest('button') || e.target.closest('a')) return
-
-      startY = e.clientY
-      startX = e.clientX
-      currentDeltaY = 0
-
-      isHandleTouch = Boolean(
-        e.target.closest('.hosp-dept-drag-zone') ||
-        e.target.closest('.hosp-dept-header')
-      )
-
-      const isInsideBody = body && body.contains(e.target)
-      startScrollTop = isInsideBody ? body.scrollTop : 0
-
-      initialHeight = sheet.getBoundingClientRect().height
-      isDragging = false
-      dragMode = null
-
-      const handleMouseMove = (moveEvent) => {
-        const deltaY = moveEvent.clientY - startY
-        const deltaX = moveEvent.clientX - startX
-
-        if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 10 && !isDragging) return
-
-        const minH = getMinHeight()
-        const maxH = getMaxHeight()
-        const isExpanded = isDeptSheetExpandedRef.current
-
-        if (deltaY < -5) {
-          if (!isExpanded && isHandleTouch) {
-            moveEvent.preventDefault()
-            isDragging = true
-            dragMode = 'expand'
-            currentDeltaY = deltaY
-            const targetH = Math.min(maxH, initialHeight - deltaY)
-            sheet.style.transition = 'none'
-            sheet.style.height = `${targetH}px`
-            sheet.style.maxHeight = `${targetH}px`
-            sheet.style.transform = ''
-          }
-        } else if (deltaY > 5) {
-          if (isExpanded) {
-            if (isHandleTouch || startScrollTop <= 0) {
-              moveEvent.preventDefault()
-              isDragging = true
-              dragMode = 'collapse'
-              currentDeltaY = deltaY
-              const targetH = Math.max(minH, initialHeight - deltaY)
-              sheet.style.transition = 'none'
-              sheet.style.height = `${targetH}px`
-              sheet.style.maxHeight = `${targetH}px`
-              sheet.style.transform = ''
-            }
-          } else {
-            if (isHandleTouch || startScrollTop <= 0) {
-              moveEvent.preventDefault()
-              isDragging = true
-              dragMode = 'dismiss'
-              currentDeltaY = deltaY
-              sheet.style.transition = 'none'
-              sheet.style.transform = `translateY(${deltaY}px)`
-              if (overlay) {
-                overlay.style.opacity = Math.max(0, 1 - deltaY / 300)
-              }
-            }
-          }
-        }
-      }
-
-      const handleMouseUp = (upEvent) => {
-        window.removeEventListener('mousemove', handleMouseMove)
-        window.removeEventListener('mouseup', handleMouseUp)
-
-        if (!isDragging) return
-        isDragging = false
-        lastDeptDragEndTimeRef.current = Date.now()
-
-        const finalDeltaY = Math.abs(currentDeltaY) > 0 ? currentDeltaY : (upEvent.clientY - startY)
-
-        if (dragMode === 'expand') {
-          sheet.style.transition = 'height 0.32s cubic-bezier(0.16, 1, 0.3, 1), max-height 0.32s cubic-bezier(0.16, 1, 0.3, 1)'
-          if (finalDeltaY < -30) {
-            sheet.style.height = '92dvh'
-            sheet.style.maxHeight = '92dvh'
-            setIsDeptSheetExpanded(true)
-            isDeptSheetExpandedRef.current = true
-          } else {
-            sheet.style.height = '70dvh'
-            sheet.style.maxHeight = '70dvh'
-            setIsDeptSheetExpanded(false)
-            isDeptSheetExpandedRef.current = false
-          }
-        } else if (dragMode === 'collapse') {
-          sheet.style.transition = 'height 0.32s cubic-bezier(0.16, 1, 0.3, 1), max-height 0.32s cubic-bezier(0.16, 1, 0.3, 1)'
-          if (finalDeltaY > 35) {
-            sheet.style.height = '70dvh'
-            sheet.style.maxHeight = '70dvh'
-            setIsDeptSheetExpanded(false)
-            isDeptSheetExpandedRef.current = false
-          } else {
-            sheet.style.height = '92dvh'
-            sheet.style.maxHeight = '92dvh'
-            setIsDeptSheetExpanded(true)
-            isDeptSheetExpandedRef.current = true
-          }
-        } else if (dragMode === 'dismiss') {
-          if (finalDeltaY > 55) {
-            closeDeptModal()
-          } else {
-            sheet.style.transition = 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
-            sheet.style.transform = ''
-            if (overlay) {
-              overlay.style.transition = 'opacity 0.28s ease'
-              overlay.style.opacity = '1'
-            }
-          }
-        }
-      }
-
-      window.addEventListener('mousemove', handleMouseMove)
-      window.addEventListener('mouseup', handleMouseUp)
-    }
-
-    sheet.addEventListener('touchstart', handleTouchStart, { passive: true })
-    sheet.addEventListener('touchmove', handleTouchMove, { passive: false })
-    sheet.addEventListener('touchend', handleTouchEnd, { passive: true })
-    sheet.addEventListener('touchcancel', handleTouchEnd, { passive: true })
-    sheet.addEventListener('mousedown', handleMouseDown)
-
-    return () => {
-      sheet.removeEventListener('touchstart', handleTouchStart)
-      sheet.removeEventListener('touchmove', handleTouchMove)
-      sheet.removeEventListener('touchend', handleTouchEnd)
-      sheet.removeEventListener('touchcancel', handleTouchEnd)
-      sheet.removeEventListener('mousedown', handleMouseDown)
-    }
-  }, [deptModalOpen, closeDeptModal])
+  // ── YOUTUBE-STYLE 2-STAGE SNAP & SCROLL-AWARE FORCE-DISMISS GESTURES FOR ALL DEPARTMENTS DRAWER ──
+  useBottomSheetGestures({
+    isOpen: deptModalOpen,
+    sheetRef: deptSheetRef,
+    overlayRef: deptOverlayRef,
+    bodyRef: deptBodyRef,
+    isExpandedRef: isDeptSheetExpandedRef,
+    setIsExpanded: setIsDeptSheetExpanded,
+    lastDragEndTimeRef: lastDeptDragEndTimeRef,
+    onClose: closeDeptModal,
+    handleSelectors: ['.hosp-dept-drag-zone', '.hosp-dept-header'],
+    excludeSelectors: ['.hosp-dept-header button'],
+  })
 
   // Review Module Modal States
   const [selectedReviewForReply, setSelectedReviewForReply] = useState(null)
@@ -3146,18 +2864,21 @@ function HospitalDetailPage() {
           }
         }
 
-        /* ── All Departments 2-Stage Responsive Bottom Sheet ── */
+        /* ── All Departments 2-Stage Responsive Bottom Sheet (YouTube-style solid sheet) ── */
+        @keyframes deptBackdropDimIn {
+          from { background-color: rgba(15, 23, 42, 0); }
+          to { background-color: rgba(15, 23, 42, 0.55); }
+        }
+
         .hosp-dept-drawer-backdrop {
           position: fixed;
           inset: 0;
-          background: rgba(15, 23, 42, 0.65);
-          backdrop-filter: blur(4px);
-          -webkit-backdrop-filter: blur(4px);
+          background-color: rgba(15, 23, 42, 0.55);
           z-index: 99999;
           display: flex;
           align-items: flex-end;
           justify-content: center;
-          animation: deptFadeIn 0.25s ease;
+          animation: deptBackdropDimIn 0.24s ease-out;
           touch-action: none;
           overscroll-behavior: none;
           overscroll-behavior-y: none;
