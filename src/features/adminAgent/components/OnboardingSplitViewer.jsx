@@ -1243,7 +1243,10 @@ export default function OnboardingSplitViewer({ request, onClose, onDecisionComp
             }}>
               {isApproved ? (
                 <span>
-                  💡 <strong>সিস্টেম স্ট্যাটাস:</strong> এই {isHospital ? 'হাসপাতাল' : 'প্রোভাইডার'} প্রোফাইলটি সফলভাবে লাইভ করা হয়েছে এবং এজেন্টের ওয়ালেটে {isHospital ? '৳১,৫০০' : '৳৫০০'} কমিশন নিশ্চিত করা হয়েছে।
+                  💡 <strong>সিস্টেম স্ট্যাটাস:</strong> এই {isHospital ? 'হাসপাতাল' : 'প্রোভাইডার'} প্রোফাইলটি সফলভাবে লাইভ করা হয়েছে।
+                  {Number(request?.expected_onboarding_bonus || 0) > 0
+                    ? ` এজেন্টের ওয়ালেটে ৳${Number(request.expected_onboarding_bonus).toLocaleString()} রেজিস্ট্রেশন বোনাস নিশ্চিত করা হয়েছে।`
+                    : ' পরবর্তীতে প্যাকেজ পারচেজ ও প্রতিবার রিনিউয়ালে এজেন্টের ওয়ালেটে নির্ধারিত % কমিশন জমা হবে।'}
                 </span>
               ) : isRejected ? (
                 <span>
@@ -1251,7 +1254,10 @@ export default function OnboardingSplitViewer({ request, onClose, onDecisionComp
                 </span>
               ) : (
                 <span>
-                  💡 <strong>Compliance Note:</strong> Approving will immediately generate the core {isHospital ? 'hospital' : 'doctor'} record, grant access to DoctorBooklet, and trigger double-entry credit of {isHospital ? '৳1,500' : '৳500'} to the submitting agent.
+                  💡 <strong>Compliance Note:</strong> Approving will immediately generate the core {isHospital ? 'hospital' : 'doctor'} record, link it to this agent for package purchase &amp; renewal commissions
+                  {Number(request?.expected_onboarding_bonus || 0) > 0
+                    ? `, and credit ৳${Number(request.expected_onboarding_bonus).toLocaleString()} registration bonus to the agent.`
+                    : ' (registration bonus currently set to ৳0).'}
                 </span>
               )}
             </div>

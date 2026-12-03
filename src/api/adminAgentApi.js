@@ -77,6 +77,27 @@ export const adminAgentApi = {
     const response = await axiosInstance.post(`/v1/admin/agent-payouts/${id}/reject`, { reason })
     return response.data
   },
+
+  // Commission Rules Governance (Global & Agent-Wise Overrides)
+  getCommissionConfig: async () => {
+    const response = await axiosInstance.get('/v1/admin/commission-rules/config')
+    return response.data
+  },
+
+  saveGlobalCommissionConfig: async (payload) => {
+    const response = await axiosInstance.post('/v1/admin/commission-rules/config', payload)
+    return response.data
+  },
+
+  getAgentCommissionOverrides: async (agentId) => {
+    const response = await axiosInstance.get(`/v1/admin/agents/${agentId}/commission-overrides`)
+    return response.data
+  },
+
+  saveAgentCommissionOverrides: async (agentId, payload) => {
+    const response = await axiosInstance.put(`/v1/admin/agents/${agentId}/commission-overrides`, payload)
+    return response.data
+  },
 }
 
 export default adminAgentApi

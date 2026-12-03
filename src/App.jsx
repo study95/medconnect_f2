@@ -196,6 +196,7 @@ const AgentWalletPage = lazy(() => import('./pages/agent/AgentWalletPage'))
 const AgentDirectoryPage = lazy(() => import('./pages/admin/agent/AgentDirectoryPage'))
 const OnboardingVerificationDeskPage = lazy(() => import('./pages/admin/agent/OnboardingVerificationDeskPage'))
 const PayoutApprovalDeskPage = lazy(() => import('./pages/admin/agent/PayoutApprovalDeskPage'))
+const AgentCommissionSettingsPage = lazy(() => import('./pages/admin/agent/AgentCommissionSettingsPage'))
 
 
 function PageLoader() {
@@ -490,6 +491,7 @@ function App() {
             <Route path="agents" element={<AgentDirectoryPage />} />
             <Route path="onboarding-desk" element={<OnboardingVerificationDeskPage />} />
             <Route path="agent-payouts" element={<PayoutApprovalDeskPage />} />
+            <Route path="agent-commissions" element={<AgentCommissionSettingsPage />} />
           </Route>
 
           {/* ===== DOCTOR PORTAL ROUTES ===== */}

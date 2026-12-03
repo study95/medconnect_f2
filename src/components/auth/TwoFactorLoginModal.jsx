@@ -43,7 +43,7 @@ export default function TwoFactorLoginModal({
         session_key: sessionKey,
         code: cleanCode,
         otp: cleanCode,
-        trust_device: trustDevice,
+        trust_device: isTotp ? false : trustDevice,
       })
 
       if (result.success) {

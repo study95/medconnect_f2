@@ -101,8 +101,8 @@ export const bulkDeleteAdminPatients = (ids) => axiosInstance.post('/admin/patie
 
 export const getPrescriptions = (params) => axiosInstance.get('/prescriptions', { params })
 export const getPrescription = (id) => axiosInstance.get(`/prescriptions/${id}`)
-export const createPrescription = (data) => axiosInstance.post('/prescriptions', data)
-export const updatePrescription = (id, data) => axiosInstance.put(`/prescriptions/${id}`, data)
+export const createPrescription = (data, config = {}) => axiosInstance.post('/prescriptions', data, config)
+export const updatePrescription = (id, data, config = {}) => axiosInstance.put(`/prescriptions/${id}`, data, config)
 export const deletePrescription = (id) => axiosInstance.delete(`/prescriptions/${id}`)
 export const finalizePrescription = (id, data = {}) => axiosInstance.post(`/prescriptions/${id}/finalize`, data)
 export const copyPrescriptionMedicines = (prescriptionId, data = {}) => axiosInstance.post(`/prescriptions/${prescriptionId}/copy-medicines`, data)

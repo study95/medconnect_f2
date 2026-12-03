@@ -19,7 +19,7 @@ import {
   ShoppingCart, Users, UserPlus, FileEdit, Zap, History, Bell, Package, Ticket,
   Gift, MessageSquare, Shield, ShieldCheck, Tv, CalendarOff, DollarSign, Layers, Settings,
   Tag, Clock, Megaphone, Mail, Activity, Gauge, FlaskConical, HeartHandshake,
-  GraduationCap, Store, Truck
+  GraduationCap, Store, Truck, Percent
 } from 'lucide-react'
 
 // ─── Collapsible Section Component ────────────────────────────────────────────
@@ -662,7 +662,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse
             <SidebarSection
               id="field_agents"
               label="Field Agents"
-              routes={['/admin/agents', '/admin/onboarding-desk', '/admin/agent-payouts', '/agent']}
+              routes={['/admin/agents', '/admin/onboarding-desk', '/admin/agent-payouts', '/admin/agent-commissions', '/agent']}
               {...sectionProps}
             >
               <PrefetchNavLink onHoverPrefetch={handleHoverPrefetch}
@@ -673,6 +673,16 @@ export default function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse
               >
                 <span className="nav-icon"><Users size={18} /></span>
                 <span className="nav-text">Agent Directory</span>
+              </PrefetchNavLink>
+
+              <PrefetchNavLink onHoverPrefetch={handleHoverPrefetch}
+                to="/admin/agent-commissions"
+                className={`sidebar-nav-item ${isActive('/admin/agent-commissions') ? 'active' : ''}`}
+                onClick={onClose}
+                title={isCollapsed ? 'Commission Rules' : undefined}
+              >
+                <span className="nav-icon"><Percent size={18} /></span>
+                <span className="nav-text">Commission Rules</span>
               </PrefetchNavLink>
 
               <PrefetchNavLink onHoverPrefetch={handleHoverPrefetch}

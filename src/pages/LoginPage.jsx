@@ -4,13 +4,15 @@ import { Form, Button } from 'react-bootstrap'
 import { useAuth } from '../context/AuthContext'
 import { useSiteSettings } from '../utils/contentService'
 import { getMediaUrl } from '../utils/mediaUtils'
-import { User, ShieldCheck, Hotel, Mail, Lock, Shield, Clock, CalendarCheck, Heart, Eye, EyeOff, ArrowRight, ChevronDown, AlertTriangle, AlertCircle, LockKeyhole, Smartphone, KeyRound } from 'lucide-react'
+import { User, ShieldCheck, Hotel, Mail, Lock, Shield, Clock, CalendarCheck, Heart, Eye, EyeOff, ArrowRight, ChevronDown, AlertTriangle, AlertCircle, LockKeyhole, Smartphone, KeyRound, RefreshCw, CheckCircle2 } from 'lucide-react'
 import CustomCheckbox from '../components/common/CustomCheckbox'
 import TurnstileWidget, { isTurnstileEnabled } from '../components/common/TurnstileWidget'
 import '../styles/auth-premium.css'
 
+const toBnDigits = (val) => String(val ?? '').replace(/\d/g, (d) => ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'][Number(d)])
+
 function LoginPage() {
-  const { login, verifyDoctor2Fa } = useAuth()
+  const { login, verifyDoctor2Fa, resendDoctor2Fa } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const site = useSiteSettings()
@@ -39,7 +41,19 @@ function LoginPage() {
   const [trustDevice, setTrustDevice] = useState(true)
   const [otpLoading, setOtpLoading] = useState(false)
   const [otpError, setOtpError] = useState('')
+  const [otpNotice, setOtpNotice] = useState('')
+  const [resendCooldown, setResendCooldown] = useState(0)
+  const [resendLoading, setResendLoading] = useState(false)
   const [useBackupCode, setUseBackupCode] = useState(false)
+
+  // Live 1-second countdown for SMS 2FA Resend OTP
+  useEffect(() => {
+    if (!twoFactorState || resendCooldown <= 0) return
+    const timer = setInterval(() => {
+      setResendCooldown((prev) => (prev <= 1 ? 0 : prev - 1))
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [twoFactorState, resendCooldown > 0])
 
   useEffect(() => {
     if (location.state?.identifier) {
@@ -263,15 +277,22 @@ function LoginPage() {
     setTurnstileResetKey((k) => k + 1)
 
     if (result.requires_2fa) {
+      const method = result.method || 'sms'
       setTwoFactorState({
         session_key: result.session_key,
-        method: result.method || 'sms',
+        method,
         masked_mobile: result.masked_mobile || '',
-        role: result.role || role
+        role: result.role || role,
+        otp_pending: Boolean(result.otp_pending),
+        daily_used: result.daily_used ?? null,
+        daily_limit: result.daily_limit ?? null,
+        daily_remaining: result.daily_remaining ?? null,
       })
+      setResendCooldown(method === 'sms' ? Math.max(0, Number(result.cooldown_seconds || 0)) : 0)
       setOtp('')
       setTrustDevice(true)
       setOtpError('')
+      setOtpNotice('')
       setUseBackupCode(false)
       return
     }
@@ -324,17 +345,50 @@ function LoginPage() {
       session_key: twoFactorState.session_key,
       otp: cleanCode,
       code: cleanCode,
-      trust_device: trustDevice
+      trust_device: twoFactorState?.method === 'totp' ? false : trustDevice
     })
 
     setOtpLoading(false)
 
     if (res.success) {
       setTwoFactorState(null)
+      setResendCooldown(0)
+      setOtpNotice('')
       handlePostLoginRedirect(res.user)
     } else {
       setOtp('')
       setOtpError(res.message || 'ভুল সিকিউরিটি কোড! সঠিক কোডটি দিন।')
+    }
+  }
+
+  const handleResendDoctor2Fa = async () => {
+    if (resendLoading || resendCooldown > 0 || !twoFactorState?.session_key) return
+
+    setResendLoading(true)
+    setOtpError('')
+    setOtpNotice('')
+
+    const res = await resendDoctor2Fa({
+      session_key: twoFactorState.session_key,
+    })
+
+    setResendLoading(false)
+
+    if (res.success) {
+      setTwoFactorState((prev) => (prev ? {
+        ...prev,
+        otp_pending: false,
+        daily_used: res.daily_used ?? prev.daily_used,
+        daily_limit: res.daily_limit ?? prev.daily_limit,
+        daily_remaining: res.daily_remaining ?? prev.daily_remaining,
+      } : prev))
+      setResendCooldown(Math.max(1, Number(res.cooldown_seconds || 60)))
+      setOtpNotice(res.message || 'আপনার মোবাইলে নতুন ৬-সংখ্যার ওটিপি পাঠানো হয়েছে।')
+    } else {
+      if (res.cooldown_seconds > 0) {
+        setResendCooldown(Number(res.cooldown_seconds))
+      }
+      setOtpError(res.message || 'ওটিপি পুনরায় পাঠানো সম্ভব হয়নি। আবার চেষ্টা করুন।')
     }
   }
 
@@ -410,6 +464,12 @@ function LoginPage() {
                     useBackupCode
                       ? 'আপনার ৮-সংখ্যার জরুরি এককালীন ব্যাকআপ রিকভারি কোডটি দিন (যেমন: A7E2-9K1F):'
                       : 'আপনার মোবাইল ডিভাইসে Google Authenticator অ্যাপটি খুলুন এবং ৬-সংখ্যার কোডটি দিন:'
+                  ) : twoFactorState.otp_pending ? (
+                    <>
+                      নতুন ডিভাইস সনাক্ত হয়েছে। {roleLabel} অ্যাকাউন্টের সুরক্ষায় আপনার নিবন্ধিত মোবাইল নম্বর{' '}
+                      <strong style={{ color: '#0F172A' }}>{twoFactorState.masked_mobile || 'মোবাইলে'}</strong>
+                      -এ ওটিপি পাঠাতে নিচের নির্দেশনা অনুসরণ করুন।
+                    </>
                   ) : (
                     <>
                       নতুন ডিভাইস সনাক্ত হয়েছে। {roleLabel} অ্যাকাউন্টের সুরক্ষায় আপনার নিবন্ধিত মোবাইল নম্বর{' '}
@@ -419,6 +479,63 @@ function LoginPage() {
                   )}
                 </p>
               </div>
+
+              {!isTotp && twoFactorState.otp_pending && (
+                <div style={{
+                  background: '#FFFBEB', border: '1px solid #FDE68A', color: '#92400E',
+                  borderRadius: 10, padding: '10px 14px', fontSize: 13, marginBottom: 16,
+                  display: 'flex', alignItems: 'flex-start', gap: 9, lineHeight: 1.5
+                }}>
+                  <Clock size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+                  <span>
+                    {resendCooldown > 0 ? (
+                      <>অনুগ্রহ করে অপেক্ষা করুন। নতুন ওটিপি পাঠানোর জন্য আর <strong>{toBnDigits(resendCooldown)} সেকেন্ড</strong> বাকি আছে।</>
+                    ) : (
+                      <>অপেক্ষার সময় শেষ হয়েছে। নিচের <strong>&ldquo;ওটিপি পাঠান&rdquo;</strong> বাটনে ক্লিক করে আপনার মোবাইলে কোডটি নিন।</>
+                    )}
+                  </span>
+                </div>
+              )}
+
+              {otpNotice && (
+                <div style={{
+                  background: '#ECFDF5', border: '1px solid #A7F3D0', color: '#065F46',
+                  borderRadius: 10, padding: '10px 14px', fontSize: 13, marginBottom: 16,
+                  display: 'flex', alignItems: 'center', gap: 8
+                }}>
+                  <CheckCircle2 size={16} style={{ flexShrink: 0 }} />
+                  <span>{otpNotice}</span>
+                </div>
+              )}
+
+              {!isTotp && !twoFactorState.otp_pending && twoFactorState.daily_remaining !== null && twoFactorState.daily_remaining <= 1 && (
+                <div style={{
+                  background: twoFactorState.daily_remaining === 0 ? '#FFF1F2' : '#FFFBEB',
+                  border: twoFactorState.daily_remaining === 0 ? '1px solid #FECDD3' : '1px solid #FDE68A',
+                  color: twoFactorState.daily_remaining === 0 ? '#9F1239' : '#92400E',
+                  borderRadius: 10,
+                  padding: '10px 13px',
+                  fontSize: 12.5,
+                  marginBottom: 14,
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: 9,
+                  lineHeight: 1.55
+                }}>
+                  <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+                  <span>
+                    {twoFactorState.daily_remaining === 0 ? (
+                      <>
+                        <strong>এটি আজকের শেষ SMS ওটিপি!</strong> আজ আর নতুন ওটিপি পাঠানো যাবে না। লগইন আটকে যাওয়া এড়াতে নিচে <strong>&ldquo;৩০ দিন&rdquo;</strong> টিক দিয়ে প্রবেশ করুন এবং ড্যাশবোর্ডের সিকিউরিটি সেটিংস থেকে <strong>Google Authenticator</strong> চালু করে নিন।
+                      </>
+                    ) : (
+                      <>
+                        <strong>সতর্কতা:</strong> আজকের জন্য আপনার আর মাত্র <strong>{toBnDigits(twoFactorState.daily_remaining)}টি</strong> SMS ওটিপি বাকি থাকবে। বারবার ওটিপি ঝামেলা এড়াতে নিচে <strong>&ldquo;৩০ দিন&rdquo;</strong> টিক দিয়ে ডিভাইসটি সেভ করুন, অথবা ড্যাশবোর্ড থেকে <strong>Google Authenticator</strong> (ফ্রি ও আনলিমিটেড) চালু করে নিন।
+                      </>
+                    )}
+                  </span>
+                </div>
+              )}
 
               {otpError && (
                 <div style={{
@@ -488,20 +605,34 @@ function LoginPage() {
                   </div>
                 )}
 
-                <div style={{ marginBottom: 20 }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13, color: '#334155', fontWeight: 500, userSelect: 'none' }}>
-                    <CustomCheckbox
-                      checked={trustDevice}
-                      onChange={(e) => setTrustDevice(e.target.checked)}
-                      color="#10B981"
-                    />
-                    <span>এই ডিভাইসে আর জিজ্ঞাসা করবেন না</span>
-                  </label>
-                </div>
+                {!isTotp && (
+                  <div style={{ marginBottom: 20 }}>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13, color: '#334155', fontWeight: 500, userSelect: 'none' }}>
+                      <CustomCheckbox
+                        checked={trustDevice}
+                        onChange={(e) => setTrustDevice(e.target.checked)}
+                        color="#10B981"
+                      />
+                      <span>এই ডিভাইসে আর জিজ্ঞাসা করবেন না (৩০ দিন)</span>
+                    </label>
+                    {!trustDevice && twoFactorState.daily_remaining !== null && twoFactorState.daily_remaining <= 1 && (
+                      <div style={{
+                        marginTop: 6,
+                        marginLeft: 26,
+                        fontSize: 12,
+                        color: '#BE123C',
+                        fontWeight: 600,
+                        lineHeight: 1.4
+                      }}>
+                        টিক না দিলে আজকের ওটিপি সীমা শেষ হয়ে পুনরায় লগইন আটকে যেতে পারে।
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <Button
                   type="submit"
-                  disabled={otpLoading || (useBackupCode ? otp.trim().length < 6 : otp.length < 6)}
+                  disabled={otpLoading || (!isTotp && twoFactorState.otp_pending) || (useBackupCode ? otp.trim().length < 6 : otp.length < 6)}
                   style={{
                     width: '100%',
                     padding: '12px',
@@ -516,8 +647,8 @@ function LoginPage() {
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: 8,
-                    cursor: otpLoading || (useBackupCode ? otp.trim().length < 6 : otp.length < 6) ? 'not-allowed' : 'pointer',
-                    opacity: (useBackupCode ? otp.trim().length < 6 : otp.length < 6) ? 0.7 : 1
+                    cursor: (otpLoading || (!isTotp && twoFactorState.otp_pending) || (useBackupCode ? otp.trim().length < 6 : otp.length < 6)) ? 'not-allowed' : 'pointer',
+                    opacity: ((!isTotp && twoFactorState.otp_pending) || (useBackupCode ? otp.trim().length < 6 : otp.length < 6)) ? 0.65 : 1
                   }}
                 >
                   {otpLoading ? (
@@ -527,13 +658,73 @@ function LoginPage() {
                   )}
                 </Button>
 
-                <div style={{ textAlign: 'center', marginTop: 16 }}>
+                {!isTotp && (
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 6,
+                    flexWrap: 'wrap',
+                    marginTop: 14,
+                    fontSize: 13,
+                    color: '#64748B'
+                  }}>
+                    <span>{twoFactorState.otp_pending ? 'নতুন কোড নিতে:' : 'কোড পাননি?'}</span>
+                    {resendCooldown > 0 ? (
+                      <span style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                        color: '#0F766E',
+                        background: '#F0FDFA',
+                        border: '1px solid #CCFBF1',
+                        padding: '2px 9px',
+                        borderRadius: 99,
+                        fontSize: 12,
+                        fontWeight: 700
+                      }}>
+                        <Clock size={12} />
+                        {toBnDigits(resendCooldown)} সেকেন্ড পর {twoFactorState.otp_pending ? 'পাঠান' : 'পুনরায় পাঠান'}
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={resendLoading}
+                        onClick={handleResendDoctor2Fa}
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          padding: 0,
+                          color: '#0D9488',
+                          fontWeight: 700,
+                          fontSize: 13,
+                          cursor: resendLoading ? 'not-allowed' : 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 5,
+                          textDecoration: 'underline'
+                        }}
+                      >
+                        <RefreshCw size={13} className={resendLoading ? 'spin' : ''} />
+                        <span>
+                          {resendLoading
+                            ? 'পাঠানো হচ্ছে...'
+                            : (twoFactorState.otp_pending ? 'ওটিপি পাঠান' : 'পুনরায় ওটিপি পাঠান')}
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                <div style={{ textAlign: 'center', marginTop: 14 }}>
                   <button
                     type="button"
                     onClick={() => {
                       setTwoFactorState(null)
+                      setResendCooldown(0)
                       setOtp('')
                       setOtpError('')
+                      setOtpNotice('')
                       setUseBackupCode(false)
                     }}
                     style={{

@@ -1,26 +1,46 @@
 import { TableSkeleton } from '../../../components/common/Skeletons'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { getSubscriptionHistory } from '../../../api/subscriptionApi'
 import axiosInstance from '../../../api/axiosInstance'
-import { ExternalLink, FileText, X, CheckCircle2, Clock, AlertTriangle, Eye, Image as ImageIcon } from 'lucide-react'
+import { useSubscription } from '../../../context/SubscriptionContext'
+import {
+  ExternalLink,
+  FileText,
+  X,
+  CheckCircle2,
+  Clock,
+  AlertTriangle,
+  Eye,
+  Image as ImageIcon,
+  Copy,
+  Check,
+  Calendar,
+  CreditCard,
+  ShieldCheck,
+  Receipt,
+  UserCheck,
+  Smartphone,
+  Building2,
+  RefreshCw,
+} from 'lucide-react'
 
 const statusColors = {
-  active: { bg: '#D1FAE5', color: '#065F46' },
-  under_review: { bg: '#FEF3C7', color: '#92400E' },
-  pending: { bg: '#FEF3C7', color: '#92400E' },
-  trialing: { bg: '#DBEAFE', color: '#1E40AF' },
-  rejected: { bg: '#FEE2E2', color: '#991B1B' },
-  failed: { bg: '#FEE2E2', color: '#991B1B' },
-  expired: { bg: '#FEE2E2', color: '#991B1B' },
-  cancelled: { bg: '#F1F5F9', color: '#475569' },
-  canceled: { bg: '#F1F5F9', color: '#475569' },
+  active: { bg: '#D1FAE5', color: '#065F46', border: '#A7F3D0' },
+  under_review: { bg: '#FEF3C7', color: '#92400E', border: '#FDE68A' },
+  pending: { bg: '#FEF3C7', color: '#92400E', border: '#FDE68A' },
+  trialing: { bg: '#DBEAFE', color: '#1E40AF', border: '#BFDBFE' },
+  rejected: { bg: '#FEE2E2', color: '#991B1B', border: '#FECACA' },
+  failed: { bg: '#FEE2E2', color: '#991B1B', border: '#FECACA' },
+  expired: { bg: '#FEE2E2', color: '#991B1B', border: '#FECACA' },
+  cancelled: { bg: '#F1F5F9', color: '#475569', border: '#E2E8F0' },
+  canceled: { bg: '#F1F5F9', color: '#475569', border: '#E2E8F0' },
 }
 
 const paymentStatusColors = {
-  verified: { bg: '#D1FAE5', color: '#065F46' },
-  pending: { bg: '#FEF3C7', color: '#92400E' },
-  rejected: { bg: '#FEE2E2', color: '#991B1B' },
-  failed: { bg: '#FEE2E2', color: '#991B1B' },
+  verified: { bg: '#D1FAE5', color: '#065F46', border: '#A7F3D0' },
+  pending: { bg: '#FEF3C7', color: '#92400E', border: '#FDE68A' },
+  rejected: { bg: '#FEE2E2', color: '#991B1B', border: '#FECACA' },
+  failed: { bg: '#FEE2E2', color: '#991B1B', border: '#FECACA' },
 }
 
 const getStatusLabel = (status) => {
@@ -49,13 +69,33 @@ const getPaymentStatusLabel = (status) => {
 }
 
 export default function SubscriptionHistoryPage() {
+  const { refreshSubscription } = useSubscription()
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
   const [selectedRecord, setSelectedRecord] = useState(null)
   const [slipBlobUrl, setSlipBlobUrl] = useState(null)
   const [slipLoading, setSlipLoading] = useState(false)
+  const [copiedRef, setCopiedRef] = useState(false)
 
-  useEffect(() => { loadHistory() }, [])
+  const loadHistory = useCallback(async (isManualRefresh = false) => {
+    if (isManualRefresh) setRefreshing(true)
+    try {
+      const res = await getSubscriptionHistory()
+      const raw = res.data?.data
+      const list = Array.isArray(raw) ? raw : (raw?.data || [])
+      setItems(list)
+      if (isManualRefresh && typeof refreshSubscription === 'function') {
+        refreshSubscription()
+      }
+    } catch { }
+    finally {
+      setLoading(false)
+      if (isManualRefresh) setRefreshing(false)
+    }
+  }, [refreshSubscription])
+
+  useEffect(() => { loadHistory(false) }, [loadHistory])
 
   useEffect(() => {
     let activeBlobUrl = null
@@ -65,10 +105,11 @@ export default function SubscriptionHistoryPage() {
       URL.revokeObjectURL(slipBlobUrl)
       setSlipBlobUrl(null)
     }
+    setCopiedRef(false)
 
     if (selectedRecord?.has_slip && (selectedRecord.transaction_id || selectedRecord.slip_url)) {
       setSlipLoading(true)
-      const targetUrl = selectedRecord.transaction_id 
+      const targetUrl = selectedRecord.transaction_id
         ? `/billing/manual-payment/${selectedRecord.transaction_id}/slip`
         : selectedRecord.slip_url
       axiosInstance.get(targetUrl, { responseType: 'blob' })
@@ -83,6 +124,8 @@ export default function SubscriptionHistoryPage() {
         .finally(() => {
           if (!cancelled) setSlipLoading(false)
         })
+    } else {
+      setSlipLoading(false)
     }
 
     return () => {
@@ -93,27 +136,121 @@ export default function SubscriptionHistoryPage() {
     }
   }, [selectedRecord])
 
-  const loadHistory = async () => {
-    try {
-      const res = await getSubscriptionHistory()
-      const raw = res.data?.data
-      const list = Array.isArray(raw) ? raw : (raw?.data || [])
-      setItems(list)
-    } catch {  }
-    finally { setLoading(false) }
+  const handleCopyReference = (refText) => {
+    if (!refText || refText === 'N/A') return
+    navigator.clipboard?.writeText(refText).then(() => {
+      setCopiedRef(true)
+      setTimeout(() => setCopiedRef(false), 1800)
+    })
   }
 
   const pendingItem = items.find(
     i => i.status === 'under_review' || i.status === 'pending' || i.payment_status === 'pending'
   )
 
+  // Auto-refresh quietly when returning to this tab while a payment is pending review
+  useEffect(() => {
+    if (!pendingItem) return
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        loadHistory(true)
+      }
+    }
+    document.addEventListener('visibilitychange', handleVisibility)
+    return () => document.removeEventListener('visibilitychange', handleVisibility)
+  }, [pendingItem, loadHistory])
+
+  const selectedSc = selectedRecord ? (statusColors[selectedRecord.status] || statusColors.cancelled) : null
+  const selectedPc = selectedRecord ? (paymentStatusColors[selectedRecord.payment_status] || paymentStatusColors.pending) : null
+
   return (
     <div>
-      <div className="admin-page-header">
+      <style>{`
+        .sub-view-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 7px 14px;
+          border-radius: 9px;
+          font-size: 12px;
+          font-weight: 700;
+          color: #047857;
+          background: linear-gradient(180deg, #ECFDF5 0%, #D1FAE5 100%);
+          border: 1px solid #A7F3D0;
+          cursor: pointer;
+          transition: all 0.18s ease;
+          box-shadow: 0 1px 2px rgba(4, 120, 87, 0.08);
+          white-space: nowrap;
+        }
+        .sub-view-btn:hover {
+          background: linear-gradient(135deg, #059669 0%, #047857 100%);
+          color: #ffffff;
+          border-color: #059669;
+          transform: translateY(-1px);
+          box-shadow: 0 4px 12px rgba(5, 150, 105, 0.28);
+        }
+        .sub-view-btn:active {
+          transform: translateY(0);
+        }
+        .sub-refresh-btn {
+          width: 38px;
+          height: 38px;
+          border-radius: 10px;
+          border: 1px solid #E2E8F0;
+          background: #FFFFFF;
+          color: #475569;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          transition: all 0.18s ease;
+          box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+        }
+        .sub-refresh-btn:hover:not(:disabled) {
+          background: #ECFDF5;
+          border-color: #A7F3D0;
+          color: #059669;
+          transform: translateY(-1px);
+          box-shadow: 0 4px 10px rgba(5, 150, 105, 0.14);
+        }
+        .sub-refresh-btn:disabled {
+          opacity: 0.65;
+          cursor: not-allowed;
+        }
+        @keyframes subSpin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+        .sub-spin {
+          animation: subSpin 0.8s linear infinite;
+        }
+        .sub-modal-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 14px;
+        }
+        @media (max-width: 600px) {
+          .sub-modal-grid {
+            grid-template-columns: 1fr;
+          }
+        }
+      `}</style>
+
+      <div className="admin-page-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
         <div>
           <h2 className="admin-page-title">📋 সাবস্ক্রিপশন ও লেনদেনের ইতিহাস</h2>
           <p className="admin-page-subtitle">{items.length}টি সাবস্ক্রিপশন ও লেনদেনের রেকর্ড</p>
         </div>
+        <button
+          type="button"
+          onClick={() => loadHistory(true)}
+          disabled={refreshing || loading}
+          className="sub-refresh-btn"
+          title="তথ্য রিফ্রেশ করুন"
+          aria-label="তথ্য রিফ্রেশ করুন"
+        >
+          <RefreshCw size={17} className={refreshing ? 'sub-spin' : ''} />
+        </button>
       </div>
 
       {pendingItem && (
@@ -176,7 +313,7 @@ export default function SubscriptionHistoryPage() {
 
       <div className="admin-card">
         {loading ? (
-          <div style={{ padding: "16px" }}><TableSkeleton rows={5} columns={5} /></div>
+          <div style={{ padding: '16px' }}><TableSkeleton rows={5} columns={5} /></div>
         ) : items.length === 0 ? (
           <div className="admin-empty">
             <div className="admin-empty-icon">📋</div>
@@ -243,11 +380,11 @@ export default function SubscriptionHistoryPage() {
                         <button
                           type="button"
                           onClick={() => setSelectedRecord(sub)}
-                          className="admin-btn-secondary"
-                          style={{ padding: '5px 10px', fontSize: '11px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-                          title="পেমেন্টের প্রমাণ ও অডিট লগ দেখুন"
+                          className="sub-view-btn"
+                          title="পেমেন্টের প্রমাণ ও সম্পূর্ণ বিবরণ দেখুন"
                         >
-                          <Eye size={12} /> বিবরণ দেখুন
+                          <Eye size={14} />
+                          <span>বিবরণ দেখুন</span>
                         </button>
                       </td>
                     </tr>
@@ -259,123 +396,428 @@ export default function SubscriptionHistoryPage() {
         )}
       </div>
 
-      {/* ─── PAYMENT EVIDENCE MODAL ─── */}
+      {/* ─── PREMIUM PAYMENT & LIFECYCLE EVIDENCE MODAL ─── */}
       {selectedRecord && (
         <div
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(0,0,0,0.6)',
+            background: 'rgba(15, 23, 42, 0.62)',
+            backdropFilter: 'blur(4px)',
             zIndex: 9999,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: '16px'
+            padding: '16px',
           }}
           onClick={() => setSelectedRecord(null)}
         >
           <div
             style={{
               background: '#ffffff',
-              borderRadius: '16px',
-              maxWidth: '520px',
+              borderRadius: '18px',
+              maxWidth: '640px',
               width: '100%',
-              padding: '24px',
-              boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)',
+              boxShadow: '0 25px 60px -12px rgba(15, 23, 42, 0.32)',
               maxHeight: '90vh',
-              overflowY: 'auto'
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden',
+              border: '1px solid #E2E8F0',
             }}
             onClick={e => e.stopPropagation()}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', borderBottom: '1px solid #f1f5f9', paddingBottom: '12px' }}>
-              <div>
-                <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 800 }}>পেমেন্ট ও লাইফসাইকেল প্রমাণপত্র</h3>
-                <div style={{ fontSize: '12px', color: '#64748b' }}>রেফারেন্স: {selectedRecord.payment_reference || 'প্রযোজ্য নয়'}</div>
+            {/* Modal Header */}
+            <div
+              style={{
+                padding: '18px 22px',
+                background: 'linear-gradient(135deg, #F0FDF4 0%, #ECFEFF 100%)',
+                borderBottom: '1px solid #D1FAE5',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '12px',
+                flexShrink: 0,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div
+                  style={{
+                    width: '42px',
+                    height: '42px',
+                    borderRadius: '12px',
+                    background: 'linear-gradient(135deg, #059669 0%, #0284C7 100%)',
+                    color: '#ffffff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    boxShadow: '0 4px 12px rgba(5, 150, 105, 0.25)',
+                    flexShrink: 0,
+                  }}
+                >
+                  <Receipt size={20} />
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 800, color: '#0F172A' }}>
+                    পেমেন্ট ও লাইফসাইকেল প্রমাণপত্র
+                  </h3>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '3px', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '12px', color: '#475569' }}>
+                      রেফারেন্স:{' '}
+                      <strong style={{ fontFamily: 'monospace', color: '#0F172A' }}>
+                        {selectedRecord.payment_reference || 'প্রযোজ্য নয়'}
+                      </strong>
+                    </span>
+                    {selectedRecord.payment_reference && selectedRecord.payment_reference !== 'N/A' && (
+                      <button
+                        type="button"
+                        onClick={() => handleCopyReference(selectedRecord.payment_reference)}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          padding: '2px 7px',
+                          borderRadius: '6px',
+                          border: '1px solid #CBD5E1',
+                          background: '#ffffff',
+                          color: copiedRef ? '#059669' : '#475569',
+                          fontSize: '10.5px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {copiedRef ? <Check size={11} /> : <Copy size={11} />}
+                        {copiedRef ? 'কপি হয়েছে' : 'কপি'}
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
+
               <button
                 type="button"
                 onClick={() => setSelectedRecord(null)}
-                style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: '#94a3b8' }}
+                style={{
+                  width: '34px',
+                  height: '34px',
+                  borderRadius: '10px',
+                  background: '#ffffff',
+                  border: '1px solid #E2E8F0',
+                  cursor: 'pointer',
+                  color: '#64748B',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+                title="বন্ধ করুন"
               >
-                <X size={20} />
+                <X size={18} />
               </button>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '13px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#64748b' }}>প্ল্যান</span>
-                <strong style={{ color: '#0f172a' }}>{selectedRecord.package?.name || selectedRecord.plan_name || 'প্র্যাকটিস প্ল্যান'}</strong>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#64748b' }}>পেমেন্ট মাধ্যম</span>
-                <strong style={{ color: '#0f172a', textTransform: 'uppercase' }}>{selectedRecord.payment_method?.replace('_', ' ')}</strong>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#64748b' }}>পরিশোধিত অর্থ</span>
-                <strong style={{ color: '#00b875' }}>৳{Number(selectedRecord.final_price || selectedRecord.amount || 0).toLocaleString()}</strong>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#64748b' }}>প্রেরকের মোবাইল / একাউন্ট</span>
-                <span style={{ fontWeight: 600 }}>{selectedRecord.sender_number || 'প্রযোজ্য নয়'}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#64748b' }}>প্রাপক একাউন্ট</span>
-                <span style={{ fontWeight: 600 }}>{selectedRecord.receiver_number || 'কর্পোরেট মার্চেন্ট'}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#64748b' }}>জমা দেওয়ার সময়</span>
-                <span>{selectedRecord.created_at ? new Date(selectedRecord.created_at).toLocaleString('bn-BD') : 'প্রযোজ্য নয়'}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#64748b' }}>যাচাইকরণের অবস্থা</span>
-                <strong style={{ textTransform: 'uppercase', color: selectedRecord.payment_status === 'verified' ? '#059669' : '#d97706' }}>
-                  {getPaymentStatusLabel(selectedRecord.payment_status || 'pending')}
-                </strong>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#64748b' }}>যাচাইকারী</span>
-                <span>{selectedRecord.approved_by || 'পর্যালোচনার অপেক্ষায়'}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#64748b' }}>যাচাইয়ের সময়</span>
-                <span>{selectedRecord.approved_at ? new Date(selectedRecord.approved_at).toLocaleString('bn-BD') : '—'}</span>
-              </div>
-              {selectedRecord.audit_note && (
-                <div style={{ marginTop: '8px', padding: '12px', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                  <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: '#64748b', marginBottom: '4px' }}>
-                    অ্যাডমিন অডিট নোট
+            {/* Scrollable Modal Body */}
+            <div style={{ padding: '20px 22px', overflowY: 'auto', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              {/* Hero Summary Banner */}
+              <div
+                style={{
+                  background: '#F8FAFC',
+                  border: '1px solid #E2E8F0',
+                  borderRadius: '14px',
+                  padding: '16px 18px',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '12px',
+                  flexShrink: 0,
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                    নির্বাচিত প্যাকেজ
                   </div>
-                  <div style={{ fontSize: '12.5px', color: '#334155' }}>{selectedRecord.audit_note}</div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '3px', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '18px', fontWeight: 900, color: '#0F172A' }}>
+                      {selectedRecord.package?.name || selectedRecord.plan_name || 'প্র্যাকটিস প্ল্যান'}
+                    </span>
+                    {selectedRecord.is_trial && (
+                      <span
+                        style={{
+                          padding: '2px 8px',
+                          borderRadius: '999px',
+                          background: '#FEF3C7',
+                          color: '#B45309',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                        }}
+                      >
+                        ট্রায়াল পিরিয়ড
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '6px', fontSize: '12px', color: '#475569' }}>
+                    <Calendar size={13} color="#0284C7" />
+                    <span>
+                      মেয়াদ:{' '}
+                      <strong>
+                        {selectedRecord.start_date
+                          ? `${selectedRecord.start_date.slice(0, 10)} → ${selectedRecord.end_date?.slice(0, 10) || 'সক্রিয়'}`
+                          : (selectedRecord.status === 'under_review' ? 'অনুমোদনের পর থেকে শুরু হবে' : 'প্রযোজ্য নয়')}
+                      </strong>
+                    </span>
+                  </div>
+                </div>
+
+                <div style={{ textAlign: 'right' }}>
+                  <div style={{ fontSize: '24px', fontWeight: 900, color: '#059669', lineHeight: 1.1 }}>
+                    ৳{Number(selectedRecord.final_price || selectedRecord.amount || 0).toLocaleString()}
+                  </div>
+                  {Number(selectedRecord.discount_applied || 0) > 0 && (
+                    <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#0284C7', marginTop: '2px' }}>
+                      ডিসকাউন্ট ছাড়: -৳{Number(selectedRecord.discount_applied).toLocaleString()}
+                    </div>
+                  )}
+                  <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end', marginTop: '8px', flexWrap: 'wrap' }}>
+                    <span
+                      style={{
+                        background: selectedSc.bg,
+                        color: selectedSc.color,
+                        border: `1px solid ${selectedSc.border}`,
+                        padding: '3px 9px',
+                        borderRadius: '999px',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                      }}
+                    >
+                      অবস্থা: {getStatusLabel(selectedRecord.status)}
+                    </span>
+                    <span
+                      style={{
+                        background: selectedPc.bg,
+                        color: selectedPc.color,
+                        border: `1px solid ${selectedPc.border}`,
+                        padding: '3px 9px',
+                        borderRadius: '999px',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                      }}
+                    >
+                      পেমেন্ট: {getPaymentStatusLabel(selectedRecord.payment_status || 'pending')}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Two-Column Structured Information Cards */}
+              <div className="sub-modal-grid" style={{ flexShrink: 0 }}>
+                {/* Payment Info Card */}
+                <div
+                  style={{
+                    border: '1px solid #E2E8F0',
+                    borderRadius: '12px',
+                    padding: '14px 16px',
+                    background: '#FFFFFF',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '12px', fontWeight: 800, color: '#0F172A', marginBottom: '12px', paddingBottom: '8px', borderBottom: '1px solid #F1F5F9' }}>
+                    <CreditCard size={15} color="#0284C7" />
+                    পেমেন্টের তথ্য
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '9px', fontSize: '12.5px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+                      <span style={{ color: '#64748B' }}>পেমেন্ট মাধ্যম</span>
+                      <strong style={{ color: '#0F172A', textTransform: 'uppercase', textAlign: 'right' }}>
+                        {selectedRecord.payment_method?.replace('_', ' ') || 'প্রযোজ্য নয়'}
+                      </strong>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+                      <span style={{ color: '#64748B' }}>ইনভয়েস নম্বর</span>
+                      <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#334155', textAlign: 'right' }}>
+                        {selectedRecord.invoice_number || '—'}
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+                      <span style={{ color: '#64748B', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                        <Smartphone size={12} /> প্রেরকের একাউন্ট
+                      </span>
+                      <span style={{ fontWeight: 600, color: '#0F172A', textAlign: 'right' }}>
+                        {selectedRecord.sender_number || 'প্রযোজ্য নয়'}
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+                      <span style={{ color: '#64748B', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                        <Building2 size={12} /> প্রাপক একাউন্ট
+                      </span>
+                      <span style={{ fontWeight: 600, color: '#0F172A', textAlign: 'right' }}>
+                        {selectedRecord.receiver_number || 'কর্পোরেট মার্চেন্ট'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Verification & Lifecycle Card */}
+                <div
+                  style={{
+                    border: '1px solid #E2E8F0',
+                    borderRadius: '12px',
+                    padding: '14px 16px',
+                    background: '#FFFFFF',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '12px', fontWeight: 800, color: '#0F172A', marginBottom: '12px', paddingBottom: '8px', borderBottom: '1px solid #F1F5F9' }}>
+                    <ShieldCheck size={15} color="#059669" />
+                    ভেরিফিকেশন ও অডিট
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '9px', fontSize: '12.5px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+                      <span style={{ color: '#64748B' }}>জমা দেওয়ার সময়</span>
+                      <span style={{ fontWeight: 600, color: '#0F172A', textAlign: 'right' }}>
+                        {selectedRecord.created_at ? new Date(selectedRecord.created_at).toLocaleString('bn-BD') : 'প্রযোজ্য নয়'}
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+                      <span style={{ color: '#64748B', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                        <UserCheck size={12} /> যাচাইকারী
+                      </span>
+                      <span style={{ fontWeight: 600, color: '#0F172A', textAlign: 'right' }}>
+                        {selectedRecord.approved_by || 'পর্যালোচনার অপেক্ষায়'}
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+                      <span style={{ color: '#64748B' }}>যাচাইয়ের সময়</span>
+                      <span style={{ fontWeight: 600, color: '#0F172A', textAlign: 'right' }}>
+                        {selectedRecord.approved_at ? new Date(selectedRecord.approved_at).toLocaleString('bn-BD') : '—'}
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+                      <span style={{ color: '#64748B' }}>ট্রানজ্যাকশন আইডি</span>
+                      <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#475569', textAlign: 'right' }}>
+                        {selectedRecord.transaction_id ? `#TX-${selectedRecord.transaction_id}` : '—'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Admin Audit Note */}
+              {selectedRecord.audit_note && (
+                <div
+                  style={{
+                    padding: '12px 14px',
+                    background: '#FFFBEB',
+                    borderRadius: '10px',
+                    border: '1px solid #FDE68A',
+                    display: 'flex',
+                    gap: '10px',
+                    alignItems: 'flex-start',
+                  }}
+                >
+                  <AlertTriangle size={16} color="#D97706" style={{ flexShrink: 0, marginTop: '2px' }} />
+                  <div>
+                    <div style={{ fontSize: '11.5px', fontWeight: 800, color: '#92400E', marginBottom: '2px' }}>
+                      অ্যাডমিন অডিট নোট
+                    </div>
+                    <div style={{ fontSize: '12.5px', color: '#78350F', lineHeight: 1.5 }}>{selectedRecord.audit_note}</div>
+                  </div>
                 </div>
               )}
-              {(slipBlobUrl || slipLoading) && (
-                <div style={{ marginTop: '12px' }}>
-                  <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: '#64748b', marginBottom: '6px' }}>
-                    আপলোডকৃত পেমেন্ট স্লিপ
+
+              {/* Payment Slip Preview */}
+              {(selectedRecord.has_slip || slipBlobUrl || slipLoading) && (
+                <div
+                  style={{
+                    border: '1px solid #E2E8F0',
+                    borderRadius: '12px',
+                    overflow: 'hidden',
+                    background: '#F8FAFC',
+                    flexShrink: 0,
+                  }}
+                >
+                  <div
+                    style={{
+                      padding: '10px 14px',
+                      borderBottom: '1px solid #E2E8F0',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 800, color: '#334155' }}>
+                      <ImageIcon size={14} color="#059669" />
+                      আপলোডকৃত পেমেন্ট স্লিপ
+                    </span>
+                    {slipBlobUrl && (
+                      <a
+                        href={slipBlobUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          fontSize: '11.5px',
+                          fontWeight: 700,
+                          color: '#0284C7',
+                          textDecoration: 'none',
+                        }}
+                      >
+                        <ExternalLink size={12} /> বড় করে দেখুন
+                      </a>
+                    )}
                   </div>
                   {slipLoading ? (
-                    <div style={{ padding: '20px', textAlign: 'center', background: '#f8fafc', borderRadius: '8px', border: '1px dashed #cbd5e1', fontSize: '12px', color: '#64748b' }}>
-                      পেমেন্ট স্লিপ ছবি লোড হচ্ছে...
+                    <div style={{ padding: '24px', textAlign: 'center', fontSize: '12.5px', color: '#64748B' }}>
+                      পেমেন্ট স্লিপ লোড হচ্ছে...
                     </div>
-                  ) : (
-                    <div style={{ textAlign: 'center', background: '#0f172a', borderRadius: '10px', overflow: 'hidden', padding: '8px' }}>
+                  ) : slipBlobUrl ? (
+                    <div style={{ padding: '12px', background: '#0F172A', textAlign: 'center' }}>
                       <img
                         src={slipBlobUrl}
                         alt="Payment Proof Slip"
-                        style={{ maxHeight: '220px', maxWidth: '100%', objectFit: 'contain', margin: '0 auto', display: 'block', borderRadius: '6px' }}
+                        style={{
+                          width: '100%',
+                          height: 'auto',
+                          objectFit: 'contain',
+                          margin: '0 auto',
+                          display: 'block',
+                          borderRadius: '8px',
+                        }}
                       />
+                    </div>
+                  ) : (
+                    <div style={{ padding: '18px', textAlign: 'center', fontSize: '12px', color: '#94A3B8' }}>
+                      পেমেন্ট স্লিপটি প্রদর্শন করা সম্ভব হয়নি।
                     </div>
                   )}
                 </div>
               )}
             </div>
 
-            <div style={{ marginTop: '20px', paddingTop: '12px', borderTop: '1px solid #f1f5f9', textAlign: 'right' }}>
+            {/* Sticky Footer */}
+            <div
+              style={{
+                padding: '14px 22px',
+                borderTop: '1px solid #F1F5F9',
+                background: '#F8FAFC',
+                display: 'flex',
+                justifyContent: 'flex-end',
+                flexShrink: 0,
+              }}
+            >
               <button
                 type="button"
                 onClick={() => setSelectedRecord(null)}
-                className="admin-btn-secondary"
-                style={{ padding: '8px 16px', fontSize: '12px' }}
+                style={{
+                  padding: '9px 20px',
+                  borderRadius: '10px',
+                  border: '1px solid #CBD5E1',
+                  background: '#FFFFFF',
+                  color: '#0F172A',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
               >
                 বন্ধ করুন
               </button>

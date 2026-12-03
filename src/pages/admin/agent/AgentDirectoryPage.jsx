@@ -16,11 +16,13 @@ import {
   Sparkles,
   Award,
   Layers,
-  ArrowUpRight
+  ArrowUpRight,
+  Percent
 } from 'lucide-react'
 import { toast } from 'react-hot-toast'
 import adminAgentApi from '../../../api/adminAgentApi'
 import AgentCreateModal from '../../../features/adminAgent/components/AgentCreateModal'
+import AgentCommissionOverrideModal from '../../../features/adminAgent/components/AgentCommissionOverrideModal'
 import ListToolbar from '../../../components/admin/ListToolbar'
 import TableFooter from '../../../components/admin/TableFooter'
 import EmptyState from '../../../components/common/EmptyState'
@@ -33,6 +35,7 @@ export default function AgentDirectoryPage() {
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [createModalOpen, setCreateModalOpen] = useState(false)
+  const [commissionAgent, setCommissionAgent] = useState(null)
   const [showFilters, setShowFilters] = useState(false)
   const [actionInProgress, setActionInProgress] = useState(null)
 
@@ -546,45 +549,70 @@ export default function AgentDirectoryPage() {
 
                         {/* Actions */}
                         <td style={{ textAlign: 'right', paddingRight: 20 }}>
-                          <button
-                            disabled={isBusy}
-                            onClick={() => handleToggleStatus(agent)}
-                            className="admin-btn admin-btn-sm"
-                            style={{
-                              height: 32,
-                              padding: '0 12px',
-                              fontSize: 12,
-                              fontWeight: 700,
-                              borderRadius: 8,
-                              background: isActive ? 'transparent' : 'rgba(16, 185, 129, 0.1)',
-                              color: isActive ? '#EF4444' : '#059669',
-                              border: isActive ? '1px solid rgba(239, 68, 68, 0.3)' : '1px solid rgba(16, 185, 129, 0.3)',
-                              cursor: isBusy ? 'not-allowed' : 'pointer',
-                              transition: 'all 0.15s ease',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 6,
-                            }}
-                            onMouseEnter={(e) => {
-                              if (!isBusy) {
-                                e.currentTarget.style.background = isActive ? 'rgba(239, 68, 68, 0.1)' : 'rgba(16, 185, 129, 0.2)'
-                              }
-                            }}
-                            onMouseLeave={(e) => {
-                              if (!isBusy) {
-                                e.currentTarget.style.background = isActive ? 'transparent' : 'rgba(16, 185, 129, 0.1)'
-                              }
-                            }}
-                          >
-                            {isBusy ? (
-                              <RefreshCw size={12} className="animate-spin" />
-                            ) : isActive ? (
-                              <Ban size={12} />
-                            ) : (
-                              <CheckCircle2 size={12} />
-                            )}
-                            <span>{isActive ? 'Suspend' : 'Activate'}</span>
-                          </button>
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                            <button
+                              type="button"
+                              onClick={() => setCommissionAgent(agent)}
+                              className="admin-btn admin-btn-sm"
+                              title="Set custom agent commission overrides"
+                              style={{
+                                height: 32,
+                                padding: '0 10px',
+                                fontSize: 12,
+                                fontWeight: 700,
+                                borderRadius: 8,
+                                background: 'rgba(2, 132, 199, 0.08)',
+                                color: '#0284C7',
+                                border: '1px solid rgba(2, 132, 199, 0.25)',
+                                cursor: 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 5,
+                              }}
+                            >
+                              <Percent size={12} />
+                              <span>Commission</span>
+                            </button>
+                            <button
+                              disabled={isBusy}
+                              onClick={() => handleToggleStatus(agent)}
+                              className="admin-btn admin-btn-sm"
+                              style={{
+                                height: 32,
+                                padding: '0 12px',
+                                fontSize: 12,
+                                fontWeight: 700,
+                                borderRadius: 8,
+                                background: isActive ? 'transparent' : 'rgba(16, 185, 129, 0.1)',
+                                color: isActive ? '#EF4444' : '#059669',
+                                border: isActive ? '1px solid rgba(239, 68, 68, 0.3)' : '1px solid rgba(16, 185, 129, 0.3)',
+                                cursor: isBusy ? 'not-allowed' : 'pointer',
+                                transition: 'all 0.15s ease',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 6,
+                              }}
+                              onMouseEnter={(e) => {
+                                if (!isBusy) {
+                                  e.currentTarget.style.background = isActive ? 'rgba(239, 68, 68, 0.1)' : 'rgba(16, 185, 129, 0.2)'
+                                }
+                              }}
+                              onMouseLeave={(e) => {
+                                if (!isBusy) {
+                                  e.currentTarget.style.background = isActive ? 'transparent' : 'rgba(16, 185, 129, 0.1)'
+                                }
+                              }}
+                            >
+                              {isBusy ? (
+                                <RefreshCw size={12} className="animate-spin" />
+                              ) : isActive ? (
+                                <Ban size={12} />
+                              ) : (
+                                <CheckCircle2 size={12} />
+                              )}
+                              <span>{isActive ? 'Suspend' : 'Activate'}</span>
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     )
@@ -612,6 +640,14 @@ export default function AgentDirectoryPage() {
         isOpen={createModalOpen}
         onClose={() => setCreateModalOpen(false)}
         onSuccess={() => fetchAgents(true)}
+      />
+
+      {/* ── Agent-Wise Custom Commission Override Modal ── */}
+      <AgentCommissionOverrideModal
+        agent={commissionAgent}
+        isOpen={Boolean(commissionAgent)}
+        onClose={() => setCommissionAgent(null)}
+        onSaved={() => fetchAgents(true)}
       />
     </div>
   )

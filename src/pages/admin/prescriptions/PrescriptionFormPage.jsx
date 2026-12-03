@@ -238,8 +238,19 @@ export default function PrescriptionFormPage() {
 
   // Auto-Save & Draft State
   const [activeDraftId, setActiveDraftId] = useState(() => (isEdit && id ? id : null))
+  const activeDraftIdRef = useRef(isEdit && id ? id : null)
   const [isDraftStatus, setIsDraftStatus] = useState(false)
   const [rxVersion, setRxVersion] = useState(null)
+  const rxVersionRef = useRef(null)
+  const updateRxVersion = (nextVer) => {
+    if (nextVer === undefined || nextVer === null || Number.isNaN(Number(nextVer))) return
+    const num = Number(nextVer)
+    rxVersionRef.current = num
+    setRxVersion(num)
+  }
+  useEffect(() => {
+    activeDraftIdRef.current = activeDraftId
+  }, [activeDraftId])
   // draftKey is stable even when doctorScopeId is null — uses 'anon' as fallback so the restore
   // effect fires once when doctorScopeId resolves to a real value (changes from null)
   const draftKey = doctorScopeId
@@ -250,6 +261,20 @@ export default function PrescriptionFormPage() {
   const [autoSaveLabel, setAutoSaveLabel] = useState('Auto saved just now')
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
   const autoSaveTimerRef = useRef(null)
+  const localSaveTimerRef = useRef(null)
+  const maxWaitTimerRef = useRef(null)
+  const saveInFlightRef = useRef(false)
+  const inFlightPromiseRef = useRef(null)
+  const pendingSaveRequestRef = useRef(null)
+  const lastServerSnapshotRef = useRef(null)
+  const conflictPausedRef = useRef(false)
+  const conflictModalOpenRef = useRef(false)
+  const [hasVersionConflict, setHasVersionConflict] = useState(false)
+  const [isDuplicateTabOpen, setIsDuplicateTabOpen] = useState(false)
+  const [isOffline, setIsOffline] = useState(() => (typeof navigator !== 'undefined' ? !navigator.onLine : false))
+  const pendingOfflineSyncRef = useRef(false)
+  const onlineSyncTimerRef = useRef(null)
+  const tabInstanceIdRef = useRef(`tab_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`)
   const draftRestoredRef = useRef(false)
 
   // Assign / Edit Patient Age & Gender Modal State
@@ -1439,9 +1464,13 @@ export default function PrescriptionFormPage() {
 
             if (p.status === 'draft') {
               setIsDraftStatus(true)
-              setActiveDraftId(p.public_id || p.id)
+              const resolvedDraftId = p.public_id || p.id
+              activeDraftIdRef.current = resolvedDraftId
+              setActiveDraftId(resolvedDraftId)
+              conflictPausedRef.current = false
+              lastServerSnapshotRef.current = null
               if (p.version !== undefined && p.version !== null) {
-                setRxVersion(Number(p.version))
+                updateRxVersion(p.version)
               }
             } else {
               setIsDraftStatus(false)
@@ -1605,9 +1634,13 @@ export default function PrescriptionFormPage() {
             const p = a.prescription
             if (p && p.status === 'draft') {
               setIsDraftStatus(true)
-              setActiveDraftId(p.public_id || p.id)
+              const resolvedDraftId = p.public_id || p.id
+              activeDraftIdRef.current = resolvedDraftId
+              setActiveDraftId(resolvedDraftId)
+              conflictPausedRef.current = false
+              lastServerSnapshotRef.current = null
               if (p.version !== undefined && p.version !== null) {
-                setRxVersion(Number(p.version))
+                updateRxVersion(p.version)
               }
               setForm(prev => ({
                 ...prev,
@@ -1995,157 +2028,253 @@ export default function PrescriptionFormPage() {
     setShowHistoryModal(true)
   }
 
-  // Auto-Save & Draft Storage Handler
-  const performSaveDraft = async (silent = false, overrideApptId = null, overrideForm = null) => {
-    setAutoSaveStatus('saving')
+  // Unified, clean 409 Version Conflict handler (no duplicate toast, pauses auto-save, one-click reload)
+  const handleVersionConflict = async (customMessage = null) => {
+    conflictPausedRef.current = true
+    pendingSaveRequestRef.current = null
+    setHasVersionConflict(true)
+    setAutoSaveStatus('unsaved')
+    setAutoSaveLabel('Conflict — reload required')
+
+    if (conflictModalOpenRef.current) return
+    conflictModalOpenRef.current = true
     try {
-      const activeForm = overrideForm || form
-      // 1. Client-side backup
-      const draftData = {
-        form: activeForm,
-        investigationList,
-        adviceChecklist,
-        noteList,
-        customSections,
-        customInvSections,
-        walkInPatientInfo,
-        walkInForm,
-        appointmentInfo,
-        vitals,
-        activeDraftId: activeDraftId || undefined,
-        savedAt: new Date().toISOString()
+      const shouldReload = await confirm({
+        title: 'Version Conflict (অন্য ট্যাব বা ডিভাইসে আপডেট হয়েছে)',
+        message: customMessage || 'এই প্রেসক্রিপশন ড্রাফটটি অন্য কোনো ট্যাব বা ডিভাইসে আপডেট করা হয়েছে। অটো-সেভ সাময়িকভাবে বন্ধ রাখা হয়েছে (আপনার লোকাল ব্যাকআপ নিরাপদ আছে)। সর্বশেষ ভার্সন লোড করতে পেজটি রিলোড করুন।',
+        confirmText: 'এখনই রিলোড করুন (Reload Latest)',
+        cancelText: 'পরে করব',
+        variant: 'warning'
+      })
+      if (shouldReload) {
+        window.location.reload()
       }
+    } finally {
+      conflictModalOpenRef.current = false
+    }
+  }
+
+  // Tier 1: Fast local-only draft backup (0 network/DB cost)
+  const saveLocalBackup = (overrideForm = null) => {
+    const state = latestDraftRef.current
+    const activeForm = overrideForm || state?.form || form
+    const draftData = {
+      form: activeForm,
+      investigationList: state?.investigationList ?? investigationList,
+      adviceChecklist: state?.adviceChecklist ?? adviceChecklist,
+      noteList: state?.noteList ?? noteList,
+      customSections: state?.customSections ?? customSections,
+      customInvSections: state?.customInvSections ?? customInvSections,
+      walkInPatientInfo: state?.walkInPatientInfo ?? walkInPatientInfo,
+      walkInForm: state?.walkInForm ?? walkInForm,
+      appointmentInfo: state?.appointmentInfo ?? appointmentInfo,
+      vitals: state?.vitals ?? vitals,
+      activeDraftId: activeDraftIdRef.current || undefined,
+      savedAt: new Date().toISOString()
+    }
+    try {
       localStorage.setItem(draftKey, JSON.stringify(draftData))
-      const now = Date.now()
-      setLastSavedTime(now)
-      setHasUnsavedChanges(false)
+    } catch (e) {}
+  }
 
-      // 2. Database Draft Sync (if appointment exists)
-      // Use the public_id (string) for the appointment identifier — backend resolves it via IdentifierResolver
-      const rawApptId = overrideApptId
-        || appointmentInfo?.public_id || appointmentInfo?.id
-        || activeForm.appointment_id
-        || appointmentId
-        || undefined
-      const targetApptId = rawApptId  // used for label only
-      if (rawApptId) {
-        if (isFutureAppointment) {
-          return
-        }
-        const cleanApptDate = appointmentInfo?.appointment_date ? String(appointmentInfo.appointment_date).split('T')[0].split(' ')[0] : ''
-        const cleanApptTime = appointmentInfo?.appointment_time ? (appointmentInfo.appointment_time.length === 5 ? appointmentInfo.appointment_time + ':00' : appointmentInfo.appointment_time) : '10:00:00'
-        const resolvedVisitedAt = cleanApptDate
-          ? `${cleanApptDate} ${cleanApptTime}`
-          : new Date().toISOString().slice(0, 19).replace('T', ' ')
+  // Tier 2: Single-Flight Server Draft Sync (sequential queue, stale-version proof, dirty snapshot check)
+  const performSaveDraft = async (silent = false, overrideApptId = null, overrideForm = null, options = {}) => {
+    const force = Boolean(options?.force || !silent)
 
-        const cleanMeds = (activeForm.medicines || [])
-          .filter(m => m.medicine_name && m.medicine_name.trim())
-          .map(m => ({
-            medicine_name: m.medicine_name.trim(),
-            generic_name: m.generic_name || genericCacheRef.current[(m.medicine_name || '').trim().toLowerCase()] || '',
-            type: m.type || 'Tablet',
-            strength: m.strength || '',
-            dose: m.dose || '1 Tablet',
-            dosage: m.dosage || m.frequency || '1+0+1',
-            duration: m.duration || '5 Days',
-            meal: m.meal || 'After Meal',
-            instructions: m.instructions || ''
-          }))
+    // Always persist locally immediately for crash safety
+    saveLocalBackup(overrideForm)
 
-        const currentDraftId = activeDraftId || (isEdit && id ? id : null)
-        const customSecPayload = (customSections || []).map(s => ({ id: s.id, title: s.title, text: s.text }))
-
-        if (currentDraftId) {
-          // UPDATE — don't need appointment_id, add chamber_id for syncing
-          const updatePayload = {
-            chamber_id: activeForm.chamber_id || undefined,
-            status: 'draft',
-            ...(rxVersion !== null ? { version: rxVersion } : {}),
-            diagnosis: activeForm.diagnosis || '',
-            medicines: cleanMeds,
-            advice: activeForm.advice || '',
-            follow_up_date: activeForm.follow_up_date || undefined,
-            cc: activeForm.cc || '',
-            oe: activeForm.oe || '',
-            oh: activeForm.oh || '',
-            mh: activeForm.mh || '',
-            custom_sections: customSecPayload,
-            ...(canViewNotes ? { notes: activeForm.notes } : {}),
-            investigation: activeForm.investigation || '',
-            vitals: vitals || undefined,
-            age: activeForm.age || '',
-            sex: activeForm.sex || 'Male',
-            weight: activeForm.weight || '',
-            registration_no: activeForm.registration_no || activeForm.patient_public_id || '',
-            visited_at: resolvedVisitedAt
-          }
-          const res = await updatePrescription(currentDraftId, updatePayload)
-          const updatedVer = res?.data?.data?.version ?? res?.data?.version
-          if (updatedVer !== undefined && updatedVer !== null) {
-            setRxVersion(Number(updatedVer))
-          }
-          setIsDraftStatus(true)
-        } else {
-          // CREATE — use appointment_public_id for backend resolution
-          const createPayload = {
-            appointment_public_id: rawApptId,
-            chamber_id: activeForm.chamber_id || undefined,
-            status: 'draft',
-            diagnosis: activeForm.diagnosis || '',
-            medicines: cleanMeds,
-            advice: activeForm.advice || '',
-            follow_up_date: activeForm.follow_up_date || undefined,
-            cc: activeForm.cc || '',
-            oe: activeForm.oe || '',
-            oh: activeForm.oh || '',
-            mh: activeForm.mh || '',
-            custom_sections: customSecPayload,
-            ...(canViewNotes ? { notes: activeForm.notes } : {}),
-            investigation: activeForm.investigation || '',
-            vitals: vitals || undefined,
-            age: activeForm.age || '',
-            sex: activeForm.sex || 'Male',
-            weight: activeForm.weight || '',
-            registration_no: activeForm.registration_no || activeForm.patient_public_id || '',
-            visited_at: resolvedVisitedAt
-          }
-          const res = await createPrescription(createPayload)
-          const newDraftId = res.data?.data?.public_id || res.data?.data?.id || res.data?.public_id || res.data?.id
-          const createdVer = res?.data?.data?.version ?? res?.data?.version
-          if (createdVer !== undefined && createdVer !== null) {
-            setRxVersion(Number(createdVer))
-          }
-          if (newDraftId) {
-            setActiveDraftId(newDraftId)
-            setIsDraftStatus(true)
-            window.history.replaceState(null, '', `/admin/prescriptions/edit/${newDraftId}`)
-          }
-        }
-      }
-
-      setAutoSaveStatus('saved')
-      setAutoSaveLabel(targetApptId ? 'Draft saved to Doctor Panel' : 'Auto saved locally')
-      window.dispatchEvent(new CustomEvent('rx-draft-count-updated'))
+    // If browser is offline, keep draft safely in localStorage and auto-sync when online returns
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      pendingOfflineSyncRef.current = true
+      setIsOffline(true)
+      setAutoSaveStatus('unsaved')
+      setAutoSaveLabel('Offline — saved locally')
       if (!silent) {
         showSuccess({
-          title: 'Draft Saved',
-          message: targetApptId
-            ? 'Prescription draft saved to your Doctor Panel.'
-            : 'Prescription draft saved to local browser storage.'
+          title: 'Saved Locally (Offline)',
+          message: 'ইন্টারনেট না থাকায় ড্রাফটটি ব্রাউজারে সেভ হয়েছে। নেট ফিরে এলেই সার্ভারে অটো-সিঙ্ক হয়ে যাবে।'
         })
       }
-    } catch (err) {
-      console.error('Failed to save draft:', err)
-      setAutoSaveStatus('unsaved')
-      if (err?.response?.status === 409) {
-        showError({
-          title: 'Version Conflict (অন্য ট্যাবে আপডেট হয়েছে)',
-          message: 'এই প্রেসক্রিপশন ড্রাফটটি অন্য কোনো ট্যাব বা ডিভাইসে আপডেট করা হয়েছে। অনুগ্রহ করে পেজটি রিলোড করুন।'
-        })
-      } else if (!silent) {
-        showError({ title: 'Save Error', message: getErrorMessage(err, 'Could not save draft.') })
+      return
+    }
+
+    // Pause background auto-saves once a real 409 version conflict has been detected
+    if (conflictPausedRef.current && silent) {
+      return
+    }
+
+    // Single-flight queue: never allow two concurrent draft save requests in-flight
+    if (saveInFlightRef.current) {
+      const prev = pendingSaveRequestRef.current
+      pendingSaveRequestRef.current = {
+        silent: prev ? (prev.silent && silent) : silent,
+        overrideApptId: overrideApptId ?? prev?.overrideApptId ?? null,
+        overrideForm: overrideForm ?? prev?.overrideForm ?? null,
+        force: Boolean(prev?.force || force)
+      }
+      return inFlightPromiseRef.current
+    }
+
+    const executeSave = async () => {
+      saveInFlightRef.current = true
+      setAutoSaveStatus('saving')
+      try {
+        const state = latestDraftRef.current
+        const activeForm = overrideForm || state?.form || form
+        const activeAppointmentInfo = state?.appointmentInfo ?? appointmentInfo
+        const activeCustomSections = state?.customSections ?? customSections
+        const activeVitals = state?.vitals ?? vitals
+
+        const now = Date.now()
+        setLastSavedTime(now)
+        setHasUnsavedChanges(false)
+
+        // Database Draft Sync (if appointment exists)
+        const rawApptId = overrideApptId
+          || activeAppointmentInfo?.public_id || activeAppointmentInfo?.id
+          || activeForm.appointment_id
+          || appointmentId
+          || undefined
+        const targetApptId = rawApptId // used for label only
+
+        if (rawApptId) {
+          if (isFutureAppointment) {
+            return
+          }
+          const cleanApptDate = activeAppointmentInfo?.appointment_date ? String(activeAppointmentInfo.appointment_date).split('T')[0].split(' ')[0] : ''
+          const cleanApptTime = activeAppointmentInfo?.appointment_time ? (activeAppointmentInfo.appointment_time.length === 5 ? activeAppointmentInfo.appointment_time + ':00' : activeAppointmentInfo.appointment_time) : '10:00:00'
+          const resolvedVisitedAt = cleanApptDate
+            ? `${cleanApptDate} ${cleanApptTime}`
+            : new Date().toISOString().slice(0, 19).replace('T', ' ')
+
+          const cleanMeds = (activeForm.medicines || [])
+            .filter(m => m.medicine_name && m.medicine_name.trim())
+            .map(m => ({
+              medicine_name: m.medicine_name.trim(),
+              generic_name: m.generic_name || genericCacheRef.current[(m.medicine_name || '').trim().toLowerCase()] || '',
+              type: m.type || 'Tablet',
+              strength: m.strength || '',
+              dose: m.dose || '1 Tablet',
+              dosage: m.dosage || m.frequency || '1+0+1',
+              duration: m.duration || '5 Days',
+              meal: m.meal || 'After Meal',
+              instructions: m.instructions || ''
+            }))
+
+          const currentDraftId = activeDraftIdRef.current || (isEdit && id ? id : null)
+          const customSecPayload = (activeCustomSections || []).map(s => ({ id: s.id, title: s.title, text: s.text }))
+
+          const comparablePayload = {
+            chamber_id: activeForm.chamber_id || undefined,
+            diagnosis: activeForm.diagnosis || '',
+            medicines: cleanMeds,
+            advice: activeForm.advice || '',
+            follow_up_date: activeForm.follow_up_date || undefined,
+            cc: activeForm.cc || '',
+            oe: activeForm.oe || '',
+            oh: activeForm.oh || '',
+            mh: activeForm.mh || '',
+            custom_sections: customSecPayload,
+            ...(canViewNotes ? { notes: activeForm.notes } : {}),
+            investigation: activeForm.investigation || '',
+            vitals: activeVitals || undefined,
+            age: activeForm.age || '',
+            sex: activeForm.sex || 'Male',
+            weight: activeForm.weight || '',
+            registration_no: activeForm.registration_no || activeForm.patient_public_id || ''
+          }
+          const payloadSnapshot = JSON.stringify(comparablePayload)
+
+          // Skip redundant DB write if nothing changed since last synced server state
+          if (!force && currentDraftId && lastServerSnapshotRef.current === payloadSnapshot) {
+            setAutoSaveStatus('saved')
+            setAutoSaveLabel(targetApptId ? 'Draft saved to Doctor Panel' : 'Auto saved locally')
+            return
+          }
+
+          if (currentDraftId) {
+            const latestVer = rxVersionRef.current
+            const updatePayload = {
+              ...comparablePayload,
+              status: 'draft',
+              ...(latestVer !== null ? { version: latestVer } : {}),
+              visited_at: resolvedVisitedAt
+            }
+            const res = await updatePrescription(currentDraftId, updatePayload, { skipGlobalToast: true })
+            const updatedVer = res?.data?.data?.version ?? res?.data?.version
+            if (updatedVer !== undefined && updatedVer !== null) {
+              updateRxVersion(updatedVer)
+            }
+            lastServerSnapshotRef.current = payloadSnapshot
+            setIsDraftStatus(true)
+          } else {
+            const createPayload = {
+              ...comparablePayload,
+              appointment_public_id: rawApptId,
+              status: 'draft',
+              visited_at: resolvedVisitedAt
+            }
+            const res = await createPrescription(createPayload)
+            const newDraftId = res.data?.data?.public_id || res.data?.data?.id || res.data?.public_id || res.data?.id
+            const createdVer = res?.data?.data?.version ?? res?.data?.version
+            if (createdVer !== undefined && createdVer !== null) {
+              updateRxVersion(createdVer)
+            }
+            lastServerSnapshotRef.current = payloadSnapshot
+            if (newDraftId) {
+              activeDraftIdRef.current = newDraftId
+              setActiveDraftId(newDraftId)
+              setIsDraftStatus(true)
+              window.history.replaceState(null, '', `/admin/prescriptions/edit/${newDraftId}`)
+            }
+          }
+        }
+
+        pendingOfflineSyncRef.current = false
+        setAutoSaveStatus('saved')
+        setAutoSaveLabel(targetApptId ? 'Draft saved to Doctor Panel' : 'Auto saved locally')
+        window.dispatchEvent(new CustomEvent('rx-draft-count-updated'))
+        if (!silent) {
+          showSuccess({
+            title: 'Draft Saved',
+            message: targetApptId
+              ? 'Prescription draft saved to your Doctor Panel.'
+              : 'Prescription draft saved to local browser storage.'
+          })
+        }
+      } catch (err) {
+        console.error('Failed to save draft:', err)
+        setAutoSaveStatus('unsaved')
+        if (err?.response?.status === 409) {
+          handleVersionConflict()
+        } else if (!err?.response) {
+          // Network/connectivity failure — mark for automatic sync when connection returns
+          pendingOfflineSyncRef.current = true
+          setAutoSaveLabel('Offline — saved locally, will sync')
+          if (!silent) {
+            showError({
+              title: 'Network Unavailable',
+              message: 'নেটওয়ার্ক সমস্যার কারণে সার্ভারে সেভ হয়নি, তবে লোকাল ব্যাকআপ নিরাপদ আছে। ইন্টারনেট ফিরলেই অটো-সিঙ্ক হবে।'
+            })
+          }
+        } else if (!silent) {
+          showError({ title: 'Save Error', message: getErrorMessage(err, 'Could not save draft.') })
+        }
+      } finally {
+        saveInFlightRef.current = false
+        inFlightPromiseRef.current = null
+        // Drain one coalesced follow-up save if edits happened while this request was in-flight
+        if (pendingSaveRequestRef.current && !conflictPausedRef.current) {
+          const nextReq = pendingSaveRequestRef.current
+          pendingSaveRequestRef.current = null
+          performSaveDraft(nextReq.silent, nextReq.overrideApptId, nextReq.overrideForm, { force: nextReq.force })
+        }
       }
     }
+
+    inFlightPromiseRef.current = executeSave()
+    return inFlightPromiseRef.current
   }
 
   // Ref tracking latest state for clean unmount/navigation auto-save
@@ -2199,7 +2328,12 @@ export default function PrescriptionFormPage() {
     return () => {
       window.removeEventListener('beforeunload', handleBeforeUnload)
       const state = latestDraftRef.current
-      if (state?.hasUnsavedChanges && (!state.isEdit || isDraftStatus)) {
+      if (
+        state?.hasUnsavedChanges &&
+        (!state.isEdit || isDraftStatus) &&
+        !conflictPausedRef.current &&
+        !saveInFlightRef.current
+      ) {
         const cleanMeds = (state.form.medicines || [])
           .filter(m => m.medicine_name && m.medicine_name.trim())
           .map(m => ({
@@ -2217,6 +2351,7 @@ export default function PrescriptionFormPage() {
         const basePayload = {
           chamber_id: state.form.chamber_id || undefined,
           status: 'draft',
+          ...(rxVersionRef.current !== null ? { version: rxVersionRef.current } : {}),
           diagnosis: state.form.diagnosis || '',
           medicines: cleanMeds,
           advice: state.form.advice || '',
@@ -2235,11 +2370,11 @@ export default function PrescriptionFormPage() {
           visited_at: new Date().toISOString().slice(0, 19).replace('T', ' ')
         }
 
-        const draftId = state.activeDraftId || (state.isEdit && state.id ? state.id : null)
+        const draftId = activeDraftIdRef.current || state.activeDraftId || (state.isEdit && state.id ? state.id : null)
         if (draftId) {
-          updatePrescription(draftId, basePayload).catch(e => console.warn('Unmount update draft error', e))
+          updatePrescription(draftId, basePayload, { skipGlobalToast: true }).catch(e => console.warn('Unmount update draft error', e))
         } else if (state.targetApptId) {
-          createPrescription({ ...basePayload, appointment_public_id: state.targetApptId }).catch(e => console.warn('Unmount create draft error', e))
+          createPrescription({ ...basePayload, appointment_public_id: state.targetApptId }, { skipGlobalToast: true }).catch(e => console.warn('Unmount create draft error', e))
         }
       }
     }
@@ -2310,24 +2445,171 @@ export default function PrescriptionFormPage() {
     return () => clearInterval(timer)
   }, [lastSavedTime])
 
-  // Debounced background auto-save on modifications (800ms debounce)
+  // Two-Tier Auto-Save:
+  //   Tier 1: 800ms localStorage backup (instant crash safety, 0 DB load)
+  //   Tier 2: 3s idle debounce + 20s max-wait server DB sync (single-flight queued)
   const isInitialMount = useRef(true)
   useEffect(() => {
     if (isInitialMount.current) {
       isInitialMount.current = false
       return
     }
+    if (loading) return
+
     setHasUnsavedChanges(true)
 
-    if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current)
-    autoSaveTimerRef.current = setTimeout(() => {
-      performSaveDraft(true)
+    // Tier 1: Fast local backup (800ms)
+    if (localSaveTimerRef.current) clearTimeout(localSaveTimerRef.current)
+    localSaveTimerRef.current = setTimeout(() => {
+      saveLocalBackup()
     }, 800)
 
+    // Tier 2: Server DB sync (3s idle debounce + 20s max-wait)
+    if (!conflictPausedRef.current) {
+      if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current)
+      autoSaveTimerRef.current = setTimeout(() => {
+        if (maxWaitTimerRef.current) {
+          clearTimeout(maxWaitTimerRef.current)
+          maxWaitTimerRef.current = null
+        }
+        performSaveDraft(true)
+      }, 3000)
+
+      if (!maxWaitTimerRef.current) {
+        maxWaitTimerRef.current = setTimeout(() => {
+          maxWaitTimerRef.current = null
+          if (autoSaveTimerRef.current) {
+            clearTimeout(autoSaveTimerRef.current)
+            autoSaveTimerRef.current = null
+          }
+          performSaveDraft(true)
+        }, 20000)
+      }
+    }
+
     return () => {
+      if (localSaveTimerRef.current) clearTimeout(localSaveTimerRef.current)
       if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current)
     }
   }, [form, investigationList, adviceChecklist, noteList, customSections, vitals])
+
+  // Flush unsaved draft to server when user switches away from the tab
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (
+        document.visibilityState === 'hidden' &&
+        latestDraftRef.current?.hasUnsavedChanges &&
+        !conflictPausedRef.current
+      ) {
+        if (autoSaveTimerRef.current) {
+          clearTimeout(autoSaveTimerRef.current)
+          autoSaveTimerRef.current = null
+        }
+        if (maxWaitTimerRef.current) {
+          clearTimeout(maxWaitTimerRef.current)
+          maxWaitTimerRef.current = null
+        }
+        performSaveDraft(true)
+      }
+    }
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      if (maxWaitTimerRef.current) {
+        clearTimeout(maxWaitTimerRef.current)
+        maxWaitTimerRef.current = null
+      }
+    }
+  }, [])
+
+  // Same-browser multi-tab guard via BroadcastChannel: warn immediately if the same prescription is open in 2 tabs
+  useEffect(() => {
+    const rxKey = activeDraftId || (isEdit && id ? id : null)
+    if (!rxKey || typeof window === 'undefined' || typeof BroadcastChannel === 'undefined') {
+      setIsDuplicateTabOpen(false)
+      return
+    }
+
+    const channelName = `medconnect_rx_tab_guard_${rxKey}`
+    const myTabId = tabInstanceIdRef.current
+    const activePeerTabs = new Set()
+    let channel = null
+
+    try {
+      channel = new BroadcastChannel(channelName)
+      channel.onmessage = (event) => {
+        const msg = event?.data
+        if (!msg || msg.tabId === myTabId) return
+
+        if (msg.type === 'TAB_OPENED') {
+          activePeerTabs.add(msg.tabId)
+          setIsDuplicateTabOpen(true)
+          channel.postMessage({ type: 'TAB_PRESENT', tabId: myTabId })
+        } else if (msg.type === 'TAB_PRESENT') {
+          activePeerTabs.add(msg.tabId)
+          setIsDuplicateTabOpen(true)
+        } else if (msg.type === 'TAB_CLOSED') {
+          activePeerTabs.delete(msg.tabId)
+          setIsDuplicateTabOpen(activePeerTabs.size > 0)
+        }
+      }
+
+      channel.postMessage({ type: 'TAB_OPENED', tabId: myTabId })
+    } catch (e) {
+      return
+    }
+
+    const notifyClosed = () => {
+      try {
+        channel?.postMessage({ type: 'TAB_CLOSED', tabId: myTabId })
+      } catch (e) {}
+    }
+    window.addEventListener('beforeunload', notifyClosed)
+
+    return () => {
+      window.removeEventListener('beforeunload', notifyClosed)
+      notifyClosed()
+      try {
+        channel?.close()
+      } catch (e) {}
+    }
+  }, [activeDraftId, isEdit, id])
+
+  // Offline -> Online automatic draft sync (800ms debounce protects against flaky Wi-Fi flicker)
+  useEffect(() => {
+    const handleOffline = () => {
+      setIsOffline(true)
+      if (onlineSyncTimerRef.current) {
+        clearTimeout(onlineSyncTimerRef.current)
+        onlineSyncTimerRef.current = null
+      }
+      setAutoSaveLabel('Offline — saved locally')
+    }
+
+    const handleOnline = () => {
+      setIsOffline(false)
+      if (conflictPausedRef.current) return
+      if (pendingOfflineSyncRef.current || latestDraftRef.current?.hasUnsavedChanges) {
+        setAutoSaveLabel('Back online — syncing draft...')
+        if (onlineSyncTimerRef.current) clearTimeout(onlineSyncTimerRef.current)
+        onlineSyncTimerRef.current = setTimeout(() => {
+          onlineSyncTimerRef.current = null
+          performSaveDraft(true, null, null, { force: true })
+        }, 800)
+      }
+    }
+
+    window.addEventListener('offline', handleOffline)
+    window.addEventListener('online', handleOnline)
+    return () => {
+      window.removeEventListener('offline', handleOffline)
+      window.removeEventListener('online', handleOnline)
+      if (onlineSyncTimerRef.current) {
+        clearTimeout(onlineSyncTimerRef.current)
+        onlineSyncTimerRef.current = null
+      }
+    }
+  }, [])
 
   // Modal Handlers for Assigning/Updating Age & Gender (Bidirectional Age & DOB Sync)
   const handleOpenAssignAgeModal = () => {
@@ -3613,11 +3895,34 @@ export default function PrescriptionFormPage() {
     if (!confirmed) return
 
     setSaving(true)
+
+    // Cancel pending auto-save timers and wait for any in-flight draft save to finish
+    // so finalize always submits with the freshest version and never races with auto-save
+    if (localSaveTimerRef.current) {
+      clearTimeout(localSaveTimerRef.current)
+      localSaveTimerRef.current = null
+    }
+    if (autoSaveTimerRef.current) {
+      clearTimeout(autoSaveTimerRef.current)
+      autoSaveTimerRef.current = null
+    }
+    if (maxWaitTimerRef.current) {
+      clearTimeout(maxWaitTimerRef.current)
+      maxWaitTimerRef.current = null
+    }
+    pendingSaveRequestRef.current = null
+    if (inFlightPromiseRef.current) {
+      try {
+        await inFlightPromiseRef.current
+      } catch (e) {}
+    }
+
     // Base payload — no appointment_id (backend doesn't need it for updates; for creates we use appointment_public_id)
+    const latestFinalizeVer = rxVersionRef.current ?? rxVersion
     const basePayload = {
       chamber_id: form.chamber_id || undefined,
       status: 'finalized',
-      ...(rxVersion !== null ? { version: rxVersion } : {}),
+      ...(latestFinalizeVer !== null ? { version: latestFinalizeVer } : {}),
       diagnosis: form.diagnosis.trim(),
       medicines: cleanMeds,
       advice: form.advice,
@@ -3638,9 +3943,9 @@ export default function PrescriptionFormPage() {
     }
 
     try {
-      const targetId = activeDraftId || (isEdit && id ? id : null)
+      const targetId = activeDraftIdRef.current || activeDraftId || (isEdit && id ? id : null)
       if (targetId) {
-        const res = await updatePrescription(targetId, basePayload)
+        const res = await updatePrescription(targetId, basePayload, { skipGlobalToast: true })
         showSuccess({
           title: 'Prescription Completed',
           message: 'Prescription finalized successfully and moved out of drafts.'
@@ -3691,10 +3996,9 @@ export default function PrescriptionFormPage() {
     } catch (err) {
       console.error('Prescription save error:', err, err?.response?.data)
       if (err?.response?.status === 409) {
-        showError({
-          title: 'Version Conflict (প্রেসক্রিপশন কনফ্লিক্ট - 409)',
-          message: err?.response?.data?.message || 'এই প্রেসক্রিপশনটি অন্য কোনো ট্যাব বা সেশনে ইতোমধ্যে পরিবর্তন বা ফাইনালাইজ করা হয়েছে। অনুগ্রহ করে পেজটি রিলোড করুন।'
-        })
+        handleVersionConflict(
+          err?.response?.data?.message || 'এই প্রেসক্রিপশনটি অন্য কোনো ট্যাব বা সেশনে ইতোমধ্যে পরিবর্তন বা ফাইনালাইজ করা হয়েছে। সর্বশেষ অবস্থা দেখতে পেজটি রিলোড করুন।'
+        )
       } else {
         const serverMsg = err?.response?.data?.message || (err?.response?.data?.errors ? Object.values(err.response.data.errors).flat()[0] : null)
         showError({
@@ -4348,6 +4652,138 @@ export default function PrescriptionFormPage() {
             </strong>
             <span>
               This appointment was scheduled for <strong>{formattedApptDate}</strong>. The prescription encounter date will be recorded as the scheduled consultation day.
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Version Conflict Persistent Recovery Banner */}
+      {hasVersionConflict && (
+        <div
+          style={{
+            margin: '0 24px 12px',
+            padding: '10px 16px',
+            borderRadius: 10,
+            background: '#fef2f2',
+            border: '1px solid #fca5a5',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            color: '#991b1b'
+          }}
+        >
+          <div style={{
+            width: 26,
+            height: 26,
+            borderRadius: '50%',
+            background: 'rgba(239, 68, 68, 0.16)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+            color: '#dc2626'
+          }}>
+            <AlertTriangle size={14} />
+          </div>
+          <div style={{ lineHeight: 1.45, flex: 1, fontSize: 12.5 }}>
+            <strong style={{ marginRight: 6 }}>Version Conflict — Auto-Save Paused:</strong>
+            <span>
+              এই প্রেসক্রিপশনটি অন্য ট্যাব বা ডিভাইসে আপডেট হয়েছে। আপনার লেখা লোকালি ব্যাকআপ আছে — সর্বশেষ ভার্সন লোড করতে রিলোড করুন।
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            style={{
+              padding: '6px 12px',
+              borderRadius: 8,
+              border: 'none',
+              background: '#dc2626',
+              color: '#ffffff',
+              fontSize: 12,
+              fontWeight: 600,
+              cursor: 'pointer',
+              flexShrink: 0
+            }}
+          >
+            রিলোড করুন
+          </button>
+        </div>
+      )}
+
+      {/* Multi-Tab Duplicate Guard Banner */}
+      {isDuplicateTabOpen && !hasVersionConflict && (
+        <div
+          style={{
+            margin: '0 24px 12px',
+            padding: '10px 16px',
+            borderRadius: 10,
+            background: '#fffbeb',
+            border: '1px solid #fcd34d',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            color: '#92400e'
+          }}
+        >
+          <div style={{
+            width: 26,
+            height: 26,
+            borderRadius: '50%',
+            background: 'rgba(245, 158, 11, 0.22)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+            color: '#b45309'
+          }}>
+            <AlertTriangle size={14} />
+          </div>
+          <div style={{ lineHeight: 1.45, flex: 1, fontSize: 12.5 }}>
+            <strong style={{ color: '#b45309', marginRight: 6 }}>
+              একাধিক ট্যাব সতর্কতা (Duplicate Tab Open):
+            </strong>
+            <span>
+              এই প্রেসক্রিপশনটি এই ব্রাউজারের অন্য একটি ট্যাবেও খোলা আছে। Version Conflict এড়াতে অতিরিক্ত ট্যাবটি বন্ধ করুন।
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Offline Mode Indicator Banner */}
+      {isOffline && (
+        <div
+          style={{
+            margin: '0 24px 12px',
+            padding: '10px 16px',
+            borderRadius: 10,
+            background: '#f8fafc',
+            border: '1px solid #cbd5e1',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            color: '#334155'
+          }}
+        >
+          <div style={{
+            width: 26,
+            height: 26,
+            borderRadius: '50%',
+            background: 'rgba(100, 116, 139, 0.16)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+            color: '#475569'
+          }}>
+            <AlertTriangle size={14} />
+          </div>
+          <div style={{ lineHeight: 1.45, flex: 1, fontSize: 12.5 }}>
+            <strong style={{ color: '#0f172a', marginRight: 6 }}>
+              ইন্টারনেট সংযোগ বিচ্ছিন্ন (Offline Mode):
+            </strong>
+            <span>
+              আপনার লেখা ব্রাউজারে নিরাপদে সংরক্ষিত হচ্ছে। ইন্টারনেট ফিরে এলেই স্বয়ংক্রিয়ভাবে সার্ভারে সিঙ্ক হয়ে যাবে।
             </span>
           </div>
         </div>

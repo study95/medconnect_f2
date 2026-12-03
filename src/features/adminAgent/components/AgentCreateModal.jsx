@@ -427,7 +427,7 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess }) {
                     outline: 'none',
                   }}
                 >
-                  <option value="standard_tier">Standard Tier (৳500 / Approval)</option>
+                  <option value="standard_tier">Standard Tier (Global Commission Rules)</option>
                   <option value="metro_tier">Metro / Specialist Tier</option>
                   <option value="super_tier">Super Agent Tier</option>
                 </select>

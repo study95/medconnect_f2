@@ -15,20 +15,92 @@ import { useRuntimeConfig } from '../utils/runtimeConfig'
 import IdleWarningModal from '../components/auth/IdleWarningModal'
 import SudoVerifyModal from '../components/auth/SudoVerifyModal'
 
+const TRUSTED_DEVICE_MAP_KEY = 'medconnect_trusted_devices_v1'
+
+function normalizeTrustedIdentifier(value) {
+  if (!value) return ''
+  const raw = String(value).trim().toLowerCase()
+  if (!raw) return ''
+  if (raw.includes('@')) return raw
+  const digits = raw.replace(/\D/g, '')
+  if (digits.length === 13 && digits.startsWith('880')) return digits.slice(2)
+  if (digits.length === 10 && digits.startsWith('1')) return `0${digits}`
+  return digits || raw
+}
+
+function readTrustedDeviceMap() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(TRUSTED_DEVICE_MAP_KEY) || '{}')
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+function saveTrustedDeviceToken(token, userData = null) {
+  if (!token) return
+  try {
+    const map = readTrustedDeviceMap()
+    const keys = [
+      normalizeTrustedIdentifier(userData?.email),
+      normalizeTrustedIdentifier(userData?.phone),
+    ].filter(Boolean)
+    keys.forEach((k) => {
+      map[k] = token
+    })
+    if (keys.length > 0) {
+      localStorage.setItem(TRUSTED_DEVICE_MAP_KEY, JSON.stringify(map))
+    }
+    localStorage.setItem('doctor_trusted_device_token', token)
+    localStorage.setItem('hospital_trusted_device_token', token)
+    localStorage.setItem('provider_trusted_device_token', token)
+  } catch {}
+}
+
+function getTrustedDeviceTokenForIdentifier(identifier) {
+  try {
+    const norm = normalizeTrustedIdentifier(identifier)
+    if (norm) {
+      const map = readTrustedDeviceMap()
+      if (map[norm]) return map[norm]
+    }
+    return (
+      localStorage.getItem('doctor_trusted_device_token') ||
+      localStorage.getItem('hospital_trusted_device_token') ||
+      localStorage.getItem('provider_trusted_device_token') ||
+      null
+    )
+  } catch {
+    return null
+  }
+}
+
+function clearProviderTrustedDeviceTokens() {
+  try {
+    localStorage.removeItem(TRUSTED_DEVICE_MAP_KEY)
+    localStorage.removeItem('provider_trusted_device_token')
+    localStorage.removeItem('doctor_trusted_device_token')
+    localStorage.removeItem('hospital_trusted_device_token')
+  } catch {}
+}
+
 /**
  * Purge all client-side session, draft, WebSocket, and TanStack Query caches.
  * Prevents cross-tenant data leakage when switching between Admin, Doctor,
  * Hospital, and Patient accounts in the same browser.
+ * Preserves Doctor/Hospital trusted device tokens across normal/idle logout so
+ * "Don't ask again on this device (30 days)" works; always purges admin bypass tokens,
+ * and purges all trusted device tokens on Logout All.
  */
-function purgeClientSessionState({ preserveIdleReturn = false } = {}) {
+function purgeClientSessionState({ preserveIdleReturn = false, clearTrustedDevices = false } = {}) {
   localStorage.removeItem('token')
   localStorage.removeItem('user')
   localStorage.removeItem('userType')
   localStorage.removeItem('medconnect_last_active_at')
-  localStorage.removeItem('provider_trusted_device_token')
-  localStorage.removeItem('doctor_trusted_device_token')
-  localStorage.removeItem('hospital_trusted_device_token')
   localStorage.removeItem('admin_trusted_device_token')
+  if (clearTrustedDevices) {
+    clearProviderTrustedDeviceTokens()
+  }
 
   try {
     const keysToRemove = []
@@ -411,9 +483,7 @@ export function AuthProvider({ children }) {
 
   const login = async (email, password, role = null, extraParams = {}) => {
     try {
-      const deviceToken = localStorage.getItem('doctor_trusted_device_token') || 
-                          localStorage.getItem('hospital_trusted_device_token') || 
-                          localStorage.getItem('provider_trusted_device_token') || null
+      const deviceToken = getTrustedDeviceTokenForIdentifier(email)
       const response = await loginApi({ 
         email, 
         identifier: email, 
@@ -433,6 +503,11 @@ export function AuthProvider({ children }) {
           role: response.data.role || role,
           session_key: response.data.session_key,
           masked_mobile: response.data.masked_mobile,
+          otp_pending: Boolean(response.data.otp_pending),
+          cooldown_seconds: Number(response.data.cooldown_seconds || 0),
+          daily_used: response.data.daily_used ?? null,
+          daily_limit: response.data.daily_limit ?? null,
+          daily_remaining: response.data.daily_remaining ?? null,
           message: response.data.message
         }
       }
@@ -464,9 +539,7 @@ export function AuthProvider({ children }) {
       if (response.data?.success) {
         const { token, user: userData, trusted_device_token } = response.data
         if (trusted_device_token) {
-          localStorage.setItem('doctor_trusted_device_token', trusted_device_token)
-          localStorage.setItem('hospital_trusted_device_token', trusted_device_token)
-          localStorage.setItem('provider_trusted_device_token', trusted_device_token)
+          saveTrustedDeviceToken(trusted_device_token, userData)
         }
         storeAuth(token, userData)
         return { success: true, user: userData }
@@ -475,6 +548,41 @@ export function AuthProvider({ children }) {
     } catch (error) {
       const message = getErrorMessage(error, 'ভুল সিকিউরিটি কোড! সঠিক কোডটি দিন।')
       return { success: false, message }
+    }
+  }
+
+  const resendDoctor2Fa = async ({ session_key }) => {
+    try {
+      const response = await axiosInstance.post('/doctor-resend-2fa', {
+        session_key,
+      })
+
+      if (response.data?.success) {
+        return {
+          success: true,
+          otp_pending: Boolean(response.data.otp_pending),
+          cooldown_seconds: Number(response.data.cooldown_seconds || 60),
+          daily_used: response.data.daily_used ?? null,
+          daily_limit: response.data.daily_limit ?? null,
+          daily_remaining: response.data.daily_remaining ?? null,
+          message: response.data.message || 'আপনার মোবাইলে নতুন ৬-সংখ্যার ওটিপি পাঠানো হয়েছে।'
+        }
+      }
+      return {
+        success: false,
+        cooldown_seconds: Number(response.data?.cooldown_seconds || 0),
+        session_expired: Boolean(response.data?.session_expired),
+        message: response.data?.message || 'ওটিপি পুনরায় পাঠানো সম্ভব হয়নি।'
+      }
+    } catch (error) {
+      const errData = error?.response?.data || {}
+      const message = getErrorMessage(error, 'ওটিপি পুনরায় পাঠানো সম্ভব হয়নি। আবার চেষ্টা করুন।')
+      return {
+        success: false,
+        cooldown_seconds: Number(errData.cooldown_seconds || errData.retry_after_seconds || 0),
+        session_expired: Boolean(errData.session_expired),
+        message
+      }
     }
   }
 
@@ -595,9 +703,9 @@ export function AuthProvider({ children }) {
     }
   }
 
-  const performLogout = async (apiCall = logoutApi) => {
+  const performLogout = async (apiCall = logoutApi, { clearTrustedDevices = false } = {}) => {
     const hadSession = Boolean(localStorage.getItem('user') || user)
-    purgeClientSessionState()
+    purgeClientSessionState({ clearTrustedDevices })
     setUser(null)
     setUserType(null)
     postAuthSync({ type: 'LOGOUT' })
@@ -612,7 +720,7 @@ export function AuthProvider({ children }) {
   }
 
   const logout = () => performLogout(logoutApi)
-  const logoutAll = () => performLogout(logoutAllApi)
+  const logoutAll = () => performLogout(logoutAllApi, { clearTrustedDevices: true })
 
   const isLoggedIn = !!user
 
@@ -695,6 +803,7 @@ export function AuthProvider({ children }) {
     storeAuth,
     login,
     verifyDoctor2Fa,
+    resendDoctor2Fa,
     loginAsPatient,
     loginAsDoctor,
     loginAsHospital,
