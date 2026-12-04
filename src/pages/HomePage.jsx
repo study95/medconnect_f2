@@ -5053,7 +5053,7 @@ function HospitalPartnersSection({ hospitals = [] }) {
   )
 }
 
-// ─── DOCTOR BOOKING PROMO BANNER (CONTAINED FLOATING LIVE QUEUE CARD) ────
+// ─── DOCTOR BOOKING PROMO BANNER (FULL-WIDTH LIGHT MINT LIVE QUEUE SECTION) ────
 function DoctorBookingPromoBanner() {
   const [showLiveSerialModal, setShowLiveSerialModal] = useState(false)
   return (
@@ -5061,10 +5061,13 @@ function DoctorBookingPromoBanner() {
       className="doctor-booking-promo-banner d-none d-md-block"
       style={{
         width: '100%',
-        margin: '0',
-        padding: '14px 0 24px',
-        background: '#FFFFFF',
-        position: 'relative'
+        margin: '10px 0 8px',
+        padding: '32px 0',
+        background: 'linear-gradient(105deg, #ECFDF5 0%, #F4FDF8 48%, #E6FAF2 100%)',
+        borderTop: '1px solid #D1FAE5',
+        borderBottom: '1px solid #D1FAE5',
+        position: 'relative',
+        overflow: 'hidden'
       }}
     >
       <style>{`
@@ -5075,24 +5078,15 @@ function DoctorBookingPromoBanner() {
         }
         @keyframes livePulseAnim {
           0% { transform: scale(0.95); opacity: 0.85; }
-          50% { transform: scale(1.22); opacity: 1; box-shadow: 0 0 12px #EF4444; }
+          50% { transform: scale(1.22); opacity: 1; box-shadow: 0 0 10px rgba(239, 68, 68, 0.55); }
           100% { transform: scale(0.95); opacity: 0.85; }
         }
         @keyframes radarRingWave {
-          0% { transform: scale(0.85); opacity: 0.7; }
-          100% { transform: scale(1.55); opacity: 0; }
+          0% { transform: scale(0.88); opacity: 0.65; }
+          100% { transform: scale(1.48); opacity: 0; }
         }
         .live-pulse-dot {
           animation: livePulseAnim 1.6s infinite ease-in-out;
-        }
-        .live-promo-contained-card {
-          position: relative;
-          background: linear-gradient(105deg, #021C16 0%, #032B22 38%, #064E3B 72%, #04392C 100%);
-          border-radius: 26px;
-          padding: 30px 38px;
-          overflow: hidden;
-          border: 1px solid rgba(52, 211, 153, 0.28);
-          box-shadow: 0 6px 20px -4px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.04);
         }
         .live-tracker-single-row {
           position: relative;
@@ -5106,9 +5100,9 @@ function DoctorBookingPromoBanner() {
           width: 72px;
           height: 72px;
           border-radius: 20px;
-          background: linear-gradient(135deg, rgba(16, 185, 129, 0.24) 0%, rgba(5, 150, 105, 0.08) 100%);
-          border: 1px solid rgba(52, 211, 153, 0.38);
-          box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+          background: #FFFFFF;
+          border: 1.5px solid #A7F3D0;
+          box-shadow: 0 10px 24px -6px rgba(5, 150, 105, 0.16), 0 2px 6px rgba(15, 23, 42, 0.04);
           display: flex;
           align-items: center;
           justify-content: center;
@@ -5120,7 +5114,7 @@ function DoctorBookingPromoBanner() {
           position: absolute;
           inset: -6px;
           border-radius: 24px;
-          border: 1.5px solid rgba(52, 211, 153, 0.45);
+          border: 1.5px solid rgba(16, 185, 129, 0.4);
           animation: radarRingWave 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
           pointer-events: none;
         }
@@ -5131,13 +5125,11 @@ function DoctorBookingPromoBanner() {
           flex-shrink: 0;
         }
         .live-dashboard-widget {
-          background: rgba(6, 40, 30, 0.72);
-          border: 1px solid rgba(110, 231, 183, 0.26);
-          box-shadow: 0 14px 34px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-          backdrop-filter: blur(14px);
-          -webkit-backdrop-filter: blur(14px);
+          background: #FFFFFF;
+          border: 1.5px solid #D1FAE5;
+          box-shadow: 0 10px 28px -8px rgba(6, 78, 59, 0.10), 0 2px 6px rgba(15, 23, 42, 0.03);
           border-radius: 16px;
-          padding: 11px 20px;
+          padding: 12px 20px;
           display: flex;
           align-items: center;
           justify-content: space-between;
@@ -5149,28 +5141,23 @@ function DoctorBookingPromoBanner() {
           align-items: center;
           justify-content: center;
           gap: 10px;
-          background: linear-gradient(135deg, #FFFFFF 0%, #ECFDF5 100%);
-          color: #064E3B;
-          border: 1px solid rgba(255, 255, 255, 0.95);
+          background: linear-gradient(135deg, #00A86B 0%, #059669 100%);
+          color: #FFFFFF;
+          border: none;
           border-radius: 14px;
           padding: 12.5px 24px;
           font-size: 16px;
           font-weight: 800;
           cursor: pointer;
-          box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28), 0 0 20px rgba(16, 185, 129, 0.22);
+          box-shadow: 0 10px 22px -6px rgba(5, 150, 105, 0.36);
           transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
           font-family: 'Hind Siliguri', sans-serif;
           white-space: nowrap;
         }
         .live-Serial-cta-btn:hover {
           transform: translateY(-2px);
-          background: #FFFFFF;
-          box-shadow: 0 14px 32px rgba(0, 0, 0, 0.38), 0 0 28px rgba(52, 211, 153, 0.42);
-        }
-        @media (max-width: 1199px) {
-          .live-promo-contained-card {
-            padding: 24px 26px;
-          }
+          background: linear-gradient(135deg, #059669 0%, #047857 100%);
+          box-shadow: 0 14px 28px -6px rgba(5, 150, 105, 0.45);
         }
         @media (max-width: 991px) {
           .live-tracker-single-row {
@@ -5183,47 +5170,46 @@ function DoctorBookingPromoBanner() {
         }
       `}</style>
 
-      <Container fluid="xl" className="px-3 px-lg-4">
-        <div className="live-promo-contained-card">
-          {/* Subtle Dot Matrix & Ambient Glow Inside Card */}
-          <div style={{
-            position: 'absolute',
-            inset: 0,
-            backgroundImage: 'radial-gradient(rgba(167, 243, 208, 0.12) 1px, transparent 1px)',
-            backgroundSize: '24px 24px',
-            maskImage: 'linear-gradient(90deg, rgba(0,0,0,0.4) 0%, rgba(0,0,0,0.9) 50%, rgba(0,0,0,0.4) 100%)',
-            WebkitMaskImage: 'linear-gradient(90deg, rgba(0,0,0,0.4) 0%, rgba(0,0,0,0.9) 50%, rgba(0,0,0,0.4) 100%)',
-            pointerEvents: 'none'
-          }} />
-          <div style={{
-            position: 'absolute',
-            top: '50%',
-            left: '25%',
-            width: 460,
-            height: 220,
-            transform: 'translate(-50%, -50%)',
-            background: 'radial-gradient(ellipse, rgba(16, 185, 129, 0.24) 0%, transparent 70%)',
-            pointerEvents: 'none'
-          }} />
-          <div style={{
-            position: 'absolute',
-            top: '50%',
-            right: '18%',
-            width: 380,
-            height: 190,
-            transform: 'translate(50%, -50%)',
-            background: 'radial-gradient(ellipse, rgba(45, 212, 191, 0.18) 0%, transparent 70%)',
-            pointerEvents: 'none'
-          }} />
+      {/* Subtle Full-Width Dot Matrix & Soft Mint Ambient Glow */}
+      <div style={{
+        position: 'absolute',
+        inset: 0,
+        backgroundImage: 'radial-gradient(rgba(5, 150, 105, 0.10) 1px, transparent 1px)',
+        backgroundSize: '24px 24px',
+        maskImage: 'linear-gradient(90deg, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.85) 50%, rgba(0,0,0,0.3) 100%)',
+        WebkitMaskImage: 'linear-gradient(90deg, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.85) 50%, rgba(0,0,0,0.3) 100%)',
+        pointerEvents: 'none'
+      }} />
+      <div style={{
+        position: 'absolute',
+        top: '50%',
+        left: '20%',
+        width: 520,
+        height: 240,
+        transform: 'translate(-50%, -50%)',
+        background: 'radial-gradient(ellipse, rgba(16, 185, 129, 0.14) 0%, transparent 70%)',
+        pointerEvents: 'none'
+      }} />
+      <div style={{
+        position: 'absolute',
+        top: '50%',
+        right: '14%',
+        width: 440,
+        height: 210,
+        transform: 'translate(50%, -50%)',
+        background: 'radial-gradient(ellipse, rgba(45, 212, 191, 0.12) 0%, transparent 70%)',
+        pointerEvents: 'none'
+      }} />
 
-          <div className="live-tracker-single-row">
+      <Container fluid="xl" className="px-3 px-lg-4" style={{ position: 'relative', zIndex: 2 }}>
+        <div className="live-tracker-single-row">
           
           {/* Left Segment: Spacious 2-Line Headline + Trust Sub-row */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 22, flex: '1 1 540px' }}>
             
             {/* Glowing Live Radar / Pulse Icon Box */}
             <div className="live-radar-icon-box">
-              <IconActivity size={34} color="#34D399" stroke={2.2} />
+              <IconActivity size={34} color="#059669" stroke={2.2} />
               <span
                 className="live-pulse-dot"
                 style={{
@@ -5234,7 +5220,7 @@ function DoctorBookingPromoBanner() {
                   height: 13,
                   borderRadius: '50%',
                   background: '#EF4444',
-                  border: '2.5px solid #032B22'
+                  border: '2.5px solid #FFFFFF'
                 }}
               />
             </div>
@@ -5249,9 +5235,9 @@ function DoctorBookingPromoBanner() {
                   gap: 6,
                   padding: '4px 12px',
                   borderRadius: 99,
-                  background: 'rgba(239, 68, 68, 0.2)',
-                  border: '1px solid rgba(248, 113, 113, 0.55)',
-                  color: '#FCA5A5',
+                  background: '#FEF2F2',
+                  border: '1px solid #FECACA',
+                  color: '#DC2626',
                   fontSize: 12,
                   fontWeight: 800,
                   letterSpacing: '0.4px',
@@ -5269,7 +5255,7 @@ function DoctorBookingPromoBanner() {
                   />
                   LIVE সিরিয়াল ট্র্যাকিং
                 </span>
-                <span style={{ color: '#6EE7B7', fontSize: 13.5, fontWeight: 600, whiteSpace: 'nowrap' }}>
+                <span style={{ color: '#047857', fontSize: 13.5, fontWeight: 700, whiteSpace: 'nowrap' }}>
                   • চেম্বারে বসে দীর্ঘ অপেক্ষার দিন শেষ
                 </span>
               </div>
@@ -5278,14 +5264,14 @@ function DoctorBookingPromoBanner() {
               <h3 style={{
                 fontSize: 'clamp(21px, 2.05vw, 27px)',
                 fontWeight: 900,
-                color: '#FFFFFF',
+                color: '#0F172A',
                 margin: 0,
                 lineHeight: 1.35,
                 fontFamily: "'Hind Siliguri', sans-serif",
                 letterSpacing: '-0.2px'
               }}>
                 ঘরে বসেই <span style={{
-                  background: 'linear-gradient(90deg, #6EE7B7 0%, #FDE047 100%)',
+                  background: 'linear-gradient(90deg, #059669 0%, #008754 100%)',
                   WebkitBackgroundClip: 'text',
                   WebkitTextFillColor: 'transparent'
                 }}>লাইভ সিরিয়াল ট্র্যাক করুন</span>
@@ -5300,16 +5286,16 @@ function DoctorBookingPromoBanner() {
                 gap: 16,
                 marginTop: 9,
                 fontSize: 12.5,
-                color: '#A7F3D0',
+                color: '#334155',
                 fontWeight: 600,
                 flexWrap: 'wrap'
               }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                  <span style={{ color: '#34D399', fontWeight: 900 }}>✓</span> রিয়েল-টাইম চেম্বার আপডেট
+                  <span style={{ color: '#059669', fontWeight: 900 }}>✓</span> রিয়েল-টাইম চেম্বার আপডেট
                 </span>
-                <span style={{ opacity: 0.35 }}>|</span>
+                <span style={{ color: '#CBD5E1' }}>|</span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                  <span style={{ color: '#FDE047', fontWeight: 900 }}>✓</span> সঠিক সময়ে চেম্বারে পৌঁছান
+                  <span style={{ color: '#059669', fontWeight: 900 }}>✓</span> সঠিক সময়ে চেম্বারে পৌঁছান
                 </span>
               </div>
             </div>
@@ -5326,44 +5312,44 @@ function DoctorBookingPromoBanner() {
                   width: 44,
                   height: 44,
                   borderRadius: 12,
-                  background: 'linear-gradient(135deg, rgba(253, 224, 71, 0.2) 0%, rgba(16, 185, 129, 0.2) 100%)',
-                  border: '1px solid rgba(253, 224, 71, 0.45)',
+                  background: 'linear-gradient(135deg, #FEF9C3 0%, #ECFDF5 100%)',
+                  border: '1.5px solid #FDE047',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   fontSize: 21,
                   fontWeight: 900,
-                  color: '#FDE047',
+                  color: '#065F46',
                   fontFamily: "'Hind Siliguri', sans-serif",
-                  boxShadow: '0 4px 14px rgba(253, 224, 71, 0.15)'
+                  boxShadow: '0 4px 12px rgba(234, 179, 8, 0.14)'
                 }}>
                   ১২
                 </div>
                 <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11.5, color: '#6EE7B7', fontWeight: 700, whiteSpace: 'nowrap' }}>
-                    <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#34D399', boxShadow: '0 0 8px #34D399' }} />
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11.5, color: '#059669', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                    <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#10B981', boxShadow: '0 0 6px #10B981' }} />
                     চলতি সিরিয়াল
                   </div>
-                  <div style={{ fontSize: 13, color: '#FFFFFF', fontWeight: 700, marginTop: 1, whiteSpace: 'nowrap' }}>
+                  <div style={{ fontSize: 13, color: '#0F172A', fontWeight: 800, marginTop: 1, whiteSpace: 'nowrap' }}>
                     চেম্বারে চলছে
                   </div>
                 </div>
               </div>
 
-              <div style={{ width: 1, height: 34, background: 'rgba(255, 255, 255, 0.14)' }} />
+              <div style={{ width: 1, height: 34, background: '#E2E8F0' }} />
 
               {/* Step 2: Upcoming Queue Numbers */}
               <div>
-                <div style={{ fontSize: 11.5, color: '#A7F3D0', fontWeight: 600, marginBottom: 3, whiteSpace: 'nowrap' }}>
+                <div style={{ fontSize: 11.5, color: '#64748B', fontWeight: 600, marginBottom: 3, whiteSpace: 'nowrap' }}>
                   পরবর্তী সিরিয়াল
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <span style={{
                     padding: '2px 9px',
                     borderRadius: 7,
-                    background: 'rgba(52, 211, 153, 0.18)',
-                    border: '1px solid rgba(52, 211, 153, 0.35)',
-                    color: '#ECFDF5',
+                    background: '#ECFDF5',
+                    border: '1px solid #A7F3D0',
+                    color: '#047857',
                     fontSize: 13,
                     fontWeight: 800,
                     fontFamily: "'Hind Siliguri', sans-serif"
@@ -5371,9 +5357,9 @@ function DoctorBookingPromoBanner() {
                   <span style={{
                     padding: '2px 9px',
                     borderRadius: 7,
-                    background: 'rgba(255, 255, 255, 0.08)',
-                    border: '1px solid rgba(255, 255, 255, 0.15)',
-                    color: '#D1FAE5',
+                    background: '#F8FAFC',
+                    border: '1px solid #E2E8F0',
+                    color: '#475569',
                     fontSize: 13,
                     fontWeight: 700,
                     fontFamily: "'Hind Siliguri', sans-serif"
@@ -5381,7 +5367,7 @@ function DoctorBookingPromoBanner() {
                 </div>
               </div>
 
-              <div style={{ width: 1, height: 34, background: 'rgba(255, 255, 255, 0.14)' }} />
+              <div style={{ width: 1, height: 34, background: '#E2E8F0' }} />
 
               {/* Step 3: Real-Time Auto Update Info */}
               <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
@@ -5389,19 +5375,20 @@ function DoctorBookingPromoBanner() {
                   width: 34,
                   height: 34,
                   borderRadius: 10,
-                  background: 'rgba(52, 211, 153, 0.14)',
+                  background: '#ECFDF5',
+                  border: '1px solid #D1FAE5',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: '#34D399'
+                  color: '#059669'
                 }}>
                   <IconClock size={18} stroke={2.2} />
                 </div>
                 <div>
-                  <div style={{ fontSize: 12.5, color: '#FFFFFF', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                  <div style={{ fontSize: 12.5, color: '#0F172A', fontWeight: 800, whiteSpace: 'nowrap' }}>
                     ~১০ মিনিট অপেক্ষা
                   </div>
-                  <div style={{ fontSize: 11, color: '#A7F3D0', fontWeight: 500, whiteSpace: 'nowrap' }}>
+                  <div style={{ fontSize: 11, color: '#64748B', fontWeight: 600, whiteSpace: 'nowrap' }}>
                     অটো-আপডেট ডিসপ্লে
                   </div>
                 </div>
@@ -5418,8 +5405,8 @@ function DoctorBookingPromoBanner() {
                   width: 9,
                   height: 9,
                   borderRadius: '50%',
-                  background: '#059669',
-                  boxShadow: '0 0 8px #10B981',
+                  background: '#A7F3D0',
+                  boxShadow: '0 0 8px rgba(167, 243, 208, 0.9)',
                   display: 'inline-block',
                   animation: 'livePulseAnim 1.6s infinite ease-in-out'
                 }}
@@ -5430,7 +5417,6 @@ function DoctorBookingPromoBanner() {
 
           </div>
 
-          </div>
         </div>
       </Container>
 

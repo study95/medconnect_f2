@@ -22,17 +22,16 @@ import {
   Loader2
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
-import agentApi from '../../api/agentApi'
 import AgentProfileModal from '../../features/agent/components/AgentProfileModal'
 import AgentPasswordModal from '../../features/agent/components/AgentPasswordModal'
 import AgentTwoFactorModal from '../../features/agent/components/AgentTwoFactorModal'
+import NotificationDropdown from '../layout/NotificationDropdown'
 
 export default function AgentLayout() {
   const { user, logout, isAdmin, isSuperAdmin, fetchCurrentUser } = useAuth()
   const isAgentSuspended = !isAdmin && !isSuperAdmin && (user?.agent?.status === 'suspended' || user?.agent?.status === 'inactive')
   const location = useLocation()
   const navigate = useNavigate()
-  const [balance, setBalance] = useState(null)
   
   // Profile, Password, 2FA & Dropdown States
   const [userDropdownOpen, setUserDropdownOpen] = useState(false)
@@ -40,20 +39,6 @@ export default function AgentLayout() {
   const [passwordModalOpen, setPasswordModalOpen] = useState(false)
   const [twoFactorModalOpen, setTwoFactorModalOpen] = useState(false)
   const dropdownRef = useRef(null)
-
-  // Fetch live wallet balance
-  useEffect(() => {
-    let isMounted = true
-    agentApi.getWalletStatement({ per_page: 1 })
-      .then((res) => {
-        if (isMounted && res.data?.summary?.available_balance !== undefined) {
-          setBalance(res.data.summary.available_balance)
-        }
-      })
-      .catch(() => {})
-
-    return () => { isMounted = false }
-  }, [location.pathname])
 
   // Handle outside click & escape to close user dropdown
   useEffect(() => {
@@ -134,12 +119,6 @@ export default function AgentLayout() {
           .agent-header-logo {
             height: 29px;
           }
-          .agent-wallet-pill {
-            padding: 4px 8px !important;
-          }
-          .agent-balance-label {
-            display: none !important;
-          }
         }
       `}</style>
       {/* ── Top Enterprise Header ── */}
@@ -200,47 +179,10 @@ export default function AgentLayout() {
             })}
           </nav>
 
-          {/* Right: Balance Pill, Agent ID Dropdown Menu */}
+          {/* Right: Notification Bell & Agent ID Dropdown Menu */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-            {/* Live Wallet Pill */}
-            <Link
-              to="/agent/wallet"
-              className="agent-wallet-pill"
-              title="Click to view statement and withdraw"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 7,
-                padding: '5px 12px',
-                borderRadius: 20,
-                background: 'rgba(16, 185, 129, 0.08)',
-                border: '1px solid rgba(16, 185, 129, 0.3)',
-                textDecoration: 'none',
-                whiteSpace: 'nowrap',
-                transition: 'all 0.15s ease'
-              }}
-            >
-              <div style={{
-                width: 20,
-                height: 20,
-                borderRadius: '50%',
-                background: '#10B981',
-                color: '#FFFFFF',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}>
-                <Wallet size={11} />
-              </div>
-              <div style={{ textAlign: 'left', lineHeight: 1.1 }}>
-                <span className="agent-balance-label" style={{ display: 'block', fontSize: 10, fontWeight: 700, color: '#047857', textTransform: 'uppercase' }}>
-                  Balance
-                </span>
-                <span style={{ fontSize: 13, fontWeight: 900, color: '#065F46' }}>
-                  ৳{balance !== null ? parseFloat(balance).toFixed(2) : '0.00'}
-                </span>
-              </div>
-            </Link>
+            {/* Real-Time Agent Notification Bell */}
+            <NotificationDropdown targetPath="/agent/notifications" iconColor="#334155" />
 
             {/* Admin Desk Shortcut (if admin) */}
             {(isAdmin || isSuperAdmin) && (

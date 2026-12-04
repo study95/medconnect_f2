@@ -11,11 +11,13 @@ import {
   rejectDoctorSeatInvitation
 } from '../../../api/subscriptionApi'
 import { useSubscription } from '../../../context/SubscriptionContext'
-import { sanitizeHtml } from '../../../utils/sanitizeHtml'
+import { useAuth } from '../../../context/AuthContext'
+import { sanitizeHtml, safeRelativeRedirect } from '../../../utils/sanitizeHtml'
 import toast from 'react-hot-toast'
 import { 
   Award, Users, Calendar, ShieldCheck, Check, X, ChevronDown, ChevronUp, 
-  ExternalLink, Bell, Building2, AlertTriangle, Gift, Search, CheckCheck, Clock 
+  ExternalLink, Bell, Building2, AlertTriangle, Gift, Search, CheckCheck, Clock,
+  ShieldAlert, CreditCard, UserPlus, Mail, Star, ArrowUpRight
 } from 'lucide-react'
 
 const typeIcons = {
@@ -70,6 +72,9 @@ export default function NotificationsPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
+  const { isAdmin, isDoctor, isManager, isAgent } = useAuth()
+  const isHospital = Boolean(isManager)
+  const isPatientPortal = !isAdmin && !isDoctor && !isHospital && !isAgent
   const { refreshUnreadCount } = useSubscription()
   const [notifications, setNotifications] = useState([])
   const [loading, setLoading] = useState(true)
@@ -164,7 +169,23 @@ export default function NotificationsPage() {
 
   useEffect(() => { 
     load()
-    loadInvitations()
+    if (isDoctor) {
+      loadInvitations()
+    }
+  }, [isDoctor])
+
+  // Real-time refresh when Reverb pushes a new notification or another tab updates read state
+  useEffect(() => {
+    const onLiveUpdate = () => load()
+    const onStorage = (e) => {
+      if (e.key === 'notif-sync-broadcast') load()
+    }
+    window.addEventListener('notification-received', onLiveUpdate)
+    window.addEventListener('storage', onStorage)
+    return () => {
+      window.removeEventListener('notification-received', onLiveUpdate)
+      window.removeEventListener('storage', onStorage)
+    }
   }, [])
 
   // Auto-open notification if navigated from bell dropdown with state
@@ -209,14 +230,16 @@ export default function NotificationsPage() {
       setNotifications(prev => prev.map(n => n.id === id ? { ...n, is_read: true } : n))
       refreshUnreadCount()
       window.dispatchEvent(new Event('notification-read-updated'))
+      try { localStorage.setItem('notif-sync-broadcast', String(Date.now())) } catch {}
     } catch {}
   }
 
   const handleViewNotification = (notification) => {
-    setSelectedNotification(notification)
     if (!notification.is_read) {
       handleMarkRead(notification.id)
     }
+
+    setSelectedNotification(notification)
   }
 
   const handleMarkAllRead = async () => {
@@ -225,6 +248,7 @@ export default function NotificationsPage() {
       setNotifications(prev => prev.map(n => ({ ...n, is_read: true })))
       refreshUnreadCount()
       window.dispatchEvent(new Event('notification-read-updated'))
+      try { localStorage.setItem('notif-sync-broadcast', String(Date.now())) } catch {}
     } catch {}
   }
 
@@ -280,49 +304,231 @@ export default function NotificationsPage() {
     if (filterTab === 'unread') {
       return !n.is_read
     }
+    if (isAdmin) {
+      const cat = n.category || 'general'
+      if (filterTab === 'billing') return cat === 'billing'
+      if (filterTab === 'onboarding') return cat === 'onboarding'
+      if (filterTab === 'security_reviews') return cat === 'security' || cat === 'reviews'
+      if (filterTab === 'support') return cat === 'support' || cat === 'operations' || cat === 'general'
+      return true
+    }
+    if (isAgent) {
+      const cat = n.category || 'general'
+      if (filterTab === 'onboarding') return cat === 'onboarding'
+      if (filterTab === 'billing') return cat === 'billing'
+      if (filterTab === 'account') return cat === 'account' || cat === 'general'
+      return true
+    }
+    if (isPatientPortal) {
+      const cat = n.category || 'general'
+      if (filterTab === 'appointments') return cat === 'appointments'
+      if (filterTab === 'reviews') return cat === 'reviews'
+      return true
+    }
+    if (filterTab === 'appointments') {
+      return n.category === 'appointments' || n.category === 'operations'
+    }
+    if (filterTab === 'billing') {
+      return n.category === 'billing'
+    }
     if (filterTab === 'invitations') {
       return (
+        n.category === 'invitations' ||
         n.type?.includes('invitation') ||
         (n.title && n.title.includes('আমন্ত্রণ')) ||
-        (n.message && n.message.includes('আমন্ত্রণ')) ||
-        Boolean(n.hospital_id)
+        (n.message && n.message.includes('আমন্ত্রণ'))
       )
     }
     if (filterTab === 'system') {
-      const isInv = (
-        n.type?.includes('invitation') ||
-        (n.title && n.title.includes('আমন্ত্রণ')) ||
-        (n.message && n.message.includes('আমন্ত্রণ')) ||
-        Boolean(n.hospital_id)
+      const cat = n.category || 'system'
+      return ['system', 'reviews', 'account', 'general'].includes(cat) && !(
+        n.type?.includes('invitation') || (n.title && n.title.includes('আমন্ত্রণ'))
       )
-      return !isInv
     }
     return true
   })
 
   return (
-    <div>
+    <div className="notif-page-shell">
       <style>{`
         .notification-html-body { text-align: left; }
         .notification-html-body p { text-align: left; margin: 0 0 8px 0; }
         .notification-html-body p:last-child { margin-bottom: 0; }
         .notification-html-body ul, .notification-html-body ol { margin: 0 0 8px 0; padding-left: 20px; text-align: left; }
         .notification-html-body a { color: #00A88C; text-decoration: underline; }
+
+        .notif-page-header {
+          margin-bottom: 18px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 12px;
+        }
+        .notif-toolbar {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          margin-bottom: 18px;
+          flex-wrap: wrap;
+        }
+        .notif-tabs-bar {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          background: var(--admin-bg-alt, #F1F5F9);
+          padding: 4px;
+          border-radius: 12px;
+          border: 1px solid var(--admin-border, #E2E8F0);
+          flex-wrap: wrap;
+        }
+        .notif-tabs-bar::-webkit-scrollbar {
+          display: none;
+        }
+        .notif-search-wrap {
+          position: relative;
+          min-width: 240px;
+          flex: 0 1 280px;
+        }
+        .notif-item-card {
+          border-radius: 16px;
+          padding: 18px 20px;
+          cursor: pointer;
+          transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+          position: relative;
+        }
+        .notif-item-row {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 14px;
+        }
+        .notif-item-main {
+          display: flex;
+          gap: 14px;
+          flex: 1;
+          min-width: 0;
+        }
+        .notif-item-icon {
+          width: 44px;
+          height: 44px;
+          border-radius: 12px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+        .notif-item-actions {
+          display: flex;
+          align-items: center;
+          flex-shrink: 0;
+        }
+        .notif-empty-card {
+          background: var(--admin-card-bg, #FFFFFF);
+          border: 1px solid var(--admin-border, #E2E8F0);
+          box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+          padding: 52px 20px;
+          text-align: center;
+          border-radius: 16px;
+        }
+
+        @media (max-width: 767px) {
+          .notif-page-header {
+            margin-bottom: 14px;
+            gap: 10px;
+          }
+          .notif-page-title {
+            font-size: 19px !important;
+          }
+          .notif-page-subtitle {
+            font-size: 12.5px !important;
+            margin-top: 3px !important;
+          }
+          .notif-mark-all-btn {
+            width: 100%;
+            justify-content: center;
+            padding: 9px 14px !important;
+            font-size: 12.5px !important;
+          }
+          .notif-toolbar {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 10px;
+            margin-bottom: 14px;
+          }
+          .notif-tabs-bar {
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            width: 100%;
+            padding: 4px;
+          }
+          .notif-tab-btn {
+            white-space: nowrap;
+            flex-shrink: 0;
+            padding: 6px 11px !important;
+            font-size: 12px !important;
+          }
+          .notif-search-wrap {
+            width: 100%;
+            min-width: 0;
+            flex: 1 1 auto;
+          }
+          .notif-item-card {
+            padding: 13px 14px;
+            border-radius: 14px;
+          }
+          .notif-item-row {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 10px;
+          }
+          .notif-item-main {
+            gap: 11px;
+          }
+          .notif-item-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+          }
+          .notif-item-title {
+            font-size: 14px !important;
+            line-height: 1.35;
+          }
+          .notif-item-actions {
+            width: 100%;
+            padding-top: 8px;
+            border-top: 1px dashed var(--admin-border, #E2E8F0);
+            justify-content: flex-end;
+          }
+          .notif-item-actions button {
+            width: 100%;
+            justify-content: center;
+            padding: 8px 14px !important;
+            font-size: 12.5px !important;
+          }
+          .notif-empty-card {
+            padding: 38px 16px;
+            border-radius: 14px;
+          }
+        }
       `}</style>
 
       {/* Modern Page Header */}
-      <div className="admin-page-header" style={{ marginBottom: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14 }}>
+      <div className="admin-page-header notif-page-header">
         <div>
-          <h2 className="admin-page-title" style={{ display: 'flex', alignItems: 'center', gap: 10, margin: 0, fontSize: 24 }}>
+          <h2 className="admin-page-title notif-page-title" style={{ display: 'flex', alignItems: 'center', gap: 8, margin: 0, fontSize: 24, fontWeight: 800, color: 'var(--admin-text, #0F172A)' }}>
             <span>🔔</span> Notifications
           </h2>
-          <p className="admin-page-subtitle" style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, fontSize: 13.5 }}>
+          <p className="admin-page-subtitle notif-page-subtitle" style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, marginBottom: 0, fontSize: 13.5 }}>
             {unread > 0 ? (
               <span style={{ color: '#16A34A', fontWeight: 600 }}>
                 আপনার <strong style={{ color: '#15803D', fontSize: 14 }}>{unread}টি</strong> নতুন অপঠিত নোটিফিকেশন রয়েছে
               </span>
             ) : (
-              <span style={{ color: '#64748B' }}>
+              <span style={{ color: 'var(--admin-text-muted, #64748B)' }}>
                 সব নোটিফিকেশন পড়া সম্পন্ন! কোনো নতুন অপঠিত বার্তা নেই।
               </span>
             )}
@@ -332,72 +538,86 @@ export default function NotificationsPage() {
         {unread > 0 && (
           <button 
             type="button"
-            className="admin-btn"
+            className="admin-btn notif-mark-all-btn"
             onClick={handleMarkAllRead}
             style={{
-              padding: '8px 18px',
+              padding: '8px 16px',
               borderRadius: 10,
               fontWeight: 700,
               fontSize: 13,
-              background: '#F1F5F9',
-              border: '1px solid #CBD5E1',
-              color: '#334155',
+              background: 'var(--admin-card-bg, #FFFFFF)',
+              border: '1px solid var(--admin-border, #CBD5E1)',
+              color: 'var(--admin-text, #334155)',
               display: 'inline-flex',
               alignItems: 'center',
               gap: 6,
               cursor: 'pointer',
-              transition: 'all 0.15s'
+              transition: 'all 0.15s',
+              whiteSpace: 'nowrap'
             }}
-            onMouseEnter={e => { e.currentTarget.style.background = '#E2E8F0'; }}
-            onMouseLeave={e => { e.currentTarget.style.background = '#F1F5F9'; }}
           >
             <CheckCheck size={16} color="#00B875" />
-            সবগুলো পঠিত চিহ্নিত করুন (Mark All Read)
+            সবগুলো পঠিত চিহ্নিত করুন
           </button>
         )}
       </div>
 
       {/* Modern Filter Tabs & Search Bar */}
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: 12,
-        marginBottom: 20,
-        flexWrap: 'wrap'
-      }}>
-        {/* Tabs */}
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 6,
-          background: '#F1F5F9',
-          padding: '4px',
-          borderRadius: 12,
-          border: '1px solid #E2E8F0',
-          flexWrap: 'wrap'
-        }}>
-          {[
+      <div className="notif-toolbar">
+        {/* Tabs (Role-Aware: horizontal swipeable pill bar on mobile) */}
+        <div className="notif-tabs-bar">
+          {(isAdmin ? [
             { id: 'all', label: 'সবগুলো', count: notifications.length, icon: '📌' },
-            { id: 'unread', label: 'অপঠিত (Unread)', count: unread, icon: '🟢', highlight: unread > 0 },
-            { 
-              id: 'invitations', 
-              label: 'সিট আমন্ত্রণ', 
-              count: notifications.filter(n => n.type?.includes('invitation') || n.title?.includes('আমন্ত্রণ') || Boolean(n.hospital_id)).length, 
-              icon: '🏥' 
+            { id: 'unread', label: 'অপঠিত', count: unread, icon: '🟢', highlight: unread > 0 },
+            { id: 'billing', label: 'বিলিং ও পেমেন্ট', count: notifications.filter(n => n.category === 'billing').length, icon: '💰' },
+            { id: 'onboarding', label: 'অনবোর্ডিং', count: notifications.filter(n => n.category === 'onboarding').length, icon: '🩺' },
+            { id: 'security_reviews', label: 'সিকিউরিটি ও রিভিউ', count: notifications.filter(n => n.category === 'security' || n.category === 'reviews').length, icon: '🛡️' },
+            { id: 'support', label: 'সাপোর্ট ও ছুটি', count: notifications.filter(n => ['support', 'operations', 'general'].includes(n.category || 'general')).length, icon: '📩' },
+          ] : isAgent ? [
+            { id: 'all', label: 'সবগুলো', count: notifications.length, icon: '📌' },
+            { id: 'unread', label: 'অপঠিত', count: unread, icon: '🟢', highlight: unread > 0 },
+            { id: 'onboarding', label: 'অনবোর্ডিং স্ট্যাটাস', count: notifications.filter(n => n.category === 'onboarding').length, icon: '🩺' },
+            { id: 'billing', label: 'কমিশন ও পে-আউট', count: notifications.filter(n => n.category === 'billing').length, icon: '💰' },
+            { id: 'account', label: 'অ্যাকাউন্ট', count: notifications.filter(n => ['account', 'general'].includes(n.category || 'general')).length, icon: '🛡️' },
+          ] : isPatientPortal ? [
+            { id: 'all', label: 'সবগুলো', count: notifications.length, icon: '📌' },
+            { id: 'unread', label: 'অপঠিত', count: unread, icon: '🟢', highlight: unread > 0 },
+            { id: 'appointments', label: 'অ্যাপয়েন্টমেন্ট', count: notifications.filter(n => n.category === 'appointments').length, icon: '📅' },
+            { id: 'reviews', label: 'রিভিউ ও উত্তর', count: notifications.filter(n => n.category === 'reviews').length, icon: '⭐' },
+          ] : [
+            { id: 'all', label: 'সবগুলো', count: notifications.length, icon: '📌' },
+            { id: 'unread', label: 'অপঠিত', count: unread, icon: '🟢', highlight: unread > 0 },
+            {
+              id: 'appointments',
+              label: isDoctor ? 'অ্যাপয়েন্টমেন্ট' : 'অ্যাপয়েন্টমেন্ট ও ছুটি',
+              count: notifications.filter(n => n.category === 'appointments' || n.category === 'operations').length,
+              icon: '📅'
             },
-            { 
-              id: 'system', 
-              label: 'সিস্টেম নোটিশ', 
-              count: notifications.filter(n => !(n.type?.includes('invitation') || n.title?.includes('আমন্ত্রণ') || Boolean(n.hospital_id))).length, 
-              icon: '🔔' 
+            {
+              id: 'billing',
+              label: 'বিলিং ও পেমেন্ট',
+              count: notifications.filter(n => n.category === 'billing').length,
+              icon: '💳'
             },
-          ].map(tab => {
+            {
+              id: 'invitations',
+              label: isDoctor ? 'সিট আমন্ত্রণ' : 'ডাক্তার সিট',
+              count: notifications.filter(n => n.category === 'invitations' || n.type?.includes('invitation') || n.title?.includes('আমন্ত্রণ')).length,
+              icon: '🏥'
+            },
+            {
+              id: 'system',
+              label: 'রিভিউ ও নোটিশ',
+              count: notifications.filter(n => ['system', 'reviews', 'account', 'general'].includes(n.category || 'system') && !(n.type?.includes('invitation') || n.title?.includes('আমন্ত্রণ'))).length,
+              icon: '🔔'
+            },
+          ]).map(tab => {
             const active = filterTab === tab.id
             return (
               <button
                 key={tab.id}
                 type="button"
+                className="notif-tab-btn"
                 onClick={() => setFilterTab(tab.id)}
                 style={{
                   border: 'none',
@@ -405,8 +625,8 @@ export default function NotificationsPage() {
                   borderRadius: 9,
                   fontSize: 13,
                   fontWeight: active ? 700 : 500,
-                  background: active ? '#FFFFFF' : 'transparent',
-                  color: active ? '#0F172A' : '#64748B',
+                  background: active ? 'var(--admin-card-bg, #FFFFFF)' : 'transparent',
+                  color: active ? 'var(--admin-text, #0F172A)' : 'var(--admin-text-muted, #64748B)',
                   boxShadow: active ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
                   display: 'flex',
                   alignItems: 'center',
@@ -435,11 +655,7 @@ export default function NotificationsPage() {
         </div>
 
         {/* Search Input */}
-        <div style={{
-          position: 'relative',
-          minWidth: 240,
-          flex: '0 1 280px'
-        }}>
+        <div className="notif-search-wrap">
           <Search size={15} color="#94A3B8" style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)' }} />
           <input
             type="text"
@@ -448,17 +664,17 @@ export default function NotificationsPage() {
             onChange={(e) => setSearchTerm(e.target.value)}
             style={{
               width: '100%',
-              padding: '8px 12px 8px 34px',
+              padding: '9px 32px 9px 34px',
               borderRadius: 10,
-              border: '1px solid #E2E8F0',
-              background: '#FFFFFF',
+              border: '1px solid var(--admin-border, #E2E8F0)',
+              background: 'var(--admin-card-bg, #FFFFFF)',
               fontSize: 13,
               outline: 'none',
               transition: 'border-color 0.2s',
-              color: '#0F172A'
+              color: 'var(--admin-text, #0F172A)'
             }}
             onFocus={(e) => e.target.style.borderColor = '#00B875'}
-            onBlur={(e) => e.target.style.borderColor = '#E2E8F0'}
+            onBlur={(e) => e.target.style.borderColor = 'var(--admin-border, #E2E8F0)'}
           />
           {searchTerm && (
             <button
@@ -484,16 +700,16 @@ export default function NotificationsPage() {
       {loading ? (
         <div style={{ padding: "16px" }}><CardSkeleton count={4} /></div>
       ) : filteredNotifications.length === 0 ? (
-        <div className="admin-card" style={{ padding: '60px 24px', textAlign: 'center', borderRadius: 16 }}>
-          <div style={{ fontSize: 48, marginBottom: 14 }}>
+        <div className="notif-empty-card">
+          <div style={{ fontSize: 42, marginBottom: 12 }}>
             {filterTab === 'unread' ? '🎉' : '📭'}
           </div>
-          <h4 style={{ fontWeight: 700, fontSize: 16, color: '#0F172A', marginBottom: 6 }}>
+          <h4 style={{ fontWeight: 700, fontSize: 15.5, color: 'var(--admin-text, #0F172A)', marginBottom: 6 }}>
             {filterTab === 'unread' 
               ? 'সব অপঠিত নোটিফিকেশন পড়া হয়ে গেছে!' 
               : 'কোনো নোটিফিকেশন পাওয়া যায়নি'}
           </h4>
-          <p style={{ color: '#64748B', fontSize: 13.5, maxWidth: 420, margin: '0 auto' }}>
+          <p style={{ color: 'var(--admin-text-muted, #64748B)', fontSize: 13, maxWidth: 380, margin: '0 auto', lineHeight: 1.5 }}>
             {searchTerm 
               ? `"${searchTerm}" কি-ওয়ার্ড দিয়ে কোনো ফলাফল পাওয়া যায়নি।` 
               : filterTab === 'unread'
@@ -521,8 +737,29 @@ export default function NotificationsPage() {
               Boolean(n.hospital_id)
             )
 
-            // Dynamic icon
+            // Dynamic icon (Category & Priority aware)
             const getIcon = () => {
+              if (n.priority === 'critical' || n.category === 'security' || n.type === 'error') {
+                return <ShieldAlert size={22} color="#EF4444" />
+              }
+              if (n.category === 'appointments' || n.category === 'operations') {
+                return <Calendar size={22} color={isUnread ? '#00B875' : '#64748B'} />
+              }
+              if (n.category === 'account') {
+                return <ShieldCheck size={22} color={isUnread ? '#10B981' : '#64748B'} />
+              }
+              if (n.category === 'billing') {
+                return <CreditCard size={22} color={isUnread ? '#D97706' : '#64748B'} />
+              }
+              if (n.category === 'onboarding') {
+                return <UserPlus size={22} color={isUnread ? '#0284C7' : '#64748B'} />
+              }
+              if (n.category === 'reviews') {
+                return <Star size={22} color={isUnread ? '#F59E0B' : '#64748B'} />
+              }
+              if (n.category === 'support') {
+                return <Mail size={22} color={isUnread ? '#6366F1' : '#64748B'} />
+              }
               if (isInv) {
                 return <Building2 size={22} color={isUnread ? '#00B875' : '#64748B'} />
               }
@@ -536,30 +773,39 @@ export default function NotificationsPage() {
             }
 
             const getIconBg = () => {
-              if (isInv) return isUnread ? 'rgba(0, 184, 117, 0.12)' : '#F1F5F9'
-              if (n.type === 'warning' || n.type === 'expiry') return isUnread ? '#FEF3C7' : '#F1F5F9'
-              if (n.type === 'promo') return isUnread ? '#EDE9FE' : '#F1F5F9'
-              return isUnread ? 'rgba(59, 130, 246, 0.12)' : '#F1F5F9'
+              if (n.priority === 'critical' || n.category === 'security' || n.type === 'error') return 'rgba(239, 68, 68, 0.12)'
+              if (n.category === 'appointments' || n.category === 'operations') return isUnread ? 'rgba(0, 184, 117, 0.12)' : 'var(--admin-bg-alt, #F1F5F9)'
+              if (n.category === 'account') return isUnread ? 'rgba(16, 185, 129, 0.14)' : 'var(--admin-bg-alt, #F1F5F9)'
+              if (n.category === 'billing') return isUnread ? 'rgba(245, 158, 11, 0.14)' : 'var(--admin-bg-alt, #F1F5F9)'
+              if (n.category === 'onboarding') return isUnread ? 'rgba(2, 132, 199, 0.12)' : 'var(--admin-bg-alt, #F1F5F9)'
+              if (n.category === 'reviews') return isUnread ? 'rgba(245, 158, 11, 0.14)' : 'var(--admin-bg-alt, #F1F5F9)'
+              if (n.category === 'support') return isUnread ? 'rgba(99, 102, 241, 0.12)' : 'var(--admin-bg-alt, #F1F5F9)'
+              if (isInv) return isUnread ? 'rgba(0, 184, 117, 0.12)' : 'var(--admin-bg-alt, #F1F5F9)'
+              if (n.type === 'warning' || n.type === 'expiry') return isUnread ? 'rgba(245, 158, 11, 0.15)' : 'var(--admin-bg-alt, #F1F5F9)'
+              if (n.type === 'promo') return isUnread ? 'rgba(124, 58, 237, 0.12)' : 'var(--admin-bg-alt, #F1F5F9)'
+              return isUnread ? 'rgba(59, 130, 246, 0.12)' : 'var(--admin-bg-alt, #F1F5F9)'
             }
+
+            const safeActionLink = n.action_url ? safeRelativeRedirect(n.action_url, '') : ''
 
             return (
               <div
                 key={n.id}
+                className="notif-item-card"
                 onClick={() => handleViewNotification(n)}
                 style={{
                   background: isUnread 
-                    ? 'linear-gradient(135deg, #F0FDF4 0%, #FFFFFF 100%)' 
-                    : '#FFFFFF',
-                  borderRadius: 16,
-                  border: isUnread ? '1.5px solid #86EFAC' : '1px solid #E2E8F0',
-                  borderLeft: isUnread ? '5px solid #00B875' : '4px solid #CBD5E1',
+                    ? (n.priority === 'critical' ? 'rgba(239, 68, 68, 0.06)' : 'rgba(0, 184, 117, 0.06)')
+                    : 'var(--admin-card-bg, #FFFFFF)',
+                  border: isUnread
+                    ? (n.priority === 'critical' ? '1.5px solid rgba(239, 68, 68, 0.45)' : '1.5px solid rgba(0, 184, 117, 0.45)')
+                    : '1px solid var(--admin-border, #E2E8F0)',
+                  borderLeft: isUnread
+                    ? (n.priority === 'critical' ? '5px solid #EF4444' : '5px solid #00B875')
+                    : '4px solid var(--admin-border, #CBD5E1)',
                   boxShadow: isUnread 
                     ? '0 4px 18px rgba(0, 184, 117, 0.08), 0 1px 3px rgba(0,0,0,0.02)' 
                     : '0 1px 3px rgba(0, 0, 0, 0.02)',
-                  padding: '18px 22px',
-                  cursor: 'pointer',
-                  transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-                  position: 'relative'
                 }}
                 onMouseEnter={e => {
                   e.currentTarget.style.transform = 'translateY(-2px)'
@@ -574,28 +820,19 @@ export default function NotificationsPage() {
                     : '0 1px 3px rgba(0, 0, 0, 0.02)'
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' }}>
-                  <div style={{ display: 'flex', gap: 16, flex: 1, minWidth: 260 }}>
-                    <div style={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: 12,
-                      background: getIconBg(),
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0
-                    }}>
+                <div className="notif-item-row">
+                  <div className="notif-item-main">
+                    <div className="notif-item-icon" style={{ background: getIconBg() }}>
                       {getIcon()}
                     </div>
 
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, flexWrap: 'wrap' }}>
-                        <h4 style={{
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 5, flexWrap: 'wrap' }}>
+                        <h4 className="notif-item-title" style={{
                           margin: 0,
                           fontWeight: isUnread ? 800 : 600,
-                          fontSize: 15.5,
-                          color: isUnread ? '#0F172A' : '#475569'
+                          fontSize: 15,
+                          color: isUnread ? 'var(--admin-text, #0F172A)' : 'var(--admin-text-muted, #475569)'
                         }}>
                           {n.title}
                         </h4>
@@ -722,7 +959,7 @@ export default function NotificationsPage() {
                     </div>
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', alignSelf: 'center' }}>
+                  <div className="notif-item-actions">
                     {isInv && isUnread ? (
                       <button
                         type="button"
@@ -745,6 +982,32 @@ export default function NotificationsPage() {
                       >
                         আমন্ত্রণ দেখুন
                       </button>
+                    ) : safeActionLink ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          if (!n.is_read) handleMarkRead(n.id)
+                          navigate(safeActionLink)
+                        }}
+                        style={{
+                          padding: '8px 16px',
+                          borderRadius: 10,
+                          fontWeight: 700,
+                          fontSize: 12.5,
+                          background: isUnread ? '#00B875' : 'var(--admin-bg-alt, #F8FAFC)',
+                          color: isUnread ? '#FFFFFF' : 'var(--admin-text, #0F172A)',
+                          border: isUnread ? 'none' : '1px solid var(--admin-border, #E2E8F0)',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 5,
+                          cursor: 'pointer',
+                          whiteSpace: 'nowrap',
+                          flexShrink: 0
+                        }}
+                      >
+                        সরাসরি যান <ArrowUpRight size={14} />
+                      </button>
                     ) : (
                       <button
                         type="button"
@@ -753,9 +1016,9 @@ export default function NotificationsPage() {
                           borderRadius: 10,
                           fontWeight: 600,
                           fontSize: 12.5,
-                          background: '#FFFFFF',
-                          color: isUnread ? '#0F172A' : '#64748B',
-                          border: '1px solid #E2E8F0',
+                          background: 'var(--admin-card-bg, #FFFFFF)',
+                          color: isUnread ? 'var(--admin-text, #0F172A)' : 'var(--admin-text-muted, #64748B)',
+                          border: '1px solid var(--admin-border, #E2E8F0)',
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: 6,
@@ -1016,13 +1279,13 @@ export default function NotificationsPage() {
 
               {/* Modal Footer */}
               <div style={{ 
-                padding: '12px 20px', 
-                borderTop: '1px solid #F1F5F9', 
+                padding: '12px 16px', 
+                borderTop: '1px solid var(--admin-border, #F1F5F9)', 
                 display: 'flex', 
                 alignItems: 'center',
                 justifyContent: isIncomingDoctorInvitation && matchingInvitation ? 'space-between' : 'flex-end',
-                background: '#FAFBFD',
-                gap: 10,
+                background: 'var(--admin-bg-alt, #FAFBFD)',
+                gap: 8,
                 flexWrap: 'wrap'
               }}>
                 {isIncomingDoctorInvitation && matchingInvitation ? (
@@ -1128,23 +1391,63 @@ export default function NotificationsPage() {
                       বন্ধ করুন
                     </button>
                   </div>
-                ) : (
-                  <button 
-                    type="button"
-                    className="admin-btn admin-btn-outline" 
-                    style={{ 
-                      padding: '7px 20px', 
-                      borderRadius: 8, 
-                      fontWeight: 600,
-                      fontSize: 13,
-                      cursor: 'pointer',
-                      background: '#FFFFFF'
-                    }}
-                    onClick={handleCloseModal}
-                  >
-                    Close
-                  </button>
-                )}
+                ) : (() => {
+                  const modalActionLink = selectedNotification.action_url
+                    ? safeRelativeRedirect(selectedNotification.action_url, '')
+                    : ''
+                  return (
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, width: '100%', flexWrap: 'nowrap' }}>
+                      {modalActionLink && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            handleCloseModal()
+                            navigate(modalActionLink)
+                          }}
+                          style={{
+                            padding: '8px 12px',
+                            borderRadius: 8,
+                            fontWeight: 700,
+                            fontSize: 'clamp(11.5px, 3.2vw, 13px)',
+                            cursor: 'pointer',
+                            background: '#00B875',
+                            border: 'none',
+                            color: '#FFFFFF',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: 4,
+                            boxShadow: '0 2px 6px rgba(0, 184, 117, 0.28)',
+                            whiteSpace: 'nowrap',
+                            flexShrink: 0
+                          }}
+                        >
+                          <span>সংশ্লিষ্ট পেজে যান</span>
+                          <ArrowUpRight size={13} style={{ flexShrink: 0 }} />
+                        </button>
+                      )}
+                      <button 
+                        type="button"
+                        className="admin-btn admin-btn-outline" 
+                        style={{ 
+                          padding: '8px 14px', 
+                          borderRadius: 8, 
+                          fontWeight: 600,
+                          fontSize: 'clamp(11.5px, 3.2vw, 13px)',
+                          cursor: 'pointer',
+                          background: 'var(--admin-card-bg, #FFFFFF)',
+                          color: 'var(--admin-text, #0F172A)',
+                          border: '1px solid var(--admin-border, #CBD5E1)',
+                          whiteSpace: 'nowrap',
+                          flexShrink: 0
+                        }}
+                        onClick={handleCloseModal}
+                      >
+                        বন্ধ করুন
+                      </button>
+                    </div>
+                  )
+                })()}
               </div>
             </div>
           </div>

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react'
 import { Container, Row, Col, Spinner, Modal } from 'react-bootstrap'
 import { useNavigate, Link } from 'react-router-dom'
 import BreadcrumbHUD from '../components/common/BreadcrumbHUD'
+import HeroBottomWave from '../components/common/HeroBottomWave'
 import {
   IconAmbulance, IconUser, IconPhone, IconMapPin, IconClock, IconShieldCheck,
   IconAlertCircle, IconCheck, IconCircleCheck, IconLock, IconArrowRight,
@@ -350,10 +351,13 @@ export default function AmbulanceRegisterPage() {
           position: relative;
           z-index: 1;
           overflow: hidden;
-          background: linear-gradient(135deg, #450A0A 0%, #7F1D1D 38%, #B91C1C 78%, #DC2626 100%);
+          background-color: #DC2626;
+          background-image:
+            radial-gradient(rgba(255, 255, 255, 0.22) 1.25px, transparent 1.25px),
+            linear-gradient(135deg, #DC2626 0%, #E11D48 54%, #F43F5E 100%);
+          background-size: 28px 28px, 100% 100%;
           color: #FFFFFF;
-          padding: 36px 0 68px;
-          border-bottom: 4px solid #F87171;
+          padding: 36px 0 92px;
         }
         .amb-reg-card {
           background: #FFFFFF;
@@ -532,6 +536,7 @@ export default function AmbulanceRegisterPage() {
             </Link>
           </div>
         </Container>
+        <HeroBottomWave fill="#F8FAFC" />
       </div>
 
       <Container style={{ marginTop: -34, maxWidth: 940, position: 'relative', zIndex: 2 }}>

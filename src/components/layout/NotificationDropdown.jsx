@@ -4,18 +4,25 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import axiosInstance from '../../api/axiosInstance'
 import NotificationItem from './NotificationItem'
 import NotificationSkeleton from './NotificationSkeleton'
-import { Bell, CheckCheck, BellOff, ExternalLink } from 'lucide-react'
+import { Bell, CheckCheck, BellOff, ExternalLink, Wifi } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { isWebSocketConnected, onConnectionStateChange } from '../../utils/echoService'
 
 /**
  * Enterprise Global Notification Bell Dropdown Component
+ * Features:
+ *  - Instant Laravel Reverb WebSocket updates + automatic fallback polling (X-Background-Poll)
+ *  - Multi-tab synchronization via localStorage storage events
+ *  - Deep-Link navigation via validated safeRelativeRedirect(action_url)
+ *  - Full Light & Dark theme support via CSS variables
  */
 export default function NotificationDropdown({
   targetPath = '/admin/notifications',
   iconColor = 'currentColor',
   className = '',
+  variant = 'default',
 }) {
+  const isTopbar = variant === 'topbar'
   const [isOpen, setIsOpen] = useState(false)
   const [wsConnected, setWsConnected] = useState(() => isWebSocketConnected())
   const dropdownRef = useRef(null)
@@ -53,16 +60,28 @@ export default function NotificationDropdown({
 
   const unreadCount = Number(countData) || 0
 
-  // Listen to local read updates from NotificationsPage
+  // Sync across same-tab events (Reverb push, NotificationsPage reads) AND cross-tab localStorage updates
   useEffect(() => {
     const handleUpdate = () => {
       queryClient.invalidateQueries({ queryKey: ['notifications'] })
     }
+    const handleStorage = (e) => {
+      if (e.key === 'notif-sync-broadcast') {
+        queryClient.invalidateQueries({ queryKey: ['notifications'] })
+      }
+    }
+
     window.addEventListener('notification-read-updated', handleUpdate)
-    return () => window.removeEventListener('notification-read-updated', handleUpdate)
+    window.addEventListener('notification-received', handleUpdate)
+    window.addEventListener('storage', handleStorage)
+    return () => {
+      window.removeEventListener('notification-read-updated', handleUpdate)
+      window.removeEventListener('notification-received', handleUpdate)
+      window.removeEventListener('storage', handleStorage)
+    }
   }, [queryClient])
 
-  // 2. Fetch notifications list when dropdown is open (Unread only)
+  // 2. Fetch unread notifications list when dropdown is open
   const { data: notificationsData, isLoading } = useQuery({
     queryKey: ['notifications', 'list', 'unread'],
     queryFn: async () => {
@@ -74,41 +93,59 @@ export default function NotificationDropdown({
     staleTime: 1000 * 5,
   })
 
-  // Ensure only unread notifications are rendered in the top bell dropdown
   const notifications = (Array.isArray(notificationsData) ? notificationsData : [])
     .filter((item) => !item.is_read && !item.read_at)
 
-  // 3. Mark single notification read mutation
+  // 3. Mark single notification read mutation (with optimistic count decrement)
   const markReadMutation = useMutation({
-    mutationFn: (id) => axiosInstance.put(`/v1/notifications/${id}/read`),
-    onSuccess: () => {
+    mutationFn: (id) => axiosInstance.put(`/v1/notifications/${encodeURIComponent(String(id))}/read`),
+    onMutate: async () => {
+      queryClient.setQueryData(['notifications', 'unread-count'], (prev) => Math.max(0, (Number(prev) || 0) - 1))
+    },
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['notifications'] })
       window.dispatchEvent(new Event('notification-read-updated'))
+      try {
+        localStorage.setItem('notif-sync-broadcast', String(Date.now()))
+      } catch {}
     },
   })
 
   // 4. Mark all as read mutation
   const markAllReadMutation = useMutation({
     mutationFn: () => axiosInstance.post('/v1/notifications/mark-all-read'),
+    onMutate: async () => {
+      queryClient.setQueryData(['notifications', 'unread-count'], 0)
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['notifications'] })
       window.dispatchEvent(new Event('notification-read-updated'))
-      toast.success('All notifications marked as read')
+      try {
+        localStorage.setItem('notif-sync-broadcast', String(Date.now()))
+      } catch {}
+      toast.success('সব নোটিফিকেশন পঠিত চিহ্নিত করা হয়েছে')
     },
   })
 
-  // Close dropdown when clicked outside
+  // Close dropdown when clicked outside or pressing Escape
   useEffect(() => {
     function handleClickOutside(event) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setIsOpen(false)
       }
     }
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') {
+        setIsOpen(false)
+      }
+    }
     if (isOpen) {
       document.addEventListener('mousedown', handleClickOutside)
+      document.addEventListener('keydown', handleKeyDown)
     }
     return () => {
       document.removeEventListener('mousedown', handleClickOutside)
+      document.removeEventListener('keydown', handleKeyDown)
     }
   }, [isOpen])
 
@@ -117,6 +154,7 @@ export default function NotificationDropdown({
     if (!item.is_read && !item.read_at) {
       markReadMutation.mutate(item.id)
     }
+
     const path = targetPath || '/notifications'
     navigate(path, { state: { selectedNotificationId: item.id } })
   }
@@ -150,44 +188,92 @@ export default function NotificationDropdown({
           background: rgba(0, 184, 117, 0.12) !important;
           border-color: rgba(0, 184, 117, 0.35) !important;
         }
+        .notification-bell-btn.topbar-bell:hover {
+          background: #FFFFFF !important;
+          color: #00803D !important;
+          border-color: #FFFFFF !important;
+          box-shadow: 0 3px 12px rgba(0, 0, 0, 0.15);
+          transform: translateY(-1px);
+        }
+        .notif-popover-panel {
+          background: var(--admin-card-bg, #ffffff);
+          color: var(--admin-text, #0f172a);
+          border: 1px solid var(--admin-border, rgba(15, 23, 42, 0.08));
+          width: 380px;
+          max-width: calc(100vw - 24px);
+          z-index: 1050;
+          animation: fadeIn 0.15s ease;
+        }
+        @media (max-width: 575px) {
+          .notif-popover-panel {
+            position: fixed !important;
+            top: 62px !important;
+            left: 10px !important;
+            right: 10px !important;
+            width: auto !important;
+            max-width: none !important;
+            margin-top: 0 !important;
+          }
+        }
+        .notif-popover-header,
+        .notif-popover-footer {
+          background: var(--admin-bg-alt, #f8fafc);
+          border-color: var(--admin-border, rgba(15, 23, 42, 0.08)) !important;
+        }
       `}</style>
 
       {/* Bell Trigger Button */}
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="notification-bell-btn position-relative d-flex align-items-center justify-content-center"
-        style={{
-          width: 36,
-          height: 36,
-          borderRadius: '50%',
-          border: '1.5px solid var(--admin-border, rgba(0, 0, 0, 0.1))',
-          background: isOpen ? 'rgba(0, 184, 117, 0.12)' : 'transparent',
-          color: iconColor,
-          outline: 'none',
-          cursor: 'pointer',
-          padding: 0,
-          transition: 'all 0.2s ease',
-        }}
+        className={`notification-bell-btn ${isTopbar ? 'topbar-bell' : ''} position-relative d-flex align-items-center justify-content-center`}
+        style={
+          isTopbar
+            ? {
+                width: 28,
+                height: 28,
+                borderRadius: '50%',
+                border: isOpen ? '1px solid #FFFFFF' : '1px solid rgba(255, 255, 255, 0.38)',
+                background: isOpen ? '#FFFFFF' : 'rgba(255, 255, 255, 0.18)',
+                color: isOpen ? '#00803D' : '#FFFFFF',
+                backdropFilter: 'blur(4px)',
+                boxShadow: isOpen ? '0 2px 10px rgba(0, 0, 0, 0.15)' : 'none',
+                outline: 'none',
+                cursor: 'pointer',
+                padding: 0,
+                transition: 'all 0.2s ease',
+              }
+            : {
+                width: 36,
+                height: 36,
+                borderRadius: '50%',
+                border: '1.5px solid var(--admin-border, rgba(0, 0, 0, 0.1))',
+                background: isOpen ? 'rgba(0, 184, 117, 0.12)' : 'transparent',
+                color: iconColor,
+                outline: 'none',
+                cursor: 'pointer',
+                padding: 0,
+                transition: 'all 0.2s ease',
+              }
+        }
         aria-label="Notifications"
         aria-expanded={isOpen}
       >
         <Bell
-          size={18}
-          className={unreadCount > 0 ? "bell-has-unread" : ""}
+          size={isTopbar ? 14 : 18}
+          className={unreadCount > 0 ? 'bell-has-unread' : ''}
           style={{ strokeWidth: 2.2 }}
         />
 
         {unreadCount > 0 && (
           <>
-            {/* Soft pulsing aura behind the badge */}
             <span
               style={{
                 position: 'absolute',
-                top: -1,
-                right: -1,
-                width: 18,
-                height: 18,
+                top: isTopbar ? -3 : -1,
+                right: isTopbar ? -3 : -1,
+                width: isTopbar ? 14 : 18,
+                height: isTopbar ? 14 : 18,
                 borderRadius: '50%',
                 backgroundColor: '#EF4444',
                 animation: 'bellPulseAura 2s cubic-bezier(0, 0, 0.2, 1) infinite',
@@ -195,24 +281,25 @@ export default function NotificationDropdown({
               }}
             />
 
-            {/* Notification Badge with clear count */}
             <span
               style={{
                 position: 'absolute',
-                top: -3,
-                right: -3,
-                minWidth: 18,
-                height: 18,
-                padding: '0 4px',
+                top: isTopbar ? -4 : -3,
+                right: isTopbar ? -4 : -3,
+                minWidth: isTopbar ? 15 : 18,
+                height: isTopbar ? 15 : 18,
+                padding: isTopbar ? '0 3px' : '0 4px',
                 borderRadius: '999px',
                 background: 'linear-gradient(135deg, #EF4444 0%, #DC2626 100%)',
                 color: '#ffffff',
-                fontSize: 10,
+                fontSize: isTopbar ? 9 : 10,
                 fontWeight: 800,
-                lineHeight: '18px',
+                lineHeight: isTopbar ? '13px' : '18px',
                 textAlign: 'center',
-                boxShadow: '0 2px 6px rgba(239, 68, 68, 0.5), 0 0 0 2px var(--admin-card-bg, #ffffff)',
-                border: '1.5px solid #ffffff',
+                boxShadow: isTopbar
+                  ? '0 1px 4px rgba(0, 0, 0, 0.25)'
+                  : '0 2px 6px rgba(239, 68, 68, 0.5), 0 0 0 2px var(--admin-card-bg, #ffffff)',
+                border: isTopbar ? '1.5px solid #009B5D' : '1.5px solid #ffffff',
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -231,18 +318,14 @@ export default function NotificationDropdown({
       {/* Popover Dropdown Container */}
       {isOpen && (
         <div
-          className="position-absolute end-0 mt-2 card border-0 shadow-lg rounded-4 overflow-hidden bg-white"
-          style={{
-            width: '360px',
-            maxWidth: 'calc(100vw - 24px)',
-            zIndex: 1050,
-            animation: 'fadeIn 0.15s ease',
-          }}
+          className="notif-popover-panel position-absolute end-0 mt-2 shadow-lg rounded-4 overflow-hidden"
         >
           {/* Popover Header */}
-          <div className="p-3 border-bottom border-light-subtle d-flex align-items-center justify-content-between bg-light">
+          <div className="notif-popover-header p-3 border-bottom d-flex align-items-center justify-content-between">
             <div className="d-flex align-items-center gap-2">
-              <h6 className="mb-0 fw-bold text-dark">Notifications</h6>
+              <h6 className="mb-0 fw-bold" style={{ color: 'var(--admin-text, #0f172a)' }}>
+                Notifications
+              </h6>
               {unreadCount > 0 ? (
                 <span className="badge rounded-pill bg-danger-subtle text-danger fw-bold small">
                   {unreadCount} unread
@@ -252,6 +335,24 @@ export default function NotificationDropdown({
                   All caught up
                 </span>
               )}
+              {wsConnected && (
+                <span
+                  title="Real-time Live Connected"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 3,
+                    fontSize: '10px',
+                    fontWeight: 700,
+                    color: '#10B981',
+                    background: 'rgba(16, 185, 129, 0.12)',
+                    padding: '2px 6px',
+                    borderRadius: 999,
+                  }}
+                >
+                  <Wifi size={10} /> Live
+                </span>
+              )}
             </div>
 
             {unreadCount > 0 && (
@@ -259,8 +360,8 @@ export default function NotificationDropdown({
                 type="button"
                 onClick={() => markAllReadMutation.mutate()}
                 disabled={markAllReadMutation.isPending}
-                className="btn btn-link p-0 text-decoration-none extra-small text-muted d-inline-flex align-items-center gap-1 hover-text-primary"
-                style={{ fontSize: '0.8rem' }}
+                className="btn btn-link p-0 text-decoration-none d-inline-flex align-items-center gap-1"
+                style={{ fontSize: '0.78rem', color: 'var(--admin-text-muted, #64748b)', fontWeight: 600 }}
               >
                 <CheckCheck size={14} />
                 Mark all read
@@ -269,14 +370,18 @@ export default function NotificationDropdown({
           </div>
 
           {/* Scrollable Notification Items List */}
-          <div style={{ maxHeight: '360px', overflowY: 'auto' }}>
+          <div style={{ maxHeight: '380px', overflowY: 'auto', overflowX: 'hidden' }}>
             {isLoading ? (
               <NotificationSkeleton count={3} />
             ) : notifications.length === 0 ? (
-              <div className="text-center py-5 px-3 text-muted">
+              <div className="text-center py-5 px-3" style={{ color: 'var(--admin-text-muted, #64748b)' }}>
                 <BellOff size={32} className="mb-2 opacity-50 d-block mx-auto text-success" />
-                <div className="fw-semibold small">কোনো অপঠিত নোটিফিকেশন নেই</div>
-                <div className="extra-small text-muted">নতুন কোনো নোটিশ আসলে তা এখানে দেখতে পাবেন। পূর্বের সব নোটিশ দেখতে নিচে ক্লিক করুন।</div>
+                <div className="fw-semibold small" style={{ color: 'var(--admin-text, #0f172a)' }}>
+                  কোনো অপঠিত নোটিফিকেশন নেই
+                </div>
+                <div style={{ fontSize: '12px', marginTop: 4 }}>
+                  নতুন কোনো গুরুত্বপূর্ণ ইভেন্ট বা নোটিশ আসলে তা সাথে সাথে এখানে দেখতে পাবেন।
+                </div>
               </div>
             ) : (
               notifications.map((item) => (
@@ -292,13 +397,14 @@ export default function NotificationDropdown({
 
           {/* Popover Footer */}
           {targetPath && (
-            <div className="p-2 text-center border-top border-light-subtle bg-light">
+            <div className="notif-popover-footer p-2 text-center border-top">
               <Link
                 to={targetPath}
                 onClick={() => setIsOpen(false)}
-                className="small fw-semibold text-decoration-none text-primary d-inline-flex align-items-center gap-1"
+                className="small fw-semibold text-decoration-none d-inline-flex align-items-center gap-1"
+                style={{ color: '#00A88C' }}
               >
-                View all notifications
+                সব নোটিফিকেশন দেখুন
                 <ExternalLink size={13} />
               </Link>
             </div>

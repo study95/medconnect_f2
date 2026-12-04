@@ -2,7 +2,7 @@
 import axiosInstance from './axiosInstance'
 
 // ===== DASHBOARD =====
-export const getDashboardStats = () => axiosInstance.get('/admin/stats')
+export const getDashboardStats = (config = {}) => axiosInstance.get('/admin/stats', config)
 export const getDashboardAnalytics = (params) => axiosInstance.get('/admin/analytics', { params })
 
 // ===== DOCTORS =====

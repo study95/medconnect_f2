@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react'
 import { Container, Row, Col, Modal, Button } from 'react-bootstrap'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import BreadcrumbHUD from '../components/common/BreadcrumbHUD'
+import HeroBottomWave from '../components/common/HeroBottomWave'
 import {
   IconSearch, IconArrowRight, IconCheck, IconClock, IconShieldCheck,
   IconBuildingHospital, IconStethoscope, IconHeart, IconFileText,
@@ -261,8 +262,8 @@ export default function ServicesPage() {
       {/* ─── CUSTOM STYLES FOR HERO & CONTRAST & MOBILE ──────────────────────────── */}
       <style>{`
         .services-hero-section {
-          background: radial-gradient(130% 110% at 50% 0%, #064E3B 0%, #022C22 55%, #011C15 100%);
-          padding: 124px 0 60px; /* Full clearance for desktop fixed navbar (114px) */
+          background: linear-gradient(135deg, #009B63 0%, #059669 52%, #0D9488 100%);
+          padding: 124px 0 92px; /* Full clearance for desktop fixed navbar (114px) + bottom wave */
           position: relative;
           overflow: hidden;
           color: #FFFFFF;
@@ -283,69 +284,65 @@ export default function ServicesPage() {
         .services-hero-grid {
           position: absolute;
           inset: 0;
-          background-image: 
-            linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-            linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-          background-size: 36px 36px;
-          mask-image: radial-gradient(ellipse 80% 60% at 50% 30%, #000 50%, transparent 100%);
-          -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 30%, #000 50%, transparent 100%);
+          background-image: radial-gradient(rgba(255, 255, 255, 0.22) 1.25px, transparent 1.25px);
+          background-size: 28px 28px;
+          mask-image: radial-gradient(ellipse 82% 68% at 50% 35%, #000 35%, transparent 95%);
+          -webkit-mask-image: radial-gradient(ellipse 82% 68% at 50% 35%, #000 35%, transparent 95%);
           pointer-events: none;
         }
         .services-hero-glow-1 {
           position: absolute;
-          top: -140px;
+          top: -120px;
           right: 5%;
-          width: 550px;
-          height: 550px;
+          width: 480px;
+          height: 480px;
           border-radius: 50%;
-          background: radial-gradient(circle, rgba(0, 184, 117, 0.28) 0%, rgba(6, 78, 59, 0.08) 50%, transparent 70%);
-          filter: blur(40px);
+          background: radial-gradient(circle, rgba(167, 243, 208, 0.28) 0%, transparent 70%);
+          filter: blur(50px);
           pointer-events: none;
         }
         .services-hero-glow-2 {
           position: absolute;
           top: 15%;
-          left: -100px;
-          width: 480px;
-          height: 480px;
+          left: -90px;
+          width: 440px;
+          height: 440px;
           border-radius: 50%;
-          background: radial-gradient(circle, rgba(14, 165, 233, 0.18) 0%, rgba(6, 78, 59, 0.05) 50%, transparent 70%);
-          filter: blur(45px);
+          background: radial-gradient(circle, rgba(56, 189, 248, 0.22) 0%, transparent 70%);
+          filter: blur(55px);
           pointer-events: none;
         }
         .services-hero-title {
           color: #FFFFFF !important;
           font-weight: 900 !important;
-          text-shadow: 0 2px 20px rgba(0, 0, 0, 0.45);
+          text-shadow: 0 2px 14px rgba(0, 0, 0, 0.14);
         }
         .services-hero-highlight {
-          color: #6EE7B7 !important;
+          color: #FEF08A !important;
           display: inline-block;
           font-weight: 900;
-          text-shadow: 0 0 24px rgba(110, 231, 183, 0.55);
         }
         .services-hero-subtitle {
-          color: rgba(255, 255, 255, 0.92) !important;
-          text-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+          color: rgba(255, 255, 255, 0.94) !important;
         }
         .services-bottom-cta {
-          background: radial-gradient(120% 120% at 50% 0%, #064E3B 0%, #033226 60%, #011E16 100%) !important;
-          border-top: 1.5px solid rgba(52, 211, 153, 0.3) !important;
+          background: linear-gradient(135deg, #009B63 0%, #059669 52%, #0D9488 100%) !important;
+          border-top: none !important;
           position: relative;
           overflow: hidden;
         }
         .services-bottom-cta h3 {
           color: #FFFFFF !important;
-          text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4) !important;
+          text-shadow: 0 2px 12px rgba(0, 0, 0, 0.16) !important;
         }
         .services-bottom-cta p {
-          color: rgba(255, 255, 255, 0.9) !important;
+          color: rgba(255, 255, 255, 0.92) !important;
         }
 
         /* ── RESPONSIVE MOBILE OPTIMIZATIONS ── */
         @media (max-width: 991px) {
           .services-hero-section {
-            padding: 86px 0 38px !important; /* Full clearance for mobile fixed navbar (76px) */
+            padding: 86px 0 60px !important; /* Full clearance for mobile fixed navbar + wave */
           }
           .services-sticky-tabs {
             top: var(--header-height, 58px) !important;
@@ -528,15 +525,6 @@ export default function ServicesPage() {
         <div className="services-hero-glow-1" />
         <div className="services-hero-glow-2" />
 
-        {/* Subtle Ambient Light Waves */}
-        <div style={{ position: 'absolute', inset: 0, opacity: 0.18, pointerEvents: 'none', overflow: 'hidden' }}>
-          <svg width="100%" height="100%" viewBox="0 0 1440 400" fill="none" preserveAspectRatio="none">
-            <path d="M-100 280 C300 400, 700 120, 1100 250 C1300 320, 1500 180, 1600 200" stroke="rgba(52, 211, 153, 0.45)" strokeWidth="1.5" fill="none" />
-            <path d="M-100 230 C350 350, 750 80, 1150 200 C1350 270, 1550 140, 1600 160" stroke="rgba(56, 189, 248, 0.35)" strokeWidth="1" strokeDasharray="6 6" fill="none" />
-            <path d="M-100 330 C250 450, 650 170, 1050 300 C1250 370, 1450 230, 1600 250" stroke="rgba(255, 255, 255, 0.2)" strokeWidth="1" fill="none" />
-          </svg>
-        </div>
-
         {/* Dedicated Breadcrumb Container with Clean Top Spacing */}
         <div className="services-breadcrumb-wrapper">
           <BreadcrumbHUD
@@ -691,6 +679,7 @@ export default function ServicesPage() {
             </Col>
           </Row>
         </Container>
+        <HeroBottomWave fill="#FFFFFF" />
       </section>
 
       {/* ─── ROLE SELECTOR TABS ────────────────────────────────────────────────── */}

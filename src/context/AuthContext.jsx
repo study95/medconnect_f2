@@ -438,6 +438,23 @@ export function AuthProvider({ children }) {
             id: 'force-logout-ws',
           })
           logout()
+        },
+        (notif) => {
+          // Instant real-time notification push from Reverb
+          queryClient.invalidateQueries({ queryKey: ['notifications'] })
+          queryClient.invalidateQueries({ queryKey: ['dashboard', 'stats'] })
+          window.dispatchEvent(new CustomEvent('notification-received', { detail: notif }))
+          try {
+            localStorage.setItem('notif-sync-broadcast', String(Date.now()))
+          } catch {}
+
+          const title = notif?.title || 'নতুন নোটিফিকেশন'
+          const toastId = notif?.id ? `ws-notif-${notif.id}` : `ws-notif-${Date.now()}`
+          if (notif?.priority === 'critical' || notif?.type === 'error') {
+            toast.error(title, { duration: 6000, id: toastId })
+          } else {
+            toast.success(title, { duration: 4500, id: toastId, icon: '🔔' })
+          }
         }
       )
     }

@@ -126,24 +126,24 @@ export function SubscriptionProvider({ children }) {
     }
   }, [isLoggedIn, isAdmin, isDoctor, isHospital])
 
-  // Fetch unread notification count
+  // Fetch unread notification count (only for doctor/hospital legacy consumers; NotificationDropdown owns global React Query state)
   const refreshUnreadCount = useCallback(async () => {
-    if (!isLoggedIn) return
+    if (!isLoggedIn || isAdmin) return
     try {
       const res = await getUnreadCount()
       const count = Number(res.data?.unread_count ?? res.data?.count ?? res.data?.data?.unread_count ?? res.data?.data?.count ?? 0)
       setUnreadCount(count)
     } catch (err) {}
-  }, [isLoggedIn])
+  }, [isLoggedIn, isAdmin])
 
-  // Fetch popup notifications on login
+  // Fetch popup notifications on login (providers only; admin receives critical alerts in Bell/Toast)
   const fetchPopups = useCallback(async () => {
-    if (!isLoggedIn || popupDismissed) return
+    if (!isLoggedIn || isAdmin || popupDismissed) return
     try {
       const res = await getPopupNotifications()
       setPopupNotifications(res.data?.data || [])
     } catch (err) {}
-  }, [isLoggedIn, popupDismissed])
+  }, [isLoggedIn, isAdmin, popupDismissed])
 
   useEffect(() => {
     if (isLoggedIn) {

@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Container, Row, Col } from 'react-bootstrap'
 import { Link } from 'react-router-dom'
+import HeroBottomWave from '../../components/common/HeroBottomWave'
 import { 
   Building2, Users, Calendar, Clock, Tv, FileText, 
   ShieldCheck, ArrowRight, Sparkles, TrendingUp, CheckCircle2,
@@ -156,18 +157,18 @@ export default function HospitalInfoPage() {
       <style>{`
         .hospital-hero-section {
           position: relative;
-          background: linear-gradient(145deg, #022C22 0%, #064E3B 45%, #0B3B32 100%);
-          padding: 120px 0 75px;
+          background: linear-gradient(135deg, #009B63 0%, #059669 52%, #0D9488 100%);
+          padding: 120px 0 112px;
           color: white;
           overflow: hidden;
         }
         .hospital-hero-grid {
           position: absolute;
           inset: 0;
-          background-image: 
-            linear-gradient(to right, rgba(52, 211, 153, 0.07) 1px, transparent 1px),
-            linear-gradient(to bottom, rgba(52, 211, 153, 0.07) 1px, transparent 1px);
-          background-size: 38px 38px;
+          background-image: radial-gradient(rgba(255, 255, 255, 0.22) 1.25px, transparent 1.25px);
+          background-size: 28px 28px;
+          mask-image: radial-gradient(ellipse 82% 68% at 50% 35%, #000 35%, transparent 95%);
+          -webkit-mask-image: radial-gradient(ellipse 82% 68% at 50% 35%, #000 35%, transparent 95%);
           pointer-events: none;
         }
         .hospital-hero-glow-1 {
@@ -177,7 +178,8 @@ export default function HospitalInfoPage() {
           width: 450px;
           height: 450px;
           border-radius: 50%;
-          background: radial-gradient(circle, rgba(0, 184, 117, 0.22) 0%, transparent 70%);
+          background: radial-gradient(circle, rgba(167, 243, 208, 0.28) 0%, transparent 70%);
+          filter: blur(45px);
           pointer-events: none;
         }
         .hospital-hero-badge {
@@ -203,9 +205,7 @@ export default function HospitalInfoPage() {
           color: #FFFFFF !important;
         }
         .hospital-hero-title-accent {
-          background: linear-gradient(90deg, #34D399 0%, #38BDF8 100%);
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
+          color: #FEF08A;
           display: inline-block;
         }
         .hospital-hero-desc {
@@ -671,6 +671,7 @@ export default function HospitalInfoPage() {
             </Col>
           </Row>
         </Container>
+        <HeroBottomWave fill="#F8FAFC" />
       </section>
 
       {/* ── 2. TRUST METRICS STRIP ── */}

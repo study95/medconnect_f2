@@ -1950,6 +1950,16 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
 
   const heroBgImage = hero.bg_image_url || '/images/city_hero_bg.jpg'
 
+  const exactDoctorsBn =
+    propStats?.total_doctors !== undefined && propStats?.total_doctors !== null
+      ? toBnNumber(Number(propStats.total_doctors).toLocaleString('en-US'))
+      : null
+
+  const exactHospitalsBn =
+    propStats?.total_hospitals !== undefined && propStats?.total_hospitals !== null
+      ? toBnNumber(Number(propStats.total_hospitals).toLocaleString('en-US'))
+      : null
+
   return (
     <section
       className="hero-section-main"
@@ -1958,96 +1968,21 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
         paddingBottom: '20px',
         position: 'relative',
         zIndex: 1,
-        color: '#FFFFFF',
+        color: '#0F172A',
         overflow: 'hidden'
       }}
     >
-      {/* ── ULTRA-PREMIUM MODERN HEALTH-TECH BACKGROUND CANVAS (OPTION B) ── */}
+      {/* ── CLEAN LIGHT MINT-WHITE HEALTHCARE BACKGROUND CANVAS ── */}
       <div className="hero-ambient-canvas" aria-hidden="true">
-        {/* 1. Base Gradient Canvas */}
+        {/* 1. Soft Mint-to-White Base Gradient Canvas */}
         <div className="hero-canvas-base" />
 
-        {/* 2. High-Tech Geometric Grid Overlay */}
-        <div className="hero-canvas-grid" />
-
-        {/* 3. Luminous Radial Glow Accents (Breathing & Animated) */}
+        {/* 2. Subtle Soft Ambient Glow Accents */}
         <div className="hero-ambient-glow hero-glow-left" />
         <div className="hero-ambient-glow hero-glow-right" />
         <div className="hero-ambient-glow hero-glow-center-spotlight" />
 
-        {/* 4. Medical ECG / Heartbeat Wave & Tech Wave Curves (SVG) */}
-        <div className="hero-ecg-wave-wrapper">
-          <svg
-            className="hero-ecg-svg"
-            viewBox="0 0 1440 180"
-            preserveAspectRatio="none"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <defs>
-              <linearGradient id="heroWaveGrad1" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#00B875" stopOpacity="0.08" />
-                <stop offset="50%" stopColor="#38BDF8" stopOpacity="0.06" />
-                <stop offset="100%" stopColor="#00B875" stopOpacity="0.08" />
-              </linearGradient>
-              <linearGradient id="heroWaveGrad2" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#064E3B" stopOpacity="0.16" />
-                <stop offset="100%" stopColor="#022018" stopOpacity="0.30" />
-              </linearGradient>
-              <linearGradient id="heroEcgGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#34D399" stopOpacity="0.08" />
-                <stop offset="25%" stopColor="#34D399" stopOpacity="0.30" />
-                <stop offset="50%" stopColor="#00B875" stopOpacity="0.48" />
-                <stop offset="75%" stopColor="#38BDF8" stopOpacity="0.38" />
-                <stop offset="100%" stopColor="#34D399" stopOpacity="0.08" />
-              </linearGradient>
-              <filter id="heroEcgGlow" x="-20%" y="-20%" width="140%" height="140%">
-                <feGaussianBlur stdDeviation="3" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
-            </defs>
-
-            {/* Subtle harmonic curved flowing waves */}
-            <path
-              d="M 0,115 Q 360,65 720,105 T 1440,90 L 1440,180 L 0,180 Z"
-              fill="url(#heroWaveGrad1)"
-            />
-            <path
-              d="M 0,135 Q 360,95 720,125 T 1440,110 L 1440,180 L 0,180 Z"
-              fill="url(#heroWaveGrad2)"
-            />
-
-            {/* ECG Base Path (Soft Glowing Line) */}
-            <path
-              d="M 0,110 L 380,110 L 395,110 L 405,104 L 412,116 L 424,42 L 436,145 L 446,98 L 458,110 L 478,102 L 495,110 L 880,110 L 895,110 L 905,104 L 912,116 L 924,36 L 936,150 L 946,95 L 958,110 L 978,100 L 995,110 L 1440,110"
-              stroke="url(#heroEcgGrad)"
-              strokeWidth="1.8"
-              fill="none"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              opacity="0.35"
-            />
-
-            {/* ECG Pulse Traveling Blip (Animated Living Heartbeat Line) */}
-            <path
-              className="hero-ecg-pulse-travel"
-              d="M 0,110 L 380,110 L 395,110 L 405,104 L 412,116 L 424,42 L 436,145 L 446,98 L 458,110 L 478,102 L 495,110 L 880,110 L 895,110 L 905,104 L 912,116 L 924,36 L 936,150 L 946,95 L 958,110 L 978,100 L 995,110 L 1440,110"
-              stroke="#00E599"
-              strokeWidth="2.5"
-              fill="none"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              filter="url(#heroEcgGlow)"
-            />
-          </svg>
-        </div>
-
-        {/* 5. Smooth Bottom Section Transition Gradient */}
-        <div className="hero-bottom-fade-blend" />
-
-        {/* 6. Optional: Custom CMS uploaded image overlay */}
+        {/* 3. Optional: Custom CMS uploaded image overlay */}
         {hero.bg_image_url && hero.bg_image_url !== '/images/city_hero_bg.jpg' && (
           <div
             className="hero-cms-bg-overlay"
@@ -2101,84 +2036,267 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
         onClose={() => setShowLiveSerialModal(false)}
       />
 
-      {/* DESKTOP HERO VIEW (>= 992px) — Modern 2026 Health-Tech SaaS Style */}
+      {/* DESKTOP HERO VIEW (>= 992px) — Dynamic Light Healthcare Style */}
       <div className="hero-desktop-wrapper">
-        {/* Clean Dot-Matrix & Subtle Twinkle Accents Layer */}
+        {/* Background Texture, Animated Healthcare 3D Illustrations & Subtle Wave Layer */}
         <div className="sz-hero-decor-layer" aria-hidden="true">
           <div className="sz-dot-matrix-overlay" />
 
-          {/* Subtle Floating Sparkle & Star Accents */}
-          <div className="sz-accent-icon sz-accent-sparkle">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" />
-              <path d="M20 2v4" />
-              <path d="M22 4h-4" />
+          {/* Healthcare-Themed Animated Background Illustrations */}
+          <div className="sz-hero-shapes-layer">
+            {/* Top-Left: 3D Emerald-Teal Medical Shield with Cross */}
+            <svg
+              className="sz-shape sz-shape-med-shield"
+              viewBox="0 0 140 140"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <defs>
+                <linearGradient id="szMedShieldGrad" x1="15%" y1="10%" x2="85%" y2="92%">
+                  <stop offset="0%" stopColor="#34D399" />
+                  <stop offset="55%" stopColor="#059669" />
+                  <stop offset="100%" stopColor="#0D9488" />
+                </linearGradient>
+                <linearGradient id="szMedShieldShine" x1="20%" y1="5%" x2="70%" y2="65%">
+                  <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.45" />
+                  <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M70 14L118 32V68C118 98 97.5 120.5 70 128C42.5 120.5 22 98 22 68V32L70 14Z"
+                fill="url(#szMedShieldGrad)"
+                stroke="rgba(255,255,255,0.85)"
+                strokeWidth="2.5"
+              />
+              <path
+                d="M70 18L113 34.5V67C113 93.5 94.8 113.5 70 121C45.2 113.5 27 93.5 27 67V34.5L70 18Z"
+                fill="url(#szMedShieldShine)"
+              />
+              <rect x="61" y="45" width="18" height="48" rx="6" fill="#FFFFFF" opacity="0.95" />
+              <rect x="46" y="60" width="48" height="18" rx="6" fill="#FFFFFF" opacity="0.95" />
             </svg>
-          </div>
-          <div className="sz-accent-icon sz-accent-star">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z" />
+
+            {/* Top-Right: 3D Rose-Coral Heart with Live ECG Pulse */}
+            <svg
+              className="sz-shape sz-shape-heart-ecg"
+              viewBox="0 0 140 140"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <defs>
+                <linearGradient id="szHeartGrad" x1="15%" y1="12%" x2="88%" y2="88%">
+                  <stop offset="0%" stopColor="#FDA4AF" />
+                  <stop offset="48%" stopColor="#FB7185" />
+                  <stop offset="100%" stopColor="#E11D48" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M70 120C70 120 20 88.5 20 52.5C20 35.5 33.5 22 49.5 22C59.2 22 66.8 27 70 33.8C73.2 27 80.8 22 90.5 22C106.5 22 120 35.5 120 52.5C120 88.5 70 120 70 120Z"
+                fill="url(#szHeartGrad)"
+                stroke="rgba(255,255,255,0.85)"
+                strokeWidth="2.4"
+              />
+              <path
+                d="M36 66H52L59 50L68 82L76 58L82 66H104"
+                stroke="#FFFFFF"
+                strokeWidth="4.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
             </svg>
+
+            {/* Mid-Left: Delicate Rotating Care Halo + Floating Stethoscope */}
+            <div className="sz-shape sz-shape-stethoscope-wrap">
+              <svg
+                className="sz-steth-halo"
+                viewBox="0 0 160 160"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <circle cx="80" cy="80" r="68" stroke="#10B981" strokeWidth="1.4" strokeDasharray="6 6" opacity="0.55" />
+                <circle cx="80" cy="80" r="50" stroke="#0EA5E9" strokeWidth="1.2" opacity="0.4" />
+                <circle cx="80" cy="12" r="4" fill="#10B981" opacity="0.7" />
+                <circle cx="148" cy="80" r="3.5" fill="#0EA5E9" opacity="0.65" />
+                <circle cx="80" cy="148" r="3.5" fill="#F43F5E" opacity="0.55" />
+              </svg>
+              <svg
+                className="sz-steth-icon"
+                viewBox="0 0 80 80"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <circle cx="40" cy="40" r="34" fill="rgba(255,255,255,0.78)" stroke="#A7F3D0" strokeWidth="1.5" />
+                <path
+                  d="M27 23V35C27 42.18 32.82 48 40 48C47.18 48 53 42.18 53 35V23"
+                  stroke="#059669"
+                  strokeWidth="3.6"
+                  strokeLinecap="round"
+                />
+                <path d="M24 23H30" stroke="#059669" strokeWidth="3.6" strokeLinecap="round" />
+                <path d="M50 23H56" stroke="#059669" strokeWidth="3.6" strokeLinecap="round" />
+                <path
+                  d="M40 48V54C40 59.52 44.48 64 50 64C55.52 64 60 59.52 60 54V48"
+                  stroke="#0EA5E9"
+                  strokeWidth="3.6"
+                  strokeLinecap="round"
+                />
+                <circle cx="60" cy="44" r="5.5" fill="#10B981" stroke="#FFFFFF" strokeWidth="2" />
+              </svg>
+            </div>
+
+            {/* Bottom-Right: 3D Sky-Teal Appointment Calendar Card with Checkmark */}
+            <svg
+              className="sz-shape sz-shape-calendar-card"
+              viewBox="0 0 140 140"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <defs>
+                <linearGradient id="szCalBodyGrad" x1="10%" y1="15%" x2="90%" y2="95%">
+                  <stop offset="0%" stopColor="#38BDF8" />
+                  <stop offset="55%" stopColor="#0284C7" />
+                  <stop offset="100%" stopColor="#0D9488" />
+                </linearGradient>
+              </defs>
+              <rect
+                x="20"
+                y="30"
+                width="100"
+                height="92"
+                rx="22"
+                fill="url(#szCalBodyGrad)"
+                stroke="rgba(255,255,255,0.85)"
+                strokeWidth="2.5"
+              />
+              <path
+                d="M22 52C22 41 31 32 42 32H98C109 32 118 41 118 52V58H22V52Z"
+                fill="rgba(255,255,255,0.22)"
+              />
+              <rect x="44" y="18" width="11" height="24" rx="5.5" fill="#E0F2FE" stroke="#0284C7" strokeWidth="2" />
+              <rect x="85" y="18" width="11" height="24" rx="5.5" fill="#E0F2FE" stroke="#0284C7" strokeWidth="2" />
+              <circle cx="70" cy="88" r="21" fill="rgba(255,255,255,0.95)" />
+              <path
+                d="M60 88.5L66.8 95.2L80.5 81.5"
+                stroke="#059669"
+                strokeWidth="4.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+
+            {/* 3 Subtle Healthcare Micro-Accents (Medical Plus & Mini Heart) */}
+            <div className="sz-mini-accent sz-accent-plus-left">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                <rect x="9.5" y="3" width="5" height="18" rx="2.5" />
+                <rect x="3" y="9.5" width="18" height="5" rx="2.5" />
+              </svg>
+            </div>
+            <div className="sz-mini-accent sz-accent-heart-right">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 21s-7-4.5-9.2-8.5C1.2 9.4 2.8 5.5 6.5 5.1c2.1-.2 3.9.9 5.5 2.8 1.6-1.9 3.4-3 5.5-2.8 3.7.4 5.3 4.3 3.7 7.4C19 16.5 12 21 12 21z" />
+              </svg>
+            </div>
+            <div className="sz-mini-accent sz-accent-plus-bottom">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <rect x="9.5" y="3" width="5" height="18" rx="2.5" />
+                <rect x="3" y="9.5" width="18" height="5" rx="2.5" />
+              </svg>
+            </div>
           </div>
+
+          {/* 2 Inner Floating Frosted-Glass Feature Badges (Wide Desktop >= 1360px) */}
+          <div className="sz-inner-badge-wrap sz-inner-left">
+            <div className="sz-inner-badge sz-inner-emerald">
+              <IconShieldCheck size={15} stroke={2.4} />
+              <span>১০০% বিএমডিসি ভেরিফাইড</span>
+            </div>
+          </div>
+
+          <div className="sz-inner-badge-wrap sz-inner-right">
+            <div className="sz-inner-badge sz-inner-sky">
+              <IconActivity size={15} stroke={2.4} />
+              <span>রিয়েল-টাইম কিউ আপডেট</span>
+            </div>
+          </div>
+
+          {/* Subtle Pastel Bottom Wave Accent */}
+          <svg
+            className="sz-bottom-wave-svg"
+            viewBox="0 0 1440 120"
+            preserveAspectRatio="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <defs>
+              <linearGradient id="szWaveGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#10B981" stopOpacity="0.34" />
+                <stop offset="50%" stopColor="#06B6D4" stopOpacity="0.30" />
+                <stop offset="100%" stopColor="#F43F5E" stopOpacity="0.24" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M0,48 C260,108 540,8 840,56 C1080,94 1280,32 1440,52 L1440,120 L0,120 Z"
+              fill="url(#szWaveGrad)"
+            />
+          </svg>
         </div>
 
-        {/* 4 Modern Glassmorphic Floating Mini-Cards (Vector Icons, No Emojis) */}
-        <div
-          className="sz-float-badge sz-float-tl"
-          onClick={() => navigate('/doctors')}
-          title="বিশেষজ্ঞ ডাক্তার দেখুন"
-        >
-          <div className="sz-float-icon-box sz-icon-emerald">
-            <IconUserCheck size={19} stroke={2.3} />
+        {/* 4 Compact Interactive Floating Pastel Pills (Exact Counts, Razor-Sharp Text) */}
+        <div className="sz-float-layer">
+          <div className="sz-float-motion-wrap sz-float-tl">
+            <div
+              className="sz-float-badge sz-pill-emerald"
+              onClick={() => navigate('/doctors')}
+              title="বিশেষজ্ঞ ডাক্তার দেখুন"
+            >
+              <span className="sz-float-pill-icon sz-icon-emerald">
+                <IconUserCheck size={16} stroke={2.4} />
+              </span>
+              <span className="sz-float-pill-label">
+                {exactDoctorsBn !== null ? `${exactDoctorsBn} জন বিশেষজ্ঞ ডাক্তার` : 'বিশেষজ্ঞ ডাক্তার'}
+              </span>
+            </div>
           </div>
-          <div className="sz-float-content">
-            <div className="sz-float-title">১,২০০+ বিশেষজ্ঞ ডাক্তার</div>
-            <div className="sz-float-sub">১০০% বিএমডিসি ভেরিফাইড</div>
-          </div>
-        </div>
 
-        <div
-          className="sz-float-badge sz-float-bl"
-          onClick={() => navigate('/hospitals')}
-          title="হাসপাতাল ও চেম্বার দেখুন"
-        >
-          <div className="sz-float-icon-box sz-icon-amber">
-            <IconBuildingHospital size={19} stroke={2.3} />
+          <div className="sz-float-motion-wrap sz-float-bl">
+            <div
+              className="sz-float-badge sz-pill-amber"
+              onClick={() => navigate('/hospitals')}
+              title="হাসপাতাল ও চেম্বার দেখুন"
+            >
+              <span className="sz-float-pill-icon sz-icon-amber">
+                <IconBuildingHospital size={16} stroke={2.4} />
+              </span>
+              <span className="sz-float-pill-label">
+                {exactHospitalsBn !== null ? `${exactHospitalsBn}টি শীর্ষ হাসপাতাল ও চেম্বার` : 'শীর্ষ হাসপাতাল ও চেম্বার'}
+              </span>
+            </div>
           </div>
-          <div className="sz-float-content">
-            <div className="sz-float-title">৫০০+ শীর্ষ হাসপাতাল</div>
-            <div className="sz-float-sub">আধুনিক চেম্বার ও ডায়াগনস্টিক</div>
-          </div>
-        </div>
 
-        <div
-          className="sz-float-badge sz-float-tr"
-          onClick={() => setShowLiveSerialModal(true)}
-          title="লাইভ সিরিয়াল ট্র্যাক করুন"
-        >
-          <div className="sz-float-icon-box sz-icon-sky">
-            <IconBroadcast size={19} stroke={2.3} />
-          </div>
-          <div className="sz-float-content">
-            <div className="sz-float-title">
-              <span>লাইভ সিরিয়াল ট্র্যাকিং</span>
+          <div className="sz-float-motion-wrap sz-float-tr">
+            <div
+              className="sz-float-badge sz-pill-rose"
+              onClick={() => setShowLiveSerialModal(true)}
+              title="লাইভ সিরিয়াল ট্র্যাক করুন"
+            >
+              <span className="sz-float-pill-icon sz-icon-rose">
+                <IconBroadcast size={16} stroke={2.4} />
+              </span>
+              <span className="sz-float-pill-label">লাইভ সিরিয়াল ট্র্যাকিং</span>
               <span className="sz-live-inline-dot" />
             </div>
-            <div className="sz-float-sub">রিয়েল-টাইম কিউ আপডেট</div>
           </div>
-        </div>
 
-        <div
-          className="sz-float-badge sz-float-br"
-          onClick={() => navigate('/quick-appointment')}
-          title="দ্রুত অ্যাপয়েন্টমেন্ট নিন"
-        >
-          <div className="sz-float-icon-box sz-icon-teal">
-            <IconClock size={19} stroke={2.3} />
-          </div>
-          <div className="sz-float-content">
-            <div className="sz-float-title">৩০ সেকেন্ডে বুকিং</div>
-            <div className="sz-float-sub">ইনস্ট্যান্ট এসএমএস অ্যালার্ট</div>
+          <div className="sz-float-motion-wrap sz-float-br">
+            <div
+              className="sz-float-badge sz-pill-sky"
+              onClick={() => navigate('/quick-appointment')}
+              title="দ্রুত অ্যাপয়েন্টমেন্ট নিন"
+            >
+              <span className="sz-float-pill-icon sz-icon-sky">
+                <IconClock size={16} stroke={2.4} />
+              </span>
+              <span className="sz-float-pill-label">৩০ সেকেন্ডে দ্রুত বুকিং</span>
+            </div>
           </div>
         </div>
 
@@ -2231,15 +2349,9 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
                     <defs>
                       <linearGradient id="szSwooshGrad" x1="0%" y1="0%" x2="100%" y2="0%">
                         <stop offset="0%" stopColor="#10B981" stopOpacity="0.2" />
-                        <stop offset="22%" stopColor="#34D399" stopOpacity="1" />
-                        <stop offset="55%" stopColor="#6EE7B7" stopOpacity="1" />
-                        <stop offset="82%" stopColor="#38BDF8" stopOpacity="0.95" />
-                        <stop offset="100%" stopColor="#38BDF8" stopOpacity="0.15" />
-                      </linearGradient>
-                      <linearGradient id="szSwooshSubGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                        <stop offset="0%" stopColor="#34D399" stopOpacity="0" />
-                        <stop offset="50%" stopColor="#FBBF24" stopOpacity="0.75" />
-                        <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
+                        <stop offset="25%" stopColor="#059669" stopOpacity="0.95" />
+                        <stop offset="65%" stopColor="#10B981" stopOpacity="0.95" />
+                        <stop offset="100%" stopColor="#14B8A6" stopOpacity="0.2" />
                       </linearGradient>
                     </defs>
                     <path
@@ -2251,14 +2363,7 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
                       className="sz-swoosh-stroke-main"
                       d="M6 17 Q 180 4 354 14"
                       stroke="url(#szSwooshGrad)"
-                      strokeWidth="4.2"
-                      strokeLinecap="round"
-                    />
-                    <path
-                      className="sz-swoosh-stroke-sub"
-                      d="M52 22 Q 185 13 308 20"
-                      stroke="url(#szSwooshSubGrad)"
-                      strokeWidth="2"
+                      strokeWidth="3.8"
                       strokeLinecap="round"
                     />
                   </svg>
@@ -2311,7 +2416,7 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
                     <circle cx="12" cy="12" r="10" />
                     <path d="m9 12 2 2 4-4" />
                   </svg>
-                  ১,২০০+ বিশেষজ্ঞ ডাক্তার ও চেম্বার
+                  {exactDoctorsBn !== null ? `${exactDoctorsBn} জন বিশেষজ্ঞ ডাক্তার` : 'যাচাইকৃত বিশেষজ্ঞ ডাক্তার'}
                 </span>
 
                 <span className="sz-trust-pill sz-trust-pill-sky">
@@ -3240,7 +3345,7 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
           overflow: hidden;
         }
 
-        /* ── Ultra-Premium Modern Health-Tech Background Canvas (Option B) ──── */
+        /* ── Clean Light Mint-White Healthcare Background Canvas ──── */
         .hero-ambient-canvas {
           position: absolute;
           inset: 0;
@@ -3252,18 +3357,8 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
         .hero-canvas-base {
           position: absolute;
           inset: 0;
-          background: linear-gradient(145deg, #01140E 0%, #03261C 38%, #053B2D 68%, #072A3B 100%);
+          background: linear-gradient(180deg, #E8FAF1 0%, #F4FCF8 56%, #FFFFFF 100%);
           z-index: 1;
-        }
-
-        .hero-canvas-grid {
-          position: absolute;
-          inset: 0;
-          background-image: 
-            linear-gradient(to right, rgba(52, 211, 153, 0.048) 1px, transparent 1px),
-            linear-gradient(to bottom, rgba(52, 211, 153, 0.048) 1px, transparent 1px);
-          background-size: 38px 38px;
-          z-index: 2;
         }
 
         /* ── Medical Cross & Atmospheric Symbols ── */
@@ -3443,124 +3538,35 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
           position: absolute;
           border-radius: 50%;
           pointer-events: none;
-          filter: blur(28px);
+          filter: blur(75px);
           z-index: 3;
-          will-change: transform, opacity;
         }
 
         .hero-glow-left {
-          top: -100px;
-          left: -80px;
-          width: 540px;
-          height: 540px;
-          background: radial-gradient(circle, rgba(0, 184, 117, 0.30) 0%, transparent 68%);
-          animation: heroGlowPulseLeft 9s ease-in-out infinite alternate;
+          top: 4%;
+          left: 3%;
+          width: 440px;
+          height: 440px;
+          background: radial-gradient(circle, rgba(16, 185, 129, 0.16) 0%, rgba(56, 189, 248, 0.10) 52%, transparent 74%);
         }
 
         .hero-glow-right {
-          top: -90px;
-          right: -80px;
-          width: 580px;
-          height: 580px;
-          background: radial-gradient(circle, rgba(56, 189, 248, 0.22) 0%, transparent 68%);
-          animation: heroGlowPulseRight 11s ease-in-out infinite alternate;
+          top: 6%;
+          right: 3%;
+          width: 480px;
+          height: 480px;
+          background: radial-gradient(circle, rgba(251, 113, 133, 0.12) 0%, rgba(251, 191, 36, 0.08) 52%, transparent 74%);
         }
 
         .hero-glow-center-spotlight {
-          top: 30px;
+          bottom: 4%;
           left: 50%;
           transform: translateX(-50%);
-          width: 880px;
-          height: 440px;
+          width: 680px;
+          height: 320px;
           border-radius: 50%;
-          background: radial-gradient(ellipse at 50% 45%, rgba(0, 184, 117, 0.17) 0%, rgba(56, 189, 248, 0.07) 45%, transparent 72%);
-          filter: blur(22px);
-          animation: heroSpotlightPulse 7s ease-in-out infinite alternate;
-        }
-
-        @keyframes heroGlowPulseLeft {
-          0% {
-            transform: scale(1) translate3d(0, 0, 0);
-            opacity: 0.8;
-          }
-          100% {
-            transform: scale(1.16) translate3d(20px, 16px, 0);
-            opacity: 1;
-          }
-        }
-
-        @keyframes heroGlowPulseRight {
-          0% {
-            transform: scale(1) translate3d(0, 0, 0);
-            opacity: 0.75;
-          }
-          100% {
-            transform: scale(1.14) translate3d(-18px, 20px, 0);
-            opacity: 1;
-          }
-        }
-
-        @keyframes heroSpotlightPulse {
-          0% {
-            transform: translateX(-50%) scale(0.96);
-            opacity: 0.82;
-          }
-          100% {
-            transform: translateX(-50%) scale(1.05);
-            opacity: 1;
-          }
-        }
-
-        /* ── Medical Wave & ECG Pulse Line ── */
-        .hero-ecg-wave-wrapper {
-          position: absolute;
-          bottom: 0;
-          left: 0;
-          width: 100%;
-          height: 180px;
-          z-index: 4;
-          pointer-events: none;
-        }
-
-        .hero-ecg-svg {
-          width: 100%;
-          height: 100%;
-          display: block;
-        }
-
-        .hero-ecg-pulse-travel {
-          stroke-dasharray: 120 1600;
-          stroke-dashoffset: 1720;
-          animation: heroEcgTravel 5.5s cubic-bezier(0.4, 0.0, 0.2, 1) infinite;
-        }
-
-        @keyframes heroEcgTravel {
-          0% {
-            stroke-dashoffset: 1720;
-            opacity: 0;
-          }
-          8% {
-            opacity: 1;
-          }
-          92% {
-            opacity: 1;
-          }
-          100% {
-            stroke-dashoffset: 0;
-            opacity: 0;
-          }
-        }
-
-        /* ── Bottom Fade / Section Transition Blend ── */
-        .hero-bottom-fade-blend {
-          position: absolute;
-          bottom: 0;
-          left: 0;
-          right: 0;
-          height: 70px;
-          background: linear-gradient(to bottom, transparent 0%, rgba(1, 24, 17, 0.45) 55%, rgba(1, 24, 17, 0.92) 100%);
-          z-index: 5;
-          pointer-events: none;
+          background: radial-gradient(ellipse at 50% 50%, rgba(14, 165, 233, 0.11) 0%, rgba(16, 185, 129, 0.08) 50%, transparent 78%);
+          filter: blur(70px);
         }
 
         .hero-cms-bg-overlay {
@@ -3568,8 +3574,7 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
           inset: 0;
           background-size: cover;
           background-position: center;
-          opacity: 0.16;
-          mix-blend-mode: overlay;
+          opacity: 0.06;
           z-index: 2;
           pointer-events: none;
         }
@@ -4133,15 +4138,13 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
           width: 42px;
           height: 42px;
           border-radius: 50%;
-          background: rgba(16, 185, 129, 0.16);
-          backdrop-filter: blur(12px);
-          -webkit-backdrop-filter: blur(12px);
-          border: 1.5px solid rgba(52, 211, 153, 0.48);
+          background: #FFFFFF;
+          border: 1.5px solid #A7F3D0;
           display: flex;
           align-items: center;
           justify-content: center;
-          color: #6EE7B7;
-          box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28), 0 0 14px rgba(16, 185, 129, 0.22);
+          color: #059669;
+          box-shadow: 0 6px 18px rgba(5, 150, 105, 0.12);
           animation: heroScrollBounce 2.2s infinite ease-in-out;
           transition: all 0.3s ease;
         }
@@ -4153,11 +4156,11 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
         }
 
         .hero-scroll-down-btn:hover .hero-scroll-icon {
-          background: linear-gradient(135deg, #00B875 0%, #0D9488 100%);
-          border-color: #6EE7B7;
+          background: linear-gradient(135deg, #00A86B 0%, #059669 100%);
+          border-color: #059669;
           color: #FFFFFF;
-          box-shadow: 0 8px 24px rgba(16, 185, 129, 0.45);
-          transform: scale(1.1);
+          box-shadow: 0 8px 22px rgba(5, 150, 105, 0.28);
+          transform: scale(1.08);
         }
 
         @keyframes cursorBlink {
@@ -4165,11 +4168,11 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
           50% { opacity: 0; }
         }
 
-        /* ── Modern 2026 Health-Tech SaaS Desktop Hero ── */
+        /* ── Dynamic Light Healthcare Desktop Hero ── */
         .hero-desktop-wrapper {
           position: relative;
           width: 100%;
-          padding: 18px 0 8px;
+          padding: 18px 0 18px;
         }
 
         .sz-hero-decor-layer {
@@ -4178,142 +4181,320 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
           pointer-events: none;
           z-index: 1;
           user-select: none;
+          overflow: hidden;
         }
 
         .sz-dot-matrix-overlay {
           position: absolute;
-          inset: -40px 0;
-          opacity: 0.38;
+          inset: -24px 0;
+          opacity: 0.55;
           background-image:
-            radial-gradient(circle at 50% 45%, rgba(16, 185, 129, 0.14) 0%, transparent 75%),
-            radial-gradient(rgba(52, 211, 153, 0.3) 1.35px, transparent 1.35px);
+            radial-gradient(circle at 50% 50%, rgba(16, 185, 129, 0.09) 0%, transparent 78%),
+            radial-gradient(rgba(5, 150, 105, 0.18) 1.35px, transparent 1.35px);
           background-size: 100% 100%, 34px 34px;
-          mask-image: radial-gradient(ellipse 80% 70% at 50% 45%, black 35%, transparent 90%);
-          -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 45%, black 35%, transparent 90%);
+          mask-image: radial-gradient(ellipse 84% 76% at 50% 45%, black 35%, transparent 92%);
+          -webkit-mask-image: radial-gradient(ellipse 84% 76% at 50% 45%, black 35%, transparent 92%);
         }
 
-        @keyframes szFloatSlow {
-          0% { transform: translateY(0px); }
-          100% { transform: translateY(-8px); }
+        .sz-hero-shapes-layer {
+          position: absolute;
+          inset: 0;
         }
 
-        @keyframes szRotateSlow {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
+        .sz-float-layer {
+          position: absolute;
+          inset: 0;
+          pointer-events: none;
+          z-index: 20;
         }
 
-        /* Subtle Sparkle & Star accents */
-        .sz-accent-icon {
+        /* Animated Healthcare 3D Vector Illustrations */
+        .sz-shape {
           position: absolute;
           pointer-events: none;
         }
 
-        .sz-accent-sparkle {
-          top: 14%;
-          left: 23%;
-          color: #34D399;
-          opacity: 0.65;
-          animation: szPulseTwinkle 4s ease-in-out infinite;
+        .sz-shape-med-shield {
+          top: 2%;
+          left: 4.2%;
+          width: 106px;
+          height: 106px;
+          opacity: 0.86;
+          filter: drop-shadow(0 12px 22px rgba(5, 150, 105, 0.22));
+          animation: szShapeShield 7.2s ease-in-out infinite;
         }
 
-        .sz-accent-star {
-          bottom: 28%;
-          right: 22%;
-          color: #38BDF8;
-          opacity: 0.55;
-          animation: szPulseTwinkle 4.5s ease-in-out 0.6s infinite;
+        .sz-shape-heart-ecg {
+          top: 3%;
+          right: 4.8%;
+          width: 108px;
+          height: 108px;
+          opacity: 0.84;
+          filter: drop-shadow(0 12px 22px rgba(244, 63, 94, 0.22));
+          animation: szShapeHeart 6.4s ease-in-out infinite;
         }
 
-        @keyframes szPulseTwinkle {
-          0%, 100% { transform: scale(0.95) rotate(0deg); opacity: 0.45; }
-          50% { transform: scale(1.15) rotate(8deg); opacity: 0.85; }
+        .sz-shape-stethoscope-wrap {
+          top: 38%;
+          left: 2.2%;
+          width: 146px;
+          height: 146px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          opacity: 0.85;
         }
 
-        /* 4 Sleek Glassmorphic Floating Mini-Cards (No Emojis, Pure Vector UI) */
-        .sz-float-badge {
+        .sz-steth-halo {
           position: absolute;
-          z-index: 20;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          animation: szHaloSpin 42s linear infinite;
+        }
+
+        .sz-steth-icon {
+          position: relative;
+          width: 74px;
+          height: 74px;
+          filter: drop-shadow(0 8px 18px rgba(5, 150, 105, 0.14));
+          animation: szStethBob 6s ease-in-out infinite;
+        }
+
+        .sz-shape-calendar-card {
+          bottom: 10%;
+          right: 4.8%;
+          width: 102px;
+          height: 102px;
+          opacity: 0.86;
+          filter: drop-shadow(0 12px 22px rgba(2, 132, 199, 0.22));
+          animation: szShapeCalendar 7s ease-in-out infinite;
+        }
+
+        @keyframes szShapeShield {
+          0%, 100% { transform: translateY(0px) rotate(-4deg); }
+          50% { transform: translateY(-14px) rotate(4deg); }
+        }
+
+        @keyframes szShapeHeart {
+          0%, 100% { transform: translateY(0px) scale(1); }
+          50% { transform: translateY(12px) scale(1.05); }
+        }
+
+        @keyframes szHaloSpin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+
+        @keyframes szStethBob {
+          0%, 100% { transform: translateY(0px); }
+          50% { transform: translateY(-9px); }
+        }
+
+        @keyframes szShapeCalendar {
+          0%, 100% { transform: translateY(0px) rotate(3deg); }
+          50% { transform: translateY(-11px) rotate(-3deg); }
+        }
+
+        /* 3 Subtle Healthcare Micro-Accents */
+        .sz-mini-accent {
+          position: absolute;
+          pointer-events: none;
+        }
+
+        .sz-accent-plus-left {
+          top: 18%;
+          left: 22.5%;
+          color: #10B981;
+          animation: szAccentPulse 4.2s ease-in-out infinite;
+        }
+
+        .sz-accent-heart-right {
+          top: 22%;
+          right: 21.5%;
+          color: #FB7185;
+          animation: szAccentPulse 3.8s ease-in-out -1.2s infinite;
+        }
+
+        .sz-accent-plus-bottom {
+          bottom: 24%;
+          right: 20.5%;
+          color: #0EA5E9;
+          animation: szAccentPulse 4.6s ease-in-out -2.1s infinite;
+        }
+
+        @keyframes szAccentPulse {
+          0%, 100% { transform: scale(0.92); opacity: 0.52; }
+          50% { transform: scale(1.18); opacity: 0.92; }
+        }
+
+        /* Subtle Bottom Pastel Wave */
+        .sz-bottom-wave-svg {
+          position: absolute;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          width: 100%;
+          height: 72px;
+          pointer-events: none;
+          opacity: 0.55;
+        }
+
+        /* Inner Floating Frosted-Glass Feature Mini-Badges (Crisp Vertical Drift Only) */
+        .sz-inner-badge-wrap {
+          position: absolute;
+          z-index: 6;
+          pointer-events: none;
+        }
+
+        .sz-inner-left {
+          top: 28%;
+          left: 11%;
+          animation: szCrispFloatA 5.2s ease-in-out infinite;
+        }
+
+        .sz-inner-right {
+          top: 33%;
+          right: 10.5%;
+          animation: szCrispFloatB 5.8s ease-in-out infinite;
+        }
+
+        .sz-inner-badge {
           display: inline-flex;
           align-items: center;
-          gap: 12px;
-          padding: 10px 16px 10px 12px;
-          border-radius: 16px;
-          background: rgba(6, 38, 28, 0.72);
-          backdrop-filter: blur(16px);
-          -webkit-backdrop-filter: blur(16px);
-          border: 1px solid rgba(255, 255, 255, 0.12);
-          box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+          gap: 7px;
+          padding: 6px 13px;
+          border-radius: 12px;
+          background: rgba(255, 255, 255, 0.92);
+          font-family: 'Hind Siliguri', sans-serif;
+          font-size: 12px;
+          font-weight: 700;
+          box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
+          white-space: nowrap;
+        }
+
+        .sz-inner-emerald {
+          color: #047857;
+          border: 1px solid #D1FAE5;
+        }
+
+        .sz-inner-sky {
+          color: #0369A1;
+          border: 1px solid #BAE6FD;
+        }
+
+        @keyframes szCrispFloatA {
+          0%, 100% { transform: translateY(0px); }
+          50% { transform: translateY(-10px); }
+        }
+
+        @keyframes szCrispFloatB {
+          0%, 100% { transform: translateY(0px); }
+          50% { transform: translateY(10px); }
+        }
+
+        /* 4 Compact Interactive Floating Pastel Pills (Crisp Text, Zero Blur) */
+        .sz-float-motion-wrap {
+          position: absolute;
+          pointer-events: auto;
+        }
+
+        .sz-float-badge {
+          display: inline-flex;
+          align-items: center;
+          gap: 9px;
+          padding: 8px 15px 8px 10px;
+          border-radius: 15px;
           cursor: pointer;
           font-family: 'Hind Siliguri', sans-serif;
-          transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+          transition: transform 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease;
           white-space: nowrap;
           user-select: none;
         }
 
-        .sz-float-icon-box {
-          width: 38px;
-          height: 38px;
-          border-radius: 11px;
-          display: flex;
+        .sz-float-badge:hover {
+          transform: translateY(-4px);
+        }
+
+        .sz-float-pill-icon {
+          width: 28px;
+          height: 28px;
+          border-radius: 9px;
+          display: inline-flex;
           align-items: center;
           justify-content: center;
           flex-shrink: 0;
-          transition: transform 0.25s ease;
+          transition: transform 0.22s ease;
         }
 
-        .sz-float-badge:hover .sz-float-icon-box {
-          transform: scale(1.08);
+        .sz-float-badge:hover .sz-float-pill-icon {
+          transform: scale(1.06);
         }
 
-        .sz-icon-emerald {
-          background: linear-gradient(135deg, rgba(16, 185, 129, 0.25) 0%, rgba(5, 150, 105, 0.15) 100%);
-          color: #34D399;
-          border: 1px solid rgba(52, 211, 153, 0.35);
-          box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
-        }
-
-        .sz-icon-amber {
-          background: linear-gradient(135deg, rgba(245, 158, 11, 0.25) 0%, rgba(217, 119, 6, 0.15) 100%);
-          color: #FBBF24;
-          border: 1px solid rgba(251, 191, 36, 0.35);
-          box-shadow: 0 4px 12px rgba(245, 158, 11, 0.2);
-        }
-
-        .sz-icon-sky {
-          background: linear-gradient(135deg, rgba(14, 165, 233, 0.25) 0%, rgba(2, 132, 199, 0.15) 100%);
-          color: #38BDF8;
-          border: 1px solid rgba(56, 189, 248, 0.35);
-          box-shadow: 0 4px 12px rgba(14, 165, 233, 0.2);
-        }
-
-        .sz-icon-teal {
-          background: linear-gradient(135deg, rgba(20, 184, 166, 0.25) 0%, rgba(13, 148, 136, 0.15) 100%);
-          color: #2DD4BF;
-          border: 1px solid rgba(45, 212, 191, 0.35);
-          box-shadow: 0 4px 12px rgba(20, 184, 166, 0.2);
-        }
-
-        .sz-float-content {
-          display: flex;
-          flex-direction: column;
-          text-align: left;
-          line-height: 1.25;
-        }
-
-        .sz-float-title {
-          font-size: 13.5px;
+        .sz-float-pill-label {
+          font-size: 12.5px;
           font-weight: 800;
-          color: #FFFFFF;
-          display: flex;
-          align-items: center;
-          gap: 6px;
+          letter-spacing: -0.01em;
         }
 
-        .sz-float-sub {
-          font-size: 11.5px;
-          font-weight: 500;
-          color: rgba(203, 213, 225, 0.85);
-          margin-top: 2px;
+        .sz-pill-emerald {
+          background: rgba(236, 253, 245, 0.96);
+          color: #065F46;
+          border: 1px solid #A7F3D0;
+          box-shadow: 0 10px 26px rgba(16, 185, 129, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04);
+        }
+        .sz-pill-emerald:hover {
+          background: #FFFFFF;
+          box-shadow: 0 14px 32px rgba(16, 185, 129, 0.22);
+        }
+        .sz-icon-emerald {
+          background: #D1FAE5;
+          color: #059669;
+        }
+
+        .sz-pill-amber {
+          background: rgba(255, 251, 235, 0.96);
+          color: #92400E;
+          border: 1px solid #FDE68A;
+          box-shadow: 0 10px 26px rgba(245, 158, 11, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04);
+        }
+        .sz-pill-amber:hover {
+          background: #FFFFFF;
+          box-shadow: 0 14px 32px rgba(245, 158, 11, 0.22);
+        }
+        .sz-icon-amber {
+          background: #FEF3C7;
+          color: #D97706;
+        }
+
+        .sz-pill-rose {
+          background: rgba(255, 241, 242, 0.96);
+          color: #9F1239;
+          border: 1px solid #FECDD3;
+          box-shadow: 0 10px 26px rgba(244, 63, 94, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04);
+        }
+        .sz-pill-rose:hover {
+          background: #FFFFFF;
+          box-shadow: 0 14px 32px rgba(244, 63, 94, 0.22);
+        }
+        .sz-icon-rose {
+          background: #FFE4E6;
+          color: #E11D48;
+        }
+
+        .sz-pill-sky {
+          background: rgba(240, 249, 255, 0.96);
+          color: #075985;
+          border: 1px solid #BAE6FD;
+          box-shadow: 0 10px 26px rgba(14, 165, 233, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04);
+        }
+        .sz-pill-sky:hover {
+          background: #FFFFFF;
+          box-shadow: 0 14px 32px rgba(14, 165, 233, 0.22);
+        }
+        .sz-icon-sky {
+          background: #E0F2FE;
+          color: #0284C7;
         }
 
         .sz-live-inline-dot {
@@ -4321,68 +4502,44 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
           height: 7px;
           border-radius: 50%;
           background: #EF4444;
-          box-shadow: 0 0 8px #EF4444;
+          box-shadow: 0 0 8px rgba(239, 68, 68, 0.6);
           animation: qlsPulseDot 1.5s infinite ease-in-out;
         }
 
-        /* Top-Left Card */
+        /* Positions + Smooth Crisp Vertical Float Keyframes (Zero Text Rotation Blur) */
         .sz-float-tl {
-          top: 12%;
-          left: 2.5%;
-          border-color: rgba(52, 211, 153, 0.28);
-          transform: rotate(-1.5deg);
-          animation: szFloatSlow 6s ease-in-out infinite alternate;
-        }
-        .sz-float-tl:hover {
-          transform: rotate(0deg) translateY(-4px) scale(1.03);
-          background: rgba(6, 55, 40, 0.88);
-          border-color: rgba(52, 211, 153, 0.6);
+          top: 11%;
+          left: 3.5%;
+          animation: szCrispFloatA 5.4s ease-in-out infinite;
         }
 
-        /* Bottom-Left Card */
         .sz-float-bl {
-          bottom: 24%;
-          left: 3%;
-          border-color: rgba(251, 191, 36, 0.26);
-          transform: rotate(1.5deg);
-          animation: szFloatSlow 7s ease-in-out -2s infinite alternate;
-        }
-        .sz-float-bl:hover {
-          transform: rotate(0deg) translateY(-4px) scale(1.03);
-          background: rgba(6, 55, 40, 0.88);
-          border-color: rgba(251, 191, 36, 0.55);
+          bottom: 22%;
+          left: 4.2%;
+          animation: szCrispFloatB 6.2s ease-in-out infinite;
         }
 
-        /* Top-Right Card */
         .sz-float-tr {
-          top: 12%;
-          right: 2.5%;
-          border-color: rgba(56, 189, 248, 0.28);
-          transform: rotate(1.5deg);
-          animation: szFloatSlow 6.5s ease-in-out -1s infinite alternate;
-        }
-        .sz-float-tr:hover {
-          transform: rotate(0deg) translateY(-4px) scale(1.03);
-          background: rgba(8, 47, 73, 0.88);
-          border-color: rgba(56, 189, 248, 0.6);
+          top: 11%;
+          right: 3.5%;
+          animation: szCrispFloatA 5.8s ease-in-out -1.5s infinite;
         }
 
-        /* Bottom-Right Card */
         .sz-float-br {
-          bottom: 24%;
-          right: 3%;
-          border-color: rgba(45, 212, 191, 0.28);
-          transform: rotate(-1.5deg);
-          animation: szFloatSlow 7.5s ease-in-out -3s infinite alternate;
-        }
-        .sz-float-br:hover {
-          transform: rotate(0deg) translateY(-4px) scale(1.03);
-          background: rgba(13, 60, 56, 0.88);
-          border-color: rgba(45, 212, 191, 0.6);
+          bottom: 20%;
+          right: 4.2%;
+          animation: szCrispFloatB 5.6s ease-in-out -2.2s infinite;
         }
 
-        @media (max-width: 1240px) {
-          .sz-float-badge {
+        @media (max-width: 1360px) {
+          .sz-inner-badge-wrap {
+            display: none;
+          }
+        }
+
+        @media (max-width: 1200px) {
+          .sz-float-motion-wrap,
+          .sz-shape {
             display: none;
           }
         }
@@ -4400,18 +4557,18 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
           gap: 10px;
           padding: 6px 18px;
           border-radius: 999px;
-          background: rgba(255, 255, 255, 0.08);
-          backdrop-filter: blur(14px);
-          -webkit-backdrop-filter: blur(14px);
-          border: 1px solid rgba(52, 211, 153, 0.32);
-          box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+          background: rgba(255, 255, 255, 0.94);
+          backdrop-filter: blur(10px);
+          -webkit-backdrop-filter: blur(10px);
+          border: 1px solid #BBF7D0;
+          box-shadow: 0 4px 14px rgba(5, 150, 105, 0.08);
           cursor: default;
           transition: transform 0.25s ease, border-color 0.25s ease;
         }
 
         .sz-top-pill:hover {
           transform: scale(1.03);
-          border-color: rgba(52, 211, 153, 0.55);
+          border-color: #6EE7B7;
         }
 
         .sz-ping-dot-wrap {
@@ -4427,8 +4584,8 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
           width: 100%;
           height: 100%;
           border-radius: 50%;
-          background: #34D399;
-          opacity: 0.75;
+          background: #10B981;
+          opacity: 0.55;
           animation: szPing 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
         }
 
@@ -4438,8 +4595,7 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
           width: 9px;
           height: 9px;
           border-radius: 50%;
-          background: #10B981;
-          box-shadow: 0 0 8px #34D399;
+          background: #059669;
         }
 
         @keyframes szPing {
@@ -4452,25 +4608,30 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
         .sz-top-pill-text {
           font-size: 13.5px;
           font-weight: 700;
-          color: #F1F5F9;
+          color: #334155;
           font-family: 'Hind Siliguri', sans-serif;
         }
 
         .sz-top-pill-highlight {
           font-weight: 900;
-          color: #34D399;
+          color: #059669;
         }
 
         .sz-top-pill-sparkle {
-          color: #FBBF24;
-          animation: szRotateSlow 4.5s linear infinite;
+          color: #F59E0B;
+          animation: szSpinSlow 4.5s linear infinite;
         }
 
-        /* Main Display Headline with Curved Brush Swoosh (Style 1) */
+        @keyframes szSpinSlow {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+
+        /* Main Display Headline with Curved Brush Swoosh */
         .sz-hero-h1 {
           font-size: clamp(34px, 4.3vw, 58px);
           font-weight: 900;
-          color: #FFFFFF;
+          color: #0F172A;
           line-height: 1.26;
           letter-spacing: -0.02em;
           margin: 0 auto 24px;
@@ -4478,7 +4639,7 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
         }
 
         .sz-hero-main-line {
-          text-shadow: 0 4px 24px rgba(0, 0, 0, 0.45);
+          color: #0F172A;
         }
 
         .sz-hero-highlight-box {
@@ -4491,11 +4652,10 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
         .sz-hero-highlight-text {
           position: relative;
           z-index: 2;
-          background: linear-gradient(135deg, #A7F3D0 0%, #34D399 45%, #38BDF8 100%);
+          background: linear-gradient(135deg, #00A86B 0%, #059669 55%, #0D9488 100%);
           -webkit-background-clip: text;
           -webkit-text-fill-color: transparent;
           text-shadow: none;
-          filter: drop-shadow(0 4px 18px rgba(16, 185, 129, 0.28));
         }
 
         .sz-hero-swoosh-svg {
@@ -4507,7 +4667,7 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
           z-index: 1;
           pointer-events: none;
           overflow: visible;
-          filter: drop-shadow(0 4px 12px rgba(52, 211, 153, 0.45));
+          filter: drop-shadow(0 3px 8px rgba(16, 185, 129, 0.22));
         }
 
         .sz-swoosh-stroke-main {
@@ -4521,12 +4681,6 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
           animation: szSwooshFade 0.8s ease 0.35s forwards;
         }
 
-        .sz-swoosh-stroke-sub {
-          stroke-dasharray: 300;
-          stroke-dashoffset: 300;
-          animation: szSwooshDraw 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.4s forwards;
-        }
-
         @keyframes szSwooshDraw {
           to {
             stroke-dashoffset: 0;
@@ -4535,14 +4689,14 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
 
         @keyframes szSwooshFade {
           to {
-            opacity: 0.85;
+            opacity: 0.72;
           }
         }
 
         /* Rich Subtitle */
         .sz-hero-subtitle {
           font-size: clamp(15px, 1.35vw, 18px);
-          color: rgba(226, 232, 240, 0.88);
+          color: #475569;
           font-weight: 500;
           line-height: 1.65;
           max-width: 680px;
@@ -4551,10 +4705,10 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
         }
 
         .sz-sub-strong {
-          color: #FFFFFF;
-          font-weight: 800;
+          color: #0F172A;
+          font-weight: 700;
           text-decoration: underline;
-          text-decoration-color: rgba(52, 211, 153, 0.5);
+          text-decoration-color: rgba(16, 185, 129, 0.38);
           text-underline-offset: 4px;
         }
 
@@ -4575,21 +4729,21 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
           gap: 10px;
           padding: 14px 32px;
           border-radius: 999px;
-          background: linear-gradient(135deg, #00B875 0%, #0D9488 100%);
+          background: linear-gradient(135deg, #00A86B 0%, #059669 100%);
           color: #FFFFFF;
           font-size: 16px;
           font-weight: 800;
           font-family: 'Hind Siliguri', sans-serif;
-          border: 1px solid rgba(255, 255, 255, 0.25);
-          box-shadow: 0 12px 30px rgba(0, 184, 117, 0.35), 0 4px 10px rgba(0, 0, 0, 0.2);
+          border: 1px solid rgba(5, 150, 105, 0.2);
+          box-shadow: 0 10px 24px rgba(0, 168, 107, 0.28), 0 2px 6px rgba(0, 168, 107, 0.14);
           cursor: pointer;
           transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
         .sz-btn-primary:hover {
-          transform: translateY(-3px);
-          background: linear-gradient(135deg, #10B981 0%, #0F766E 100%);
-          box-shadow: 0 18px 38px rgba(16, 185, 129, 0.48), 0 6px 14px rgba(0, 0, 0, 0.25);
+          transform: translateY(-2px);
+          background: linear-gradient(135deg, #059669 0%, #047857 100%);
+          box-shadow: 0 14px 30px rgba(5, 150, 105, 0.36), 0 4px 10px rgba(5, 150, 105, 0.18);
         }
 
         .sz-btn-primary:active {
@@ -4613,40 +4767,43 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
           gap: 10px;
           padding: 14px 30px;
           border-radius: 999px;
-          background: rgba(255, 255, 255, 0.08);
-          backdrop-filter: blur(14px);
-          -webkit-backdrop-filter: blur(14px);
-          border: 1.5px solid rgba(52, 211, 153, 0.35);
-          color: #FFFFFF;
+          background: #FFFFFF;
+          border: 1.5px solid #A7F3D0;
+          color: #0F172A;
           font-size: 15.5px;
           font-weight: 700;
           font-family: 'Hind Siliguri', sans-serif;
-          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+          box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
           cursor: pointer;
           transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
         .sz-btn-secondary:hover {
-          transform: translateY(-3px);
-          background: rgba(255, 255, 255, 0.14);
-          border-color: #38BDF8;
-          color: #E0F2FE;
-          box-shadow: 0 14px 32px rgba(56, 189, 248, 0.24);
+          transform: translateY(-2px);
+          background: #F0FDF4;
+          border-color: #10B981;
+          color: #065F46;
+          box-shadow: 0 10px 24px rgba(16, 185, 129, 0.14);
         }
 
         .sz-btn-secondary:active {
           transform: translateY(0) scale(0.98);
         }
 
+        .sz-btn-secondary .hero-btn-live-pulse {
+          background: #EF4444;
+          box-shadow: 0 0 8px rgba(239, 68, 68, 0.55);
+        }
+
         .sz-btn-sec-icon {
-          color: #38BDF8;
+          color: #059669;
         }
 
         .sz-btn-sec-arrow {
-          opacity: 0.75;
+          color: #64748B;
         }
 
-        /* Bottom 4 Colorful Checkmark Trust Pills */
+        /* Bottom 4 Clean Light Checkmark Trust Pills */
         .sz-trust-pills-row {
           display: flex;
           flex-wrap: nowrap;
@@ -4666,9 +4823,7 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
           font-size: 12px;
           font-weight: 700;
           font-family: 'Hind Siliguri', sans-serif;
-          backdrop-filter: blur(10px);
-          -webkit-backdrop-filter: blur(10px);
-          box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+          box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
           transition: transform 0.2s ease;
           white-space: nowrap;
         }
@@ -4684,27 +4839,27 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
         }
 
         .sz-trust-pill-emerald {
-          color: #6EE7B7;
-          background: rgba(6, 78, 59, 0.65);
-          border: 1px solid rgba(52, 211, 153, 0.35);
+          color: #047857;
+          background: #ECFDF5;
+          border: 1px solid #A7F3D0;
         }
 
         .sz-trust-pill-sky {
-          color: #7DD3FC;
-          background: rgba(12, 74, 110, 0.65);
-          border: 1px solid rgba(56, 189, 248, 0.35);
+          color: #0369A1;
+          background: #F0F9FF;
+          border: 1px solid #BAE6FD;
         }
 
         .sz-trust-pill-amber {
-          color: #FCD34D;
-          background: rgba(120, 53, 15, 0.55);
-          border: 1px solid rgba(251, 191, 36, 0.35);
+          color: #B45309;
+          background: #FFFBEB;
+          border: 1px solid #FDE68A;
         }
 
         .sz-trust-pill-indigo {
-          color: #C4B5FD;
-          background: rgba(49, 46, 129, 0.55);
-          border: 1px solid rgba(167, 139, 250, 0.35);
+          color: #4338CA;
+          background: #EEF2FF;
+          border: 1px solid #C7D2FE;
         }
 
         @media (min-width: 992px) {

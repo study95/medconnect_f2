@@ -186,18 +186,18 @@ export default function PayoutRequestModal({ isOpen, onClose, availableBalance =
       }}>
         {/* Top Header */}
         <div style={{
-          padding: '22px 24px 18px',
+          padding: '18px 18px 16px',
           borderBottom: '1px solid #F1F5F9',
           display: 'flex',
-          alignItems: 'flex-start',
+          alignItems: 'center',
           justifyContent: 'space-between',
-          gap: 16
+          gap: 10
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
             <div style={{
-              width: 44,
-              height: 44,
-              borderRadius: 12,
+              width: 38,
+              height: 38,
+              borderRadius: 11,
               background: 'rgba(16, 185, 129, 0.1)',
               color: '#059669',
               display: 'flex',
@@ -205,13 +205,20 @@ export default function PayoutRequestModal({ isOpen, onClose, availableBalance =
               justifyContent: 'center',
               flexShrink: 0
             }}>
-              <Wallet size={22} />
+              <Wallet size={20} />
             </div>
-            <div>
-              <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: '#0F172A' }}>
+            <div style={{ minWidth: 0 }}>
+              <h3 style={{
+                margin: 0,
+                fontSize: 'clamp(14.5px, 4.2vw, 18px)',
+                fontWeight: 800,
+                color: '#0F172A',
+                whiteSpace: 'nowrap',
+                lineHeight: 1.25,
+              }}>
                 কমিশন উইথড্র রিকোয়েস্ট
               </h3>
-              <p style={{ margin: '3px 0 0', fontSize: 12.5, color: '#64748B' }}>
+              <p style={{ margin: '3px 0 0', fontSize: 12, color: '#64748B', whiteSpace: 'nowrap' }}>
                 উপলব্ধ ব্যালেন্স: <strong style={{ color: availableBalance >= 500 ? '#059669' : '#D97706' }}>৳ {availableBalance.toFixed(2)}</strong>
               </p>
             </div>
@@ -224,17 +231,18 @@ export default function PayoutRequestModal({ isOpen, onClose, availableBalance =
               background: '#F1F5F9',
               border: 'none',
               borderRadius: '50%',
-              width: 32,
-              height: 32,
+              width: 30,
+              height: 30,
               color: '#64748B',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               cursor: 'pointer',
+              flexShrink: 0,
               transition: 'all 0.15s ease'
             }}
           >
-            <X size={16} />
+            <X size={15} />
           </button>
         </div>
 
@@ -601,20 +609,22 @@ export default function PayoutRequestModal({ isOpen, onClose, availableBalance =
           </div>
 
           {/* Form Actions */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, flexWrap: 'nowrap' }}>
             <button
               type="button"
               onClick={onClose}
               disabled={loading}
               style={{
-                padding: '9px 18px',
+                padding: '9px 14px',
                 borderRadius: 10,
                 border: '1px solid #CBD5E1',
                 background: '#FFFFFF',
                 color: '#475569',
                 fontSize: 13,
                 fontWeight: 600,
-                cursor: 'pointer'
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+                flexShrink: 0,
               }}
             >
               বাতিল
@@ -623,17 +633,20 @@ export default function PayoutRequestModal({ isOpen, onClose, availableBalance =
               type="submit"
               disabled={loading || availableBalance < 500}
               style={{
-                padding: '10px 22px',
+                padding: '10px 16px',
                 borderRadius: 10,
                 border: 'none',
                 background: (loading || availableBalance < 500) ? '#94A3B8' : '#059669',
                 color: '#FFFFFF',
-                fontSize: 13.5,
+                fontSize: 13,
                 fontWeight: 800,
                 cursor: (loading || availableBalance < 500) ? 'not-allowed' : 'pointer',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: 7,
+                justifyContent: 'center',
+                gap: 6,
+                whiteSpace: 'nowrap',
+                flexShrink: 0,
                 boxShadow: (loading || availableBalance < 500) ? 'none' : '0 2px 8px rgba(5, 150, 105, 0.25)',
                 transition: 'all 0.15s ease'
               }}

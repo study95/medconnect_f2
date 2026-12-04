@@ -20,6 +20,7 @@ import { getBookedSlots, createAppointment } from '../api/appointmentApi'
 import { sendOtp, verifyOtp, patientCheckIdentifier } from '../api/authApi'
 import { useAuth } from '../context/AuthContext'
 import SeoHead from '../components/common/SeoHead'
+import HeroBottomWave from '../components/common/HeroBottomWave'
 import { escapeHtml } from '../utils/sanitizeHtml'
 import { toast } from 'react-hot-toast'
 import { useDialog } from '../hooks/useDialog'
@@ -1661,6 +1662,11 @@ export default function QuickAppointmentPage() {
   const isStep3Active = Boolean(selectedDoctor && selectedTimeSlot && !isStep3Done)
   const lineProgressWidth = isStep2Done ? '100%' : (isStep1Done ? '50%' : '0%')
 
+  // Dynamic calendar emblem date (live-updates when user changes date)
+  const calParts = (selectedDateStr || getBangladeshTodayStr()).split('-').map(Number)
+  const heroCalMonthBn = bnMonthsShort[(calParts[1] || 1) - 1] || ''
+  const heroCalDayBn = toBengaliNumber(calParts[2] || 1)
+
   return (
     <div className="page-wrapper" style={{ background: '#F8FAFC', minHeight: '100vh', paddingTop: 'var(--header-height, 100px)', paddingBottom: 60, fontFamily: "'Inter', sans-serif" }}>
       <SeoHead
@@ -1678,186 +1684,272 @@ export default function QuickAppointmentPage() {
           border: '1px solid #E2E8F0',
           overflow: 'hidden'
         }}>
-          {/* ── OPTION B: CLEAN MINIMALIST HEADER & CONNECTED TIMELINE ── */}
+          {/* ── FRESH BRAND EMERALD-TEAL HERO HEADER WITH LAYERED WAVE ── */}
           <div style={{
-            padding: '22px 22px 18px',
-            background: 'linear-gradient(180deg, #F0FDF8 0%, #FFFFFF 100%)',
-            borderBottom: '1px solid #F1F5F9',
+            position: 'relative',
+            overflow: 'hidden',
+            padding: '24px 24px 44px',
+            background: 'linear-gradient(135deg, #009B63 0%, #059669 52%, #0D9488 100%)',
+            color: '#FFFFFF',
           }}>
-            {/* Top row: Info + Emblem */}
+            {/* Subtle White Dot Texture */}
             <div style={{
+              position: 'absolute',
+              inset: 0,
+              backgroundImage: 'radial-gradient(rgba(255, 255, 255, 0.22) 1.25px, transparent 1.25px)',
+              backgroundSize: '24px 24px',
+              maskImage: 'radial-gradient(ellipse 88% 82% at 50% 35%, #000 35%, transparent 96%)',
+              WebkitMaskImage: 'radial-gradient(ellipse 88% 82% at 50% 35%, #000 35%, transparent 96%)',
+              pointerEvents: 'none',
+            }} />
+            {/* Soft Luminous Ambient Glow */}
+            <div style={{
+              position: 'absolute',
+              top: -60,
+              right: -30,
+              width: 240,
+              height: 240,
+              borderRadius: '50%',
+              background: 'radial-gradient(circle, rgba(167, 243, 208, 0.30) 0%, transparent 70%)',
+              filter: 'blur(30px)',
+              pointerEvents: 'none',
+            }} />
+            <div style={{
+              position: 'absolute',
+              bottom: -40,
+              left: -30,
+              width: 200,
+              height: 200,
+              borderRadius: '50%',
+              background: 'radial-gradient(circle, rgba(56, 189, 248, 0.22) 0%, transparent 70%)',
+              filter: 'blur(32px)',
+              pointerEvents: 'none',
+            }} />
+
+            {/* Top row: Info + Elevated 3D Calendar Emblem */}
+            <div style={{
+              position: 'relative',
+              zIndex: 2,
               display: 'flex',
-              alignItems: 'flex-start',
+              alignItems: 'center',
               justifyContent: 'space-between',
-              gap: 12,
-              marginBottom: 16
+              gap: 14,
             }}>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ marginBottom: 6 }}>
+                <div style={{ marginBottom: 8 }}>
                   <div style={{
                     display: 'inline-flex',
                     alignItems: 'center',
-                    gap: 5,
-                    padding: '2px 9px',
+                    gap: 6,
+                    padding: '4px 12px',
                     borderRadius: 99,
-                    background: '#E8F8F2',
-                    border: '1px solid #A7F3D0',
-                    color: '#009E64',
+                    background: 'rgba(255, 255, 255, 0.16)',
+                    backdropFilter: 'blur(10px)',
+                    WebkitBackdropFilter: 'blur(10px)',
+                    border: '1px solid rgba(255, 255, 255, 0.32)',
+                    color: '#FFFFFF',
                     fontSize: 11.5,
-                    fontWeight: 700,
-                    fontFamily: "'Hind Siliguri', sans-serif"
+                    fontWeight: 800,
+                    fontFamily: "'Hind Siliguri', sans-serif",
+                    boxShadow: '0 2px 10px rgba(0, 0, 0, 0.08)',
                   }}>
-                    <IconBolt size={13} stroke={2.5} />
+                    <IconBolt size={13} stroke={2.5} color="#FEF08A" />
                     <span>কুইক বুকিং</span>
+                    <span className="d-none d-sm-inline" style={{ opacity: 0.55 }}>•</span>
+                    <span className="d-none d-sm-inline" style={{ color: '#FEF08A' }}>৩০ সেকেন্ডে সিরিয়াল</span>
                   </div>
                 </div>
                 <h1 style={{
-                  fontSize: 'clamp(19px, 4.3vw, 23px)',
+                  fontSize: 'clamp(21px, 4.4vw, 26px)',
                   fontWeight: 900,
-                  margin: '0 0 5px',
+                  margin: '0 0 6px',
                   fontFamily: "'Hind Siliguri', sans-serif",
                   letterSpacing: '-0.3px',
-                  lineHeight: 1.25,
-                  background: 'linear-gradient(135deg, #0A2540 0%, #008754 65%, #00B875 100%)',
-                  WebkitBackgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent',
-                  display: 'block'
+                  lineHeight: 1.22,
+                  color: '#FFFFFF',
+                  textShadow: '0 2px 12px rgba(0, 0, 0, 0.14)',
                 }}>
                   দ্রুত অ্যাপয়েন্টমেন্ট নিন
                 </h1>
                 <p style={{
-                  fontSize: 'clamp(11.5px, 2.9vw, 13px)',
-                  color: '#64748B',
+                  fontSize: 'clamp(12px, 3vw, 13.5px)',
+                  color: 'rgba(255, 255, 255, 0.92)',
                   margin: 0,
                   fontWeight: 500,
                   fontFamily: "'Hind Siliguri', sans-serif",
-                  lineHeight: 1.3,
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis'
+                  lineHeight: 1.4,
                 }}>
                   <span className="d-sm-none">মাত্র ৩ ধাপে ডাক্তারের সিরিয়াল নিশ্চিত করুন</span>
-                  <span className="d-none d-sm-inline">মাত্র ৩টি ধাপে সহজে ডাক্তারের সিরিয়াল নিশ্চিত করুন</span>
+                  <span className="d-none d-sm-inline">মাত্র ৩টি সহজ ধাপে পছন্দের ডাক্তারের সিরিয়াল নিশ্চিত করুন</span>
                 </p>
               </div>
 
-              {/* Realistic 3D Medical Calendar Appointment Emblem */}
-              <div style={{
-                position: 'relative',
-                width: 46,
-                height: 48,
-                flexShrink: 0,
-                filter: 'drop-shadow(0 4px 10px rgba(0, 184, 117, 0.22)) drop-shadow(0 2px 4px rgba(15, 23, 42, 0.08))',
-              }}>
-                {/* Stacked Paper Bottom Sheet */}
-                <div style={{
-                  position: 'absolute',
-                  bottom: 0,
-                  left: 2,
-                  right: 2,
-                  height: 40,
-                  background: '#E2E8F0',
-                  borderRadius: 10,
-                }} />
-                
-                {/* Front Calendar Card */}
-                <div style={{
-                  position: 'absolute',
-                  top: 4,
-                  left: 0,
-                  right: 0,
-                  bottom: 2,
-                  background: '#FFFFFF',
-                  borderRadius: 9,
-                  overflow: 'hidden',
-                  border: '1px solid #E2E8F0',
-                  boxShadow: '0 2px 5px rgba(0,0,0,0.05)',
-                }}>
-                  {/* Calendar Header: Emerald gradient bar */}
+              {/* Dynamic Floating 3D Medical Calendar Emblem (No Box Background) */}
+              <style>{`
+                @keyframes qaCalFloat {
+                  0%, 100% { transform: translate3d(0, 0, 0); }
+                  50% { transform: translate3d(0, -5px, 0); }
+                }
+                @keyframes qaCalDatePop {
+                  0% { opacity: 0; }
+                  100% { opacity: 1; }
+                }
+                @keyframes qaCalPing {
+                  0% { transform: scale(1); opacity: 0.75; }
+                  100% { transform: scale(2.2); opacity: 0; }
+                }
+                .qa-dynamic-cal-emblem {
+                  position: relative;
+                  width: 54px;
+                  height: 56px;
+                  flex-shrink: 0;
+                  animation: qaCalFloat 4.2s ease-in-out infinite;
+                  -webkit-font-smoothing: antialiased;
+                }
+                .qa-cal-date-pop {
+                  animation: qaCalDatePop 0.3s ease-out;
+                }
+                .qa-cal-ping-ring {
+                  position: absolute;
+                  inset: -2px;
+                  border-radius: 50%;
+                  background: #6EE7B7;
+                  animation: qaCalPing 1.9s cubic-bezier(0, 0, 0.2, 1) infinite;
+                }
+              `}</style>
+              <div className="qa-dynamic-cal-emblem" title={`${heroCalDayBn} ${heroCalMonthBn}`}>
+                {/* Front Dynamic Calendar Card */}
+                <div
+                  key={selectedDateStr}
+                  className="qa-cal-date-pop"
+                  style={{
+                    position: 'absolute',
+                    top: 5,
+                    left: 0,
+                    right: 0,
+                    bottom: 3,
+                    background: '#FFFFFF',
+                    borderRadius: 11,
+                    overflow: 'hidden',
+                    border: '1.5px solid rgba(255, 255, 255, 0.95)',
+                    boxShadow: '0 8px 18px rgba(0, 0, 0, 0.18)',
+                  }}
+                >
+                  {/* Dynamic Bengali Month Header Bar */}
                   <div style={{
-                    height: 14,
-                    background: 'linear-gradient(135deg, #00B875 0%, #008754 100%)',
+                    height: 17,
+                    background: 'linear-gradient(135deg, #047857 0%, #059669 100%)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
+                    color: '#FFFFFF',
+                    fontSize: 9.5,
+                    fontWeight: 800,
+                    letterSpacing: '0.02em',
+                    fontFamily: "'Hind Siliguri', sans-serif",
+                    lineHeight: 1,
+                    paddingTop: 1,
                   }}>
-                    <div style={{ width: 16, height: 2, background: 'rgba(255,255,255,0.4)', borderRadius: 2 }} />
+                    {heroCalMonthBn}
                   </div>
-                  {/* Calendar Sheet: Verified Checkmark */}
+
+                  {/* Dynamic Bengali Day Number or Confirmed Checkmark */}
                   <div style={{
-                    height: 28,
+                    height: 30,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    background: 'linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%)',
+                    background: 'linear-gradient(180deg, #FFFFFF 0%, #F0FDF4 100%)',
                   }}>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                      <circle cx="12" cy="12" r="10" fill="#E8F8F2" stroke="#00B875" strokeWidth="1.8"/>
-                      <path d="M7.5 12l3 3l6 -6" stroke="#009E64" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/>
-                    </svg>
+                    {isStep3Done ? (
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <circle cx="12" cy="12" r="10" fill="#ECFDF5" stroke="#059669" strokeWidth="2"/>
+                        <path d="M7.5 12l3 3l6 -6" stroke="#059669" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"/>
+                      </svg>
+                    ) : (
+                      <span style={{
+                        fontSize: 19,
+                        fontWeight: 900,
+                        color: '#0F172A',
+                        lineHeight: 1,
+                        fontFamily: "'Hind Siliguri', sans-serif",
+                      }}>
+                        {heroCalDayBn}
+                      </span>
+                    )}
                   </div>
                 </div>
 
-                {/* Realistic Chrome Binder Rings */}
+                {/* Chrome Binder Rings */}
                 <div style={{
                   position: 'absolute',
                   top: 1,
-                  left: 9,
-                  width: 4,
-                  height: 8,
-                  background: 'linear-gradient(180deg, #94A3B8 0%, #475569 50%, #E2E8F0 100%)',
-                  borderRadius: 2,
-                  boxShadow: '0 1px 2px rgba(0,0,0,0.3)',
+                  left: 11,
+                  width: 5,
+                  height: 10,
+                  background: 'linear-gradient(180deg, #FFFFFF 0%, #94A3B8 100%)',
+                  borderRadius: 3,
+                  boxShadow: '0 1px 3px rgba(0,0,0,0.3)',
                   zIndex: 5,
                 }} />
                 <div style={{
                   position: 'absolute',
                   top: 1,
-                  right: 9,
-                  width: 4,
-                  height: 8,
-                  background: 'linear-gradient(180deg, #94A3B8 0%, #475569 50%, #E2E8F0 100%)',
-                  borderRadius: 2,
-                  boxShadow: '0 1px 2px rgba(0,0,0,0.3)',
+                  right: 11,
+                  width: 5,
+                  height: 10,
+                  background: 'linear-gradient(180deg, #FFFFFF 0%, #94A3B8 100%)',
+                  borderRadius: 3,
+                  boxShadow: '0 1px 3px rgba(0,0,0,0.3)',
                   zIndex: 5,
                 }} />
 
-                {/* Active Status Pulse Badge */}
+                {/* Live Pulsing Check Badge */}
                 <div style={{
                   position: 'absolute',
-                  bottom: -1,
-                  right: -2,
-                  width: 13,
-                  height: 13,
+                  bottom: 0,
+                  right: -3,
+                  width: 17,
+                  height: 17,
                   borderRadius: '50%',
-                  background: '#00B875',
+                  background: '#10B981',
                   border: '2px solid #FFFFFF',
-                  boxShadow: '0 1px 4px rgba(0,0,0,0.2)',
+                  boxShadow: '0 2px 6px rgba(0,0,0,0.22)',
                   zIndex: 6,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}>
-                  <div style={{ width: 4, height: 4, borderRadius: '50%', background: '#FFFFFF' }} />
+                  <span className="qa-cal-ping-ring" />
+                  <IconCheck size={9} stroke={3.5} color="#FFFFFF" style={{ position: 'relative', zIndex: 2 }} />
                 </div>
               </div>
             </div>
 
-            {/* Connected Modern Timeline Bar (Dynamic Progress Stepper) */}
+            {/* 3-Layer Soft Wave Transition into Card Body */}
+            <HeroBottomWave fill="#FFFFFF" height={34} mobileHeight={24} />
+          </div>
+
+          {/* ── CONNECTED MODERN 3-STEP PROGRESS STEPPER STRIP ── */}
+          <div style={{
+            padding: '12px 22px 16px',
+            background: '#FFFFFF',
+            borderBottom: '1px solid #F1F5F9',
+          }}>
             <div style={{
               position: 'relative',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              padding: '0 12px'
+              padding: '0 10px'
             }}>
               {/* Connector Track & Animated Fill Line */}
               <div style={{
                 position: 'absolute',
-                top: 13,
-                left: 28,
-                right: 28,
-                height: 2,
+                top: 14,
+                left: 34,
+                right: 34,
+                height: 3,
                 background: '#E2E8F0',
                 zIndex: 1,
                 overflow: 'hidden',
@@ -1866,7 +1958,7 @@ export default function QuickAppointmentPage() {
                 <div style={{
                   width: lineProgressWidth,
                   height: '100%',
-                  background: '#00B875',
+                  background: 'linear-gradient(90deg, #059669 0%, #10B981 100%)',
                   borderRadius: 99,
                   transition: 'width 0.4s cubic-bezier(0.4, 0, 0.2, 1)'
                 }} />
@@ -1879,29 +1971,29 @@ export default function QuickAppointmentPage() {
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
-                gap: 4
+                gap: 5
               }}>
                 <div style={{
-                  width: 26,
-                  height: 26,
+                  width: 30,
+                  height: 30,
                   borderRadius: '50%',
-                  background: isStep1Done ? '#00B875' : '#FFFFFF',
-                  color: isStep1Done ? '#FFFFFF' : '#00A86B',
-                  border: isStep1Done ? '2px solid #FFFFFF' : '2.5px solid #00B875',
+                  background: isStep1Done ? 'linear-gradient(135deg, #00A86B 0%, #059669 100%)' : '#FFFFFF',
+                  color: isStep1Done ? '#FFFFFF' : '#059669',
+                  border: isStep1Done ? '2px solid #FFFFFF' : '2.5px solid #059669',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontSize: 12,
+                  fontSize: 12.5,
                   fontWeight: 800,
-                  boxShadow: isStep1Done ? '0 2px 6px rgba(0, 184, 117, 0.35)' : '0 0 0 3px rgba(0, 184, 117, 0.16)',
+                  boxShadow: isStep1Done ? '0 3px 8px rgba(5, 150, 105, 0.35)' : '0 0 0 4px rgba(16, 185, 129, 0.16)',
                   transition: 'all 0.3s ease'
                 }}>
-                  {isStep1Done ? <IconCheck size={14} stroke={3.2} /> : '১'}
+                  {isStep1Done ? <IconCheck size={15} stroke={3.2} /> : '১'}
                 </div>
                 <span style={{
-                  fontSize: 'clamp(11px, 2.8vw, 12px)',
-                  fontWeight: 700,
-                  color: isStep1Done ? '#009E64' : '#0F172A',
+                  fontSize: 'clamp(11px, 2.8vw, 12.5px)',
+                  fontWeight: 800,
+                  color: isStep1Done ? '#059669' : '#0F172A',
                   fontFamily: "'Hind Siliguri', sans-serif",
                   whiteSpace: 'nowrap',
                   transition: 'color 0.3s ease'
@@ -1918,29 +2010,29 @@ export default function QuickAppointmentPage() {
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
-                gap: 4
+                gap: 5
               }}>
                 <div style={{
-                  width: 26,
-                  height: 26,
+                  width: 30,
+                  height: 30,
                   borderRadius: '50%',
-                  background: isStep2Done ? '#00B875' : (isStep2Active ? '#FFFFFF' : '#F8FAFC'),
-                  color: isStep2Done ? '#FFFFFF' : (isStep2Active ? '#00A86B' : '#94A3B8'),
-                  border: isStep2Done ? '2px solid #FFFFFF' : (isStep2Active ? '2.5px solid #00B875' : '2px solid #CBD5E1'),
+                  background: isStep2Done ? 'linear-gradient(135deg, #00A86B 0%, #059669 100%)' : (isStep2Active ? '#FFFFFF' : '#F8FAFC'),
+                  color: isStep2Done ? '#FFFFFF' : (isStep2Active ? '#059669' : '#94A3B8'),
+                  border: isStep2Done ? '2px solid #FFFFFF' : (isStep2Active ? '2.5px solid #059669' : '2px solid #CBD5E1'),
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontSize: 12,
+                  fontSize: 12.5,
                   fontWeight: (isStep2Done || isStep2Active) ? 800 : 600,
-                  boxShadow: isStep2Done ? '0 2px 6px rgba(0, 184, 117, 0.35)' : (isStep2Active ? '0 0 0 3px rgba(0, 184, 117, 0.16)' : 'none'),
+                  boxShadow: isStep2Done ? '0 3px 8px rgba(5, 150, 105, 0.35)' : (isStep2Active ? '0 0 0 4px rgba(16, 185, 129, 0.16)' : 'none'),
                   transition: 'all 0.3s ease'
                 }}>
-                  {isStep2Done ? <IconCheck size={14} stroke={3.2} /> : '২'}
+                  {isStep2Done ? <IconCheck size={15} stroke={3.2} /> : '২'}
                 </div>
                 <span style={{
-                  fontSize: 'clamp(11px, 2.8vw, 12px)',
-                  fontWeight: (isStep2Done || isStep2Active) ? 700 : 500,
-                  color: isStep2Done ? '#009E64' : (isStep2Active ? '#0F172A' : '#94A3B8'),
+                  fontSize: 'clamp(11px, 2.8vw, 12.5px)',
+                  fontWeight: (isStep2Done || isStep2Active) ? 800 : 500,
+                  color: isStep2Done ? '#059669' : (isStep2Active ? '#0F172A' : '#94A3B8'),
                   fontFamily: "'Hind Siliguri', sans-serif",
                   whiteSpace: 'nowrap',
                   transition: 'color 0.3s ease'
@@ -1957,29 +2049,29 @@ export default function QuickAppointmentPage() {
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
-                gap: 4
+                gap: 5
               }}>
                 <div style={{
-                  width: 26,
-                  height: 26,
+                  width: 30,
+                  height: 30,
                   borderRadius: '50%',
-                  background: isStep3Done ? '#00B875' : (isStep3Active ? '#FFFFFF' : '#F8FAFC'),
-                  color: isStep3Done ? '#FFFFFF' : (isStep3Active ? '#00A86B' : '#94A3B8'),
-                  border: isStep3Done ? '2px solid #FFFFFF' : (isStep3Active ? '2.5px solid #00B875' : '2px solid #CBD5E1'),
+                  background: isStep3Done ? 'linear-gradient(135deg, #00A86B 0%, #059669 100%)' : (isStep3Active ? '#FFFFFF' : '#F8FAFC'),
+                  color: isStep3Done ? '#FFFFFF' : (isStep3Active ? '#059669' : '#94A3B8'),
+                  border: isStep3Done ? '2px solid #FFFFFF' : (isStep3Active ? '2.5px solid #059669' : '2px solid #CBD5E1'),
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontSize: 12,
+                  fontSize: 12.5,
                   fontWeight: (isStep3Done || isStep3Active) ? 800 : 600,
-                  boxShadow: isStep3Done ? '0 2px 6px rgba(0, 184, 117, 0.35)' : (isStep3Active ? '0 0 0 3px rgba(0, 184, 117, 0.16)' : 'none'),
+                  boxShadow: isStep3Done ? '0 3px 8px rgba(5, 150, 105, 0.35)' : (isStep3Active ? '0 0 0 4px rgba(16, 185, 129, 0.16)' : 'none'),
                   transition: 'all 0.3s ease'
                 }}>
-                  {isStep3Done ? <IconCheck size={14} stroke={3.2} /> : '৩'}
+                  {isStep3Done ? <IconCheck size={15} stroke={3.2} /> : '৩'}
                 </div>
                 <span style={{
-                  fontSize: 'clamp(11px, 2.8vw, 12px)',
-                  fontWeight: (isStep3Done || isStep3Active) ? 700 : 500,
-                  color: isStep3Done ? '#009E64' : (isStep3Active ? '#0F172A' : '#94A3B8'),
+                  fontSize: 'clamp(11px, 2.8vw, 12.5px)',
+                  fontWeight: (isStep3Done || isStep3Active) ? 800 : 500,
+                  color: isStep3Done ? '#059669' : (isStep3Active ? '#0F172A' : '#94A3B8'),
                   fontFamily: "'Hind Siliguri', sans-serif",
                   whiteSpace: 'nowrap',
                   transition: 'color 0.3s ease'

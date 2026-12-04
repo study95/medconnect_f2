@@ -532,6 +532,14 @@ function AppNavbar() {
     return 'ম্যানেজমেন্ট প্যানেল'
   }
 
+  const getNotificationsPath = () => {
+    if (isAdmin) return '/admin/notifications'
+    if (isDoctor) return '/doctor/notifications'
+    if (isManager) return '/hospital/notifications'
+    if (isAgent) return '/agent/notifications'
+    return '/notifications'
+  }
+
   const getDashboardPath = () => {
     if (isAdmin) return '/admin/dashboard'
     if (isDoctor) return '/doctor/dashboard'
@@ -1362,8 +1370,8 @@ function AppNavbar() {
                 <span>Career</span>
               </Link>
 
-              {isLoggedIn && isStaff && (
-                <NotificationDropdown targetPath={`${getDashboardPath()}/notifications`} iconColor="#ffffff" />
+              {isLoggedIn && (
+                <NotificationDropdown targetPath={getNotificationsPath()} iconColor="#ffffff" variant="topbar" />
               )}
 
               {isLoggedIn ? (
@@ -1696,7 +1704,10 @@ function AppNavbar() {
             </Link>
 
             {/* Mobile Actions & Menu Toggle */}
-            <div className="d-flex align-items-center">
+            <div className="d-flex align-items-center gap-2">
+              {isLoggedIn && (
+                <NotificationDropdown targetPath={getNotificationsPath()} iconColor="#003820" />
+              )}
               <button 
                 type="button"
                 onClick={() => setExpanded(!expanded)}

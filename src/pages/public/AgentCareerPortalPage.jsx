@@ -25,6 +25,7 @@ import toast from 'react-hot-toast'
 import axiosInstance from '../../api/axiosInstance'
 import agentRecruitmentApi from '../../api/agentRecruitmentApi'
 import TurnstileWidget, { isTurnstileEnabled } from '../../components/common/TurnstileWidget'
+import HeroBottomWave from '../../components/common/HeroBottomWave'
 
 const STEP_TITLES = [
   { id: 1, label: 'ব্যক্তিগত তথ্য' },
@@ -413,9 +414,21 @@ export default function AgentCareerPortalPage({ defaultTab = 'apply' }) {
     <div className="page-wrapper" style={{ minHeight: '100vh', background: '#F8FAFC', paddingBottom: 64 }}>
       <style>{`
         .career-hero {
-          background: linear-gradient(135deg, #064E3B 0%, #0F766E 55%, #0369A1 100%);
+          position: relative;
+          overflow: hidden;
+          background: linear-gradient(135deg, #009B63 0%, #059669 52%, #0D9488 100%);
           color: #FFFFFF;
-          padding: 36px 20px 56px;
+          padding: 36px 20px 92px;
+        }
+        .career-hero::before {
+          content: '';
+          position: absolute;
+          inset: 0;
+          background-image: radial-gradient(rgba(255, 255, 255, 0.22) 1.25px, transparent 1.25px);
+          background-size: 28px 28px;
+          mask-image: radial-gradient(ellipse 82% 68% at 50% 35%, #000 35%, transparent 95%);
+          -webkit-mask-image: radial-gradient(ellipse 82% 68% at 50% 35%, #000 35%, transparent 95%);
+          pointer-events: none;
         }
         .career-apply-grid {
           display: grid;
@@ -431,7 +444,7 @@ export default function AgentCareerPortalPage({ defaultTab = 'apply' }) {
         }
         @media (max-width: 900px) {
           .career-hero {
-            padding: 36px 16px 52px;
+            padding: 36px 16px 72px;
           }
           .career-apply-grid {
             grid-template-columns: 1fr;
@@ -445,7 +458,7 @@ export default function AgentCareerPortalPage({ defaultTab = 'apply' }) {
       `}</style>
       {/* Hero Banner */}
       <div className="career-hero">
-        <div style={{ maxWidth: 1060, margin: '0 auto' }}>
+        <div style={{ maxWidth: 1060, margin: '0 auto', position: 'relative', zIndex: 2 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 20 }}>
             <Link to="/" style={{ color: '#A7F3D0', textDecoration: 'none', fontWeight: 700, fontSize: 13.5, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               <ArrowLeft size={15} /> হোম পেজে ফিরে যান
@@ -488,14 +501,15 @@ export default function AgentCareerPortalPage({ defaultTab = 'apply' }) {
                 <Wallet size={15} /> সহজ উইথড্রয়াল
               </div>
               <div style={{ fontSize: 20, fontWeight: 900, marginTop: 4 }}>bKash / Nagad / Bank</div>
-              <div style={{ fontSize: 11.5, color: '#CBD5E1' }}>সর্বনিম্ন ৳৫০০ হলেই উত্তোলন</div>
+              <div style={{ fontSize: 11.5, color: '#E2E8F0' }}>সর্বনিম্ন ৳৫০০ হলেই উত্তোলন</div>
             </div>
           </div>
         </div>
+        <HeroBottomWave fill="#F8FAFC" />
       </div>
 
       {/* Main Content */}
-      <div style={{ maxWidth: 1060, margin: '-24px auto 0', padding: '0 20px' }}>
+      <div style={{ maxWidth: 1060, margin: '-28px auto 0', padding: '0 20px', position: 'relative', zIndex: 5 }}>
         {/* Mode Switch Tabs */}
         <div style={{ display: 'inline-flex', background: '#FFFFFF', padding: 5, borderRadius: 12, boxShadow: '0 4px 14px rgba(15,23,42,0.08)', border: '1px solid #E2E8F0', marginBottom: 24 }}>
           <button

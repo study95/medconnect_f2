@@ -675,6 +675,7 @@ function App() {
             <Route path="tracker" element={<SubmissionsTrackerPage />} />
             <Route path="submissions" element={<Navigate to="/agent/tracker" replace />} />
             <Route path="wallet" element={<AgentWalletPage />} />
+            <Route path="notifications" element={<div className="container-lg py-3 py-md-4 px-3 px-md-4" style={{ maxWidth: 1120 }}><NotificationsPage /></div>} />
           </Route>
 
           {/* ===== TV DISPLAY ROUTES & ADMIN SECURE ACCESS (Completely standalone) ===== */}
@@ -775,6 +776,7 @@ function App() {
                   <Route path="/rx/view/:id"            element={<PrescriptionVerifyPage />} />
                   <Route path="/rx/verify/:id"          element={<PrescriptionVerifyPage />} />
                   <Route path="/profile"              element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+                  <Route path="/notifications"        element={<ProtectedRoute><div className="container py-4" style={{ maxWidth: 980 }}><NotificationsPage /></div></ProtectedRoute>} />
 
                   <Route path="*" element={<NotFoundPage />} />
                 </Routes>

@@ -27,14 +27,15 @@ import {
   LogIn,
 } from 'lucide-react'
 import BreadcrumbHUD from '../../components/common/BreadcrumbHUD'
+import HeroBottomWave from '../../components/common/HeroBottomWave'
 import agentRecruitmentApi from '../../api/agentRecruitmentApi'
 
 const CAREER_STYLES = `
   .cr-hero-section {
     position: relative;
     overflow: hidden;
-    background: linear-gradient(135deg, #012B1E 0%, #034D36 48%, #00875A 100%);
-    padding: 36px 0 56px;
+    background: linear-gradient(135deg, #009B63 0%, #059669 52%, #0D9488 100%);
+    padding: 36px 0 96px;
     color: #FFFFFF;
   }
   .cr-hero-section::before {
@@ -42,17 +43,17 @@ const CAREER_STYLES = `
     position: absolute;
     inset: 0;
     background:
-      radial-gradient(circle at 82% 22%, rgba(0, 184, 117, 0.30) 0%, transparent 55%),
-      radial-gradient(circle at 10% 85%, rgba(255, 255, 255, 0.08) 0%, transparent 45%);
+      radial-gradient(circle at 82% 22%, rgba(167, 243, 208, 0.28) 0%, transparent 55%),
+      radial-gradient(circle at 10% 85%, rgba(56, 189, 248, 0.20) 0%, transparent 45%);
     pointer-events: none;
   }
   .cr-hero-grid-pattern {
     position: absolute;
     inset: 0;
-    background-image:
-      linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-    background-size: 32px 32px;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.22) 1.25px, transparent 1.25px);
+    background-size: 28px 28px;
+    mask-image: radial-gradient(ellipse 82% 68% at 50% 35%, #000 35%, transparent 95%);
+    -webkit-mask-image: radial-gradient(ellipse 82% 68% at 50% 35%, #000 35%, transparent 95%);
     pointer-events: none;
   }
   .cr-hero-badge {
@@ -561,6 +562,7 @@ export default function CareerLandingPage() {
             ))}
           </Row>
         </Container>
+        <HeroBottomWave fill="#F8FAFC" />
       </div>
 
       {/* ═══════════════════════════════════════════════════

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Container, Row, Col } from 'react-bootstrap'
 import { getContent } from '../../utils/contentService'
 import BreadcrumbHUD from '../../components/common/BreadcrumbHUD'
+import HeroBottomWave from '../../components/common/HeroBottomWave'
 import { useTheme } from '../../context/ThemeContext'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
@@ -45,8 +46,8 @@ const ABOUT_STYLES = `
   .about-hero-section {
     position: relative;
     overflow: hidden;
-    background: linear-gradient(135deg, #012B1E 0%, #034D36 45%, #00875A 100%);
-    padding: 38px 0 52px;
+    background: linear-gradient(135deg, #009B63 0%, #059669 52%, #0D9488 100%);
+    padding: 38px 0 92px;
     margin-bottom: 0;
   }
   .about-hero-section::before {
@@ -54,18 +55,17 @@ const ABOUT_STYLES = `
     position: absolute;
     inset: 0;
     background:
-      radial-gradient(circle at 80% 25%, rgba(0, 184, 117, 0.28) 0%, transparent 55%),
-      radial-gradient(circle at 10% 85%, rgba(255, 255, 255, 0.08) 0%, transparent 45%),
-      radial-gradient(circle at 50% 50%, rgba(2, 43, 30, 0.4) 0%, transparent 70%);
+      radial-gradient(circle at 80% 22%, rgba(167, 243, 208, 0.28) 0%, transparent 55%),
+      radial-gradient(circle at 12% 82%, rgba(56, 189, 248, 0.20) 0%, transparent 45%);
     pointer-events: none;
   }
   .about-hero-grid-pattern {
     position: absolute;
     inset: 0;
-    background-image: 
-      linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-    background-size: 32px 32px;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.22) 1.25px, transparent 1.25px);
+    background-size: 28px 28px;
+    mask-image: radial-gradient(ellipse 82% 68% at 50% 35%, #000 35%, transparent 95%);
+    -webkit-mask-image: radial-gradient(ellipse 82% 68% at 50% 35%, #000 35%, transparent 95%);
     pointer-events: none;
   }
 
@@ -591,6 +591,7 @@ export default function AboutPage() {
             ))}
           </Row>
         </Container>
+        <HeroBottomWave fill="#F8FAFC" />
       </div>
 
       {/* ═══════════════════════════════════════════════════

@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import AuthPromptModal from '../components/common/AuthPromptModal'
 import BreadcrumbHUD from '../components/common/BreadcrumbHUD'
+import HeroBottomWave from '../components/common/HeroBottomWave'
 import LocationPromptBanner from '../components/common/LocationPromptBanner'
 import { useUserLocation } from '../hooks/useUserLocation'
 import { calculateDistance, formatDistance, getGoogleMapsDirectionsUrl, isValidCoordinate } from '../utils/geoUtils'
@@ -370,15 +371,13 @@ export default function PharmacyListPage() {
         .pharmacy-hero-wrapper {
           position: relative;
           overflow: hidden;
-          background-color: #022c22;
+          background-color: #059669;
           background-image:
-            radial-gradient(rgba(110, 231, 183, 0.14) 1.5px, transparent 1.5px),
-            linear-gradient(135deg, #022c22 0%, #064e3b 35%, #047857 78%, #059669 100%);
-          background-size: 26px 26px, 100% 100%;
+            radial-gradient(rgba(255, 255, 255, 0.22) 1.25px, transparent 1.25px),
+            linear-gradient(135deg, #009B63 0%, #059669 52%, #0D9488 100%);
+          background-size: 28px 28px, 100% 100%;
           color: #FFFFFF;
-          padding: 56px 0 76px;
-          border-bottom: 4px solid #10B981;
-          box-shadow: 0 12px 36px rgba(6, 78, 59, 0.25);
+          padding: 56px 0 96px;
         }
         .pharmacy-hero-watermark-cross {
           position: absolute;
@@ -977,6 +976,7 @@ export default function PharmacyListPage() {
             </Col>
           </Row>
         </Container>
+        <HeroBottomWave fill="#F8FAFC" />
       </div>
 
       <Container style={{ marginTop: -26 }}>

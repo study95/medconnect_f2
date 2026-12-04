@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { X, User, Mail, Phone, ShieldCheck, Loader2, AlertCircle, CheckCircle2, Camera } from 'lucide-react'
 import { updateMyProfile } from '../../../api/authApi'
 import { useAuth } from '../../../context/AuthContext'
@@ -12,16 +12,41 @@ export default function AgentProfileModal({ isOpen, onClose }) {
   const [photoPreview, setPhotoPreview] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
+  const wasOpenRef = useRef(false)
+  const objectUrlRef = useRef(null)
+  const fileInputRef = useRef(null)
 
+  const revokePreviewBlob = () => {
+    if (objectUrlRef.current) {
+      URL.revokeObjectURL(objectUrlRef.current)
+      objectUrlRef.current = null
+    }
+  }
+
+  // Initialize form state ONLY on modal open transition (false -> true)
+  // so background AuthContext user refreshes (e.g. window.focus after file picker closes)
+  // never wipe the user's selected photoFile/photoPreview or typed inputs.
   useEffect(() => {
-    if (isOpen && user) {
+    if (isOpen && !wasOpenRef.current && user) {
+      revokePreviewBlob()
       setName(user.name || '')
       setEmail(user.email || '')
       setPhotoFile(null)
       setPhotoPreview(user.photo || user.agent?.photo || null)
       setError(null)
+      if (fileInputRef.current) {
+        fileInputRef.current.value = ''
+      }
+      wasOpenRef.current = true
+    } else if (!isOpen && wasOpenRef.current) {
+      revokePreviewBlob()
+      wasOpenRef.current = false
     }
   }, [isOpen, user])
+
+  useEffect(() => {
+    return () => revokePreviewBlob()
+  }, [])
 
   if (!isOpen) return null
 
@@ -30,6 +55,8 @@ export default function AgentProfileModal({ isOpen, onClose }) {
 
   const handlePhotoChange = (e) => {
     const file = e.target.files?.[0]
+    // Always reset input value so re-selecting the same file still fires onChange
+    e.target.value = ''
     if (!file) return
     if (!file.type.startsWith('image/')) {
       toast.error('অনুগ্রহ করে একটি সঠিক ছবি (JPG, PNG বা WEBP) নির্বাচন করুন।')
@@ -39,10 +66,11 @@ export default function AgentProfileModal({ isOpen, onClose }) {
       toast.error('ছবির সাইজ সর্বোচ্চ ৫ মেগাবাইট হতে পারবে।')
       return
     }
+    revokePreviewBlob()
+    const blobUrl = URL.createObjectURL(file)
+    objectUrlRef.current = blobUrl
     setPhotoFile(file)
-    const reader = new FileReader()
-    reader.onload = () => setPhotoPreview(reader.result)
-    reader.readAsDataURL(file)
+    setPhotoPreview(blobUrl)
   }
 
   const handleSubmit = async (e) => {
@@ -245,6 +273,7 @@ export default function AgentProfileModal({ isOpen, onClose }) {
                 <Camera size={13} />
               </label>
               <input
+                ref={fileInputRef}
                 id="agent-photo-upload"
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
@@ -277,8 +306,12 @@ export default function AgentProfileModal({ isOpen, onClose }) {
                   <button
                     type="button"
                     onClick={() => {
+                      revokePreviewBlob()
                       setPhotoFile(null)
                       setPhotoPreview(user?.photo || user?.agent?.photo || null)
+                      if (fileInputRef.current) {
+                        fileInputRef.current.value = ''
+                      }
                     }}
                     style={{
                       border: 'none',

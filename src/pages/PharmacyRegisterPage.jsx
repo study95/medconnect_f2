@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react'
 import { Container, Row, Col, Form, Spinner, Modal } from 'react-bootstrap'
 import { useNavigate, Link, useLocation } from 'react-router-dom'
 import BreadcrumbHUD from '../components/common/BreadcrumbHUD'
+import HeroBottomWave from '../components/common/HeroBottomWave'
 import {
   IconBuildingStore, IconUser, IconPhone, IconMail, IconMapPin, IconClock,
   IconTruck, IconShieldCheck, IconUpload, IconFileText, IconAlertCircle,
@@ -1400,33 +1401,32 @@ export default function PharmacyRegisterPage() {
           border-color: #86EFAC;
         }
 
-        /* ── HERO RESPONSIVE STYLING ── */
+        /* ── HERO RESPONSIVE STYLING (FRESH BRAND EMERALD-TEAL) ── */
         .pharmacy-hero-header {
           position: relative;
           overflow: hidden;
-          background: linear-gradient(135deg, #064E3B 0%, #065F46 50%, #047857 100%);
+          background: linear-gradient(135deg, #009B63 0%, #059669 52%, #0D9488 100%);
           color: #FFFFFF;
           margin: 16px 12px 20px;
           padding: 20px 14px 24px;
           border-radius: 18px;
-          box-shadow: 0 8px 24px rgba(6, 78, 59, 0.16);
-          border: 1px solid rgba(16, 185, 129, 0.25);
+          box-shadow: 0 8px 24px rgba(5, 150, 105, 0.16);
+          border: 1px solid rgba(255, 255, 255, 0.22);
         }
         @media (min-width: 768px) {
           .pharmacy-hero-header {
-            margin: 0 0 26px 0;
-            padding: 34px 0 42px;
+            margin: 0 0 22px 0;
+            padding: 34px 0 76px;
             border-radius: 0;
             border: none;
-            border-bottom: 4px solid #10B981;
-            box-shadow: 0 4px 20px rgba(6, 78, 59, 0.2);
+            box-shadow: none;
           }
         }
         .pharmacy-hero-pattern {
           position: absolute;
           inset: 0;
-          background-image: radial-gradient(rgba(167, 243, 208, 0.12) 1.5px, transparent 1.5px);
-          background-size: 20px 20px;
+          background-image: radial-gradient(rgba(255, 255, 255, 0.22) 1.25px, transparent 1.25px);
+          background-size: 28px 28px;
           pointer-events: none;
         }
         .pharmacy-hero-badge {
@@ -1709,6 +1709,7 @@ export default function PharmacyRegisterPage() {
             </Col>
           </Row>
         </Container>
+        <HeroBottomWave fill="#F8FAFC" className="d-none d-md-block" />
       </div>
 
       <Container style={{ maxWidth: 960 }}>

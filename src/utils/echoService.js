@@ -278,7 +278,13 @@ export const disconnectEcho = () => {
 /**
  * Subscribe to personal user notifications & status updates.
  */
-export const subscribeToUserChannel = (userId, onDoctorUpdate, onHospitalUpdate, onForceLogout) => {
+export const subscribeToUserChannel = (
+  userId,
+  onDoctorUpdate,
+  onHospitalUpdate,
+  onForceLogout,
+  onNotification
+) => {
   if (!userId) return () => {}
   const echo = getEcho()
   if (!echo) return () => {}
@@ -293,6 +299,9 @@ export const subscribeToUserChannel = (userId, onDoctorUpdate, onHospitalUpdate,
   if (onForceLogout) {
     channel.listen('.session.force_logout', onForceLogout)
   }
+  if (onNotification) {
+    channel.listen('.notification.received', onNotification)
+  }
 
   return () => {
     if (onDoctorUpdate) {
@@ -303,6 +312,9 @@ export const subscribeToUserChannel = (userId, onDoctorUpdate, onHospitalUpdate,
     }
     if (onForceLogout) {
       channel.stopListening('.session.force_logout', onForceLogout)
+    }
+    if (onNotification) {
+      channel.stopListening('.notification.received', onNotification)
     }
     if (echoInstance) {
       echoInstance.leave(`user.${userId}`)

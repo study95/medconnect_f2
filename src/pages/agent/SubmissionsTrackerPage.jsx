@@ -796,7 +796,7 @@ export default function SubmissionsTrackerPage() {
                               )}
                             </div>
                           </td>
-                          <td style={{ padding: '16px 20px', textAlign: 'right' }}>
+                          <td style={{ padding: '16px 20px', textAlign: 'right', whiteSpace: 'nowrap' }}>
                             {item.status === 'revision_requested' ? (
                               <Link
                                 to={item.entity_type === 'hospital' 
@@ -805,6 +805,7 @@ export default function SubmissionsTrackerPage() {
                                 style={{
                                   display: 'inline-flex',
                                   alignItems: 'center',
+                                  justifyContent: 'center',
                                   gap: 6,
                                   padding: '7px 14px',
                                   borderRadius: 8,
@@ -813,10 +814,11 @@ export default function SubmissionsTrackerPage() {
                                   fontSize: 12,
                                   fontWeight: 700,
                                   textDecoration: 'none',
+                                  whiteSpace: 'nowrap',
                                   boxShadow: '0 2px 8px rgba(245, 158, 11, 0.3)'
                                 }}
                               >
-                                <Edit3 size={13} />
+                                <Edit3 size={13} style={{ flexShrink: 0 }} />
                                 <span>সংশোধন করুন</span>
                               </Link>
                             ) : (
@@ -1002,10 +1004,11 @@ export default function SubmissionsTrackerPage() {
                               textDecoration: 'none',
                               boxShadow: '0 2px 8px rgba(245, 158, 11, 0.25)',
                               width: '100%',
-                              boxSizing: 'border-box'
+                              boxSizing: 'border-box',
+                              whiteSpace: 'nowrap'
                             }}
                           >
-                            <Edit3 size={14} />
+                            <Edit3 size={14} style={{ flexShrink: 0 }} />
                             <span>আবেদন সংশোধন করুন (Edit / Fix)</span>
                           </Link>
                         </div>

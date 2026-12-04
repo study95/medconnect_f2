@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import AuthPromptModal from '../components/common/AuthPromptModal'
 import BreadcrumbHUD from '../components/common/BreadcrumbHUD'
+import HeroBottomWave from '../components/common/HeroBottomWave'
 import {
   IconAmbulance, IconPhone, IconMapPin, IconSearch, IconBuildingHospital,
   IconShieldCheck, IconClock, IconAlertTriangle, IconX, IconExternalLink,
@@ -342,15 +343,13 @@ export default function AmbulancesPage() {
         .ambulance-hero-wrapper {
           position: relative;
           overflow: hidden;
-          background-color: #4C0519;
+          background-color: #DC2626;
           background-image:
-            radial-gradient(rgba(254, 205, 211, 0.15) 1.5px, transparent 1.5px),
-            linear-gradient(135deg, #4C0519 0%, #881337 32%, #B91C1C 68%, #DC2626 100%);
-          background-size: 26px 26px, 100% 100%;
+            radial-gradient(rgba(255, 255, 255, 0.22) 1.25px, transparent 1.25px),
+            linear-gradient(135deg, #DC2626 0%, #E11D48 54%, #F43F5E 100%);
+          background-size: 28px 28px, 100% 100%;
           color: #FFFFFF;
-          padding: 124px 0 68px;
-          border-bottom: 4px solid #EF4444;
-          box-shadow: 0 14px 40px rgba(136, 19, 55, 0.35);
+          padding: 124px 0 96px;
         }
         .ambulance-hero-title-wrap {
           display: flex;
@@ -1383,6 +1382,7 @@ export default function AmbulancesPage() {
             </Col>
           </Row>
         </Container>
+        <HeroBottomWave fill="#F8FAFC" />
       </div>
 
       <Container className="ambulance-content-container">

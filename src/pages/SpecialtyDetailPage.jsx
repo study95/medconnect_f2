@@ -178,10 +178,10 @@ export default function SpecialtyDetailPage() {
           position: relative;
           padding: 26px 22px;
           border-radius: 20px;
-          background: linear-gradient(135deg, #064E3B 0%, #047857 52%, #059669 100%);
-          box-shadow: 0 16px 40px -10px rgba(4, 120, 87, 0.38), 0 4px 16px rgba(0, 0, 0, 0.08);
+          background: linear-gradient(135deg, #009B63 0%, #059669 52%, #0D9488 100%);
+          box-shadow: 0 16px 40px -10px rgba(5, 150, 105, 0.30), 0 4px 16px rgba(0, 0, 0, 0.06);
           overflow: hidden;
-          border: 1px solid rgba(255, 255, 255, 0.15);
+          border: 1px solid rgba(255, 255, 255, 0.2);
         }
         @media (min-width: 768px) {
           .specialty-hero-card {

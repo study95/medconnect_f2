@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Container, Row, Col } from 'react-bootstrap'
 import BreadcrumbHUD from '../../components/common/BreadcrumbHUD'
+import HeroBottomWave from '../../components/common/HeroBottomWave'
 import { getContent } from '../../utils/contentService'
 import { 
   ShieldCheck, 
@@ -320,36 +321,31 @@ export default function LegalPage() {
   return (
     <div className="page-wrapper legal-page-wrapper" style={{ background: '#F8FAFC', minHeight: '100vh', paddingBottom: 'calc(96px + env(safe-area-inset-bottom, 16px))' }}>
       <style>{`
-        /* ── HERO & AMBIENT HEADER ── */
+        /* ── HERO & AMBIENT HEADER (FRESH BRAND EMERALD-TEAL) ── */
         .legal-hero {
-          background: radial-gradient(120% 90% at 50% -10%, #065F46 0%, #033C2D 35%, #01241C 70%, #01120D 100%);
-          padding: 0 0 65px;
+          background: linear-gradient(135deg, #009B63 0%, #059669 52%, #0D9488 100%);
+          padding: 0 0 96px;
           position: relative;
           overflow: hidden;
           color: white;
-          border-bottom: 1.5px solid rgba(52, 211, 153, 0.22);
-          box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.35);
         }
         .legal-hero::before {
           content: '';
           position: absolute;
           inset: 0;
           background: 
-            radial-gradient(circle at 50% -10%, rgba(0, 255, 176, 0.20) 0%, transparent 60%),
-            radial-gradient(circle at 88% 25%, rgba(16, 185, 129, 0.16) 0%, transparent 45%),
-            radial-gradient(circle at 12% 70%, rgba(14, 165, 233, 0.12) 0%, transparent 45%);
+            radial-gradient(circle at 85% 20%, rgba(167, 243, 208, 0.24) 0%, transparent 50%),
+            radial-gradient(circle at 12% 70%, rgba(56, 189, 248, 0.20) 0%, transparent 48%);
           pointer-events: none;
           z-index: 1;
         }
         .legal-hero-grid {
           position: absolute;
           inset: 0;
-          background-image: 
-            linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-            linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
-          background-size: 36px 36px;
-          mask-image: radial-gradient(ellipse 80% 60% at 50% 30%, #000 50%, transparent 100%);
-          -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 30%, #000 50%, transparent 100%);
+          background-image: radial-gradient(rgba(255, 255, 255, 0.22) 1.25px, transparent 1.25px);
+          background-size: 28px 28px;
+          mask-image: radial-gradient(ellipse 82% 68% at 50% 35%, #000 35%, transparent 95%);
+          -webkit-mask-image: radial-gradient(ellipse 82% 68% at 50% 35%, #000 35%, transparent 95%);
           pointer-events: none;
           z-index: 1;
         }
@@ -357,10 +353,10 @@ export default function LegalPage() {
           position: absolute;
           top: -120px;
           right: 5%;
-          width: 520px;
-          height: 520px;
+          width: 480px;
+          height: 480px;
           border-radius: 50%;
-          background: radial-gradient(circle, rgba(0, 255, 176, 0.24) 0%, rgba(5, 150, 105, 0.08) 50%, transparent 70%);
+          background: radial-gradient(circle, rgba(167, 243, 208, 0.26) 0%, transparent 70%);
           filter: blur(50px);
           pointer-events: none;
           z-index: 1;
@@ -372,18 +368,15 @@ export default function LegalPage() {
           width: 440px;
           height: 440px;
           border-radius: 50%;
-          background: radial-gradient(circle, rgba(14, 165, 233, 0.16) 0%, rgba(6, 78, 59, 0.05) 50%, transparent 70%);
+          background: radial-gradient(circle, rgba(56, 189, 248, 0.20) 0%, transparent 70%);
           filter: blur(50px);
           pointer-events: none;
           z-index: 1;
         }
         .legal-hero-highlight {
-          background: linear-gradient(135deg, #A7F3D0 0%, #00FFB0 50%, #34D399 100%);
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
+          color: #FEF08A;
           display: inline-block;
           font-weight: 900;
-          filter: drop-shadow(0 2px 14px rgba(0, 255, 176, 0.35));
         }
 
         /* ── MOBILE HORIZONTAL PILL NAV ── */
@@ -906,7 +899,7 @@ export default function LegalPage() {
         }
         @media (max-width: 767.98px) {
           .legal-hero {
-            padding: 18px 0 28px !important;
+            padding: 18px 0 54px !important;
           }
         }
       `}</style>
@@ -916,15 +909,6 @@ export default function LegalPage() {
         <div className="legal-hero-grid" />
         <div className="legal-hero-glow-1" />
         <div className="legal-hero-glow-2" />
-
-        {/* Subtle Ambient Waves & Light Lines */}
-        <div style={{ position: 'absolute', inset: 0, opacity: 0.22, pointerEvents: 'none', overflow: 'hidden', zIndex: 1 }}>
-          <svg width="100%" height="100%" viewBox="0 0 1440 380" fill="none" preserveAspectRatio="none">
-            <path d="M-100 260 C300 380, 700 100, 1100 230 C1300 300, 1500 160, 1600 180" stroke="rgba(0, 255, 176, 0.45)" strokeWidth="1.5" fill="none" />
-            <path d="M-100 210 C350 330, 750 60, 1150 180 C1350 250, 1550 120, 1600 140" stroke="rgba(56, 189, 248, 0.40)" strokeWidth="1" strokeDasharray="6 6" fill="none" />
-            <path d="M-100 310 C250 430, 650 150, 1050 280 C1250 350, 1450 210, 1600 230" stroke="rgba(255, 255, 255, 0.16)" strokeWidth="1" fill="none" />
-          </svg>
-        </div>
 
         <BreadcrumbHUD links={[{ label: 'আইনি ও পলিসি কেন্দ্র' }]} variant="light" />
 
@@ -1068,6 +1052,7 @@ export default function LegalPage() {
             </Col>
           </Row>
         </Container>
+        <HeroBottomWave fill="#F8FAFC" />
       </section>
 
       {/* ── MOBILE HORIZONTAL PILL NAV (TOUCH-OPTIMIZED) ── */}

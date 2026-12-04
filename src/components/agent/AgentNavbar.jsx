@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import agentApi from '../../api/agentApi'
+import NotificationDropdown from '../layout/NotificationDropdown'
 
 export default function AgentNavbar() {
   const { user, isAdmin, isSuperAdmin } = useAuth()
@@ -116,8 +117,10 @@ export default function AgentNavbar() {
           })}
         </nav>
 
-        {/* Right: Wallet Balance & Admin Desk shortcut */}
+        {/* Right: Notification Bell, Wallet Balance & Admin Desk shortcut */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <NotificationDropdown targetPath="/agent/notifications" iconColor="#334155" />
+
           <Link
             to="/agent/wallet"
             style={{

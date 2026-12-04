@@ -10,12 +10,12 @@ export const purchaseSubscription = (data) => axiosInstance.post('/subscription/
 export const getSubscriptionStatus = () => axiosInstance.get('/subscription/status')
 export const getSubscriptionHistory = () => axiosInstance.get('/subscription/history')
 
-// ===== DOCTOR NOTIFICATIONS =====
-export const getNotifications = (params) => axiosInstance.get('/notifications', { params })
-export const getPopupNotifications = () => axiosInstance.get('/notifications/popups')
-export const getUnreadCount = () => axiosInstance.get('/notifications/unread-count')
-export const markNotificationRead = (id) => axiosInstance.put(`/notifications/${id}/read`)
-export const markAllNotificationsRead = () => axiosInstance.post('/notifications/mark-all-read')
+// ===== UNIFIED NOTIFICATIONS =====
+export const getNotifications = (params) => axiosInstance.get('/v1/notifications', { params })
+export const getPopupNotifications = () => axiosInstance.get('/v1/notifications/popups', { headers: { 'X-Background-Poll': 'true' } })
+export const getUnreadCount = () => axiosInstance.get('/v1/notifications/unread-count', { headers: { 'X-Background-Poll': 'true' } })
+export const markNotificationRead = (id) => axiosInstance.put(`/v1/notifications/${encodeURIComponent(String(id))}/read`)
+export const markAllNotificationsRead = () => axiosInstance.post('/v1/notifications/mark-all-read')
 
 // ===== ADMIN: PACKAGES =====
 export const getAdminPackages = () => axiosInstance.get('/admin/packages')

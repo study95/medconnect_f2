@@ -23,6 +23,7 @@ import { toast } from 'react-hot-toast'
 import adminAgentApi from '../../../api/adminAgentApi'
 import AgentCreateModal from '../../../features/adminAgent/components/AgentCreateModal'
 import AgentCommissionOverrideModal from '../../../features/adminAgent/components/AgentCommissionOverrideModal'
+import AgentStatusActionModal from '../../../features/adminAgent/components/AgentStatusActionModal'
 import ListToolbar from '../../../components/admin/ListToolbar'
 import TableFooter from '../../../components/admin/TableFooter'
 import EmptyState from '../../../components/common/EmptyState'
@@ -36,6 +37,7 @@ export default function AgentDirectoryPage() {
   const [refreshing, setRefreshing] = useState(false)
   const [createModalOpen, setCreateModalOpen] = useState(false)
   const [commissionAgent, setCommissionAgent] = useState(null)
+  const [statusModalState, setStatusModalState] = useState({ open: false, agent: null, targetStatus: 'suspended' })
   const [showFilters, setShowFilters] = useState(false)
   const [actionInProgress, setActionInProgress] = useState(null)
 
@@ -103,20 +105,27 @@ export default function AgentDirectoryPage() {
 
 
 
-  const handleToggleStatus = async (agent) => {
+  const handleToggleStatus = (agent) => {
     const newStatus = agent.status === 'active' ? 'suspended' : 'active'
+    setStatusModalState({ open: true, agent, targetStatus: newStatus })
+  }
+
+  const handleConfirmStatusUpdate = async (reasonText) => {
+    const { agent, targetStatus } = statusModalState
+    if (!agent) return
     setActionInProgress(agent.id)
     try {
       await adminAgentApi.updateAgentStatus(
-        agent.id, 
-        newStatus, 
-        newStatus === 'suspended' ? 'Suspended by admin governance' : 'Re-activated by admin'
+        agent.id,
+        targetStatus,
+        reasonText || (targetStatus === 'suspended' ? 'Suspended by admin governance' : null)
       )
       toast.success(
-        newStatus === 'active' 
-          ? `Agent ${agent.agent_code} successfully activated!` 
+        targetStatus === 'active'
+          ? `Agent ${agent.agent_code} successfully activated!`
           : `Agent ${agent.agent_code} suspended.`
       )
+      setStatusModalState({ open: false, agent: null, targetStatus: 'suspended' })
       await fetchAgents(true)
     } catch (err) {
       console.error('Failed to toggle agent status:', err)
@@ -396,7 +405,7 @@ export default function AgentDirectoryPage() {
                     <th style={{ paddingLeft: 20 }}>Agent Code</th>
                     <th>Agent Identity</th>
                     <th>Contact Info</th>
-                    <th>Ledger Wallet</th>
+                    <th>Wallet Balance</th>
                     <th>Commission Tier</th>
                     <th style={{ textAlign: 'center' }}>Status</th>
                     <th style={{ textAlign: 'right', paddingRight: 20 }}>Actions</th>
@@ -485,19 +494,56 @@ export default function AgentDirectoryPage() {
                           </div>
                         </td>
 
-                        {/* Ledger Wallet */}
-                        <td>
-                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'var(--admin-bg)', border: '1px solid var(--admin-border)', padding: '5px 10px', borderRadius: 8 }}>
-                            <Wallet size={14} color="#8B5CF6" />
-                            <div>
-                              <div style={{ fontFamily: 'ui-monospace, monospace', fontSize: 11.5, fontWeight: 700, color: 'var(--admin-text)' }}>
-                                {agent.ledger_account?.account_number || `ACC-AGT-${agent.id}`}
+                        {/* Wallet Balance */}
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          {(() => {
+                            const ws = agent.wallet_summary || {}
+                            const available = Number(ws.available_balance || 0)
+                            const pending = Number(ws.pending_payouts || 0)
+                            const earned = Number(ws.lifetime_earnings || 0)
+                            const fmt = (val) => val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+                            return (
+                              <div
+                                title={`Account: ${agent.ledger_account?.account_number || `ACC-AGT-${agent.id}`} | Total Earned: ৳${fmt(earned)}`}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 8,
+                                  background: available > 0 ? 'rgba(0, 184, 117, 0.06)' : 'var(--admin-bg)',
+                                  border: available > 0 ? '1px solid rgba(0, 184, 117, 0.22)' : '1px solid var(--admin-border)',
+                                  padding: '5px 10px',
+                                  borderRadius: 8,
+                                }}
+                              >
+                                <Wallet size={14} color={available > 0 ? '#059669' : '#94A3B8'} style={{ flexShrink: 0 }} />
+                                <div>
+                                  <div style={{
+                                    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                                    fontSize: 13,
+                                    fontWeight: 800,
+                                    color: available > 0 ? '#059669' : 'var(--admin-text)',
+                                    lineHeight: 1.2,
+                                  }}>
+                                    ৳{fmt(available)}
+                                  </div>
+                                  <div style={{
+                                    fontSize: 10.5,
+                                    fontWeight: 600,
+                                    color: pending > 0 ? '#D97706' : 'var(--admin-text-muted)',
+                                    marginTop: 2,
+                                    lineHeight: 1.15,
+                                  }}>
+                                    {pending > 0
+                                      ? `Pending: ৳${fmt(pending)}`
+                                      : earned > 0
+                                        ? `Total Earned: ৳${fmt(earned)}`
+                                        : 'No earnings yet'}
+                                  </div>
+                                </div>
                               </div>
-                              <div style={{ fontSize: 10, color: '#8B5CF6', fontWeight: 700, textTransform: 'uppercase' }}>
-                                Double-Entry Liability
-                              </div>
-                            </div>
-                          </div>
+                            )
+                          })()}
                         </td>
 
                         {/* Commission Tier */}
@@ -648,6 +694,16 @@ export default function AgentDirectoryPage() {
         isOpen={Boolean(commissionAgent)}
         onClose={() => setCommissionAgent(null)}
         onSaved={() => fetchAgents(true)}
+      />
+
+      {/* ── Suspend / Activate Agent Reason Popup Modal ── */}
+      <AgentStatusActionModal
+        agent={statusModalState.agent}
+        targetStatus={statusModalState.targetStatus}
+        isOpen={statusModalState.open}
+        submitting={actionInProgress === statusModalState.agent?.id}
+        onClose={() => setStatusModalState({ open: false, agent: null, targetStatus: 'suspended' })}
+        onConfirm={handleConfirmStatusUpdate}
       />
     </div>
   )

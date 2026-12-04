@@ -20,7 +20,8 @@ import {
   Eye,
   FileCheck,
   Calendar,
-  RefreshCw
+  RefreshCw,
+  Copy
 } from 'lucide-react'
 import { toast } from 'react-hot-toast'
 import { safeHttpUrl } from '../../../utils/sanitizeHtml'
@@ -46,12 +47,41 @@ export default function OnboardingSplitViewer({ request, onClose, onDecisionComp
   const [showReopenPrompt, setShowReopenPrompt] = useState(false)
   const [reopenNotes, setReopenNotes] = useState('')
   const [reopening, setReopening] = useState(false)
+  const [copiedBmdc, setCopiedBmdc] = useState(false)
 
   if (!request) return null
 
   const payload = request.payload || {}
   const documents = Array.isArray(request.documents) ? request.documents : []
   const isHospital = request.entity_type === 'hospital'
+  const bmdcCode = String(payload.bmdc || payload.license_number || '').trim()
+
+  const handleCopyBmdc = async (showPasteHint = false) => {
+    if (!bmdcCode) return
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(bmdcCode)
+      } else {
+        const ta = document.createElement('textarea')
+        ta.value = bmdcCode
+        ta.style.position = 'fixed'
+        ta.style.opacity = '0'
+        document.body.appendChild(ta)
+        ta.select()
+        document.execCommand('copy')
+        document.body.removeChild(ta)
+      }
+      setCopiedBmdc(true)
+      toast.success(
+        showPasteHint
+          ? `BMDC নম্বর (${bmdcCode}) কপি হয়েছে — BMDC পেজে গিয়ে Ctrl+V দিয়ে পেস্ট করুন`
+          : `BMDC নম্বর (${bmdcCode}) কপি করা হয়েছে`
+      )
+      setTimeout(() => setCopiedBmdc(false), 2000)
+    } catch {
+      toast.error('কপি করা যায়নি, অনুগ্রহ করে ম্যানুয়ালি কপি করুন।')
+    }
+  }
 
   const isApproved = request.status === 'approved'
   const isRejected = request.status === 'rejected'
@@ -434,9 +464,35 @@ export default function OnboardingSplitViewer({ request, onClose, onDecisionComp
                   <>
                     <div>
                       <span style={{ fontSize: 11, color: 'var(--admin-text-muted, #64748B)', display: 'block' }}>BMDC Reg. No</span>
-                      <span style={{ fontFamily: 'ui-monospace, monospace', fontSize: 14, fontWeight: 800, color: '#00B875' }}>
-                        {payload.bmdc || payload.license_number || 'N/A'}
-                      </span>
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
+                        <span style={{ fontFamily: 'ui-monospace, monospace', fontSize: 14, fontWeight: 800, color: '#00B875' }}>
+                          {bmdcCode || 'N/A'}
+                        </span>
+                        {bmdcCode && (
+                          <button
+                            type="button"
+                            onClick={() => handleCopyBmdc(false)}
+                            title="BMDC নম্বর কপি করুন"
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
+                              padding: '2px 7px',
+                              borderRadius: 6,
+                              border: copiedBmdc ? '1px solid #10B981' : '1px solid var(--admin-border, #CBD5E1)',
+                              background: copiedBmdc ? 'rgba(16, 185, 129, 0.12)' : 'var(--admin-card-bg, #FFFFFF)',
+                              color: copiedBmdc ? '#059669' : 'var(--admin-text-muted, #475569)',
+                              fontSize: 10.5,
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                              whiteSpace: 'nowrap'
+                            }}
+                          >
+                            {copiedBmdc ? <Check size={11} /> : <Copy size={11} />}
+                            <span>{copiedBmdc ? 'Copied' : 'Copy'}</span>
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     <div>
@@ -845,41 +901,43 @@ export default function OnboardingSplitViewer({ request, onClose, onDecisionComp
                   </div>
                 )}
               </div>
-            ) : isRevisionRequested ? (
-              <div style={{
-                background: 'rgba(245, 158, 11, 0.08)',
-                border: '1.5px solid rgba(245, 158, 11, 0.35)',
-                borderRadius: 14,
-                padding: 18,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 12
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <AlertTriangle size={20} color="#D97706" />
-                  <span style={{ fontSize: 13, fontWeight: 800, color: '#92400E', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                    সংশোধন চাওয়া হয়েছে (Awaiting Agent Revision)
-                  </span>
-                </div>
-                <p style={{ margin: 0, fontSize: 12.5, color: '#B45309', lineHeight: 1.5 }}>
-                  এজেন্টকে তথ্য বা নথিপত্র পুনরায় জমা দেওয়ার নির্দেশনা পাঠানো হয়েছে। এজেন্ট আপডেট সাবমিট না করা পর্যন্ত আবেদনটি এই স্ট্যাটাসে থাকবে।
-                </p>
-                {request.admin_notes && (
+            ) : (
+              /* ACTIVE REVIEW ENGINE FOR SUBMITTED / UNDER_REVIEW / REVISION_REQUESTED */
+              <>
+                {isRevisionRequested && (
                   <div style={{
-                    background: '#ffffff',
-                    padding: '12px 14px',
-                    borderRadius: 10,
-                    border: '1px solid rgba(245, 158, 11, 0.25)',
-                    fontSize: 12
+                    background: 'rgba(245, 158, 11, 0.08)',
+                    border: '1.5px solid rgba(245, 158, 11, 0.35)',
+                    borderRadius: 14,
+                    padding: 16,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 10
                   }}>
-                    <span style={{ color: '#64748B', display: 'block', fontSize: 11, fontWeight: 600 }}>এজেন্টের প্রতি নির্দেশনা:</span>
-                    <strong style={{ color: '#B45309' }}>{request.admin_notes}</strong>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <AlertTriangle size={18} color="#D97706" />
+                      <span style={{ fontSize: 12.5, fontWeight: 800, color: '#92400E', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                        সংশোধন চাওয়া হয়েছে (Awaiting Agent Revision)
+                      </span>
+                    </div>
+                    <p style={{ margin: 0, fontSize: 12, color: '#B45309', lineHeight: 1.5 }}>
+                      এজেন্টকে সংশোধনের নির্দেশনা পাঠানো হয়েছে। তবে ভুলবশত রিভিশন চাওয়া হয়ে থাকলে বা প্রয়োজনে আপনি নিচে থেকে সরাসরি <strong>অনুমোদন (Approve)</strong>, <strong>বাতিল (Reject)</strong> অথবা <strong>রিভিশন বাতিল (Re-open)</strong> করতে পারেন।
+                    </p>
+                    {request.admin_notes && (
+                      <div style={{
+                        background: 'var(--admin-card-bg, #ffffff)',
+                        padding: '10px 12px',
+                        borderRadius: 10,
+                        border: '1px solid rgba(245, 158, 11, 0.25)',
+                        fontSize: 12
+                      }}>
+                        <span style={{ color: 'var(--admin-text-muted, #64748B)', display: 'block', fontSize: 11, fontWeight: 600 }}>বর্তমান নির্দেশনা:</span>
+                        <strong style={{ color: '#B45309' }}>{request.admin_notes}</strong>
+                      </div>
+                    )}
                   </div>
                 )}
-              </div>
-            ) : (
-              /* ACTIVE REVIEW ENGINE FOR SUBMITTED / UNDER_REVIEW */
-              <>
+
                 {/* BMDC Verification Guard Checkbox */}
                 {request.entity_type === 'doctor' && (
                   <div style={{
@@ -888,29 +946,58 @@ export default function OnboardingSplitViewer({ request, onClose, onDecisionComp
                     borderRadius: 14,
                     padding: 16
                   }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <ShieldCheck size={20} color="#00B875" />
                         <span style={{ fontSize: 13, fontWeight: 800, color: 'var(--admin-text, #0F172A)' }}>
                           BMDC Registry Verification Guard
                         </span>
                       </div>
-                      <a
-                        href="https://bmdc.org.bd"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{
-                          fontSize: 11.5,
-                          fontWeight: 700,
-                          color: '#0284C7',
-                          textDecoration: 'none',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 4
-                        }}
-                      >
-                        <span>Check BMDC ↗</span>
-                      </a>
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                        {bmdcCode && (
+                          <button
+                            type="button"
+                            onClick={() => handleCopyBmdc(false)}
+                            title="BMDC নম্বর কপি করুন"
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
+                              padding: '3px 8px',
+                              borderRadius: 6,
+                              border: copiedBmdc ? '1px solid #10B981' : '1px solid rgba(2, 132, 199, 0.25)',
+                              background: copiedBmdc ? 'rgba(16, 185, 129, 0.12)' : 'var(--admin-card-bg, #FFFFFF)',
+                              color: copiedBmdc ? '#059669' : '#0369A1',
+                              fontSize: 11,
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                              whiteSpace: 'nowrap'
+                            }}
+                          >
+                            {copiedBmdc ? <Check size={12} /> : <Copy size={12} />}
+                            <span>{copiedBmdc ? 'Copied' : 'Copy BMDC'}</span>
+                          </button>
+                        )}
+                        <a
+                          href="https://verify.bmdc.org.bd/"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => handleCopyBmdc(true)}
+                          title="BMDC নম্বর কপি করে verify.bmdc.org.bd ওপেন করুন"
+                          style={{
+                            fontSize: 11.5,
+                            fontWeight: 700,
+                            color: '#0284C7',
+                            textDecoration: 'none',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                            whiteSpace: 'nowrap'
+                          }}
+                        >
+                          <span>Check BMDC ↗</span>
+                        </a>
+                      </div>
                     </div>
 
                     <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, cursor: 'pointer', marginTop: 8, userSelect: 'none' }}>
@@ -1008,7 +1095,7 @@ export default function OnboardingSplitViewer({ request, onClose, onDecisionComp
                       }}
                     >
                       <AlertTriangle size={18} />
-                      <span>Request Revision</span>
+                      <span>{isRevisionRequested ? 'Update Revision' : 'Request Revision'}</span>
                     </button>
 
                     <button
@@ -1271,7 +1358,8 @@ export default function OnboardingSplitViewer({ request, onClose, onDecisionComp
           background: 'var(--admin-bg, #F8FAFC)',
           display: 'flex',
           alignItems: 'center',
-          justifyContent: isAudited ? 'space-between' : 'flex-end',
+          justifyContent: (isAudited || isRevisionRequested) ? 'space-between' : 'flex-end',
+          flexWrap: 'wrap',
           gap: 12
         }}>
           {isAudited ? (
@@ -1341,81 +1429,93 @@ export default function OnboardingSplitViewer({ request, onClose, onDecisionComp
                 বন্ধ করুন (Close)
               </button>
             </>
-          ) : isRevisionRequested ? (
-            <button
-              type="button"
-              onClick={onClose}
-              className="admin-btn admin-btn-secondary"
-              style={{
-                padding: '0 24px',
-                height: 38,
-                borderRadius: 10,
-                fontSize: 13,
-                fontWeight: 600,
-                cursor: 'pointer'
-              }}
-            >
-              বন্ধ করুন (Close)
-            </button>
           ) : (
             <>
-              <button
-                type="button"
-                onClick={onClose}
-                disabled={loading || Boolean(decisionSuccess)}
-                style={{
-                  padding: '0 18px',
-                  height: 40,
-                  borderRadius: 10,
-                  border: '1px solid var(--admin-border, #CBD5E1)',
-                  background: 'transparent',
-                  color: 'var(--admin-text, #475569)',
-                  fontSize: 13,
-                  fontWeight: 600,
-                  cursor: loading ? 'not-allowed' : 'pointer'
-                }}
-              >
-                Cancel
-              </button>
+              {isRevisionRequested && (
+                <button
+                  type="button"
+                  onClick={handleReopen}
+                  disabled={reopening || loading || Boolean(decisionSuccess)}
+                  style={{
+                    padding: '0 14px',
+                    height: 38,
+                    borderRadius: 10,
+                    border: '1px solid #93C5FD',
+                    background: 'rgba(59, 130, 246, 0.08)',
+                    color: '#2563EB',
+                    fontSize: 12.5,
+                    fontWeight: 700,
+                    cursor: (reopening || loading) ? 'not-allowed' : 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    whiteSpace: 'nowrap'
+                  }}
+                >
+                  {reopening ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
+                  <span>রিভিশন বাতিল করে যাচাইয়ে ফিরুন</span>
+                </button>
+              )}
 
-              <button
-                type="button"
-                onClick={handleDecision}
-                disabled={loading || Boolean(decisionSuccess)}
-                className="admin-btn admin-btn-primary"
-                style={{
-                  height: 40,
-                  padding: '0 24px',
-                  borderRadius: 10,
-                  fontWeight: 700,
-                  fontSize: 13,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  cursor: loading || Boolean(decisionSuccess) ? 'not-allowed' : 'pointer',
-                  background: actionType === 'approve' 
-                    ? 'linear-gradient(135deg, #00B875, #009E64)' 
-                    : actionType === 'reject' 
-                    ? 'linear-gradient(135deg, #EF4444, #DC2626)' 
-                    : 'linear-gradient(135deg, #F59E0B, #D97706)',
-                  boxShadow: actionType === 'approve' 
-                    ? '0 4px 14px rgba(0, 184, 117, 0.35)' 
-                    : actionType === 'reject' 
-                    ? '0 4px 14px rgba(239, 68, 68, 0.35)' 
-                    : '0 4px 14px rgba(245, 158, 11, 0.35)',
-                }}
-              >
-                {loading && <Loader2 size={16} className="animate-spin" />}
-                <span>
-                  {loading
-                    ? 'Processing...'
-                    : actionType === 'approve'
-                    ? (request.entity_type === 'hospital' ? 'Approve & Provision Hospital' : 'Approve & Provision Doctor')
-                    : actionType === 'reject'
-                    ? 'Confirm Rejection'
-                    : 'Request Revision'}
-                </span>
-              </button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginLeft: isRevisionRequested ? 'auto' : 0 }}>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  disabled={loading || reopening || Boolean(decisionSuccess)}
+                  style={{
+                    padding: '0 18px',
+                    height: 40,
+                    borderRadius: 10,
+                    border: '1px solid var(--admin-border, #CBD5E1)',
+                    background: 'transparent',
+                    color: 'var(--admin-text, #475569)',
+                    fontSize: 13,
+                    fontWeight: 600,
+                    cursor: loading ? 'not-allowed' : 'pointer'
+                  }}
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleDecision}
+                  disabled={loading || reopening || Boolean(decisionSuccess)}
+                  className="admin-btn admin-btn-primary"
+                  style={{
+                    height: 40,
+                    padding: '0 24px',
+                    borderRadius: 10,
+                    fontWeight: 700,
+                    fontSize: 13,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    cursor: loading || reopening || Boolean(decisionSuccess) ? 'not-allowed' : 'pointer',
+                    background: actionType === 'approve' 
+                      ? 'linear-gradient(135deg, #00B875, #009E64)' 
+                      : actionType === 'reject' 
+                      ? 'linear-gradient(135deg, #EF4444, #DC2626)' 
+                      : 'linear-gradient(135deg, #F59E0B, #D97706)',
+                    boxShadow: actionType === 'approve' 
+                      ? '0 4px 14px rgba(0, 184, 117, 0.35)' 
+                      : actionType === 'reject' 
+                      ? '0 4px 14px rgba(239, 68, 68, 0.35)' 
+                      : '0 4px 14px rgba(245, 158, 11, 0.35)',
+                  }}
+                >
+                  {loading && <Loader2 size={16} className="animate-spin" />}
+                  <span>
+                    {loading
+                      ? 'Processing...'
+                      : actionType === 'approve'
+                      ? (request.entity_type === 'hospital' ? 'Approve & Provision Hospital' : 'Approve & Provision Doctor')
+                      : actionType === 'reject'
+                      ? 'Confirm Rejection'
+                      : (isRevisionRequested ? 'Update Revision' : 'Request Revision')}
+                  </span>
+                </button>
+              </div>
             </>
           )}
         </div>

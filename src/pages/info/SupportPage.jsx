@@ -468,48 +468,64 @@ export default function SupportPage() {
           transform: translateY(0);
         }
 
-        /* ── HERO SECTION LUXURY ENTERPRISE STYLES ── */
+        /* ── HERO SECTION FRESH BRAND EMERALD-TEAL STYLES ── */
         .support-hero-section {
-          background: radial-gradient(130% 100% at 50% 0%, #064E3B 0%, #022C22 55%, #011C15 100%);
+          background: linear-gradient(135deg, #009B63 0%, #059669 52%, #0D9488 100%);
           position: relative;
           overflow: hidden;
           color: #FFFFFF;
-          padding: 0 0 85px;
+          padding: 0 0 112px;
+        }
+
+        .support-hero-wave {
+          position: absolute;
+          left: 0;
+          right: 0;
+          bottom: -1px;
+          width: 100%;
+          height: 66px;
+          pointer-events: none;
+          z-index: 1;
+          line-height: 0;
+        }
+
+        .support-hero-wave svg {
+          display: block;
+          width: 100%;
+          height: 100%;
         }
 
         .support-hero-grid {
           position: absolute;
           inset: 0;
-          background-image: 
-            linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-            linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-          background-size: 36px 36px;
-          mask-image: radial-gradient(ellipse 80% 60% at 50% 30%, #000 50%, transparent 100%);
-          -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 30%, #000 50%, transparent 100%);
+          background-image: radial-gradient(rgba(255, 255, 255, 0.22) 1.25px, transparent 1.25px);
+          background-size: 28px 28px;
+          mask-image: radial-gradient(ellipse 82% 68% at 50% 35%, #000 35%, transparent 95%);
+          -webkit-mask-image: radial-gradient(ellipse 82% 68% at 50% 35%, #000 35%, transparent 95%);
           pointer-events: none;
         }
 
         .support-hero-glow-1 {
           position: absolute;
-          top: -140px;
-          right: 5%;
-          width: 550px;
-          height: 550px;
+          top: -120px;
+          right: 6%;
+          width: 480px;
+          height: 480px;
           border-radius: 50%;
-          background: radial-gradient(circle, rgba(0, 184, 117, 0.28) 0%, rgba(6, 78, 59, 0.08) 50%, transparent 70%);
-          filter: blur(45px);
+          background: radial-gradient(circle, rgba(167, 243, 208, 0.28) 0%, transparent 70%);
+          filter: blur(50px);
           pointer-events: none;
         }
 
         .support-hero-glow-2 {
           position: absolute;
-          top: 15%;
-          left: -100px;
-          width: 480px;
-          height: 480px;
+          top: 10%;
+          left: -90px;
+          width: 440px;
+          height: 440px;
           border-radius: 50%;
-          background: radial-gradient(circle, rgba(14, 165, 233, 0.18) 0%, rgba(6, 78, 59, 0.04) 50%, transparent 70%);
-          filter: blur(50px);
+          background: radial-gradient(circle, rgba(56, 189, 248, 0.22) 0%, transparent 70%);
+          filter: blur(55px);
           pointer-events: none;
         }
 
@@ -517,20 +533,19 @@ export default function SupportPage() {
           position: absolute;
           bottom: -80px;
           left: 35%;
-          width: 500px;
-          height: 300px;
+          width: 480px;
+          height: 260px;
           border-radius: 50%;
-          background: radial-gradient(circle, rgba(16, 185, 129, 0.22) 0%, transparent 70%);
+          background: radial-gradient(circle, rgba(255, 255, 255, 0.16) 0%, transparent 70%);
           filter: blur(55px);
           pointer-events: none;
         }
 
         .support-hero-title {
           color: #FFFFFF !important;
-          background: linear-gradient(180deg, #FFFFFF 0%, #E2FBE8 100%);
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
-          text-shadow: 0 4px 24px rgba(0, 0, 0, 0.25);
+          background: none !important;
+          -webkit-text-fill-color: #FFFFFF !important;
+          text-shadow: 0 2px 14px rgba(0, 0, 0, 0.12) !important;
         }
 
         .support-tab-btn:hover:not(.active) {
@@ -819,29 +834,23 @@ export default function SupportPage() {
         }
         @media (max-width: 767.98px) {
           .support-hero-section {
-            padding: 16px 0 52px !important;
+            padding: 16px 0 66px !important;
+          }
+          .support-hero-wave {
+            height: 36px !important;
           }
         }
       `}</style>
 
-      {/* ── HERO SECTION (PREMIUM MEDICAL ENTERPRISE LOOK) ── */}
+      {/* ── HERO SECTION (FRESH BRAND EMERALD-TEAL LOOK) ── */}
       <section className="support-hero-section">
-        {/* Subtle Architectural Micro-Grid */}
+        {/* Subtle White Dot Texture */}
         <div className="support-hero-grid" />
 
-        {/* Ambient Glowing Orbs */}
+        {/* Luminous Soft Ambient Orbs */}
         <div className="support-hero-glow-1" />
         <div className="support-hero-glow-2" />
         <div className="support-hero-glow-3" />
-
-        {/* Architectural Subtle Ambient Light Wave */}
-        <div style={{ position: 'absolute', inset: 0, opacity: 0.18, pointerEvents: 'none', overflow: 'hidden' }}>
-          <svg width="100%" height="100%" viewBox="0 0 1440 400" fill="none" preserveAspectRatio="none">
-            <path d="M-100 280 C300 400, 700 120, 1100 250 C1300 320, 1500 180, 1600 200" stroke="rgba(52, 211, 153, 0.45)" strokeWidth="1.5" fill="none" />
-            <path d="M-100 230 C350 350, 750 80, 1150 200 C1350 270, 1550 140, 1600 160" stroke="rgba(56, 189, 248, 0.35)" strokeWidth="1" strokeDasharray="6 6" fill="none" />
-            <path d="M-100 330 C250 450, 650 170, 1050 300 C1250 370, 1450 230, 1600 250" stroke="rgba(255, 255, 255, 0.22)" strokeWidth="1" fill="none" />
-          </svg>
-        </div>
 
         <BreadcrumbHUD links={[{ label: 'সাপোর্ট ও সাহায্য কেন্দ্র' }]} variant="light" />
 
@@ -849,9 +858,9 @@ export default function SupportPage() {
           <Row className="justify-content-center text-center">
             <Col lg={8} md={10}>
               <div className="support-hero-badge" style={{ 
-                background: 'rgba(255, 255, 255, 0.12)', 
-                backdropFilter: 'blur(12px)',
-                WebkitBackdropFilter: 'blur(12px)',
+                background: 'rgba(255, 255, 255, 0.16)', 
+                backdropFilter: 'blur(10px)',
+                WebkitBackdropFilter: 'blur(10px)',
                 padding: '6px 18px', 
                 borderRadius: 99, 
                 fontSize: 12.5, 
@@ -860,11 +869,11 @@ export default function SupportPage() {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 8,
-                border: '1px solid rgba(255,255,255,0.22)',
-                color: '#DCFCE7',
-                boxShadow: '0 4px 15px rgba(0, 0, 0, 0.1)'
+                border: '1px solid rgba(255, 255, 255, 0.32)',
+                color: '#FFFFFF',
+                boxShadow: '0 4px 14px rgba(0, 0, 0, 0.08)'
               }}>
-                <Sparkles size={14} color="#34D399" />
+                <Sparkles size={14} color="#FEF08A" />
                 <span>{support.badge || '২৪/৭ কাস্টমার কেয়ার ও হেল্প ডেস্ক'}</span>
               </div>
 
@@ -880,21 +889,39 @@ export default function SupportPage() {
 
               <p className="support-hero-desc" style={{ 
                 fontSize: 'clamp(13px, 1.6vw, 16px)', 
-                color: 'rgba(255, 255, 255, 0.88)', 
+                color: 'rgba(255, 255, 255, 0.92)', 
                 lineHeight: 1.65, 
                 maxWidth: 640, 
                 margin: '0 auto',
-                fontWeight: 400 
+                fontWeight: 500 
               }}>
                 {support.subtitle || faqData.subtitle || 'Doctor Booklet অ্যাপয়েন্টমেন্ট, পেমেন্ট, ও ডিজিটাল সেবা সংক্রান্ত তথ্যের জন্য সচরাচর প্রশ্নাবলী দেখুন বা টিকিট জমা দিন।'}
               </p>
             </Col>
           </Row>
         </Container>
+
+        {/* Soft Layered Bottom Wave Transition into #F8FAFC */}
+        <div className="support-hero-wave" aria-hidden="true">
+          <svg viewBox="0 0 1440 90" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+            <path
+              d="M0,42 C240,86 480,4 760,44 C1020,82 1240,22 1440,48 L1440,90 L0,90 Z"
+              fill="rgba(255, 255, 255, 0.22)"
+            />
+            <path
+              d="M0,56 C300,14 580,84 900,46 C1140,18 1320,52 1440,38 L1440,90 L0,90 Z"
+              fill="rgba(248, 250, 252, 0.42)"
+            />
+            <path
+              d="M0,62 C280,92 560,26 880,62 C1120,88 1310,48 1440,60 L1440,90 L0,90 Z"
+              fill="#F8FAFC"
+            />
+          </svg>
+        </div>
       </section>
 
       {/* ── 2 QUICK CONTACT CHANNELS (FLOATING SYMMETRICALLY OVER HERO) ── */}
-      <Container className="support-quick-cards-container" style={{ marginTop: -42, position: 'relative', zIndex: 10 }}>
+      <Container className="support-quick-cards-container" style={{ marginTop: -46, position: 'relative', zIndex: 10 }}>
         <Row className="g-2 g-md-3 justify-content-center">
           {/* Card 1: Helpline */}
           <Col md={6} sm={6} xs={6}>

@@ -11,7 +11,7 @@ import { useDialog } from '../../../hooks/useDialog'
 import { markItemSeen } from '../../../utils/seenTracker'
 import { toast } from 'react-hot-toast'
 import {
-  CheckCircle2, AlertCircle, FileText, Check, X, Send, Loader2, Clock, RotateCcw
+  CheckCircle2, AlertCircle, FileText, Check, X, Send, Loader2, Clock, RotateCcw, Copy
 } from 'lucide-react'
 import CompactUlid from '../../../components/common/CompactUlid'
 
@@ -26,8 +26,37 @@ export default function DoctorDetailPage() {
   const [reviewing, setReviewing] = useState(false)
   const [showRevisionModal, setShowRevisionModal] = useState(false)
   const [revisionNotes, setRevisionNotes] = useState('')
+  const [copiedBmdc, setCopiedBmdc] = useState(false)
 
   const { doctor, chambers, isLoading: loading, refetch } = useAdminDoctorDetail(id)
+
+  const handleCopyBmdc = async (showPasteHint = false) => {
+    const code = String(doctor?.bmdc || '').trim()
+    if (!code) return
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(code)
+      } else {
+        const ta = document.createElement('textarea')
+        ta.value = code
+        ta.style.position = 'fixed'
+        ta.style.opacity = '0'
+        document.body.appendChild(ta)
+        ta.select()
+        document.execCommand('copy')
+        document.body.removeChild(ta)
+      }
+      setCopiedBmdc(true)
+      toast.success(
+        showPasteHint
+          ? `BMDC নম্বর (${code}) কপি হয়েছে — BMDC পেজে গিয়ে Ctrl+V দিয়ে পেস্ট করুন`
+          : `BMDC নম্বর (${code}) কপি করা হয়েছে`
+      )
+      setTimeout(() => setCopiedBmdc(false), 2000)
+    } catch {
+      toast.error('কপি করা যায়নি, অনুগ্রহ করে ম্যানুয়ালি কপি করুন।')
+    }
+  }
 
   useEffect(() => {
     markItemSeen('doctors', id, doctor?.id, doctor?.public_id)
@@ -379,14 +408,40 @@ export default function DoctorDetailPage() {
                 )}
               </div>
               {doctor.bmdc && (
-                <a
-                  href={`https://bmdc.org.bd`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ fontSize: 11, color: '#059669', background: '#ECFDF5', padding: '3px 8px', borderRadius: 6, textDecoration: 'none', fontWeight: 700, border: '1px solid #A7F3D0' }}
-                >
-                  Verify BMDC ↗
-                </a>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyBmdc(false)}
+                    title="BMDC নম্বর কপি করুন"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 4,
+                      fontSize: 11,
+                      color: copiedBmdc ? '#059669' : '#0369A1',
+                      background: copiedBmdc ? '#ECFDF5' : '#F0F9FF',
+                      padding: '3px 8px',
+                      borderRadius: 6,
+                      fontWeight: 700,
+                      border: copiedBmdc ? '1px solid #10B981' : '1px solid #BAE6FD',
+                      cursor: 'pointer',
+                      whiteSpace: 'nowrap'
+                    }}
+                  >
+                    {copiedBmdc ? <Check size={11} /> : <Copy size={11} />}
+                    <span>{copiedBmdc ? 'Copied' : `Copy: ${doctor.bmdc}`}</span>
+                  </button>
+                  <a
+                    href="https://verify.bmdc.org.bd/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => handleCopyBmdc(true)}
+                    title="BMDC নম্বর কপি করে verify.bmdc.org.bd ওপেন করুন"
+                    style={{ fontSize: 11, color: '#059669', background: '#ECFDF5', padding: '3px 8px', borderRadius: 6, textDecoration: 'none', fontWeight: 700, border: '1px solid #A7F3D0', whiteSpace: 'nowrap' }}
+                  >
+                    Verify BMDC ↗
+                  </a>
+                </div>
               )}
             </div>
             <div className="admin-card-body" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>

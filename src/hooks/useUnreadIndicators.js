@@ -14,20 +14,20 @@ export function useUnreadIndicators() {
   const queryClient = useQueryClient()
   const [syncTick, setSyncTick] = useState(0)
 
-  // Fetch admin stats (background poll every 20s, fresh for 15s)
+  // Fetch admin stats with X-Background-Poll header so Admin 15-min security idle timeout stays intact
   const { data: statsResponse } = useQuery({
     queryKey: queryKeys.dashboard.stats(),
     queryFn: async () => {
       try {
-        const res = await getDashboardStats()
+        const res = await getDashboardStats({ headers: { 'X-Background-Poll': 'true' } })
         return res.data?.data || res.data || {}
       } catch (err) {
         return {}
       }
     },
-    staleTime: 1000 * 3, // 3s fresh
-    refetchInterval: 1000 * 5, // fast sync every 5s for real-time responsiveness
-    refetchIntervalInBackground: true,
+    staleTime: 1000 * 15,
+    refetchInterval: 1000 * 30,
+    refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
   })
 

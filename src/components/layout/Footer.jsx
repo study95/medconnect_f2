@@ -115,26 +115,27 @@ function Footer() {
         key={link.label} 
         to={link.to} 
         style={{
-          color: active ? '#34D399' : 'rgba(255, 255, 255, 0.72)',
+          color: active ? '#059669' : '#475569',
           textDecoration: 'none',
           fontSize: 14,
           fontWeight: active ? 700 : 500,
-          transition: 'all 0.25s ease',
+          transition: 'all 0.22s ease',
           display: 'flex',
           alignItems: 'center',
           gap: 10,
         }}
         onMouseEnter={e => { 
-          e.currentTarget.style.color = '#34D399'
-          e.currentTarget.style.transform = 'translateX(6px)' 
+          e.currentTarget.style.color = '#059669'
+          e.currentTarget.style.transform = 'translateX(5px)' 
         }}
         onMouseLeave={e => { 
-          e.currentTarget.style.color = active ? '#34D399' : 'rgba(255, 255, 255, 0.72)'
+          e.currentTarget.style.color = active ? '#059669' : '#475569'
           e.currentTarget.style.transform = 'translateX(0)' 
         }}
       >
         <span style={{ 
-          color: '#34D399', 
+          color: '#059669', 
+          opacity: active ? 1 : 0.85,
           display: 'flex', 
           alignItems: 'center', 
           justifyContent: 'center',
@@ -182,55 +183,46 @@ function Footer() {
     <footer 
       className="d-none d-lg-block"
       style={{ 
-        background: 'linear-gradient(180deg, #021B14 0%, #041611 50%, #010D0A 100%)', 
+        background: 'linear-gradient(180deg, #F2FDF8 0%, #F8FEFB 55%, #ECFDF5 100%)', 
+        borderTop: '1px solid #D1FAE5',
         padding: '56px 0 32px', 
         position: 'relative', 
         overflow: 'hidden',
-        color: '#FFFFFF',
+        color: '#0F172A',
         fontFamily: "'Hind Siliguri', sans-serif"
       }}
     >
-      {/* Radiant Top Accent Bar */}
+      {/* Subtle Radiant Top Accent Bar */}
       <div style={{
         position: 'absolute',
         top: 0,
         left: 0,
         right: 0,
         height: '2px',
-        background: 'linear-gradient(90deg, transparent 0%, #00B875 30%, #38BDF8 70%, transparent 100%)',
+        background: 'linear-gradient(90deg, transparent 0%, rgba(16, 185, 129, 0.55) 30%, rgba(14, 165, 233, 0.45) 70%, transparent 100%)',
         zIndex: 2
       }} />
 
-      {/* Atmospheric Background Glows & Subtle Micro-Grid */}
+      {/* Soft Pastel Ambient Glows */}
       <div style={{ 
         position: 'absolute', 
         top: '-80px', 
-        left: '12%', 
-        width: '450px', 
-        height: '350px', 
-        background: 'radial-gradient(circle, rgba(0, 184, 117, 0.14) 0%, transparent 70%)', 
-        filter: 'blur(70px)', 
+        left: '10%', 
+        width: '440px', 
+        height: '320px', 
+        background: 'radial-gradient(circle, rgba(16, 185, 129, 0.09) 0%, transparent 70%)', 
+        filter: 'blur(65px)', 
         pointerEvents: 'none' 
       }} />
       <div style={{ 
         position: 'absolute', 
-        bottom: '-100px', 
+        bottom: '-90px', 
         right: '10%', 
-        width: '500px', 
-        height: '400px', 
-        background: 'radial-gradient(circle, rgba(56, 189, 248, 0.1) 0%, transparent 70%)', 
-        filter: 'blur(80px)', 
+        width: '480px', 
+        height: '360px', 
+        background: 'radial-gradient(circle, rgba(14, 165, 233, 0.07) 0%, transparent 70%)', 
+        filter: 'blur(75px)', 
         pointerEvents: 'none' 
-      }} />
-      <div style={{
-        position: 'absolute',
-        inset: 0,
-        backgroundImage: `
-          linear-gradient(to right, rgba(52, 211, 153, 0.025) 1px, transparent 1px),
-          linear-gradient(to bottom, rgba(52, 211, 153, 0.025) 1px, transparent 1px)
-        `,
-        backgroundSize: '36px 36px',
-        pointerEvents: 'none'
       }} />
 
       <Container style={{ position: 'relative', zIndex: 1 }}>
@@ -249,7 +241,7 @@ function Footer() {
                 }} 
               />
             </Link>
-            <p style={{ color: 'rgba(255, 255, 255, 0.72)', fontSize: 14, lineHeight: 1.7, marginBottom: 28, maxWidth: 340 }}>
+            <p style={{ color: '#475569', fontSize: 14, lineHeight: 1.75, marginBottom: 28, maxWidth: 340 }}>
               {site.tagline || 'আমরা আধুনিক প্রযুক্তির মাধ্যমে স্বাস্থ্যসেবাকে আপনার দোরগোড়ায় পৌঁছে দিতে প্রতিশ্রুতিবদ্ধ। বিশ্বস্ত ডাক্তার ও উন্নত হাসপাতালের সাথে যুক্ত থাকুন Doctor Booklet-এর মাধ্যমে।'}
             </p>
             <div style={{ display: 'flex', gap: 10 }}>
@@ -266,28 +258,28 @@ function Footer() {
                     width: 38, 
                     height: 38, 
                     borderRadius: 10, 
-                    background: 'rgba(255, 255, 255, 0.06)', 
-                    border: '1px solid rgba(255, 255, 255, 0.12)', 
+                    background: '#FFFFFF', 
+                    border: '1px solid #D1FAE5', 
                     display: 'flex', 
                     alignItems: 'center', 
                     justifyContent: 'center', 
-                    color: 'rgba(255, 255, 255, 0.8)', 
+                    color: '#059669', 
                     transition: 'all 0.25s ease',
-                    boxShadow: '0 2px 8px rgba(0, 0, 0, 0.2)'
+                    boxShadow: '0 2px 8px rgba(5, 150, 105, 0.06)'
                   }}
                   onMouseEnter={e => { 
-                    e.currentTarget.style.background = '#00B875'
+                    e.currentTarget.style.background = '#059669'
                     e.currentTarget.style.color = '#FFFFFF'
-                    e.currentTarget.style.borderColor = '#34D399'
+                    e.currentTarget.style.borderColor = '#059669'
                     e.currentTarget.style.transform = 'translateY(-3px)' 
-                    e.currentTarget.style.boxShadow = '0 6px 18px rgba(0, 184, 117, 0.4)'
+                    e.currentTarget.style.boxShadow = '0 8px 18px rgba(5, 150, 105, 0.24)'
                   }}
                   onMouseLeave={e => { 
-                    e.currentTarget.style.background = 'rgba(255, 255, 255, 0.06)'
-                    e.currentTarget.style.color = 'rgba(255, 255, 255, 0.8)'
-                    e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.12)'
+                    e.currentTarget.style.background = '#FFFFFF'
+                    e.currentTarget.style.color = '#059669'
+                    e.currentTarget.style.borderColor = '#D1FAE5'
                     e.currentTarget.style.transform = 'translateY(0)' 
-                    e.currentTarget.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.2)'
+                    e.currentTarget.style.boxShadow = '0 2px 8px rgba(5, 150, 105, 0.06)'
                   }}
                 >
                   {link.icon}
@@ -300,10 +292,10 @@ function Footer() {
           {/* 2. QUICK LINKS */}
           <Col lg={2}>
             <h6 style={{ 
-              color: '#FFFFFF', fontWeight: 900, fontSize: 13, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 22, 
+              color: '#0F172A', fontWeight: 900, fontSize: 13.5, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 22, 
               display: 'flex', alignItems: 'center', gap: 10
             }}>
-              <span style={{ width: 4, height: 14, background: '#34D399', borderRadius: 2 }}></span>
+              <span style={{ width: 4, height: 14, background: '#059669', borderRadius: 2 }}></span>
               দ্রুত লিঙ্ক
             </h6>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 13 }}>
@@ -314,10 +306,10 @@ function Footer() {
           {/* 3. FOR PARTNERS */}
           <Col lg={3}>
             <h6 style={{ 
-              color: '#FFFFFF', fontWeight: 900, fontSize: 13, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 22, 
+              color: '#0F172A', fontWeight: 900, fontSize: 13.5, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 22, 
               display: 'flex', alignItems: 'center', gap: 10
             }}>
-              <span style={{ width: 4, height: 14, background: '#34D399', borderRadius: 2 }}></span>
+              <span style={{ width: 4, height: 14, background: '#059669', borderRadius: 2 }}></span>
               পার্টনারশিপ
             </h6>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 13 }}>
@@ -328,10 +320,10 @@ function Footer() {
           {/* 4. LEGAL & CONTACT */}
           <Col lg={3}>
             <h6 style={{ 
-              color: '#FFFFFF', fontWeight: 900, fontSize: 13, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 22, 
+              color: '#0F172A', fontWeight: 900, fontSize: 13.5, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 22, 
               display: 'flex', alignItems: 'center', gap: 10
             }}>
-              <span style={{ width: 4, height: 14, background: '#34D399', borderRadius: 2 }}></span>
+              <span style={{ width: 4, height: 14, background: '#059669', borderRadius: 2 }}></span>
               আইনি ও সহায়তা
             </h6>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -342,55 +334,55 @@ function Footer() {
 
         {/* BOTTOM COPYRIGHT BAR */}
         <div style={{ 
-          marginTop: 48, paddingTop: 26, borderTop: '1px solid rgba(255, 255, 255, 0.08)', 
+          marginTop: 48, paddingTop: 24, borderTop: '1px solid #D1FAE5', 
           display: 'flex', justifyContent: 'space-between', alignItems: 'center', 
           flexWrap: 'wrap', gap: 16
         }}>
-          <p style={{ color: 'rgba(255, 255, 255, 0.55)', fontSize: 13, margin: 0, fontWeight: 500 }}>
+          <p style={{ color: '#64748B', fontSize: 13, margin: 0, fontWeight: 500 }}>
             {copyrightText}
           </p>
           <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
             <Link 
               to="/legal?tab=terms" 
               style={{ 
-                color: isLinkActive('/legal?tab=terms') ? '#34D399' : 'rgba(255, 255, 255, 0.65)', 
+                color: isLinkActive('/legal?tab=terms') ? '#059669' : '#475569', 
                 textDecoration: 'none', 
                 fontSize: 13, 
                 fontWeight: isLinkActive('/legal?tab=terms') ? 700 : 500, 
                 transition: 'color 0.2s' 
               }}
-              onMouseEnter={e => e.currentTarget.style.color = '#34D399'}
-              onMouseLeave={e => e.currentTarget.style.color = isLinkActive('/legal?tab=terms') ? '#34D399' : 'rgba(255, 255, 255, 0.65)'}
+              onMouseEnter={e => e.currentTarget.style.color = '#059669'}
+              onMouseLeave={e => e.currentTarget.style.color = isLinkActive('/legal?tab=terms') ? '#059669' : '#475569'}
             >
               ব্যবহারের শর্তাবলী (Terms)
             </Link>
-            <span style={{ color: 'rgba(255, 255, 255, 0.2)', fontSize: 12 }}>•</span>
+            <span style={{ color: '#CBD5E1', fontSize: 12 }}>•</span>
             <Link 
               to="/legal?tab=privacy" 
               style={{ 
-                color: isLinkActive('/legal?tab=privacy') ? '#34D399' : 'rgba(255, 255, 255, 0.65)', 
+                color: isLinkActive('/legal?tab=privacy') ? '#059669' : '#475569', 
                 textDecoration: 'none', 
                 fontSize: 13, 
                 fontWeight: isLinkActive('/legal?tab=privacy') ? 700 : 500, 
                 transition: 'color 0.2s' 
               }}
-              onMouseEnter={e => e.currentTarget.style.color = '#34D399'}
-              onMouseLeave={e => e.currentTarget.style.color = isLinkActive('/legal?tab=privacy') ? '#34D399' : 'rgba(255, 255, 255, 0.65)'}
+              onMouseEnter={e => e.currentTarget.style.color = '#059669'}
+              onMouseLeave={e => e.currentTarget.style.color = isLinkActive('/legal?tab=privacy') ? '#059669' : '#475569'}
             >
               গোপনীয়তা নীতি (Privacy)
             </Link>
-            <span style={{ color: 'rgba(255, 255, 255, 0.2)', fontSize: 12 }}>•</span>
+            <span style={{ color: '#CBD5E1', fontSize: 12 }}>•</span>
             <Link 
               to="/careers" 
               style={{ 
-                color: isLinkActive('/careers') ? '#34D399' : 'rgba(255, 255, 255, 0.65)', 
+                color: isLinkActive('/careers') ? '#059669' : '#475569', 
                 textDecoration: 'none', 
                 fontSize: 13, 
                 fontWeight: isLinkActive('/careers') ? 700 : 500, 
                 transition: 'color 0.2s' 
               }}
-              onMouseEnter={e => e.currentTarget.style.color = '#34D399'}
-              onMouseLeave={e => e.currentTarget.style.color = isLinkActive('/careers') ? '#34D399' : 'rgba(255, 255, 255, 0.65)'}
+              onMouseEnter={e => e.currentTarget.style.color = '#059669'}
+              onMouseLeave={e => e.currentTarget.style.color = isLinkActive('/careers') ? '#059669' : '#475569'}
             >
               Career
             </Link>
