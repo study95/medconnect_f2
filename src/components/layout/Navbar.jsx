@@ -7,7 +7,7 @@ import {
   LayoutGrid, User, LogOut, Calendar, Phone, Mail, ChevronDown, ChevronUp, 
   CalendarCheck, LogIn, UserPlus, Stethoscope, Building2, 
   ShieldCheck, FileText, HelpCircle, Home, Menu, X,
-  Bell, Search, ChevronRight, Activity, Headphones, Hourglass, Droplet, Store, Ambulance
+  Bell, Search, ChevronRight, Activity, Headphones, Hourglass, Droplet, Store, Ambulance, Briefcase
 } from 'lucide-react'
 import NotificationDropdown from './NotificationDropdown'
 import { getContent, useSiteSettings } from '../../utils/contentService'
@@ -595,6 +595,7 @@ function AppNavbar() {
     { label: 'ডাক্তার', path: '/doctors', icon: <Stethoscope size={17} /> },
     { label: 'হাসপাতাল', path: '/hospitals', icon: <Building2 size={17} /> },
     { label: 'সেবাসমূহ', isServicesDropdown: true, icon: <LayoutGrid size={17} /> },
+    { label: 'এজেন্ট হোন', path: '/careers/agent', icon: <Briefcase size={17} /> },
     { label: 'যোগাযোগ', path: '/contact', icon: <Headphones size={17} /> },
   ]
 
@@ -1356,6 +1357,11 @@ function AppNavbar() {
                 <span>সহায়তা কেন্দ্র</span>
               </Link>
 
+              <Link to="/careers" className="db-topbar-link">
+                <Briefcase size={14} strokeWidth={2.2} />
+                <span>Career</span>
+              </Link>
+
               {isLoggedIn && isStaff && (
                 <NotificationDropdown targetPath={`${getDashboardPath()}/notifications`} iconColor="#ffffff" />
               )}
@@ -1839,6 +1845,10 @@ function AppNavbar() {
               <Link to="/support" onClick={closeMenu} className="mobile-drawer-sub-item">
                 <HelpCircle size={16} color="#D97706" />
                 <span>সহায়তা কেন্দ্র</span>
+              </Link>
+              <Link to="/careers" onClick={closeMenu} className="mobile-drawer-sub-item">
+                <Briefcase size={16} color="#059669" />
+                <span>Career</span>
               </Link>
             </div>
           </div>

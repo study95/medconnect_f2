@@ -662,7 +662,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse
             <SidebarSection
               id="field_agents"
               label="Field Agents"
-              routes={['/admin/agents', '/admin/onboarding-desk', '/admin/agent-payouts', '/admin/agent-commissions', '/agent']}
+              routes={['/admin/agents', '/admin/agent-applications', '/admin/onboarding-desk', '/admin/agent-payouts', '/admin/agent-commissions', '/agent']}
               {...sectionProps}
             >
               <PrefetchNavLink onHoverPrefetch={handleHoverPrefetch}
@@ -673,6 +673,16 @@ export default function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse
               >
                 <span className="nav-icon"><Users size={18} /></span>
                 <span className="nav-text">Agent Directory</span>
+              </PrefetchNavLink>
+
+              <PrefetchNavLink onHoverPrefetch={handleHoverPrefetch}
+                to="/admin/agent-applications"
+                className={`sidebar-nav-item ${isActive('/admin/agent-applications') ? 'active' : ''}`}
+                onClick={onClose}
+                title={isCollapsed ? 'Agent Applications' : undefined}
+              >
+                <span className="nav-icon"><UserPlus size={18} /></span>
+                <span className="nav-text">Agent Applications</span>
               </PrefetchNavLink>
 
               <PrefetchNavLink onHoverPrefetch={handleHoverPrefetch}

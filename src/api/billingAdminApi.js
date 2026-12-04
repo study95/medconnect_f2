@@ -39,8 +39,19 @@ export const getAdminSubscriberDetails = (id) =>
 export const updateAdminSubscriber = (id, data) => 
   axiosInstance.patch(`${BASE}/subscriptions/${id}`, data).then(res => res.data)
 
-export const cancelAdminSubscriber = (id, immediately = false) => 
-  axiosInstance.post(`${BASE}/subscriptions/${id}/cancel`, { immediately }).then(res => res.data)
+export const cancelAdminSubscriber = (id, immediately = false, reason = '') => 
+  axiosInstance.post(`${BASE}/subscriptions/${id}/cancel`, {
+    immediately,
+    ...(reason && reason.trim() ? { reason: reason.trim() } : {}),
+  }).then(res => res.data)
+
+export const resumeAdminSubscriber = (id, reason = '') =>
+  axiosInstance.post(`${BASE}/subscriptions/${id}/resume`, {
+    ...(reason && reason.trim() ? { reason: reason.trim() } : {}),
+  }).then(res => res.data)
+
+export const reactivateAdminSubscriber = (id, payload = {}) =>
+  axiosInstance.post(`${BASE}/subscriptions/${id}/reactivate`, payload).then(res => res.data)
 
 // ===== 4. INVOICES =====
 export const getAdminInvoices = (params) => 

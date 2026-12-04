@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'react-hot-toast'
 import {
   getAdminPlans,
   createAdminPlan,
@@ -24,6 +25,8 @@ import {
   Table as TableIcon,
   CheckCircle2,
   AlertCircle,
+  AlertTriangle,
+  Power,
   Clock,
   Sparkles,
   Layers,
@@ -194,6 +197,23 @@ export default function AdminPlansPage() {
   const [editingPlan, setEditingPlan] = useState(null)
   const [modalTab, setModalTab] = useState('basics') // 'basics' | 'pricing' | 'features'
   const [saving, setSaving] = useState(false)
+
+  // Delete Confirmation Modal State
+  const [deleteTargetPlan, setDeleteTargetPlan] = useState(null)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
+
+  useEffect(() => {
+    if (!deleteTargetPlan) return
+    const handleEsc = (e) => {
+      if (e.key === 'Escape' && !deleting) {
+        setDeleteTargetPlan(null)
+        setDeleteError('')
+      }
+    }
+    window.addEventListener('keydown', handleEsc)
+    return () => window.removeEventListener('keydown', handleEsc)
+  }, [deleteTargetPlan, deleting])
 
   // Form State
   const [form, setForm] = useState({
@@ -538,23 +558,48 @@ export default function AdminPlansPage() {
       })
       queryClient.invalidateQueries({ queryKey: ['admin', 'billing', 'plans'] })
       queryClient.invalidateQueries({ queryKey: ['admin', 'billing', 'feature-matrix'] })
+      toast.success(
+        plan.is_active
+          ? `"${plan.name}" প্ল্যানটি নিষ্ক্রিয় করা হয়েছে।`
+          : `"${plan.name}" প্ল্যানটি সক্রিয় করা হয়েছে।`
+      )
+      return true
     } catch (err) {
-      alert(err.response?.data?.message || 'প্ল্যানের স্ট্যাটাস পরিবর্তনে সমস্যা হয়েছে')
+      toast.error(err.response?.data?.message || 'প্ল্যানের স্ট্যাটাস পরিবর্তনে সমস্যা হয়েছে')
+      return false
     }
   }
 
-  // Delete Plan
-  const handleDelete = async (plan) => {
-    if (!window.confirm(`আপনি কি নিশ্চিত যে "${plan.name}" প্ল্যানটি মুছে ফেলতে চান?\n\nসক্রিয় গ্রাহক থাকা প্ল্যান মুছে ফেলা যায় না, প্রয়োজনে নিষ্ক্রিয় করতে পারেন।`)) {
-      return
-    }
+  // Open Delete Confirmation Modal
+  const openDeleteModal = (plan) => {
+    setDeleteError('')
+    setDeleteTargetPlan(plan)
+  }
+
+  const closeDeleteModal = () => {
+    if (deleting) return
+    setDeleteTargetPlan(null)
+    setDeleteError('')
+  }
+
+  // Confirm Delete Plan
+  const handleConfirmDelete = async () => {
+    if (!deleteTargetPlan || deleting) return
+    setDeleting(true)
+    setDeleteError('')
     try {
-      await deleteAdminPlan(plan.id)
+      await deleteAdminPlan(deleteTargetPlan.id)
       queryClient.invalidateQueries({ queryKey: ['admin', 'billing', 'plans'] })
       queryClient.invalidateQueries({ queryKey: ['admin', 'billing', 'feature-matrix'] })
       queryClient.invalidateQueries({ queryKey: ['admin', 'billing', 'dashboard'] })
+      toast.success(`"${deleteTargetPlan.name}" প্ল্যানটি সফলভাবে মুছে ফেলা হয়েছে।`)
+      setDeleteTargetPlan(null)
     } catch (err) {
-      alert(err.response?.data?.message || 'প্ল্যান মুছে ফেলতে সমস্যা হয়েছে')
+      const msg = err.response?.data?.message || 'প্ল্যান মুছে ফেলতে সমস্যা হয়েছে'
+      setDeleteError(msg)
+      toast.error(msg)
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -862,7 +907,7 @@ export default function AdminPlansPage() {
                       <Edit2 size={13} /> টিয়ার সম্পাদনা
                     </button>
                     <button
-                      onClick={() => handleDelete(plan)}
+                      onClick={() => openDeleteModal(plan)}
                       className="abp-btn-delete"
                       title="প্ল্যান মুছুন"
                     >
@@ -1485,6 +1530,143 @@ export default function AdminPlansPage() {
           </div>
         </div>
       )}
+
+      {/* ─── 7. DELETE CONFIRMATION CENTERED POP-UP ─── */}
+      {deleteTargetPlan && (() => {
+        const isDocPlan = (deleteTargetPlan.target_entity || '').toLowerCase() === 'doctor'
+        const monthlyPrice = Number(deleteTargetPlan.price_monthly ?? deleteTargetPlan.price ?? 0)
+        const subscriberCount = Number(deleteTargetPlan.subscriptions_count ?? 0)
+
+        return (
+          <div
+            className="abp-modal-backdrop"
+            onClick={closeDeleteModal}
+            role="presentation"
+          >
+            <div
+              className="abp-delete-modal abp-fade-in"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="abp-delete-modal-title"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                onClick={closeDeleteModal}
+                disabled={deleting}
+                className="abp-delete-close-btn"
+                aria-label="বন্ধ করুন"
+              >
+                <X size={18} />
+              </button>
+
+              <div className="abp-delete-hero">
+                <div className="abp-delete-icon-ring">
+                  <Trash2 size={26} strokeWidth={2.2} />
+                </div>
+                <h2 id="abp-delete-modal-title" className="abp-delete-title">
+                  প্ল্যান মুছে ফেলতে চান?
+                </h2>
+                <p className="abp-delete-subtitle">
+                  আপনি কি নিশ্চিত যে <strong>"{deleteTargetPlan.name}"</strong> সাবস্ক্রিপশন প্ল্যানটি মুছে ফেলতে চান?
+                </p>
+              </div>
+
+              {/* Selected Plan Summary Card */}
+              <div className="abp-delete-plan-box">
+                <div className="abp-delete-plan-top">
+                  <span className={`abp-entity-pill ${isDocPlan ? 'abp-entity-doctor' : 'abp-entity-hospital'}`}>
+                    {isDocPlan ? <Stethoscope size={12} /> : <Building2 size={12} />}
+                    {isDocPlan ? 'ডাক্তার প্র্যাকটিস' : 'হাসপাতাল'} • {deleteTargetPlan.tier}
+                  </span>
+                  <span className={`abp-status-pill ${deleteTargetPlan.is_active ? 'abp-status-active' : 'abp-status-inactive'}`}>
+                    {deleteTargetPlan.is_active ? 'সক্রিয়' : 'নিষ্ক্রিয়'}
+                  </span>
+                </div>
+                <div className="abp-delete-plan-meta">
+                  <div>
+                    <div className="abp-delete-plan-name">{deleteTargetPlan.name}</div>
+                    <div className="abp-delete-plan-slug">{deleteTargetPlan.slug}</div>
+                  </div>
+                  <div className="abp-delete-plan-stats">
+                    <div className="abp-delete-stat-price">৳{monthlyPrice.toLocaleString()}<span>/মাস</span></div>
+                    <div className="abp-delete-stat-subs">
+                      <Users size={12} /> {subscriberCount} জন গ্রাহক
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Safety Info Banner */}
+              <div className={`abp-delete-warning ${subscriberCount > 0 ? 'has-subscribers' : ''}`}>
+                <AlertTriangle size={17} style={{ flexShrink: 0, marginTop: '2px' }} />
+                <div>
+                  {subscriberCount > 0 ? (
+                    <>
+                      এই প্ল্যানে বর্তমানে <strong>{subscriberCount} জন সক্রিয় গ্রাহক</strong> যুক্ত আছেন। সক্রিয় গ্রাহক থাকা অবস্থায় প্ল্যানটি মুছে ফেলা যাবে না — প্রয়োজনে প্ল্যানটি নিষ্ক্রিয় করে রাখতে পারেন।
+                    </>
+                  ) : (
+                    <>
+                      সক্রিয় গ্রাহক থাকা প্ল্যান মুছে ফেলা যায় না, প্রয়োজনে নিষ্ক্রিয় করতে পারেন। একবার মুছে ফেললে এটি আর পুনরুদ্ধার করা যাবে না।
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {/* Inline API Error Banner */}
+              {deleteError && (
+                <div className="abp-delete-error">
+                  <AlertCircle size={16} style={{ flexShrink: 0, marginTop: '1px' }} />
+                  <span>{deleteError}</span>
+                </div>
+              )}
+
+              {/* Actions */}
+              <div className="abp-delete-actions">
+                <button
+                  type="button"
+                  onClick={closeDeleteModal}
+                  disabled={deleting}
+                  className="abp-delete-btn-cancel"
+                >
+                  বাতিল করুন
+                </button>
+
+                {subscriberCount > 0 && deleteTargetPlan.is_active && (
+                  <button
+                    type="button"
+                    disabled={deleting}
+                    onClick={async () => {
+                      const ok = await handleToggleStatus(deleteTargetPlan)
+                      if (ok) closeDeleteModal()
+                    }}
+                    className="abp-delete-btn-deactivate"
+                  >
+                    <Power size={15} /> নিষ্ক্রিয় করুন
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleConfirmDelete}
+                  disabled={deleting}
+                  className="abp-delete-btn-confirm"
+                >
+                  {deleting ? (
+                    <>
+                      <RefreshCw size={15} className="animate-spin" /> মুছে ফেলা হচ্ছে...
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 size={15} /> হ্যাঁ, মুছে ফেলুন
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        )
+      })()}
     </div>
   )
 }

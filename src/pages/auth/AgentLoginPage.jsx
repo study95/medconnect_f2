@@ -363,7 +363,10 @@ export default function AgentLoginPage() {
               lineHeight: 1.5,
               marginBottom: 16
             }}>
-              💡 <strong>নতুন ফিল্ড এজেন্ট?</strong> এডমিন দ্বারা আপনার অ্যাকাউন্ট অনুমোদিত হলে SMS-এর মাধ্যমে Agent Code ও পাসওয়ার্ড প্রদান করা হবে। যেকোনো প্রয়োজনে হেল্পডেস্কে যোগাযোগ করুন।
+              💡 <strong>নতুন ফিল্ড এজেন্ট হতে চান?</strong>{' '}
+              <Link to="/careers/agent" style={{ color: '#047857', fontWeight: 800, textDecoration: 'underline' }}>
+                ক্যারিয়ার পোর্টালে আবেদন করুন →
+              </Link>
             </div>
 
             {/* Footer Navigation Links */}

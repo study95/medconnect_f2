@@ -197,6 +197,9 @@ const AgentDirectoryPage = lazy(() => import('./pages/admin/agent/AgentDirectory
 const OnboardingVerificationDeskPage = lazy(() => import('./pages/admin/agent/OnboardingVerificationDeskPage'))
 const PayoutApprovalDeskPage = lazy(() => import('./pages/admin/agent/PayoutApprovalDeskPage'))
 const AgentCommissionSettingsPage = lazy(() => import('./pages/admin/agent/AgentCommissionSettingsPage'))
+const AgentApplicationsPage = lazy(() => import('./pages/admin/agent/AgentApplicationsPage'))
+const CareerLandingPage = lazy(() => import('./pages/public/CareerLandingPage'))
+const AgentCareerPortalPage = lazy(() => import('./pages/public/AgentCareerPortalPage'))
 
 
 function PageLoader() {
@@ -489,6 +492,7 @@ function App() {
 
             {/* Field Agent & Provider Governance Desk */}
             <Route path="agents" element={<AgentDirectoryPage />} />
+            <Route path="agent-applications" element={<AgentApplicationsPage />} />
             <Route path="onboarding-desk" element={<OnboardingVerificationDeskPage />} />
             <Route path="agent-payouts" element={<PayoutApprovalDeskPage />} />
             <Route path="agent-commissions" element={<AgentCommissionSettingsPage />} />
@@ -706,6 +710,11 @@ function App() {
                   <Route path="/register/patient"           element={<RegisterPage />} />
                   <Route path="/register/doctor"            element={<RegisterPage />} />
                   <Route path="/register/hospital"          element={<RegisterPage />} />
+                  <Route path="/register/agent"             element={<AgentCareerPortalPage defaultTab="apply" />} />
+                  <Route path="/careers"                    element={<CareerLandingPage />} />
+                  <Route path="/career"                     element={<CareerLandingPage />} />
+                  <Route path="/careers/agent"              element={<AgentCareerPortalPage defaultTab="apply" />} />
+                  <Route path="/careers/agent/track"        element={<AgentCareerPortalPage defaultTab="track" />} />
                   <Route path="/register/choice"            element={<RegistrationChoicePage />} />
                   <Route path="/register/doctor/verify"     element={<OtpVerificationPage />} />
                   <Route path="/register/hospital/verify"   element={<OtpVerificationPage />} />

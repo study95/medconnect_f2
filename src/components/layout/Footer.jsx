@@ -379,6 +379,21 @@ function Footer() {
             >
               গোপনীয়তা নীতি (Privacy)
             </Link>
+            <span style={{ color: 'rgba(255, 255, 255, 0.2)', fontSize: 12 }}>•</span>
+            <Link 
+              to="/careers" 
+              style={{ 
+                color: isLinkActive('/careers') ? '#34D399' : 'rgba(255, 255, 255, 0.65)', 
+                textDecoration: 'none', 
+                fontSize: 13, 
+                fontWeight: isLinkActive('/careers') ? 700 : 500, 
+                transition: 'color 0.2s' 
+              }}
+              onMouseEnter={e => e.currentTarget.style.color = '#34D399'}
+              onMouseLeave={e => e.currentTarget.style.color = isLinkActive('/careers') ? '#34D399' : 'rgba(255, 255, 255, 0.65)'}
+            >
+              Career
+            </Link>
           </div>
         </div>
       </Container>

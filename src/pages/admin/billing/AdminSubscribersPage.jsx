@@ -1,10 +1,13 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'react-hot-toast'
 import {
   getAdminSubscribers,
   getAdminSubscriberDetails,
   cancelAdminSubscriber,
+  resumeAdminSubscriber,
+  reactivateAdminSubscriber,
   updateAdminSubscriber,
   getAdminManualPaymentSlipUrl,
   approveAdminManualPayment,
@@ -31,6 +34,8 @@ import {
   Tag,
   Settings,
   Calendar,
+  CalendarPlus,
+  RotateCcw,
   ShieldCheck,
   Ban,
   ArrowUpRight,
@@ -49,6 +54,7 @@ export default function AdminSubscribersPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const { hasPermission } = useAuth()
   const queryClient = useQueryClient()
+  const canManageSubscription = hasPermission('billing.manual.approve') || hasPermission('billing.plans.manage')
 
   const [search, setSearch] = useState(() => searchParams.get('search') || '')
   const [statusFilter, setStatusFilter] = useState(() => searchParams.get('status') || searchParams.get('statusFilter') || '')
@@ -71,6 +77,27 @@ export default function AdminSubscribersPage() {
   const [approvalSuccess, setApprovalSuccess] = useState(null)
   const [slipBlobUrl, setSlipBlobUrl] = useState(null)
   const [slipBlobLoading, setSlipBlobLoading] = useState(false)
+
+  // Enterprise Lifecycle Confirmation Modal state
+  // 'cancel_period_end' | 'cancel_immediate' | 'resume' | 'reactivate' | 'extend' | null
+  const [lifecycleModal, setLifecycleModal] = useState(null)
+  const [lifecycleProcessing, setLifecycleProcessing] = useState(false)
+  const [lifecycleError, setLifecycleError] = useState('')
+  const [lifecycleReason, setLifecycleReason] = useState('')
+  const [lifecycleDays, setLifecycleDays] = useState(30)
+
+  useEffect(() => {
+    if (!lifecycleModal) return
+    const handleEsc = (e) => {
+      if (e.key === 'Escape' && !lifecycleProcessing) {
+        setLifecycleModal(null)
+        setLifecycleError('')
+        setLifecycleReason('')
+      }
+    }
+    window.addEventListener('keydown', handleEsc)
+    return () => window.removeEventListener('keydown', handleEsc)
+  }, [lifecycleModal, lifecycleProcessing])
 
   // Sync state when URL changes externally (Back / Forward)
   useEffect(() => {
@@ -176,6 +203,9 @@ export default function AdminSubscribersPage() {
     setApprovalNote('')
     setApprovalError(null)
     setApprovalSuccess(null)
+    setLifecycleModal(null)
+    setLifecycleError('')
+    setLifecycleReason('')
   }
 
   const openDrawer = async (sub) => {
@@ -188,6 +218,9 @@ export default function AdminSubscribersPage() {
       setApprovalNote('')
       setApprovalError(null)
       setApprovalSuccess(null)
+      setLifecycleModal(null)
+      setLifecycleError('')
+      setLifecycleReason('')
       setDrawerLoading(true)
       const res = await getAdminSubscriberDetails(sub.id)
       const fullSub = res.data?.subscription || sub
@@ -198,7 +231,7 @@ export default function AdminSubscribersPage() {
         fetchSlipBlob(fullSub.payment_evidence.transaction_id)
       }
     } catch (err) {
-      alert('সাবস্ক্রিপশন টাইমলাইন লোড করা সম্ভব হয়নি')
+      toast.error('সাবস্ক্রিপশন টাইমলাইন লোড করা সম্ভব হয়নি')
     } finally {
       setDrawerLoading(false)
     }
@@ -261,19 +294,76 @@ export default function AdminSubscribersPage() {
     }
   }
 
-  const handleCancelSub = async (immediately = false) => {
-    const msg = immediately
-      ? 'আপনি কি নিশ্চিত যে এই সাবস্ক্রিপশনটি অবিলম্বে বাতিল করতে চান? তাৎক্ষণিকভাবে অ্যাক্সেস বন্ধ হয়ে যাবে।'
-      : 'আপনি কি নিশ্চিত যে বর্তমান বিলিং সাইকেল শেষে এই সাবস্ক্রিপশনটি বাতিল করতে চান?'
-    if (!window.confirm(msg)) return
+  const openLifecycleModal = (mode) => {
+    if (!selectedSub) return
+    setLifecycleError('')
+    setLifecycleReason('')
+    setLifecycleDays(mode === 'extend' ? 15 : 30)
+    setLifecycleModal(mode)
+  }
+
+  const closeLifecycleModal = () => {
+    if (lifecycleProcessing) return
+    setLifecycleModal(null)
+    setLifecycleError('')
+    setLifecycleReason('')
+  }
+
+  const handleConfirmLifecycleAction = async () => {
+    if (!selectedSub || !lifecycleModal || lifecycleProcessing) return
+    setLifecycleProcessing(true)
+    setLifecycleError('')
+    const trimmedReason = lifecycleReason.trim()
 
     try {
-      await cancelAdminSubscriber(selectedSub.id, immediately)
-      openDrawer(selectedSub)
+      let successMsg = 'সাবস্ক্রিপশন হালনাগাদ করা হয়েছে।'
+      if (lifecycleModal === 'cancel_immediate') {
+        await cancelAdminSubscriber(selectedSub.id, true, trimmedReason)
+        successMsg = 'সাবস্ক্রিপশনটি অবিলম্বে বাতিল করা হয়েছে।'
+      } else if (lifecycleModal === 'cancel_period_end') {
+        await cancelAdminSubscriber(selectedSub.id, false, trimmedReason)
+        successMsg = 'মেয়াদ শেষে বাতিলের নির্ধারণ সেট করা হয়েছে (বর্তমান মেয়াদ পর্যন্ত সেবা সচল থাকবে)।'
+      } else if (lifecycleModal === 'resume') {
+        await resumeAdminSubscriber(selectedSub.id, trimmedReason)
+        successMsg = 'বাতিলের নির্ধারণ প্রত্যাহার করে অটো-রিনিউ পুনরায় চালু করা হয়েছে।'
+      } else if (lifecycleModal === 'reactivate') {
+        const days = parseInt(lifecycleDays, 10)
+        if (!days || days < 1 || days > 730) {
+          setLifecycleError('মেয়াদের দিন সংখ্যা ১ থেকে ৭৩০ দিনের মধ্যে হতে হবে।')
+          setLifecycleProcessing(false)
+          return
+        }
+        await reactivateAdminSubscriber(selectedSub.id, {
+          duration_days: days,
+          ...(trimmedReason ? { reason: trimmedReason } : {}),
+        })
+        successMsg = `সাবস্ক্রিপশনটি ${days} দিনের জন্য পুনরায় সক্রিয় করা হয়েছে।`
+      } else if (lifecycleModal === 'extend') {
+        const days = parseInt(lifecycleDays, 10)
+        if (!days || days < 1 || days > 365) {
+          setLifecycleError('বর্ধিত দিন সংখ্যা ১ থেকে ৩৬৫ দিনের মধ্যে হতে হবে।')
+          setLifecycleProcessing(false)
+          return
+        }
+        await updateAdminSubscriber(selectedSub.id, {
+          extend_days: days,
+          ...(trimmedReason ? { reason: trimmedReason } : {}),
+        })
+        successMsg = `সাবস্ক্রিপশনের মেয়াদ ${days} দিন বাড়ানো হয়েছে।`
+      }
+
+      setLifecycleModal(null)
+      setLifecycleReason('')
+      await openDrawer(selectedSub)
       queryClient.invalidateQueries({ queryKey: ['admin', 'billing', 'subscribers'] })
       queryClient.invalidateQueries({ queryKey: ['admin', 'billing', 'dashboard'] })
+      toast.success(successMsg)
     } catch (err) {
-      alert(err.response?.data?.message || 'Error cancelling subscription')
+      const msg = err.response?.data?.message || 'সাবস্ক্রিপশন আপডেট করতে সমস্যা হয়েছে।'
+      setLifecycleError(msg)
+      toast.error(msg)
+    } finally {
+      setLifecycleProcessing(false)
     }
   }
 
@@ -291,6 +381,13 @@ export default function AdminSubscribersPage() {
   const getStatusBadge = (status, sub = null) => {
     if (sub?.payment_evidence?.status === 'pending') {
       return <span className="ab-badge ab-badge-amber"><span className="ab-dot ab-dot-pulse" style={{ background: '#f59e0b' }} /> পর্যালোচনাধীন</span>
+    }
+    const isScheduledCancel = Boolean(
+      sub?.is_cancel_scheduled
+      || (!sub?.auto_renew && sub?.canceled_at && ['active', 'trialing', 'grace_period'].includes(status))
+    )
+    if (isScheduledCancel) {
+      return <span className="ab-badge ab-badge-amber"><span className="ab-dot" style={{ background: '#f59e0b' }} /> সক্রিয় • মেয়াদ শেষে বাতিল</span>
     }
     switch (status) {
       case 'active':
@@ -663,12 +760,26 @@ export default function AdminSubscribersPage() {
                     ৳{Number(selectedSub.plan?.price || 0).toLocaleString()} / {selectedSub.billing_cycle === 'annual' ? 'বছর' : 'মাস'}
                   </span>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
                   <span style={{ fontSize: '12px', color: 'var(--ab-text-muted)' }}>বিলিং মেয়াদ শেষ</span>
                   <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--ab-text)' }}>
                     {selectedSub.ends_at ? new Date(selectedSub.ends_at).toLocaleString('bn-BD') : 'চলমান'}
                   </span>
                 </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: selectedSub.cancellation_reason ? '8px' : '0' }}>
+                  <span style={{ fontSize: '12px', color: 'var(--ab-text-muted)' }}>অটো-রিনিউ</span>
+                  <span style={{ fontSize: '12px', fontWeight: 700, color: selectedSub.auto_renew ? '#00b875' : '#d97706' }}>
+                    {selectedSub.auto_renew ? 'চালু আছে' : 'বন্ধ'}
+                  </span>
+                </div>
+                {selectedSub.cancellation_reason && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', paddingTop: '8px', borderTop: '1px dashed var(--ab-border)' }}>
+                    <span style={{ fontSize: '12px', color: 'var(--ab-text-muted)', flexShrink: 0 }}>সর্বশেষ কারণ</span>
+                    <span style={{ fontSize: '12px', fontWeight: 600, color: '#dc2626', textAlign: 'right' }}>
+                      {selectedSub.cancellation_reason}
+                    </span>
+                  </div>
+                )}
               </div>
 
               {/* ─── Payment Evidence Card ─── */}
@@ -802,10 +913,17 @@ export default function AdminSubscribersPage() {
                           }}
                         />
                         <div className="ab-timeline-content">
-                          <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--ab-text)' }}>{event.title}</div>
-                          <div style={{ fontSize: '12px', color: 'var(--ab-text-muted)', marginTop: '2px' }}>{event.description}</div>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+                            <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--ab-text)' }}>{event.title}</div>
+                            {event.actor_name && (
+                              <span style={{ fontSize: '10.5px', fontWeight: 700, padding: '2px 7px', borderRadius: '6px', background: 'var(--ab-pill-bg)', color: 'var(--ab-text-muted)', border: '1px solid var(--ab-border)' }}>
+                                {event.actor_name}
+                              </span>
+                            )}
+                          </div>
+                          <div style={{ fontSize: '12px', color: 'var(--ab-text-muted)', marginTop: '3px', lineHeight: 1.45 }}>{event.description}</div>
                           <div style={{ fontSize: '10.5px', color: 'var(--ab-text-dim)', marginTop: '4px' }}>
-                            {new Date(event.timestamp).toLocaleString('bn-BD')}
+                            {event.timestamp ? new Date(event.timestamp).toLocaleString('bn-BD') : ''}
                           </div>
                         </div>
                       </div>
@@ -860,35 +978,343 @@ export default function AdminSubscribersPage() {
                     <X size={15} /> প্রত্যাখ্যান করুন
                   </button>
                 </div>
-              ) : (
-                <div style={{ display: 'flex', gap: '8px', width: '100%' }}>
-                  <button
-                    onClick={() => handleCancelSub(false)}
-                    className="ab-btn-secondary"
-                    style={{ flex: 1, justifyContent: 'center', color: '#d97706' }}
-                    disabled={!hasPermission('billing.manual.approve')}
-                    title={!hasPermission('billing.manual.approve') ? 'অনুমতি নেই' : 'মেয়াদ শেষে বাতিল করুন'}
-                    aria-label="Cancel subscription at period end"
-                  >
-                    মেয়াদ শেষে বাতিল
-                  </button>
-                  <button
-                    onClick={() => handleCancelSub(true)}
-                    className="ab-btn-secondary"
-                    style={{ flex: 1, justifyContent: 'center', color: '#ef4444', borderColor: 'rgba(239, 68, 68, 0.3)' }}
-                    disabled={!hasPermission('billing.manual.approve')}
-                    title={!hasPermission('billing.manual.approve') ? 'অনুমতি নেই' : 'অবিলম্বে বাতিল করুন'}
-                    aria-label="Cancel subscription immediately"
-                  >
-                    অবিলম্বে বাতিল
-                  </button>
-                </div>
-              )}
+              ) : (() => {
+                const subStatus = selectedSub.status
+                const isEnded = ['canceled', 'expired', 'rejected', 'failed'].includes(subStatus)
+                const isScheduledCancel = Boolean(
+                  selectedSub.is_cancel_scheduled
+                  || (!selectedSub.auto_renew && selectedSub.canceled_at && ['active', 'trialing', 'grace_period'].includes(subStatus))
+                )
+
+                if (isEnded) {
+                  const statusLabel = subStatus === 'canceled'
+                    ? 'এই সাবস্ক্রিপশনটি ইতিমধ্যে বাতিলকৃত'
+                    : subStatus === 'expired'
+                      ? 'এই সাবস্ক্রিপশনটির মেয়াদোত্তীর্ণ হয়েছে'
+                      : 'এই সাবস্ক্রিপশনটি বর্তমানে নিষ্ক্রিয়'
+                  return (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '100%' }}>
+                      <div className="ab-drawer-status-banner is-ended">
+                        <Ban size={15} style={{ flexShrink: 0 }} />
+                        <span>{statusLabel}</span>
+                      </div>
+                      {['canceled', 'expired'].includes(subStatus) && (
+                        <button
+                          onClick={() => openLifecycleModal('reactivate')}
+                          className="ab-btn-primary"
+                          style={{ width: '100%', justifyContent: 'center', background: '#00b875', borderColor: '#00b875', fontWeight: 700 }}
+                          disabled={!canManageSubscription}
+                          title={!canManageSubscription ? 'অনুমতি নেই' : 'সাবস্ক্রিপশন পুনরায় সক্রিয় করুন'}
+                          aria-label="Reactivate subscription"
+                        >
+                          <RotateCcw size={15} /> পুনরায় সক্রিয় করুন (Reactivate)
+                        </button>
+                      )}
+                    </div>
+                  )
+                }
+
+                if (isScheduledCancel) {
+                  return (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '100%' }}>
+                      <div className="ab-drawer-status-banner is-scheduled">
+                        <Clock size={15} style={{ flexShrink: 0 }} />
+                        <span>বর্তমান মেয়াদ শেষে স্বয়ংক্রিয়ভাবে বাতিল হবে</span>
+                      </div>
+                      <div style={{ display: 'flex', gap: '8px', width: '100%' }}>
+                        <button
+                          onClick={() => openLifecycleModal('resume')}
+                          className="ab-btn-primary"
+                          style={{ flex: 1, justifyContent: 'center', background: '#00b875', borderColor: '#00b875', fontWeight: 700 }}
+                          disabled={!canManageSubscription}
+                          title={!canManageSubscription ? 'অনুমতি নেই' : 'বাতিলের নির্ধারণ প্রত্যাহার করুন'}
+                          aria-label="Resume subscription auto-renewal"
+                        >
+                          <RotateCcw size={14} /> বাতিল প্রত্যাহার
+                        </button>
+                        <button
+                          onClick={() => openLifecycleModal('cancel_immediate')}
+                          className="ab-btn-secondary"
+                          style={{ flex: 1, justifyContent: 'center', color: '#ef4444', borderColor: 'rgba(239, 68, 68, 0.3)', fontWeight: 700 }}
+                          disabled={!canManageSubscription}
+                          title={!canManageSubscription ? 'অনুমতি নেই' : 'অবিলম্বে বাতিল করুন'}
+                          aria-label="Cancel subscription immediately"
+                        >
+                          <Ban size={14} /> অবিলম্বে বাতিল
+                        </button>
+                      </div>
+                    </div>
+                  )
+                }
+
+                return (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' }}>
+                    <button
+                      onClick={() => openLifecycleModal('extend')}
+                      className="ab-btn-secondary"
+                      style={{ width: '100%', justifyContent: 'center', color: '#0284c7', borderColor: 'rgba(2, 132, 199, 0.3)', fontWeight: 700 }}
+                      disabled={!canManageSubscription}
+                      title={!canManageSubscription ? 'অনুমতি নেই' : 'সাবস্ক্রিপশনের মেয়াদ বাড়ান'}
+                      aria-label="Extend subscription period"
+                    >
+                      <CalendarPlus size={15} /> মেয়াদ বাড়ান (+দিন)
+                    </button>
+                    <div style={{ display: 'flex', gap: '8px', width: '100%' }}>
+                      <button
+                        onClick={() => openLifecycleModal('cancel_period_end')}
+                        className="ab-btn-secondary"
+                        style={{ flex: 1, justifyContent: 'center', color: '#d97706', fontWeight: 700 }}
+                        disabled={!canManageSubscription}
+                        title={!canManageSubscription ? 'অনুমতি নেই' : 'মেয়াদ শেষে বাতিল করুন'}
+                        aria-label="Cancel subscription at period end"
+                      >
+                        <Clock size={14} /> মেয়াদ শেষে বাতিল
+                      </button>
+                      <button
+                        onClick={() => openLifecycleModal('cancel_immediate')}
+                        className="ab-btn-secondary"
+                        style={{ flex: 1, justifyContent: 'center', color: '#ef4444', borderColor: 'rgba(239, 68, 68, 0.3)', fontWeight: 700 }}
+                        disabled={!canManageSubscription}
+                        title={!canManageSubscription ? 'অনুমতি নেই' : 'অবিলম্বে বাতিল করুন'}
+                        aria-label="Cancel subscription immediately"
+                      >
+                        <Ban size={14} /> অবিলম্বে বাতিল
+                      </button>
+                    </div>
+                  </div>
+                )
+              })()}
             </div>
 
           </div>
         </div>
       )}
+
+      {/* ─── 9. ENTERPRISE CENTERED LIFECYCLE ACTION POP-UP ─── */}
+      {selectedSub && lifecycleModal && (() => {
+        const isDoctorEntity = selectedSub.entity_type === 'Doctor'
+        const modalConfig = {
+          cancel_immediate: {
+            tone: 'is-danger',
+            icon: <Ban size={26} strokeWidth={2.2} />,
+            title: 'অবিলম্বে সাবস্ক্রিপশন বাতিল?',
+            subtitle: 'এই কাজটি নিশ্চিত করলে তাৎক্ষণিকভাবে সকল প্রিমিয়াম অ্যাক্সেস বন্ধ হয়ে যাবে এবং গ্রাহকের কাছে নোটিফিকেশন যাবে।',
+            notice: 'অবিলম্বে বাতিল করলে গ্রাহক এই মুহূর্ত থেকেই সাবস্ক্রিপশনের কোনো ফিচার ব্যবহার করতে পারবেন না। প্রয়োজনে পরে পুনরায় সক্রিয় করা যাবে।',
+            ctaLabel: 'হ্যাঁ, অবিলম্বে বাতিল করুন',
+            ctaIcon: <Ban size={15} />,
+            loadingLabel: 'বাতিল হচ্ছে...',
+            reasonPlaceholder: 'যেমন: পেমেন্ট রিফান্ড করা হয়েছে / নীতিমালা ভঙ্গ / গ্রাহকের অনুরোধ...',
+            showDays: false,
+          },
+          cancel_period_end: {
+            tone: 'is-amber',
+            icon: <Clock size={26} strokeWidth={2.2} />,
+            title: 'মেয়াদ শেষে সাবস্ক্রিপশন বাতিল?',
+            subtitle: 'বর্তমান বিলিং সাইকেল শেষ না হওয়া পর্যন্ত অ্যাক্সেস চালু থাকবে, এরপর অটো-রিনিউ বন্ধ হয়ে বাতিল হবে।',
+            notice: 'গ্রাহকের বর্তমান মেয়াদ শেষ হওয়া পর্যন্ত সব ফিচার সচল থাকবে। এর আগে যেকোনো সময় "বাতিল প্রত্যাহার" করা যাবে।',
+            ctaLabel: 'মেয়াদ শেষে বাতিল নির্ধারণ করুন',
+            ctaIcon: <Clock size={15} />,
+            loadingLabel: 'নির্ধারণ হচ্ছে...',
+            reasonPlaceholder: 'যেমন: গ্রাহক পরবর্তী মাসে রিনিউ করতে চান না...',
+            showDays: false,
+          },
+          resume: {
+            tone: 'is-emerald',
+            icon: <RotateCcw size={26} strokeWidth={2.2} />,
+            title: 'বাতিল প্রত্যাহার ও অটো-রিনিউ চালু?',
+            subtitle: 'মেয়াদ শেষে বাতিলের নির্ধারণ বাতিল করে সাবস্ক্রিপশনটি নিরবচ্ছিন্ন রাখা হবে।',
+            notice: 'অটো-রিনিউ পুনরায় চালু হবে এবং গ্রাহক ইন-অ্যাপ নোটিফিকেশন পাবেন।',
+            ctaLabel: 'হ্যাঁ, বাতিল প্রত্যাহার করুন',
+            ctaIcon: <RotateCcw size={15} />,
+            loadingLabel: 'হালনাগাদ হচ্ছে...',
+            reasonPlaceholder: 'যেমন: গ্রাহকের সাথে আলোচনার পর পুনরায় চালু...',
+            showDays: false,
+          },
+          reactivate: {
+            tone: 'is-emerald',
+            icon: <RotateCcw size={26} strokeWidth={2.2} />,
+            title: 'সাবস্ক্রিপশন পুনরায় সক্রিয় করুন',
+            subtitle: 'বাতিল বা মেয়াদোত্তীর্ণ সাবস্ক্রিপশনটি নতুন মেয়াদসহ পুনরায় সক্রিয় করা হবে।',
+            notice: 'সক্রিয় করার সাথে সাথেই গ্রাহকের সকল প্রিমিয়াম ফিচার ও গেট ক্যাশ রিয়েল-টাইমে আনলক হয়ে যাবে।',
+            ctaLabel: 'পুনরায় সক্রিয় করুন',
+            ctaIcon: <Check size={15} />,
+            loadingLabel: 'সক্রিয় হচ্ছে...',
+            reasonPlaceholder: 'যেমন: ম্যানুয়াল ভেরিফিকেশন সম্পন্ন / কমপ্লিমেন্টারি অ্যাক্সেস...',
+            showDays: true,
+            daysLabel: 'নতুন মেয়াদ (দিন)',
+            presets: [7, 15, 30, 90, 365],
+            maxDays: 730,
+          },
+          extend: {
+            tone: 'is-blue',
+            icon: <CalendarPlus size={26} strokeWidth={2.2} />,
+            title: 'সাবস্ক্রিপশনের মেয়াদ বাড়ান',
+            subtitle: 'বর্তমান মেয়াদ শেষের তারিখের সাথে অতিরিক্ত দিন যোগ করা হবে।',
+            notice: 'নতুন মেয়াদ তাৎক্ষণিকভাবে কার্যকর হবে এবং অডিট টাইমলাইনে রেকর্ড থাকবে।',
+            ctaLabel: 'মেয়াদ বৃদ্ধি নিশ্চিত করুন',
+            ctaIcon: <CalendarPlus size={15} />,
+            loadingLabel: 'হালনাগাদ হচ্ছে...',
+            reasonPlaceholder: 'যেমন: সাপোর্ট কমপেনসেশন / বোনাস মেয়াদ...',
+            showDays: true,
+            daysLabel: 'কত দিন বাড়াবেন?',
+            presets: [7, 15, 30, 60, 90],
+            maxDays: 365,
+          },
+        }[lifecycleModal]
+
+        if (!modalConfig) return null
+
+        return (
+          <div
+            className="ab-confirm-backdrop"
+            onClick={closeLifecycleModal}
+            role="presentation"
+          >
+            <div
+              className="ab-confirm-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="ab-lifecycle-modal-title"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                onClick={closeLifecycleModal}
+                disabled={lifecycleProcessing}
+                className="ab-confirm-close-btn"
+                aria-label="বন্ধ করুন"
+              >
+                <X size={18} />
+              </button>
+
+              <div className="ab-confirm-hero">
+                <div className={`ab-confirm-icon-ring ${modalConfig.tone}`}>
+                  {modalConfig.icon}
+                </div>
+                <h2 id="ab-lifecycle-modal-title" className="ab-confirm-title">
+                  {modalConfig.title}
+                </h2>
+                <p className="ab-confirm-subtitle">
+                  {modalConfig.subtitle}
+                </p>
+              </div>
+
+              {/* Subscriber Summary Box */}
+              <div className="ab-confirm-summary">
+                <div className="ab-confirm-summary-top">
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 700, color: 'var(--ab-text-muted)' }}>
+                    {isDoctorEntity ? <Stethoscope size={13} color="#00b875" /> : <Building2 size={13} color="#6366f1" />}
+                    {isDoctorEntity ? 'ডাক্তার' : 'হাসপাতাল'} • #{selectedSub.id}
+                  </span>
+                  {getStatusBadge(selectedSub.status, selectedSub)}
+                </div>
+
+                <div className="ab-confirm-summary-main">
+                  <div>
+                    <div className="ab-confirm-sub-name">{selectedSub.subscriber_name}</div>
+                    <div className="ab-confirm-plan-name">প্ল্যান: {selectedSub.plan?.name || '—'}</div>
+                  </div>
+                  <div className="ab-confirm-price-col">
+                    <div className="ab-confirm-price">
+                      ৳{Number(selectedSub.plan?.price || 0).toLocaleString()}
+                      <span> / {selectedSub.billing_cycle === 'annual' ? 'বছর' : 'মাস'}</span>
+                    </div>
+                    <div className="ab-confirm-end">
+                      মেয়াদ: {selectedSub.ends_at ? new Date(selectedSub.ends_at).toLocaleDateString('bn-BD') : 'চলমান'}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Duration Days Selector (Extend / Reactivate) */}
+              {modalConfig.showDays && (
+                <div className="ab-confirm-field">
+                  <label className="ab-confirm-label">{modalConfig.daysLabel}</label>
+                  <div className="ab-day-presets">
+                    {modalConfig.presets.map((d) => (
+                      <button
+                        key={d}
+                        type="button"
+                        onClick={() => setLifecycleDays(d)}
+                        className={`ab-day-chip ${Number(lifecycleDays) === d ? 'active' : ''}`}
+                        disabled={lifecycleProcessing}
+                      >
+                        +{d} দিন
+                      </button>
+                    ))}
+                  </div>
+                  <input
+                    type="number"
+                    min={1}
+                    max={modalConfig.maxDays}
+                    value={lifecycleDays}
+                    onChange={(e) => setLifecycleDays(e.target.value)}
+                    disabled={lifecycleProcessing}
+                    className="ab-confirm-input"
+                    placeholder="দিনের সংখ্যা লিখুন"
+                  />
+                </div>
+              )}
+
+              {/* Audit Reason Input */}
+              <div className="ab-confirm-field">
+                <label className="ab-confirm-label">
+                  কারণ / অডিট নোট <span>(ঐচ্ছিক — টাইমলাইনে সংরক্ষিত থাকবে)</span>
+                </label>
+                <input
+                  type="text"
+                  maxLength={255}
+                  value={lifecycleReason}
+                  onChange={(e) => setLifecycleReason(e.target.value)}
+                  disabled={lifecycleProcessing}
+                  className="ab-confirm-input"
+                  placeholder={modalConfig.reasonPlaceholder}
+                />
+              </div>
+
+              {/* Safety Notice */}
+              <div className={`ab-confirm-notice ${modalConfig.tone}`}>
+                <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
+                <div>{modalConfig.notice}</div>
+              </div>
+
+              {lifecycleError && (
+                <div className="ab-confirm-error">
+                  <XCircle size={16} style={{ flexShrink: 0, marginTop: '1px' }} />
+                  <span>{lifecycleError}</span>
+                </div>
+              )}
+
+              <div className="ab-confirm-actions">
+                <button
+                  type="button"
+                  onClick={closeLifecycleModal}
+                  disabled={lifecycleProcessing}
+                  className="ab-confirm-btn-cancel"
+                >
+                  ফিরে যান
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmLifecycleAction}
+                  disabled={lifecycleProcessing}
+                  className={`ab-confirm-btn-submit ${modalConfig.tone}`}
+                >
+                  {lifecycleProcessing ? (
+                    <>
+                      <RefreshCw size={15} className="animate-spin" /> {modalConfig.loadingLabel}
+                    </>
+                  ) : (
+                    <>
+                      {modalConfig.ctaIcon} {modalConfig.ctaLabel}
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        )
+      })()}
     </div>
   )
 }
