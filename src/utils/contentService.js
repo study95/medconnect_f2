@@ -36,6 +36,16 @@ const INITIAL_CONTENT = {
     btn_secondary: 'হাসপাতাল দেখুন',
   },
 
+  // ── MOBILE HERO BANNERS (Home page mobile view — R2 image-only slider) ──
+  mobile_hero_banners: {
+    items: [
+      { id: 1, image: '/mobile-hero-banner.png', alt: 'বিশ্বস্ত ডাক্তারের সহজ অ্যাপয়েন্টমেন্ট', link: '/doctors', is_active: true },
+      { id: 2, image: '/mobile-hero-banner-02.png', alt: 'অনলাইন ও চেম্বার দ্রুত সিরিয়াল বুকিং', link: '/doctors', is_active: true },
+      { id: 3, image: '/mobile-hero-banner-03.png', alt: 'যাচাইকৃত বিশেষজ্ঞ নিরাপদ স্বাস্থ্যসেবা', link: '/doctors', is_active: true },
+      { id: 4, image: '/mobile-hero-banner-04.png', alt: 'জরুরি প্রয়োজনে ২৪/৭ সাপোর্ট', link: '/contact', is_active: true },
+    ]
+  },
+
   // ── IMAGE BANNER SLIDER (Home page) ─────────
   banners: {
     items: [
@@ -502,6 +512,13 @@ export const fetchContentFromBackend = async () => {
         merged.site = merged.site || {}
         merged.site.favicon_url = res.data.site.favicon_url
       }
+      // Ensure backend-managed mobile hero banners ALWAYS take priority over stale localStorage
+      if (Array.isArray(res.data?.mobile_hero_banners?.items)) {
+        merged.mobile_hero_banners = {
+          ...(merged.mobile_hero_banners || {}),
+          items: res.data.mobile_hero_banners.items,
+        }
+      }
       if (merged?.site?.favicon_url) {
         applySiteFavicon(merged.site.favicon_url)
       }
@@ -580,10 +597,33 @@ export const uploadCmsMedia = async (file, type = 'general') => {
   formData.append('file', file)
   formData.append('type', type)
 
-  const res = await axiosInstance.post('/cms-content/upload-media', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' }
-  })
-  return res.data
+  try {
+    const res = await axiosInstance.post('/admin/cms-content/upload-media', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    })
+    return res.data
+  } catch (err) {
+    if (err?.response?.status === 404) {
+      const res = await axiosInstance.post('/cms-content/upload-media', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      })
+      return res.data
+    }
+    throw err
+  }
+}
+
+/**
+ * Safely delete an uploaded CMS media file from backend storage (R2 / public).
+ */
+export const deleteCmsMedia = async (pathOrUrl) => {
+  if (!pathOrUrl || typeof pathOrUrl !== 'string') return { status: 'skipped' }
+  try {
+    const res = await axiosInstance.post('/admin/cms-content/delete-media', { path: pathOrUrl })
+    return res.data
+  } catch {
+    return { status: 'skipped' }
+  }
 }
 
 /**

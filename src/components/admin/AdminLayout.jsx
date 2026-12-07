@@ -158,19 +158,27 @@ export default function AdminLayout() {
               {/* User Dropdown */}
               <div style={{ position: 'relative' }} ref={userDropdownRef}>
                 <button 
+                  type="button"
                   onClick={() => setDropdownOpen(prev => !prev)}
+                  className="admin-user-pill-btn"
                   style={{ 
-                    display: 'flex', alignItems: 'center', gap: 10, background: 'transparent', 
-                    border: 'none', cursor: 'pointer', padding: 0 
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    padding: '4px 10px 4px 6px',
+                    borderRadius: 999,
+                    background: dropdownOpen ? 'var(--admin-hover, #F1F5F9)' : 'var(--admin-bg-alt, #F8FAFC)',
+                    border: dropdownOpen ? '1px solid #059669' : '1px solid var(--admin-border, #E2E8F0)',
+                    boxShadow: dropdownOpen ? '0 0 0 3px rgba(5, 150, 105, 0.12)' : 'none',
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                    transition: 'all 0.15s ease',
+                    outline: 'none'
                   }}
                   aria-expanded={dropdownOpen}
                   aria-label="User menu"
                 >
-                  <div className="header-user-details" style={{ textAlign: 'right', display: 'flex', flexDirection: 'column' }}>
-                    <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--admin-text)' }}>{user?.name || 'User'}</span>
-                    <span style={{ fontSize: 10, fontWeight: 800, color: '#00B875', textTransform: 'uppercase' }}>{roleName === 'manager' ? 'hospital' : roleName}</span>
-                  </div>
-                  <div style={{ width: 36, height: 36, borderRadius: '50%', overflow: 'hidden', border: '1.5px solid rgba(0, 184, 117, 0.3)', background: 'rgba(0, 184, 117, 0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <div style={{ width: 28, height: 28, borderRadius: '50%', overflow: 'hidden', border: '1.5px solid rgba(0, 184, 117, 0.35)', background: 'rgba(0, 184, 117, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 2px 4px rgba(6, 95, 70, 0.15)' }}>
                     {user?.photo && !avatarImgError ? (
                       <img
                         src={getMediaUrl(user.photo)}
@@ -179,10 +187,14 @@ export default function AdminLayout() {
                         style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                       />
                     ) : (
-                      <span style={{ fontWeight: 800, color: '#00B875', fontSize: 14 }}>{(user?.name || 'U').charAt(0).toUpperCase()}</span>
+                      <span style={{ fontWeight: 800, color: '#00B875', fontSize: 12 }}>{(user?.name || 'U').charAt(0).toUpperCase()}</span>
                     )}
                   </div>
-                  <ChevronDown size={16} color="var(--admin-text-muted)" style={{ transition: '0.2s', transform: dropdownOpen ? 'rotate(180deg)' : 'rotate(0)' }} />
+                  <div className="header-user-details" style={{ textAlign: 'left', display: 'flex', flexDirection: 'column', lineHeight: 1.2 }}>
+                    <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--admin-text)' }}>{user?.name || 'User'}</span>
+                    <span style={{ fontSize: 10, fontWeight: 800, color: '#00B875', textTransform: 'uppercase' }}>{roleName === 'manager' ? 'hospital' : roleName}</span>
+                  </div>
+                  <ChevronDown size={14} color="var(--admin-text-muted)" style={{ transition: '0.2s', transform: dropdownOpen ? 'rotate(180deg)' : 'rotate(0)', flexShrink: 0 }} />
                 </button>
 
                 {dropdownOpen && (

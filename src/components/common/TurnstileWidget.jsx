@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { getRuntimeConfig, useRuntimeConfig } from '../../utils/runtimeConfig'
 
 const TURNSTILE_SCRIPT_ID = 'cf-turnstile-script'
@@ -42,25 +42,9 @@ export default function TurnstileWidget({
   const widgetIdRef = useRef(null)
   const callbacksRef = useRef({ onVerify, onExpire, onError })
 
-  const [isDesktop, setIsDesktop] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return window.innerWidth >= 768
-    }
-    return true
-  })
-
   useEffect(() => {
     callbacksRef.current = { onVerify, onExpire, onError }
   }, [onVerify, onExpire, onError])
-
-  useEffect(() => {
-    const handleResize = () => {
-      const desktop = window.innerWidth >= 768
-      setIsDesktop((prev) => (prev !== desktop ? desktop : prev))
-    }
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [])
 
   useEffect(() => {
     if (!siteKey || !containerRef.current) return
@@ -85,7 +69,7 @@ export default function TurnstileWidget({
         widgetIdRef.current = window.turnstile.render(containerRef.current, {
           sitekey: siteKey,
           theme,
-          size: isDesktop ? 'flexible' : 'normal',
+          size: 'flexible',
           callback: (token) => {
             callbacksRef.current.onVerify?.(token)
           },
@@ -141,7 +125,7 @@ export default function TurnstileWidget({
     return () => {
       cancelled = true
       if (pollInterval) clearInterval(pollInterval)
-      if (script) script.removeEventListener('load', renderWidget)
+      if (script) script.removeEventListener('load', tryRender)
       if (widgetIdRef.current !== null && window.turnstile) {
         try {
           window.turnstile.remove(widgetIdRef.current)
@@ -152,7 +136,7 @@ export default function TurnstileWidget({
         containerRef.current.innerHTML = ''
       }
     }
-  }, [siteKey, theme, isDesktop, resetKey])
+  }, [siteKey, theme, resetKey])
 
   if (!siteKey) return null
 
@@ -162,31 +146,25 @@ export default function TurnstileWidget({
       style={{
         width: '100%',
         margin: '12px 0 8px',
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
+        display: 'block',
         boxSizing: 'border-box',
       }}
     >
       <div
         className="turnstile-responsive-wrapper"
         style={{
-          width: isDesktop ? '100%' : '300px',
+          width: '100%',
           maxWidth: '100%',
-          display: 'flex',
-          justifyContent: isDesktop ? 'stretch' : 'center',
-          alignItems: 'center',
+          display: 'block',
           boxSizing: 'border-box',
         }}
       >
         <div
           ref={containerRef}
           style={{
-            width: isDesktop ? '100%' : '300px',
+            width: '100%',
             minHeight: '65px',
-            display: isDesktop ? 'block' : 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
+            display: 'block',
           }}
         />
       </div>
@@ -194,8 +172,8 @@ export default function TurnstileWidget({
         .turnstile-widget-outer iframe {
           border: none !important;
           display: block !important;
-          width: ${isDesktop ? '100%' : '300px'} !important;
-          height: 65px !important;
+          width: 100% !important;
+          min-height: 65px !important;
         }
         @media (max-width: 330px) {
           .turnstile-responsive-wrapper {

@@ -411,14 +411,14 @@ export default function AgentCareerPortalPage({ defaultTab = 'apply' }) {
   }
 
   return (
-    <div className="page-wrapper" style={{ minHeight: '100vh', background: '#F8FAFC', paddingBottom: 64 }}>
+    <div className="page-wrapper career-portal-page" style={{ minHeight: '100vh', background: '#F8FAFC', paddingBottom: 88 }}>
       <style>{`
         .career-hero {
           position: relative;
           overflow: hidden;
           background: linear-gradient(135deg, #009B63 0%, #059669 52%, #0D9488 100%);
           color: #FFFFFF;
-          padding: 36px 20px 92px;
+          padding: 36px 20px 88px;
         }
         .career-hero::before {
           content: '';
@@ -430,11 +430,121 @@ export default function AgentCareerPortalPage({ defaultTab = 'apply' }) {
           -webkit-mask-image: radial-gradient(ellipse 82% 68% at 50% 35%, #000 35%, transparent 95%);
           pointer-events: none;
         }
+        .career-hero-top {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 10px;
+          margin-bottom: 18px;
+        }
+        .career-metrics-grid {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 14px;
+        }
+        .career-metric-card {
+          background: rgba(255, 255, 255, 0.11);
+          border: 1px solid rgba(255, 255, 255, 0.2);
+          border-radius: 12px;
+          padding: 14px 16px;
+          backdrop-filter: blur(4px);
+        }
+        .career-metric-val {
+          font-size: 20px;
+          font-weight: 900;
+          margin-top: 4px;
+          line-height: 1.25;
+        }
+        .career-main-wrap {
+          max-width: 1060px;
+          margin: -28px auto 0;
+          padding: 0 20px;
+          position: relative;
+          z-index: 5;
+        }
+        .career-tabs-wrap {
+          display: inline-flex;
+          background: #FFFFFF;
+          padding: 5px;
+          border-radius: 12px;
+          box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+          border: 1px solid #E2E8F0;
+          margin-bottom: 22px;
+          gap: 4px;
+        }
+        .career-tab-btn {
+          padding: 10px 20px;
+          border-radius: 9px;
+          border: none;
+          font-weight: 800;
+          font-size: 13.5px;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 7px;
+          white-space: nowrap;
+          transition: all 0.2s ease;
+        }
         .career-apply-grid {
           display: grid;
           grid-template-columns: minmax(0, 1fr) 310px;
           gap: 24px;
           align-items: start;
+        }
+        .career-otp-card {
+          background: #FFFFFF;
+          border-radius: 22px;
+          border: 1px solid #E2E8F0;
+          box-shadow: 0 20px 55px rgba(15, 23, 42, 0.06);
+          padding: 36px 32px;
+        }
+        .career-otp-boxes {
+          display: grid;
+          grid-template-columns: repeat(6, minmax(0, 1fr));
+          gap: 10px;
+          max-width: 340px;
+          width: 100%;
+          margin: 0 auto;
+        }
+        .career-otp-box {
+          width: 100%;
+          height: 52px;
+          border-radius: 12px;
+          text-align: center;
+          font-size: 22px;
+          font-weight: 900;
+          color: #0F172A;
+          outline: none;
+          transition: all 0.15s;
+          box-sizing: border-box;
+        }
+        .career-stepper {
+          padding: 18px 24px;
+          background: #F8FAFC;
+          border-bottom: 1px solid #E2E8F0;
+          display: flex;
+          justify-content: space-between;
+          gap: 8px;
+          flex-wrap: wrap;
+        }
+        .career-stepper-item {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+        .career-wizard-form {
+          padding: 24px;
+        }
+        .career-track-card {
+          max-width: 680px;
+          margin: 0 auto;
+          background: #FFFFFF;
+          border-radius: 16px;
+          padding: 28px;
+          border: 1px solid #E2E8F0;
+          box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
         }
         .career-track-form {
           display: grid;
@@ -444,64 +554,163 @@ export default function AgentCareerPortalPage({ defaultTab = 'apply' }) {
         }
         @media (max-width: 900px) {
           .career-hero {
-            padding: 36px 16px 72px;
+            padding: 28px 16px 68px;
           }
           .career-apply-grid {
             grid-template-columns: 1fr;
+            gap: 16px;
           }
         }
         @media (max-width: 600px) {
+          .career-hero {
+            padding: 18px 14px 54px;
+          }
+          .career-hero-top {
+            margin-bottom: 14px;
+          }
+          .career-hero-badge {
+            font-size: 11px !important;
+            padding: 4px 10px !important;
+            margin-bottom: 10px !important;
+          }
+          .career-hero-title {
+            font-size: 21px !important;
+            line-height: 1.3 !important;
+          }
+          .career-hero-sub {
+            font-size: 13px !important;
+            line-height: 1.55 !important;
+            margin: 8px 0 16px !important;
+          }
+          .career-metrics-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+          }
+          .career-metric-card {
+            padding: 10px 10px;
+            border-radius: 11px;
+          }
+          .career-metric-card-wide {
+            grid-column: 1 / -1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+          }
+          .career-metric-val {
+            font-size: clamp(12.5px, 3.5vw, 15px);
+            margin-top: 3px;
+            white-space: nowrap;
+            letter-spacing: -0.01em;
+          }
+          .career-main-wrap {
+            margin-top: -22px;
+            padding: 0 12px;
+          }
+          .career-tabs-wrap {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            width: 100%;
+            margin-bottom: 16px;
+          }
+          .career-tab-btn {
+            padding: 10px 8px;
+            font-size: 12.5px;
+            gap: 5px;
+          }
+          .career-tab-en {
+            display: none;
+          }
+          .career-otp-card {
+            padding: 22px 16px;
+            border-radius: 16px;
+          }
+          .career-otp-boxes {
+            gap: 6px;
+          }
+          .career-otp-box {
+            height: 46px;
+            font-size: 19px;
+            border-radius: 10px;
+          }
+          .career-stepper {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 4px;
+            padding: 14px 10px;
+          }
+          .career-stepper-item {
+            flex-direction: column;
+            text-align: center;
+            gap: 5px;
+          }
+          .career-stepper-label {
+            font-size: 10.5px !important;
+            line-height: 1.25;
+          }
+          .career-wizard-form {
+            padding: 16px;
+          }
+          .career-track-card {
+            padding: 18px 16px;
+          }
           .career-track-form {
             grid-template-columns: 1fr;
+          }
+          .career-track-submit {
+            width: 100%;
+            justify-content: center;
           }
         }
       `}</style>
       {/* Hero Banner */}
       <div className="career-hero">
         <div style={{ maxWidth: 1060, margin: '0 auto', position: 'relative', zIndex: 2 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 20 }}>
-            <Link to="/" style={{ color: '#A7F3D0', textDecoration: 'none', fontWeight: 700, fontSize: 13.5, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-              <ArrowLeft size={15} /> হোম পেজে ফিরে যান
+          <div className="career-hero-top">
+            <Link to="/" style={{ color: '#A7F3D0', textDecoration: 'none', fontWeight: 700, fontSize: 12.5, display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}>
+              <ArrowLeft size={14} /> হোম পেজ
             </Link>
-            <Link to="/login/agent" style={{ color: '#FFFFFF', background: 'rgba(255,255,255,0.14)', padding: '7px 14px', borderRadius: 9, textDecoration: 'none', fontWeight: 700, fontSize: 13, border: '1px solid rgba(255,255,255,0.25)' }}>
-              ইতোমধ্যে এজেন্ট? লগইন করুন →
+            <Link to="/login/agent" style={{ color: '#FFFFFF', background: 'rgba(255,255,255,0.14)', padding: '6px 12px', borderRadius: 9, textDecoration: 'none', fontWeight: 700, fontSize: 12, border: '1px solid rgba(255,255,255,0.25)', whiteSpace: 'nowrap' }}>
+              এজেন্ট লগইন →
             </Link>
           </div>
 
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'rgba(16, 185, 129, 0.25)', border: '1px solid rgba(167, 243, 208, 0.4)', padding: '5px 12px', borderRadius: 999, fontSize: 12, fontWeight: 700, marginBottom: 14, color: '#FFFFFF' }}>
+          <div className="career-hero-badge" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'rgba(16, 185, 129, 0.25)', border: '1px solid rgba(167, 243, 208, 0.4)', padding: '5px 12px', borderRadius: 999, fontSize: 12, fontWeight: 700, marginBottom: 14, color: '#FFFFFF' }}>
             <Sparkles size={13} /> DoctorBooklet Career &amp; Partner Recruitment
           </div>
-          <h1 style={{ margin: 0, fontSize: 'clamp(24px, 4vw, 38px)', fontWeight: 900, lineHeight: 1.25, color: '#FFFFFF' }}>
+          <h1 className="career-hero-title" style={{ margin: 0, fontSize: 'clamp(22px, 4vw, 38px)', fontWeight: 900, lineHeight: 1.25, color: '#FFFFFF' }}>
             ফিল্ড পার্টনার / হেলথকেয়ার রিপ্রেজেন্টেটিভ হিসেবে যোগ দিন
           </h1>
-          <p style={{ margin: '12px 0 24px', fontSize: 15.5, color: '#E2E8F0', maxWidth: 720, lineHeight: 1.65 }}>
+          <p className="career-hero-sub" style={{ margin: '12px 0 24px', fontSize: 15.5, color: '#E2E8F0', maxWidth: 720, lineHeight: 1.65 }}>
             নিজ জেলা ও উপজেলায় ডাক্তার এবং হাসপাতাল ডিজিটাল প্ল্যাটফর্মে যুক্ত করুন—এবং রেজিস্ট্রেশন বোনাসের পাশাপাশি প্রতিটি সাবস্ক্রিপশন প্যাকেজ ও প্রতিবার রিনিউয়ালে লাইফটাইম কমিশন উপার্জন করুন।
           </p>
 
           {/* Highlight Metrics */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 14 }}>
-            <div style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.18)', borderRadius: 12, padding: '14px 16px' }}>
-              <div style={{ fontSize: 12, color: '#A7F3D0', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Award size={15} /> প্যাকেজ ও রিনিউয়াল কমিশন
+          <div className="career-metrics-grid">
+            <div className="career-metric-card">
+              <div style={{ fontSize: 11.5, color: '#A7F3D0', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 5 }}>
+                <Award size={14} style={{ flexShrink: 0 }} /> কমিশন রেট
               </div>
-              <div style={{ fontSize: 20, fontWeight: 900, marginTop: 4 }}>
+              <div className="career-metric-val">
                 {careerInfo ? `${careerInfo.min_package_percentage}% – ${careerInfo.max_package_percentage}%` : '১০% – ২০%'}
               </div>
-              <div style={{ fontSize: 11.5, color: '#CBD5E1' }}>প্রতিটি পারচেজ ও প্রতিবার রিনিউয়ালে</div>
+              <div style={{ fontSize: 11, color: '#CBD5E1', marginTop: 2 }}>পারচেজ ও রিনিউয়ালে</div>
             </div>
-            <div style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.18)', borderRadius: 12, padding: '14px 16px' }}>
-              <div style={{ fontSize: 12, color: '#A7F3D0', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
-                <MapPin size={15} /> কাজের ধরন ও এলাকা
+            <div className="career-metric-card">
+              <div style={{ fontSize: 11.5, color: '#A7F3D0', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 5 }}>
+                <MapPin size={14} style={{ flexShrink: 0 }} /> কর্মএলাকা
               </div>
-              <div style={{ fontSize: 20, fontWeight: 900, marginTop: 4 }}>নিজ জেলা / উপজেলা</div>
-              <div style={{ fontSize: 11.5, color: '#CBD5E1' }}>ফ্লেক্সিবল ফিল্ড / পার্ট-টাইম বা ফুল-টাইম</div>
+              <div className="career-metric-val">নিজ জেলা / উপজেলা</div>
+              <div style={{ fontSize: 11, color: '#CBD5E1', marginTop: 2 }}>পার্ট-টাইম বা ফুল-টাইম</div>
             </div>
-            <div style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.18)', borderRadius: 12, padding: '14px 16px' }}>
-              <div style={{ fontSize: 12, color: '#A7F3D0', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Wallet size={15} /> সহজ উইথড্রয়াল
+            <div className="career-metric-card career-metric-card-wide">
+              <div>
+                <div style={{ fontSize: 11.5, color: '#A7F3D0', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 5 }}>
+                  <Wallet size={14} style={{ flexShrink: 0 }} /> সহজ উইথড্রয়াল
+                </div>
+                <div className="career-metric-val">bKash / Nagad / Bank</div>
               </div>
-              <div style={{ fontSize: 20, fontWeight: 900, marginTop: 4 }}>bKash / Nagad / Bank</div>
-              <div style={{ fontSize: 11.5, color: '#E2E8F0' }}>সর্বনিম্ন ৳৫০০ হলেই উত্তোলন</div>
+              <div style={{ fontSize: 11, color: '#E2E8F0', whiteSpace: 'nowrap' }}>সর্বনিম্ন ৳৫০০</div>
             </div>
           </div>
         </div>
@@ -509,46 +718,30 @@ export default function AgentCareerPortalPage({ defaultTab = 'apply' }) {
       </div>
 
       {/* Main Content */}
-      <div style={{ maxWidth: 1060, margin: '-28px auto 0', padding: '0 20px', position: 'relative', zIndex: 5 }}>
+      <div className="career-main-wrap">
         {/* Mode Switch Tabs */}
-        <div style={{ display: 'inline-flex', background: '#FFFFFF', padding: 5, borderRadius: 12, boxShadow: '0 4px 14px rgba(15,23,42,0.08)', border: '1px solid #E2E8F0', marginBottom: 24 }}>
+        <div className="career-tabs-wrap">
           <button
             type="button"
+            className="career-tab-btn"
             onClick={() => switchTab('apply')}
             style={{
-              padding: '10px 20px',
-              borderRadius: 9,
-              border: 'none',
-              fontWeight: 800,
-              fontSize: 13.5,
-              cursor: 'pointer',
               background: activeTab === 'apply' ? '#059669' : 'transparent',
               color: activeTab === 'apply' ? '#FFFFFF' : '#475569',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 7,
             }}
           >
-            <Briefcase size={15} /> আবেদন ফর্ম (Apply Now)
+            <Briefcase size={15} /> আবেদন ফর্ম <span className="career-tab-en">(Apply Now)</span>
           </button>
           <button
             type="button"
+            className="career-tab-btn"
             onClick={() => switchTab('track')}
             style={{
-              padding: '10px 20px',
-              borderRadius: 9,
-              border: 'none',
-              fontWeight: 800,
-              fontSize: 13.5,
-              cursor: 'pointer',
               background: activeTab === 'track' ? '#0284C7' : 'transparent',
               color: activeTab === 'track' ? '#FFFFFF' : '#475569',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 7,
             }}
           >
-            <Search size={15} /> আবেদনের অবস্থা জানুন (Track)
+            <Search size={15} /> স্ট্যাটাস ট্র্যাক <span className="career-tab-en">(Track)</span>
           </button>
         </div>
 
@@ -599,7 +792,7 @@ export default function AgentCareerPortalPage({ defaultTab = 'apply' }) {
             <div className="career-apply-grid">
               {/* Left: Mobile OTP Gate (Matches Registration OTP Page Design) -> 4-Step Wizard Card */}
               {!otpVerified ? (
-                <div style={{ background: '#FFFFFF', borderRadius: 24, border: '1px solid #E2E8F0', boxShadow: '0 20px 55px rgba(15,23,42,0.06)', padding: '36px 32px' }}>
+                <div className="career-otp-card">
                   {/* Centered Icon + Title + 2-Step Indicator (Exact Registration Style) */}
                   <div style={{ textAlign: 'center', marginBottom: 26 }}>
                     <div style={{
@@ -702,7 +895,7 @@ export default function AgentCareerPortalPage({ defaultTab = 'apply' }) {
                       </div>
 
                       {isTurnstileEnabled() && (
-                        <div style={{ display: 'flex', justifyContent: 'center' }}>
+                        <div style={{ width: '100%' }}>
                           <TurnstileWidget
                             resetKey={otpTurnstileKey}
                             onVerify={(token) => setOtpTurnstileToken(token)}
@@ -744,10 +937,10 @@ export default function AgentCareerPortalPage({ defaultTab = 'apply' }) {
                     </form>
                   ) : (
                     <form onSubmit={handleVerifyOtp} style={{ maxWidth: 420, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 18 }}>
-                      {/* 6 Individual OTP Boxes (Same as Registration Page) */}
+                      {/* 6 Individual OTP Boxes (Responsive Grid — Never Overflows 360px) */}
                       <div
                         onPaste={handleOtpDigitPaste}
-                        style={{ display: 'flex', justifyContent: 'center', gap: 10 }}
+                        className="career-otp-boxes"
                       >
                         {otpDigits.map((digit, idx) => (
                           <input
@@ -759,18 +952,10 @@ export default function AgentCareerPortalPage({ defaultTab = 'apply' }) {
                             value={digit}
                             onChange={(e) => handleOtpDigitChange(idx, e.target.value)}
                             onKeyDown={(e) => handleOtpDigitKeyDown(idx, e)}
+                            className="career-otp-box"
                             style={{
-                              width: 48,
-                              height: 54,
-                              borderRadius: 12,
                               border: `2px solid ${digit ? '#059669' : '#CBD5E1'}`,
                               background: digit ? '#F0FDF4' : '#FFFFFF',
-                              textAlign: 'center',
-                              fontSize: 22,
-                              fontWeight: 900,
-                              color: '#0F172A',
-                              outline: 'none',
-                              transition: 'all 0.15s',
                             }}
                           />
                         ))}
@@ -871,12 +1056,12 @@ export default function AgentCareerPortalPage({ defaultTab = 'apply' }) {
               ) : (
               <div style={{ background: '#FFFFFF', borderRadius: 16, border: '1px solid #E2E8F0', boxShadow: '0 4px 20px rgba(15,23,42,0.05)', overflow: 'hidden' }}>
                 {/* Stepper Header */}
-                <div style={{ padding: '18px 24px', background: '#F8FAFC', borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                <div className="career-stepper">
                   {STEP_TITLES.map((s) => {
                     const active = step === s.id
                     const done = step > s.id
                     return (
-                      <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 8, opacity: active || done ? 1 : 0.55 }}>
+                      <div key={s.id} className="career-stepper-item" style={{ opacity: active || done ? 1 : 0.55 }}>
                         <div style={{
                           width: 28,
                           height: 28,
@@ -888,10 +1073,11 @@ export default function AgentCareerPortalPage({ defaultTab = 'apply' }) {
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
+                          flexShrink: 0,
                         }}>
                           {done ? <Check size={14} /> : s.id}
                         </div>
-                        <span style={{ fontSize: 12.5, fontWeight: active ? 800 : 600, color: active ? '#0F172A' : '#475569' }}>
+                        <span className="career-stepper-label" style={{ fontSize: 12.5, fontWeight: active ? 800 : 600, color: active ? '#0F172A' : '#475569' }}>
                           {s.label}
                         </span>
                       </div>
@@ -899,7 +1085,7 @@ export default function AgentCareerPortalPage({ defaultTab = 'apply' }) {
                   })}
                 </div>
 
-                <form onSubmit={handleSubmit} style={{ padding: 24 }}>
+                <form onSubmit={handleSubmit} className="career-wizard-form">
                   {/* STEP 1 */}
                   {step === 1 && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -1150,7 +1336,7 @@ export default function AgentCareerPortalPage({ defaultTab = 'apply' }) {
           )
         ) : (
           /* TAB 2: LIVE APPLICATION STATUS TRACKER */
-          <div style={{ maxWidth: 680, margin: '0 auto', background: '#FFFFFF', borderRadius: 16, padding: 28, border: '1px solid #E2E8F0', boxShadow: '0 4px 20px rgba(15,23,42,0.05)' }}>
+          <div className="career-track-card">
             <h3 style={{ margin: '0 0 6px', fontSize: 19, fontWeight: 800, color: '#0F172A' }}>আবেদনের লাইভ অবস্থা ট্র্যাক করুন</h3>
             <p style={{ margin: '0 0 20px', fontSize: 13.5, color: '#64748B' }}>
               নিরাপত্তার স্বার্থে আপনার <strong>Application Code</strong> এবং আবেদনে ব্যবহৃত <strong>মোবাইল নম্বর</strong> উভয়ই দিন।
@@ -1173,7 +1359,7 @@ export default function AgentCareerPortalPage({ defaultTab = 'apply' }) {
                   style={inputStyle}
                 />
               </div>
-              <button type="submit" disabled={tracking} style={{ height: 42, padding: '0 18px', borderRadius: 10, border: 'none', background: '#0284C7', color: '#FFFFFF', fontWeight: 800, fontSize: 13.5, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <button type="submit" disabled={tracking} className="career-track-submit" style={{ height: 42, padding: '0 18px', borderRadius: 10, border: 'none', background: '#0284C7', color: '#FFFFFF', fontWeight: 800, fontSize: 13.5, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 {tracking ? <Loader2 size={15} className="animate-spin" /> : <Search size={15} />} খুঁজুন
               </button>
             </form>

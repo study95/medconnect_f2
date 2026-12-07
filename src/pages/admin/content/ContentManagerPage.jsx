@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Row, Col, Form } from 'react-bootstrap'
-import { getContent, saveContent, uploadCmsMedia, applySiteFavicon } from '../../../utils/contentService'
+import { getContent, saveContent, uploadCmsMedia, deleteCmsMedia, applySiteFavicon } from '../../../utils/contentService'
 import { getMediaUrl } from '../../../utils/mediaUtils'
 import {
   IconStar, IconTrash, IconPlus, IconUpload, IconDeviceFloppy,
@@ -10,7 +10,8 @@ import {
   IconInfoCircle, IconHeadphones, IconPhone, IconFileText,
   IconShieldCheck, IconReceiptRefund, IconListNumbers, IconAlertCircle,
   IconTicket, IconFileCheck, IconCreditCard, IconCalendarEvent,
-  IconPalette, IconCloudUpload, IconRefresh
+  IconPalette, IconCloudUpload, IconRefresh, IconDeviceMobile,
+  IconArrowUp, IconArrowDown, IconEye, IconEyeOff
 } from '@tabler/icons-react'
 
 /* ── BENGALI DATE FORMATTING HELPERS ── */
@@ -146,6 +147,7 @@ function LegalDateInput({ value, onChange }) {
 const TABS = [
   { key: 'site', label: 'সাইট লোগো ও ব্র্যান্ডিং (Logo & Favicon)', icon: <IconPalette size={18} /> },
   { key: 'hero', label: 'হোম পেজ হিরো সেকশন', icon: <IconHome size={18} /> },
+  { key: 'mobile_hero_banners', label: 'মোবাইল হিরো ব্যানার (R2)', icon: <IconDeviceMobile size={18} /> },
   { key: 'banners', label: 'স্লাইডার ব্যানার', icon: <IconPhoto size={18} /> },
   { key: 'testimonials', label: 'রোগীর রিভিউ (Testimonials)', icon: <IconMessage size={18} /> },
   { key: 'partners', label: 'সহযোগী হাসপাতাল (Partners)', icon: <IconBuildingHospital size={18} /> },
@@ -806,6 +808,495 @@ function HeroTab({ data, onChange }) {
           <FieldInput label="সেকেন্ডারি বাটন লেবেল" value={data.btn_secondary || ''} onChange={v => onChange('btn_secondary', v)} placeholder="হাসপাতাল দেখুন" />
         </Col>
       </Row>
+    </div>
+  )
+}
+
+/* ── 3B. MOBILE HERO BANNERS TAB (Cloudflare R2 Image-Only Slider) ── */
+function MobileHeroBannersTab({ data, onChange }) {
+  const items = Array.isArray(data?.items) ? data.items : []
+  const [uploadingIdx, setUploadingIdx] = useState(null)
+  const [uploadError, setUploadError] = useState('')
+  const [previewIdx, setPreviewIdx] = useState(0)
+
+  const activeItems = items.filter(it => it && it.is_active !== false && it.image)
+
+  useEffect(() => {
+    if (previewIdx >= activeItems.length) {
+      setPreviewIdx(0)
+    }
+  }, [activeItems.length, previewIdx])
+
+  const updateItem = (i, key, val) => {
+    const updated = [...items]
+    updated[i] = { ...updated[i], [key]: val }
+    onChange('items', updated)
+  }
+
+  const addItem = () => {
+    onChange('items', [
+      { id: Date.now(), image: '', alt: 'মোবাইল প্রোমো ব্যানার', link: '', is_active: true },
+      ...items
+    ])
+  }
+
+  const removeItem = async (i) => {
+    const target = items[i]
+    onChange('items', items.filter((_, idx) => idx !== i))
+    if (target?.image) {
+      await deleteCmsMedia(target.image)
+    }
+  }
+
+  const moveItem = (i, direction) => {
+    const targetIdx = i + direction
+    if (targetIdx < 0 || targetIdx >= items.length) return
+    const updated = [...items]
+    const [moved] = updated.splice(i, 1)
+    updated.splice(targetIdx, 0, moved)
+    onChange('items', updated)
+  }
+
+  const handleR2Upload = async (i, e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+
+    if (file.size > 5 * 1024 * 1024) {
+      setUploadError('ছবির সাইজ সর্বোচ্চ ৫ MB হতে হবে।')
+      return
+    }
+
+    setUploadError('')
+    setUploadingIdx(i)
+    const previousUrl = items[i]?.image || ''
+
+    try {
+      const res = await uploadCmsMedia(file, 'mobile_banner')
+      const uploadedUrl = res?.url || res?.path
+      if (!uploadedUrl) {
+        throw new Error('সার্ভার থেকে ইমেজ URL পাওয়া যায়নি।')
+      }
+      updateItem(i, 'image', uploadedUrl)
+      if (previousUrl && previousUrl !== uploadedUrl) {
+        deleteCmsMedia(previousUrl)
+      }
+    } catch (err) {
+      setUploadError(err?.response?.data?.message || err?.message || 'Cloudflare R2-তে ছবি আপলোড ব্যর্থ হয়েছে।')
+    } finally {
+      setUploadingIdx(null)
+    }
+  }
+
+  const resolvePreviewSrc = (img) => {
+    if (!img) return ''
+    if (img.startsWith('http://') || img.startsWith('https://') || img.startsWith('/')) return img
+    return getMediaUrl(img, '')
+  }
+
+  return (
+    <div>
+      {/* R2 Info & Aspect Ratio Guideline */}
+      <div
+        style={{
+          background: 'linear-gradient(135deg, #ECFDF5 0%, #F0F9FF 100%)',
+          border: '1.5px solid #A7F3D0',
+          borderRadius: 12,
+          padding: '14px 18px',
+          marginBottom: 18,
+          display: 'flex',
+          alignItems: 'flex-start',
+          gap: 12
+        }}
+      >
+        <div
+          style={{
+            width: 38,
+            height: 38,
+            borderRadius: 10,
+            background: '#059669',
+            color: '#FFFFFF',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0
+          }}
+        >
+          <IconCloudUpload size={20} />
+        </div>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontWeight: 800, fontSize: 14.5, color: '#065F46', marginBottom: 2 }}>
+            Cloudflare R2 মোবাইল হিরো ব্যানার (ইমেজ-অনলি স্লাইডার)
+          </div>
+          <div style={{ fontSize: 13, color: '#334155', lineHeight: 1.5 }}>
+            এখানে আপলোড করা প্রতিটি ছবি স্বয়ংক্রিয়ভাবে <strong>WebP</strong> ফরম্যাটে অপ্টিমাইজ হয়ে <strong>Cloudflare R2</strong>-তে সেভ হবে এবং মোবাইল হোমপেজের শীর্ষে কোনো আলাদা টেক্সট ছাড়াই ক্লিন স্লাইডার হিসেবে দেখাবে।
+            <br />
+            <span style={{ color: '#047857', fontWeight: 700 }}>
+              প্রস্তাবিত সাইজ: 960 × 420 px অথবা 1080 × 472 px (16:7 অনুপাত, সর্বোচ্চ 5 MB)
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Live Mobile Preview */}
+      {activeItems.length > 0 && (
+        <div
+          style={{
+            background: '#F8FAFC',
+            border: '1.5px solid #E2E8F0',
+            borderRadius: 12,
+            padding: 16,
+            marginBottom: 20
+          }}
+        >
+          <div className="d-flex justify-content-between align-items-center mb-2">
+            <span style={{ fontSize: 13, fontWeight: 800, color: '#334155' }}>
+              লাইভ মোবাইল প্রিভিউ ({activeItems.length}টি অ্যাক্টিভ ব্যানার)
+            </span>
+            <span style={{ fontSize: 12, color: '#64748B' }}>16:7 অনুপাত</span>
+          </div>
+          <div style={{ maxWidth: 380, margin: '0 auto' }}>
+            <div
+              style={{
+                width: '100%',
+                aspectRatio: '16 / 7',
+                borderRadius: 16,
+                overflow: 'hidden',
+                background: '#E2E8F0',
+                border: '1px solid rgba(15, 23, 42, 0.08)',
+                boxShadow: '0 6px 18px rgba(15, 23, 42, 0.08)',
+                position: 'relative'
+              }}
+            >
+              <img
+                src={resolvePreviewSrc(activeItems[previewIdx]?.image)}
+                alt={activeItems[previewIdx]?.alt || 'Mobile Banner Preview'}
+                style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+              />
+            </div>
+            {activeItems.length > 1 && (
+              <div style={{ display: 'flex', justifyContent: 'center', gap: 6, marginTop: 10 }}>
+                {activeItems.map((it, idx) => (
+                  <button
+                    key={it.id || idx}
+                    type="button"
+                    onClick={() => setPreviewIdx(idx)}
+                    style={{
+                      width: previewIdx === idx ? 20 : 7,
+                      height: 7,
+                      borderRadius: 99,
+                      border: 'none',
+                      padding: 0,
+                      cursor: 'pointer',
+                      background: previewIdx === idx ? '#059669' : '#CBD5E1',
+                      transition: 'all 0.25s ease'
+                    }}
+                    aria-label={`Preview slide ${idx + 1}`}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {uploadError && (
+        <div
+          style={{
+            background: '#FEF2F2',
+            border: '1px solid #FECACA',
+            color: '#B91C1C',
+            borderRadius: 8,
+            padding: '10px 14px',
+            fontSize: 13,
+            fontWeight: 600,
+            marginBottom: 14,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8
+          }}
+        >
+          <IconAlertCircle size={16} />
+          <span>{uploadError}</span>
+        </div>
+      )}
+
+      {/* Header & Add Button */}
+      <div className="d-flex justify-content-between align-items-center mb-3">
+        <h6 style={{ fontWeight: 800, margin: 0, color: '#0F172A', fontSize: 16 }}>
+          মোবাইল হিরো ব্যানারসমূহ ({items.length}টি)
+        </h6>
+        <button
+          type="button"
+          onClick={addItem}
+          style={{
+            background: '#00B875',
+            color: 'white',
+            border: 'none',
+            borderRadius: 8,
+            padding: '10px 18px',
+            fontWeight: 800,
+            fontSize: 13.5,
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6
+          }}
+        >
+          <IconPlus size={18} /> নতুন মোবাইল ব্যানার যোগ করুন
+        </button>
+      </div>
+
+      {items.length === 0 ? (
+        <div
+          style={{
+            background: '#F8FAFC',
+            border: '1.5px dashed #CBD5E1',
+            borderRadius: 12,
+            padding: '32px 20px',
+            textAlign: 'center',
+            color: '#64748B',
+            fontSize: 14
+          }}
+        >
+          এখনো কোনো মোবাইল হিরো ব্যানার যোগ করা হয়নি। উপরের বাটনে ক্লিক করে প্রথম ব্যানার আপলোড করুন।
+        </div>
+      ) : (
+        <div className="d-flex flex-column gap-3">
+          {items.map((item, i) => {
+            const isActive = item.is_active !== false
+            const isUploading = uploadingIdx === i
+            return (
+              <div
+                key={item.id || i}
+                style={{
+                  background: isActive ? '#FFFFFF' : '#F8FAFC',
+                  border: `1.5px solid ${isActive ? '#E2E8F0' : '#CBD5E1'}`,
+                  borderRadius: 12,
+                  padding: 16,
+                  opacity: isActive ? 1 : 0.78
+                }}
+              >
+                <Row className="g-3 align-items-center">
+                  {/* Image Preview + R2 Upload */}
+                  <Col md={4}>
+                    <div
+                      style={{
+                        position: 'relative',
+                        width: '100%',
+                        aspectRatio: '16 / 7',
+                        background: '#F1F5F9',
+                        borderRadius: 10,
+                        overflow: 'hidden',
+                        border: '1px solid #E2E8F0'
+                      }}
+                    >
+                      {item.image ? (
+                        <img
+                          src={resolvePreviewSrc(item.image)}
+                          alt={item.alt || 'Mobile Hero Banner'}
+                          style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                        />
+                      ) : (
+                        <div
+                          style={{
+                            height: '100%',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            color: '#94A3B8',
+                            fontSize: 12,
+                            gap: 4
+                          }}
+                        >
+                          <IconPhoto size={22} />
+                          <span>ইমেজ আপলোড করুন (960×420)</span>
+                        </div>
+                      )}
+                      {isUploading && (
+                        <div
+                          style={{
+                            position: 'absolute',
+                            inset: 0,
+                            background: 'rgba(15, 23, 42, 0.55)',
+                            color: '#FFFFFF',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontSize: 12.5,
+                            fontWeight: 700
+                          }}
+                        >
+                          R2-তে আপলোড হচ্ছে...
+                        </div>
+                      )}
+                    </div>
+                    <label
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 6,
+                        marginTop: 8,
+                        padding: '7px 12px',
+                        borderRadius: 8,
+                        background: '#ECFDF5',
+                        border: '1px solid #A7F3D0',
+                        cursor: isUploading ? 'not-allowed' : 'pointer',
+                        fontSize: 12.5,
+                        fontWeight: 700,
+                        color: '#047857'
+                      }}
+                    >
+                      <IconCloudUpload size={15} />
+                      <span>{item.image ? 'নতুন ছবি রিপ্লেস করুন (R2)' : 'R2-তে ছবি আপলোড করুন'}</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        disabled={isUploading}
+                        onChange={(e) => handleR2Upload(i, e)}
+                        style={{ display: 'none' }}
+                      />
+                    </label>
+                  </Col>
+
+                  {/* Fields */}
+                  <Col md={6}>
+                    <div className="d-flex align-items-center gap-2 mb-2">
+                      <span
+                        style={{
+                          fontSize: 11.5,
+                          fontWeight: 800,
+                          padding: '2px 8px',
+                          borderRadius: 99,
+                          background: '#E2E8F0',
+                          color: '#334155'
+                        }}
+                      >
+                        স্লাইড #{i + 1}
+                      </span>
+                      <span
+                        style={{
+                          fontSize: 11.5,
+                          fontWeight: 700,
+                          padding: '2px 8px',
+                          borderRadius: 99,
+                          background: isActive ? '#DCFCE7' : '#F1F5F9',
+                          color: isActive ? '#15803D' : '#64748B'
+                        }}
+                      >
+                        {isActive ? 'অ্যাক্টিভ' : 'হাইড করা'}
+                      </span>
+                    </div>
+                    <Row className="g-2">
+                      <Col md={12}>
+                        <FieldInput
+                          label="Alt টেক্সট (SEO ও অ্যাক্সেসিবিলিটির জন্য)"
+                          value={item.alt || ''}
+                          onChange={(v) => updateItem(i, 'alt', v)}
+                          placeholder="উদা: বিশেষজ্ঞ ডাক্তার বুকিং অফার"
+                        />
+                      </Col>
+                      <Col md={12}>
+                        <FieldInput
+                          label="ক্লিক লিংক (ঐচ্ছিক — ফাঁকা রাখলে ক্লিকেবল হবে না)"
+                          value={item.link || ''}
+                          onChange={(v) => updateItem(i, 'link', v)}
+                          placeholder="উদা: /doctors বা /hospitals বা https://..."
+                        />
+                      </Col>
+                    </Row>
+                  </Col>
+
+                  {/* Actions: Order, Active Toggle, Delete */}
+                  <Col md={2}>
+                    <div className="d-flex flex-md-column gap-2 justify-content-end align-items-stretch">
+                      <div className="d-flex gap-1">
+                        <button
+                          type="button"
+                          onClick={() => moveItem(i, -1)}
+                          disabled={i === 0}
+                          title="উপরে নিন"
+                          style={{
+                            flex: 1,
+                            background: '#F1F5F9',
+                            color: i === 0 ? '#CBD5E1' : '#334155',
+                            border: '1px solid #E2E8F0',
+                            borderRadius: 6,
+                            padding: '6px',
+                            cursor: i === 0 ? 'not-allowed' : 'pointer'
+                          }}
+                        >
+                          <IconArrowUp size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moveItem(i, 1)}
+                          disabled={i === items.length - 1}
+                          title="নিচে নিন"
+                          style={{
+                            flex: 1,
+                            background: '#F1F5F9',
+                            color: i === items.length - 1 ? '#CBD5E1' : '#334155',
+                            border: '1px solid #E2E8F0',
+                            borderRadius: 6,
+                            padding: '6px',
+                            cursor: i === items.length - 1 ? 'not-allowed' : 'pointer'
+                          }}
+                        >
+                          <IconArrowDown size={15} />
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => updateItem(i, 'is_active', !isActive)}
+                        style={{
+                          background: isActive ? '#FEF3C7' : '#DCFCE7',
+                          color: isActive ? '#B45309' : '#15803D',
+                          border: 'none',
+                          borderRadius: 6,
+                          padding: '7px 10px',
+                          fontSize: 12,
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 5
+                        }}
+                      >
+                        {isActive ? <><IconEyeOff size={14} /> হাইড</> : <><IconEye size={14} /> চালু</>}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeItem(i)}
+                        title="ব্যানার মুছে ফেলুন"
+                        style={{
+                          background: '#FEE2E2',
+                          color: '#DC2626',
+                          border: 'none',
+                          borderRadius: 6,
+                          padding: '7px 10px',
+                          fontSize: 12,
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 5
+                        }}
+                      >
+                        <IconTrash size={14} /> মুছুন
+                      </button>
+                    </div>
+                  </Col>
+                </Row>
+              </div>
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 }
@@ -1673,6 +2164,7 @@ export default function ContentManagerPage() {
     switch (activeTab) {
       case 'site': return <SiteBrandingTab data={sec} onChange={upd} />
       case 'hero': return <HeroTab data={sec} onChange={upd} />
+      case 'mobile_hero_banners': return <MobileHeroBannersTab data={sec} onChange={upd} />
       case 'banners': return <BannerSliderTab data={sec} onChange={upd} />
       case 'testimonials': return <TestimonialsTab data={sec} onChange={upd} />
       case 'partners': return <PartnersTab data={sec} onChange={upd} />

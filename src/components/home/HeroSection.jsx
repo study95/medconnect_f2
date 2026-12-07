@@ -1324,43 +1324,90 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
     }
   }
 
-  const promoSlides = [
-    {
-      title1: 'বিশ্বস্ত ডাক্তারের',
-      title2: 'সহজ অ্যাপয়েন্টমেন্ট',
-      subtitle: 'আপনার ও পরিবারের স্বাস্থ্যসেবায় আমরা আছি আপনার পাশে',
-      badgeNum: '10,000+',
-      badgeLabel: 'বিশ্বস্ত ডাক্তার'
-    },
-    {
-      title1: 'অনলাইন ও চেম্বার',
-      title2: 'দ্রুত সিরিয়াল বুকিং',
-      subtitle: 'বাংলাদেশের শীর্ষ বিশেষজ্ঞ ডাক্তার ও হাসপাতালের সাথে সরাসরি যোগাযোগ',
-      badgeNum: '৫০০+',
-      badgeLabel: 'টপ হাসপাতাল'
-    },
-    {
-      title1: 'যাচাইকৃত বিশেষজ্ঞ',
-      title2: 'নিরাপদ স্বাস্থ্যসেবা',
-      subtitle: 'ঘরে বসেই যেকোনো রোগের বিশেষজ্ঞ ডাক্তার খুঁজে নিন নিমিষেই',
-      badgeNum: '১০০%',
-      badgeLabel: 'যাচাইকৃত প্রোফাইল'
-    },
-    {
-      title1: 'জরুরি প্রয়োজনে',
-      title2: '২৪/৭ সাপোর্ট',
-      subtitle: 'সঠিক ডাক্তার ও চিকিৎসাসেবা নির্বাচনে আমরা সবসময় আপনার সাথে',
-      badgeNum: '২৪/৭',
-      badgeLabel: 'সহায়তা সেবা'
-    }
+  const FALLBACK_MOBILE_BANNERS = [
+    { id: 'fb-1', image: '/mobile-hero-banner.png', alt: 'বিশ্বস্ত ডাক্তারের সহজ অ্যাপয়েন্টমেন্ট', link: '/doctors' },
+    { id: 'fb-2', image: '/mobile-hero-banner-02.png', alt: 'অনলাইন ও চেম্বার দ্রুত সিরিয়াল বুকিং', link: '/doctors' },
+    { id: 'fb-3', image: '/mobile-hero-banner-03.png', alt: 'যাচাইকৃত বিশেষজ্ঞ নিরাপদ স্বাস্থ্যসেবা', link: '/doctors' },
+    { id: 'fb-4', image: '/mobile-hero-banner-04.png', alt: 'জরুরি প্রয়োজনে ২৪/৭ সাপোর্ট', link: '/contact' },
   ]
 
+  const resolveMobileBanners = useCallback(() => {
+    const raw = getContent()?.mobile_hero_banners?.items
+    if (Array.isArray(raw)) {
+      const active = raw.filter(item => item && item.is_active !== false && item.image)
+      if (active.length > 0) return active
+    }
+    return FALLBACK_MOBILE_BANNERS
+  }, [])
+
+  const [mobileBanners, setMobileBanners] = useState(() => resolveMobileBanners())
+  const [bannerLoadedMap, setBannerLoadedMap] = useState({})
+  const [isBannerTouching, setIsBannerTouching] = useState(false)
+  const bannerTouchStartX = useRef(0)
+  const bannerTouchDeltaX = useRef(0)
+
   useEffect(() => {
+    const handleCmsUpdate = () => {
+      setMobileBanners(resolveMobileBanners())
+    }
+    window.addEventListener('cms-updated', handleCmsUpdate)
+    return () => window.removeEventListener('cms-updated', handleCmsUpdate)
+  }, [resolveMobileBanners])
+
+  useEffect(() => {
+    if (activeSlide >= mobileBanners.length) {
+      setActiveSlide(0)
+    }
+  }, [activeSlide, mobileBanners.length])
+
+  useEffect(() => {
+    if (mobileBanners.length <= 1 || isBannerTouching) return
     const timer = setInterval(() => {
-      setActiveSlide(prev => (prev + 1) % promoSlides.length)
+      setActiveSlide(prev => (prev + 1) % mobileBanners.length)
     }, 4500)
     return () => clearInterval(timer)
-  }, [promoSlides.length])
+  }, [mobileBanners.length, isBannerTouching])
+
+  const handleBannerTouchStart = (e) => {
+    if (!e.touches?.[0]) return
+    bannerTouchStartX.current = e.touches[0].clientX
+    bannerTouchDeltaX.current = 0
+    setIsBannerTouching(true)
+  }
+
+  const handleBannerTouchMove = (e) => {
+    if (!e.touches?.[0]) return
+    bannerTouchDeltaX.current = e.touches[0].clientX - bannerTouchStartX.current
+  }
+
+  const handleBannerTouchEnd = () => {
+    const delta = bannerTouchDeltaX.current
+    if (mobileBanners.length > 1 && Math.abs(delta) > 40) {
+      if (delta < 0) {
+        setActiveSlide(prev => (prev + 1) % mobileBanners.length)
+      } else {
+        setActiveSlide(prev => (prev - 1 + mobileBanners.length) % mobileBanners.length)
+      }
+    }
+    setIsBannerTouching(false)
+  }
+
+  const handleMobileBannerClick = (slide) => {
+    if (Math.abs(bannerTouchDeltaX.current) >= 10) return
+    const link = (slide?.link || '').trim()
+    if (!link) return
+    if (link.startsWith('http://') || link.startsWith('https://')) {
+      window.open(link, '_blank', 'noopener,noreferrer')
+    } else if (link.startsWith('/')) {
+      navigate(link)
+    }
+  }
+
+  const resolveMobileBannerSrc = (img) => {
+    if (!img) return '/mobile-hero-banner.png'
+    if (img.startsWith('http://') || img.startsWith('https://') || img.startsWith('/')) return img
+    return getMediaUrl(img, '/mobile-hero-banner.png')
+  }
 
   useEffect(() => {
     const handleOpenLoc = () => setShowLocationPopup(true)
@@ -2105,45 +2152,6 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
               />
             </svg>
 
-            {/* Mid-Left: Delicate Rotating Care Halo + Floating Stethoscope */}
-            <div className="sz-shape sz-shape-stethoscope-wrap">
-              <svg
-                className="sz-steth-halo"
-                viewBox="0 0 160 160"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <circle cx="80" cy="80" r="68" stroke="#10B981" strokeWidth="1.4" strokeDasharray="6 6" opacity="0.55" />
-                <circle cx="80" cy="80" r="50" stroke="#0EA5E9" strokeWidth="1.2" opacity="0.4" />
-                <circle cx="80" cy="12" r="4" fill="#10B981" opacity="0.7" />
-                <circle cx="148" cy="80" r="3.5" fill="#0EA5E9" opacity="0.65" />
-                <circle cx="80" cy="148" r="3.5" fill="#F43F5E" opacity="0.55" />
-              </svg>
-              <svg
-                className="sz-steth-icon"
-                viewBox="0 0 80 80"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <circle cx="40" cy="40" r="34" fill="rgba(255,255,255,0.78)" stroke="#A7F3D0" strokeWidth="1.5" />
-                <path
-                  d="M27 23V35C27 42.18 32.82 48 40 48C47.18 48 53 42.18 53 35V23"
-                  stroke="#059669"
-                  strokeWidth="3.6"
-                  strokeLinecap="round"
-                />
-                <path d="M24 23H30" stroke="#059669" strokeWidth="3.6" strokeLinecap="round" />
-                <path d="M50 23H56" stroke="#059669" strokeWidth="3.6" strokeLinecap="round" />
-                <path
-                  d="M40 48V54C40 59.52 44.48 64 50 64C55.52 64 60 59.52 60 54V48"
-                  stroke="#0EA5E9"
-                  strokeWidth="3.6"
-                  strokeLinecap="round"
-                />
-                <circle cx="60" cy="44" r="5.5" fill="#10B981" stroke="#FFFFFF" strokeWidth="2" />
-              </svg>
-            </div>
-
             {/* Bottom-Right: 3D Sky-Teal Appointment Calendar Card with Checkmark */}
             <svg
               className="sz-shape sz-shape-calendar-card"
@@ -2465,106 +2473,69 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
       {/* MOBILE APP HERO VIEW (< 992px) - Matching Image 1 Reference */}
       <div className="hero-mobile-wrapper">
         <div className="hero-mobile-container">
-          {/* 1. Mint Green / Modern Promo Card */}
+          {/* 1. Mobile Hero Image-Only Banner Slider (Backend / Cloudflare R2 Managed) */}
           <div
-            className={`hero-mobile-promo-card ${
-              activeSlide === 0
-                ? 'hero-mobile-promo-card-banner-1'
-                : activeSlide === 1
-                ? 'hero-mobile-promo-card-banner-2'
-                : activeSlide === 2
-                ? 'hero-mobile-promo-card-banner-3'
-                : 'hero-mobile-promo-card-banner-4'
-            }`}
+            className="hero-mobile-banner-slider"
+            onTouchStart={handleBannerTouchStart}
+            onTouchMove={handleBannerTouchMove}
+            onTouchEnd={handleBannerTouchEnd}
+            onTouchCancel={() => setIsBannerTouching(false)}
           >
-            {/* Banner Background Image for Slides 1, 2, 3, and 4 */}
-            {activeSlide === 0 && (
-              <div className="hero-mobile-promo-bg-img hero-mobile-promo-bg-1" />
-            )}
-            {activeSlide === 1 && (
-              <div className="hero-mobile-promo-bg-img hero-mobile-promo-bg-2" />
-            )}
-            {activeSlide === 2 && (
-              <div className="hero-mobile-promo-bg-img hero-mobile-promo-bg-3" />
-            )}
-            {activeSlide === 3 && (
-              <div className="hero-mobile-promo-bg-img hero-mobile-promo-bg-4" />
-            )}
-
-            {/* Left Column: Text & Slider Dots */}
             <div
-              className={`hero-mobile-card-left ${
-                activeSlide === 1
-                  ? 'hero-mobile-card-left-slide2'
-                  : activeSlide === 2
-                  ? 'hero-mobile-card-left-slide3'
-                  : activeSlide === 3
-                  ? 'hero-mobile-card-left-slide4'
-                  : ''
-              }`}
+              className="hero-mobile-banner-track"
+              style={{ transform: `translate3d(-${activeSlide * 100}%, 0, 0)` }}
             >
-              <h2
-                className={`hero-mobile-promo-title-1 ${
-                  activeSlide === 1
-                    ? 'slide2-title-1'
-                    : activeSlide === 2
-                    ? 'slide3-title-1'
-                    : activeSlide === 3
-                    ? 'slide4-title-1'
-                    : ''
-                }`}
-              >
-                {promoSlides[activeSlide]?.title1 || 'বিশ্বস্ত ডাক্তারের'}
-              </h2>
-              <h3
-                className={`hero-mobile-promo-title-2 ${
-                  activeSlide === 1
-                    ? 'slide2-title-2'
-                    : activeSlide === 2
-                    ? 'slide3-title-2'
-                    : activeSlide === 3
-                    ? 'slide4-title-2'
-                    : ''
-                }`}
-              >
-                {promoSlides[activeSlide]?.title2 || 'সহজ অ্যাপয়েন্টমেন্ট'}
-              </h3>
-              <p
-                className={`hero-mobile-promo-sub ${
-                  activeSlide === 1
-                    ? 'slide2-sub'
-                    : activeSlide === 2
-                    ? 'slide3-sub'
-                    : activeSlide === 3
-                    ? 'slide4-sub'
-                    : ''
-                }`}
-              >
-                {promoSlides[activeSlide]?.subtitle || 'আপনার ও পরিবারের স্বাস্থ্যসেবায় আমরা আছি আপনার পাশে'}
-              </p>
-              
-              {/* Slider Dots */}
-              <div className="hero-mobile-dots">
-                {promoSlides.map((_, idx) => (
-                  <span
-                    key={idx}
-                    className={`hero-mobile-dot ${activeSlide === idx ? 'active' : ''} ${
-                      activeSlide === 1
-                        ? 'slide2-dot'
-                        : activeSlide === 2
-                        ? 'slide3-dot'
-                        : activeSlide === 3
-                        ? 'slide4-dot'
-                        : ''
-                    }`}
-                    onClick={() => setActiveSlide(idx)}
+              {mobileBanners.map((slide, idx) => {
+                const key = slide.id || idx
+                const isLoaded = !!bannerLoadedMap[key]
+                const hasLink = !!(slide.link && slide.link.trim())
+                return (
+                  <div
+                    key={key}
+                    className={`hero-mobile-banner-slide ${hasLink ? 'is-clickable' : ''}`}
+                    onClick={() => handleMobileBannerClick(slide)}
+                    role={hasLink ? 'button' : undefined}
+                    tabIndex={hasLink ? 0 : undefined}
+                  >
+                    {!isLoaded && <div className="hero-mobile-banner-skeleton" aria-hidden="true" />}
+                    <img
+                      src={resolveMobileBannerSrc(slide.image)}
+                      alt={slide.alt || 'Doctor Booklet Banner'}
+                      className={`hero-mobile-banner-img ${isLoaded ? 'is-loaded' : ''}`}
+                      loading={idx === 0 ? 'eager' : 'lazy'}
+                      fetchPriority={idx === 0 ? 'high' : 'auto'}
+                      decoding="async"
+                      draggable={false}
+                      onLoad={() => setBannerLoadedMap(prev => ({ ...prev, [key]: true }))}
+                      onError={(e) => {
+                        e.currentTarget.onerror = null
+                        e.currentTarget.src = '/mobile-hero-banner.png'
+                        setBannerLoadedMap(prev => ({ ...prev, [key]: true }))
+                      }}
+                    />
+                  </div>
+                )
+              })}
+            </div>
+
+            {mobileBanners.length > 1 && (
+              <div className="hero-mobile-banner-dots" role="tablist" aria-label="Banner slides">
+                {mobileBanners.map((slide, idx) => (
+                  <button
+                    key={slide.id || idx}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeSlide === idx}
+                    aria-label={`ব্যানার ${idx + 1}`}
+                    className={`hero-mobile-banner-dot ${activeSlide === idx ? 'active' : ''}`}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setActiveSlide(idx)
+                    }}
                   />
                 ))}
               </div>
-            </div>
-
-            {/* Spacer to give room for the right side hero illustration */}
-            <div className="hero-mobile-card-banner-spacer" />
+            )}
           </div>
 
           {/* 2. Search & Filter Bar */}
@@ -4234,33 +4205,6 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
           animation: szShapeHeart 6.4s ease-in-out infinite;
         }
 
-        .sz-shape-stethoscope-wrap {
-          top: 38%;
-          left: 2.2%;
-          width: 146px;
-          height: 146px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          opacity: 0.85;
-        }
-
-        .sz-steth-halo {
-          position: absolute;
-          inset: 0;
-          width: 100%;
-          height: 100%;
-          animation: szHaloSpin 42s linear infinite;
-        }
-
-        .sz-steth-icon {
-          position: relative;
-          width: 74px;
-          height: 74px;
-          filter: drop-shadow(0 8px 18px rgba(5, 150, 105, 0.14));
-          animation: szStethBob 6s ease-in-out infinite;
-        }
-
         .sz-shape-calendar-card {
           bottom: 10%;
           right: 4.8%;
@@ -4279,16 +4223,6 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
         @keyframes szShapeHeart {
           0%, 100% { transform: translateY(0px) scale(1); }
           50% { transform: translateY(12px) scale(1.05); }
-        }
-
-        @keyframes szHaloSpin {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
-        }
-
-        @keyframes szStethBob {
-          0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(-9px); }
         }
 
         @keyframes szShapeCalendar {
@@ -4912,287 +4846,103 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
             padding: 0 14px;
           }
 
-          /* ── 1. Mint Green Promo Card ── */
-          .hero-mobile-promo-card {
-            background: linear-gradient(135deg, #E6F7F0 0%, #D8F5E5 50%, #E8F8F2 100%);
-            border-radius: 16px;
-            padding: 18px 14px 14px 18px;
-            display: flex;
-            align-items: stretch;
-            justify-content: space-between;
+          /* ── 1. Mobile Hero Image-Only Banner Slider (R2 Managed) ── */
+          .hero-mobile-banner-slider {
             position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 7;
+            border-radius: 16px;
             overflow: hidden;
-            border: 1px solid rgba(16, 185, 129, 0.22);
-            box-shadow: 0 4px 16px rgba(0, 184, 117, 0.10);
-            min-height: 156px;
-          }
-
-          /* Banner 1: Green Doctor Graphic */
-          .hero-mobile-promo-card-banner-1 {
-            border: 1px solid rgba(16, 185, 129, 0.25);
             background: #E8F8F2;
+            border: 1px solid rgba(16, 185, 129, 0.18);
+            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+            touch-action: pan-y;
+            user-select: none;
+            -webkit-user-select: none;
           }
 
-          .hero-mobile-promo-bg-1 {
-            background-image: url('/mobile-hero-banner.png');
-            background-size: cover;
-            background-position: right center;
-            background-repeat: no-repeat;
-          }
-
-          .hero-mobile-promo-card-banner-1::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(
-              90deg,
-              rgba(235, 252, 244, 0.98) 0%,
-              rgba(235, 252, 244, 0.92) 48%,
-              rgba(235, 252, 244, 0.65) 65%,
-              rgba(235, 252, 244, 0.0) 100%
-            );
-            z-index: 1;
-            pointer-events: none;
-          }
-
-          /* Banner 2: Modern Clinical Blue Doctor Graphic */
-          .hero-mobile-promo-card-banner-2 {
-            border: 1px solid rgba(56, 189, 248, 0.35);
-            background: #EFF6FF;
-            box-shadow: 0 6px 20px rgba(14, 165, 233, 0.12);
-          }
-
-          .hero-mobile-promo-bg-2 {
-            background-image: url('/mobile-hero-banner-02.png');
-            background-size: cover;
-            background-position: right 18%;
-            background-repeat: no-repeat;
-          }
-
-          .hero-mobile-promo-card-banner-2::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(
-              90deg,
-              rgba(240, 249, 255, 0.98) 0%,
-              rgba(240, 249, 255, 0.94) 50%,
-              rgba(240, 249, 255, 0.68) 66%,
-              rgba(240, 249, 255, 0.0) 100%
-            );
-            z-index: 1;
-            pointer-events: none;
-          }
-
-          /* Banner 3: Friendly Pediatric / Verified Healthcare Cartoon Graphic */
-          .hero-mobile-promo-card-banner-3 {
-            border: 1px solid rgba(16, 185, 129, 0.28);
-            background: #ECFDF5;
-            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.1);
-          }
-
-          .hero-mobile-promo-bg-3 {
-            background-image: url('/mobile-hero-banner-03.png');
-            background-size: cover;
-            background-position: right 15%;
-            background-repeat: no-repeat;
-          }
-
-          .hero-mobile-promo-card-banner-3::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(
-              90deg,
-              rgba(236, 253, 245, 0.98) 0%,
-              rgba(236, 253, 245, 0.93) 48%,
-              rgba(236, 253, 245, 0.65) 65%,
-              rgba(236, 253, 245, 0.0) 100%
-            );
-            z-index: 1;
-            pointer-events: none;
-          }
-
-          /* Banner 4: 24/7 Dedicated Support Center Graphic */
-          .hero-mobile-promo-card-banner-4 {
-            border: 1px solid rgba(20, 184, 166, 0.32);
-            background: #F0FDFA;
-            box-shadow: 0 6px 20px rgba(13, 148, 136, 0.12);
-          }
-
-          .hero-mobile-promo-bg-4 {
-            background-image: url('/mobile-hero-banner-04.png');
-            background-size: cover;
-            background-position: right 14%;
-            background-repeat: no-repeat;
-          }
-
-          .hero-mobile-promo-card-banner-4::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(
-              90deg,
-              rgba(240, 253, 250, 0.98) 0%,
-              rgba(240, 253, 250, 0.93) 50%,
-              rgba(240, 253, 250, 0.68) 66%,
-              rgba(240, 253, 250, 0.0) 100%
-            );
-            z-index: 1;
-            pointer-events: none;
-          }
-
-          .hero-mobile-promo-bg-img {
-            position: absolute;
-            inset: 0;
-            z-index: 1;
-            pointer-events: none;
-          }
-
-          .hero-mobile-card-left {
-            flex: 1;
+          .hero-mobile-banner-track {
             display: flex;
-            flex-direction: column;
-            justify-content: center;
-            z-index: 2;
-            padding-right: 4px;
-            max-width: 65%;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: transform;
           }
 
-          .hero-mobile-card-left-slide2 {
-            max-width: 63%;
+          .hero-mobile-banner-slide {
+            position: relative;
+            flex: 0 0 100%;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
           }
 
-          .hero-mobile-card-left-slide3 {
-            max-width: 60%;
-          }
-
-          .hero-mobile-card-left-slide4 {
-            max-width: 62%;
-          }
-
-          .hero-mobile-card-banner-spacer {
-            width: 35%;
-            flex-shrink: 0;
-            z-index: 2;
-          }
-
-          .hero-mobile-promo-title-1 {
-            font-size: 19px;
-            font-weight: 900;
-            color: #0F2942;
-            line-height: 1.25;
-            margin: 0;
-            font-family: 'Hind Siliguri', sans-serif;
-            letter-spacing: -0.01em;
-            text-shadow: 0 1px 2px rgba(255, 255, 255, 0.8);
-          }
-
-          .hero-mobile-promo-title-2 {
-            font-size: 21px;
-            font-weight: 900;
-            color: #00803D;
-            line-height: 1.25;
-            margin: 2px 0 6px 0;
-            font-family: 'Hind Siliguri', sans-serif;
-            letter-spacing: -0.01em;
-            text-shadow: 0 1px 2px rgba(255, 255, 255, 0.8);
-          }
-
-          /* Slide 2 Specific Accent Styling */
-          .slide2-title-1 {
-            color: #0F172A;
-          }
-
-          .slide2-title-2 {
-            color: #0284C7; /* High-trust medical sky blue */
-          }
-
-          /* Slide 3 Specific Accent Styling */
-          .slide3-title-1 {
-            color: #064E3B; /* Deep emerald */
-          }
-
-          .slide3-title-2 {
-            color: #059669; /* Warm green */
-          }
-
-          /* Slide 4 Specific Accent Styling */
-          .slide4-title-1 {
-            color: #0F172A;
-          }
-
-          .slide4-title-2 {
-            color: #0D9488; /* Fresh teal cyan */
-          }
-
-          .hero-mobile-promo-sub {
-            font-size: 11.5px;
-            font-weight: 600;
-            color: #334155;
-            line-height: 1.45;
-            margin: 0 0 14px 0;
-            max-width: 200px;
-            font-family: 'Hind Siliguri', sans-serif;
-            text-shadow: 0 1px 2px rgba(255, 255, 255, 0.7);
-          }
-
-          .slide2-sub {
-            color: #1E293B;
-          }
-
-          .slide3-sub {
-            color: #065F46;
-          }
-
-          .slide4-sub {
-            color: #134E4A;
-          }
-
-          .hero-mobile-dots {
-            display: flex;
-            align-items: center;
-            gap: 5px;
-            z-index: 2;
-          }
-
-          .hero-mobile-dot {
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background: rgba(0, 128, 61, 0.28);
-            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+          .hero-mobile-banner-slide.is-clickable {
             cursor: pointer;
           }
 
-          .hero-mobile-dot.active {
+          .hero-mobile-banner-skeleton {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+              90deg,
+              #E2F5EC 25%,
+              #F2FBF7 50%,
+              #E2F5EC 75%
+            );
+            background-size: 200% 100%;
+            animation: heroBannerShimmer 1.4s ease-in-out infinite;
+          }
+
+          @keyframes heroBannerShimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+          }
+
+          .hero-mobile-banner-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+            display: block;
+            opacity: 0;
+            transition: opacity 0.28s ease;
+          }
+
+          .hero-mobile-banner-img.is-loaded {
+            opacity: 1;
+          }
+
+          .hero-mobile-banner-dots {
+            position: absolute;
+            left: 50%;
+            bottom: 10px;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.28);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            z-index: 3;
+          }
+
+          .hero-mobile-banner-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 999px;
+            border: none;
+            padding: 0;
+            background: rgba(255, 255, 255, 0.55);
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+          }
+
+          .hero-mobile-banner-dot.active {
             width: 20px;
-            border-radius: 99px;
-            background: #00803D;
-          }
-
-          .hero-mobile-dot.slide2-dot {
-            background: rgba(2, 132, 199, 0.25);
-          }
-
-          .hero-mobile-dot.slide2-dot.active {
-            background: #0284C7;
-          }
-
-          .hero-mobile-dot.slide3-dot {
-            background: rgba(5, 150, 105, 0.25);
-          }
-
-          .hero-mobile-dot.slide3-dot.active {
-            background: #059669;
-          }
-
-          .hero-mobile-dot.slide4-dot {
-            background: rgba(13, 148, 136, 0.25);
-          }
-
-          .hero-mobile-dot.slide4-dot.active {
-            background: #0D9488;
+            background: #FFFFFF;
           }
 
           .hero-mobile-card-right {

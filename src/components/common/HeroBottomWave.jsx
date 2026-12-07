@@ -11,10 +11,10 @@ export default function HeroBottomWave({ fill = '#F8FAFC', height = 64, mobileHe
       aria-hidden="true"
       style={{
         position: 'absolute',
-        left: 0,
-        right: 0,
-        bottom: -1,
-        width: '100%',
+        left: -1,
+        right: -1,
+        bottom: -2,
+        width: 'calc(100% + 2px)',
         height,
         pointerEvents: 'none',
         zIndex: 1,
@@ -23,7 +23,7 @@ export default function HeroBottomWave({ fill = '#F8FAFC', height = 64, mobileHe
       }}
     >
       <svg
-        viewBox="0 0 1440 90"
+        viewBox="0 0 1440 92"
         preserveAspectRatio="none"
         xmlns="http://www.w3.org/2000/svg"
         style={{ display: 'block', width: '100%', height: '100%' }}
@@ -37,7 +37,7 @@ export default function HeroBottomWave({ fill = '#F8FAFC', height = 64, mobileHe
           fill="rgba(248, 250, 252, 0.42)"
         />
         <path
-          d="M0,62 C280,92 560,26 880,62 C1120,88 1310,48 1440,60 L1440,90 L0,90 Z"
+          d="M0,62 C280,92 560,26 880,62 C1120,88 1310,48 1440,60 L1440,92 L0,92 Z"
           fill={fill}
         />
       </svg>

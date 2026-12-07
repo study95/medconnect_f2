@@ -1867,6 +1867,11 @@
   .admin-header-title {
     font-size: 15px;
   }
+
+  .admin-back-link,
+  .header-divider {
+    display: none !important;
+  }
 }
 
 /* Small Mobile Devices (576px and below) */
@@ -1950,7 +1955,8 @@
 
   .header-user-details,
   .back-link-text,
-  .header-divider {
+  .header-divider,
+  .admin-back-link {
     display: none !important;
   }
 

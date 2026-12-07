@@ -237,17 +237,18 @@ function ProfilePage() {
     return ''
   }
 
+  const lockedTicketName = (form.name || user?.name || '').trim()
+  const lockedTicketContact = (form.mobile || form.email || user?.phone || user?.mobile || user?.email || '').trim()
+
   useEffect(() => {
-    const contactVal = form.mobile || form.email || user?.mobile || user?.email || ''
-    const nameVal = form.name || user?.name || ''
-    if (nameVal || contactVal) {
+    if (lockedTicketName || lockedTicketContact) {
       setTicketForm(prev => ({
         ...prev,
-        name: prev.name || nameVal,
-        contact: prev.contact || contactVal
+        name: lockedTicketName || prev.name,
+        contact: lockedTicketContact || prev.contact
       }))
     }
-  }, [form.name, form.mobile, form.email, user])
+  }, [lockedTicketName, lockedTicketContact])
 
   const checkContactRegistration = async (contactVal) => {
     if (!contactVal || contactVal.trim().length < 3) {
@@ -274,14 +275,16 @@ function ProfilePage() {
 
   const handleSupportTicketSubmit = async (e) => {
     e.preventDefault()
-    if (!ticketForm.name || !ticketForm.contact || !ticketForm.subject || !ticketForm.message) return
+    const finalName = (lockedTicketName || ticketForm.name || '').trim()
+    const finalContact = (lockedTicketContact || ticketForm.contact || '').trim()
+    if (!finalName || !finalContact || !ticketForm.subject || !ticketForm.message) return
     setTicketSubmitting(true)
     setContactWarning('')
 
     try {
       const payload = {
-        name: ticketForm.name.trim(),
-        contact: ticketForm.contact.trim(),
+        name: finalName,
+        contact: finalContact,
         category: ticketForm.category,
         priority: ticketForm.priority,
         subject: ticketForm.subject.trim(),
@@ -301,8 +304,8 @@ function ProfilePage() {
       
       setSubmittedTicket(newTicket)
       setTicketForm({
-        name: form.name || user?.name || '',
-        contact: form.mobile || form.email || user?.mobile || user?.email || '',
+        name: lockedTicketName,
+        contact: lockedTicketContact,
         category: 'অ্যাপয়েন্টমেন্ট সমস্যা',
         priority: 'সাধারণ',
         subject: '',
@@ -2627,15 +2630,75 @@ function ProfilePage() {
                             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                               {/* Name */}
                               <div>
-                                <label style={{ fontSize: 13.5, fontWeight: 700, color: '#334155', display: 'block', marginBottom: 6 }}>আপনার নাম <span style={{ color: '#EF4444' }}>*</span></label>
-                                <input required value={ticketForm.name} onChange={e => setTicketForm({ ...ticketForm, name: e.target.value })} placeholder="উদাঃ সাকিব হাসান" style={{ width: '100%', padding: '13px 16px', borderRadius: 14, border: '1.5px solid #CBD5E1', outline: 'none', fontSize: 14.5, fontWeight: 600, color: '#0F172A', background: '#FFFFFF', boxShadow: '0 2px 6px rgba(0,0,0,0.02)', boxSizing: 'border-box' }} />
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+                                  <label style={{ fontSize: 13.5, fontWeight: 700, color: '#334155', margin: 0 }}>আপনার নাম <span style={{ color: '#EF4444' }}>*</span></label>
+                                  {lockedTicketName && (
+                                    <span style={{ fontSize: 11, fontWeight: 700, color: '#059669', background: '#ECFDF5', padding: '2px 8px', borderRadius: 999, border: '1px solid #A7F3D0' }}>
+                                      প্রোফাইল থেকে অটো-ফিল্ড
+                                    </span>
+                                  )}
+                                </div>
+                                <input
+                                  required
+                                  readOnly={Boolean(lockedTicketName)}
+                                  value={lockedTicketName || ticketForm.name}
+                                  onChange={e => { if (!lockedTicketName) setTicketForm({ ...ticketForm, name: e.target.value }) }}
+                                  placeholder="উদাঃ সাকিব হাসান"
+                                  style={{
+                                    width: '100%',
+                                    padding: '13px 16px',
+                                    borderRadius: 14,
+                                    border: '1.5px solid #E2E8F0',
+                                    outline: 'none',
+                                    fontSize: 14.5,
+                                    fontWeight: 600,
+                                    color: lockedTicketName ? '#475569' : '#0F172A',
+                                    background: lockedTicketName ? '#F1F5F9' : '#FFFFFF',
+                                    cursor: lockedTicketName ? 'not-allowed' : 'text',
+                                    boxShadow: '0 2px 6px rgba(0,0,0,0.02)',
+                                    boxSizing: 'border-box'
+                                  }}
+                                />
                               </div>
 
                               {/* Contact */}
                               <div>
-                                <label style={{ fontSize: 13.5, fontWeight: 700, color: '#334155', display: 'block', marginBottom: 6 }}>মোবাইল নম্বর / ইমেইল <span style={{ color: '#EF4444' }}>*</span></label>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+                                  <label style={{ fontSize: 13.5, fontWeight: 700, color: '#334155', margin: 0 }}>মোবাইল নম্বর / ইমেইল <span style={{ color: '#EF4444' }}>*</span></label>
+                                  {lockedTicketContact && (
+                                    <span style={{ fontSize: 11, fontWeight: 700, color: '#059669', background: '#ECFDF5', padding: '2px 8px', borderRadius: 999, border: '1px solid #A7F3D0' }}>
+                                      প্রোফাইল থেকে অটো-ফিল্ড
+                                    </span>
+                                  )}
+                                </div>
                                 <div style={{ position: 'relative' }}>
-                                  <input required value={ticketForm.contact} onChange={e => { setTicketForm({ ...ticketForm, contact: e.target.value }); if (contactWarning) setContactWarning(''); if (contactSuccess) setContactSuccess(''); }} onBlur={e => checkContactRegistration(e.target.value)} placeholder="017XXXXXXXX / email@example.com" style={{ width: '100%', padding: '13px 16px', borderRadius: 14, border: contactWarning ? '1.5px solid #EF4444' : contactSuccess ? '1.5px solid #10B981' : '1.5px solid #CBD5E1', outline: 'none', fontSize: 14.5, fontWeight: 600, color: '#0F172A', background: contactWarning ? '#FEF2F2' : contactSuccess ? '#F0FDF4' : '#FFFFFF', boxShadow: '0 2px 6px rgba(0,0,0,0.02)', boxSizing: 'border-box' }} />
+                                  <input
+                                    required
+                                    readOnly={Boolean(lockedTicketContact)}
+                                    value={lockedTicketContact || ticketForm.contact}
+                                    onChange={e => {
+                                      if (lockedTicketContact) return
+                                      setTicketForm({ ...ticketForm, contact: e.target.value })
+                                      if (contactWarning) setContactWarning('')
+                                      if (contactSuccess) setContactSuccess('')
+                                    }}
+                                    onBlur={e => { if (!lockedTicketContact) checkContactRegistration(e.target.value) }}
+                                    placeholder="017XXXXXXXX / email@example.com"
+                                    style={{
+                                      width: '100%',
+                                      padding: '13px 16px',
+                                      borderRadius: 14,
+                                      border: contactWarning ? '1.5px solid #EF4444' : contactSuccess ? '1.5px solid #10B981' : '1.5px solid #E2E8F0',
+                                      outline: 'none',
+                                      fontSize: 14.5,
+                                      fontWeight: 600,
+                                      color: lockedTicketContact ? '#475569' : '#0F172A',
+                                      background: lockedTicketContact ? '#F1F5F9' : (contactWarning ? '#FEF2F2' : contactSuccess ? '#F0FDF4' : '#FFFFFF'),
+                                      cursor: lockedTicketContact ? 'not-allowed' : 'text',
+                                      boxShadow: '0 2px 6px rgba(0,0,0,0.02)',
+                                      boxSizing: 'border-box'
+                                    }}
+                                  />
                                   {contactChecking && (<div style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', fontSize: 12, color: '#64748B' }}>যাচাই হচ্ছে...</div>)}
                                 </div>
                                 {contactSuccess && (<div style={{ marginTop: 6, fontSize: 12.5, color: '#059669', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 5 }}><IconCheck size={15} /> {contactSuccess}</div>)}

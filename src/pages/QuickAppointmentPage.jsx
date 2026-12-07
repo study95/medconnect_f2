@@ -1932,7 +1932,10 @@ export default function QuickAppointmentPage() {
 
           {/* ── CONNECTED MODERN 3-STEP PROGRESS STEPPER STRIP ── */}
           <div style={{
-            padding: '12px 22px 16px',
+            position: 'relative',
+            zIndex: 2,
+            marginTop: -2,
+            padding: '14px 22px 16px',
             background: '#FFFFFF',
             borderBottom: '1px solid #F1F5F9',
           }}>

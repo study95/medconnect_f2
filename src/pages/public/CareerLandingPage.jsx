@@ -919,15 +919,15 @@ export default function CareerLandingPage() {
               <div style={{
                 background: '#FFFFFF',
                 borderRadius: 18,
-                padding: '20px 20px',
+                padding: 'clamp(14px, 4vw, 20px)',
                 color: '#0F172A',
                 boxShadow: '0 20px 45px rgba(0, 0, 0, 0.28)',
               }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-                  <span style={{ fontSize: 11, fontWeight: 800, color: '#059669', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 14 }}>
+                  <span style={{ fontSize: 11, fontWeight: 800, color: '#059669', textTransform: 'uppercase', letterSpacing: '0.05em', whiteSpace: 'nowrap' }}>
                     ● পার্টনার ওয়ালেট প্রিভিউ
                   </span>
-                  <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 6, background: '#ECFDF5', color: '#047857' }}>
+                  <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 6, background: '#ECFDF5', color: '#047857', whiteSpace: 'nowrap', flexShrink: 0 }}>
                     Live Ledger
                   </span>
                 </div>
@@ -939,14 +939,14 @@ export default function CareerLandingPage() {
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 12 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 10px', borderRadius: 8, background: '#F0FDF4', color: '#065F46', fontWeight: 700 }}>
-                    <span>✓ Hospital Enterprise প্যাকেজ ({maxPct}%)</span>
-                    <span>+৳{Math.round(10000 * (maxPct / 100)).toLocaleString()}</span>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 'clamp(10.5px, 2.9vw, 12px)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 8, background: '#F0FDF4', color: '#065F46', fontWeight: 700 }}>
+                    <span style={{ minWidth: 0, lineHeight: 1.35 }}>✓ Hospital Enterprise প্যাকেজ ({maxPct}%)</span>
+                    <span style={{ whiteSpace: 'nowrap', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>+৳{Math.round(10000 * (maxPct / 100)).toLocaleString()}</span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 10px', borderRadius: 8, background: '#F0F9FF', color: '#0369A1', fontWeight: 700 }}>
-                    <span>✓ Doctor Professional রিনিউয়াল ({minPct}%)</span>
-                    <span>+৳{Math.round(1500 * (minPct / 100)).toLocaleString()}</span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 8, background: '#F0F9FF', color: '#0369A1', fontWeight: 700 }}>
+                    <span style={{ minWidth: 0, lineHeight: 1.35 }}>✓ Doctor Professional রিনিউয়াল ({minPct}%)</span>
+                    <span style={{ whiteSpace: 'nowrap', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>+৳{Math.round(1500 * (minPct / 100)).toLocaleString()}</span>
                   </div>
                 </div>
               </div>
