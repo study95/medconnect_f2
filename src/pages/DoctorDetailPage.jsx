@@ -27,6 +27,7 @@ import { getMediaUrl, DEFAULT_DOCTOR_AVATAR } from '../utils/mediaUtils'
 import OptimizedImage from '../components/common/OptimizedImage'
 import useUserLocation from '../hooks/useUserLocation'
 import { calculateDistance, formatDistance, getGoogleMapsDirectionsUrl } from '../utils/geoUtils'
+import { addRecentlyViewedDoctor } from '../utils/recentlyViewedDoctors'
 import { 
   IconHeart, IconShare, IconMapPin, IconClock, 
   IconBriefcase, IconStar, 
@@ -82,6 +83,13 @@ function DoctorDetailPageContent() {
 
   // Active tab state: 'about', 'chamber', 'experience', 'reviews'
   const [activeTab, setActiveTab] = useState('about')
+
+  // Record this doctor in user's recently viewed history once loaded
+  useEffect(() => {
+    if (!loading && !error && doctor && (doctor.id || doctor.public_id || doctor.slug)) {
+      addRecentlyViewedDoctor(doctor)
+    }
+  }, [loading, error, doctor?.id, doctor?.public_id, doctor?.slug])
 
   // Canonical SEO URL redirect:
   // Redirects legacy ID routes (/doctors/:id), or fixes invalid URLs while preserving valid contextual chamber routes without bouncing.

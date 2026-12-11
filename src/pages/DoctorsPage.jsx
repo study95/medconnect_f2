@@ -153,7 +153,7 @@ function DoctorsPage() {
   const getInitialDoctorParam = (key) => {
     const fromUrl = searchParams.get(key)
     if (fromUrl !== null && fromUrl !== undefined && fromUrl !== '') return fromUrl
-    if (!districtParam && !upazilaParam) {
+    if (!searchParams.toString() && !districtParam && !upazilaParam) {
       try {
         const saved = sessionStorage.getItem('doctors_filter_query')
         if (saved) {
@@ -243,6 +243,10 @@ function DoctorsPage() {
   const [telemedicineOnly, setTelemedicineOnly]   = useState(() => {
     const tm = getInitialDoctorParam('telemedicine')
     return tm === '1' || tm === 'true' || getInitialDoctorParam('available_telemedicine') === 'yes'
+  })
+  const [top10Only, setTop10Only]                 = useState(() => {
+    const t10 = getInitialDoctorParam('top_10') || getInitialDoctorParam('top_10_doctor')
+    return t10 === '1' || t10 === 'true' || t10 === 'yes'
   })
   const [specialtySearch, setSpecialtySearch]     = useState('')
 
@@ -612,6 +616,7 @@ function DoctorsPage() {
     const qDate   = searchParams.get('date') || ''
     const availToday = searchParams.get('available_today') === '1' || searchParams.get('available_today') === 'true'
     const teleOnly   = searchParams.get('telemedicine') === '1' || searchParams.get('available_telemedicine') === 'yes'
+    const isTop10    = searchParams.get('top_10') === '1' || searchParams.get('top_10') === 'true' || searchParams.get('top_10_doctor') === 'yes'
     const qSort      = searchParams.get('sort') || 'relevance'
     const nearMe     = searchParams.get('near_me') === '1' || qSort === 'nearest'
     const radius     = searchParams.get('radius') || ''
@@ -641,6 +646,7 @@ function DoctorsPage() {
     setSelectedDate(qDate)
     setAvailableToday(availToday)
     setTelemedicineOnly(teleOnly)
+    setTop10Only(isTop10)
     setSortBy(qSort)
     setIsNearMeActive(nearMe)
     setDistanceRadius(radius)
@@ -675,6 +681,7 @@ function DoctorsPage() {
     }
     if (availableToday) next.set('available_today', '1')
     if (telemedicineOnly) next.set('telemedicine', '1')
+    if (top10Only) next.set('top_10', '1')
     if (sortBy && sortBy !== 'relevance') {
       next.set('sort', sortBy)
     }
@@ -715,6 +722,7 @@ function DoctorsPage() {
     appliedSearch,
     availableToday,
     telemedicineOnly,
+    top10Only,
     sortBy,
     isNearMeActive,
     distanceRadius,
@@ -746,6 +754,7 @@ function DoctorsPage() {
     if (selectedDate)              p.date          = selectedDate
     if (telemedicineOnly)          p.available_telemedicine = 'yes'
     if (availableToday)            p.available_today = true
+    if (top10Only)                 p.top_10        = 1
     if (effectiveSearch)           p.search        = effectiveSearch
     if (isNearMeActive && userLocation?.latitude && userLocation?.longitude) {
       p.latitude = userLocation.latitude
@@ -754,7 +763,7 @@ function DoctorsPage() {
     }
     if (sortBy)                    p.sort          = sortBy
     return p
-  }, [districtParam, matchedDivision, upazilaParam, selectedDivision, selectedDistrict, selectedUpazila, selectedUnion, selectedSpecialty, selectedHospital, selectedFee, selectedExp, selectedDate, telemedicineOnly, availableToday, effectiveSearch, isNearMeActive, userLocation, distanceRadius, sortBy])
+  }, [districtParam, matchedDivision, upazilaParam, selectedDivision, selectedDistrict, selectedUpazila, selectedUnion, selectedSpecialty, selectedHospital, selectedFee, selectedExp, selectedDate, telemedicineOnly, availableToday, top10Only, effectiveSearch, isNearMeActive, userLocation, distanceRadius, sortBy])
 
   const { doctors, total, loading, fetchingNext, hasMore, fetchMore, error, refresh } = useInfiniteDoctors(appliedFilters)
 
@@ -1001,6 +1010,16 @@ function DoctorsPage() {
     if (availableToday) {
       list.push({ key: 'today', label: 'আজ উপলব্ধ', clear: () => setAvailableToday(false) })
     }
+    if (top10Only) {
+      list.push({
+        key: 'top_10',
+        label: 'সর্বাধিক ভিজিটেড',
+        clear: () => {
+          setTop10Only(false)
+          updateUrlParams({ top_10: '', top_10_doctor: '' })
+        }
+      })
+    }
     if (searchText.trim()) {
       list.push({
         key: 'search',
@@ -1018,7 +1037,7 @@ function DoctorsPage() {
     return list
   }, [
     selectedSpecialty, selectedDivision, selectedDistrict, selectedUpazila, selectedUnion,
-    selectedHospital, selectedHospitalData, selectedFee, selectedExp, selectedDate, telemedicineOnly, availableToday, searchText,
+    selectedHospital, selectedHospitalData, selectedFee, selectedExp, selectedDate, telemedicineOnly, availableToday, top10Only, searchText,
     isNearMeActive, distanceRadius, handleToggleNearMe,
     specialties, hospitals, divisions, districts, upazilas, unions, updateUrlParams, handleDateChange, searchParams
   ])
@@ -1038,6 +1057,7 @@ function DoctorsPage() {
     setSelectedDate('')
     setTelemedicineOnly(false)
     setAvailableToday(false)
+    setTop10Only(false)
     setSearchText('')
     setAppliedSearch('')
     setSpecialtySearch('')

@@ -37,7 +37,11 @@ import {
   IconClock,
   IconDroplet,
   IconBuildingStore,
-  IconAmbulance
+  IconAmbulance,
+  IconFlame,
+  IconCalendarCheck,
+  IconHistory,
+  IconTrash
 } from '@tabler/icons-react'
 import { getContent } from '../../utils/contentService'
 import { getMediaUrl } from '../../utils/mediaUtils'
@@ -48,6 +52,7 @@ import { trackLiveSerialByPhone } from '../../api/appointmentApi'
 import ScrollReveal from '../common/ScrollReveal'
 import QuickLiveSerialModal from '../common/QuickLiveSerialModal'
 import { useBottomSheetGestures, animateBottomSheetClose } from '../../hooks/useBottomSheetGestures'
+import { useRecentlyViewedDoctors, formatRelativeViewedTimeBn } from '../../utils/recentlyViewedDoctors'
 
 // ── Location Popup Picker ───────────────────────────────────────────────────
 function LocationPopup({ onClose, onSelect }) {
@@ -778,6 +783,13 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
   const [unifiedTab, setUnifiedTab] = useState('specialty')
   const [showAllSpecialtiesPopup, setShowAllSpecialtiesPopup] = useState(false)
   const [showEmergencyPopup, setShowEmergencyPopup] = useState(false)
+  const [showRecentlyViewedPopup, setShowRecentlyViewedPopup] = useState(false)
+  const {
+    doctors: recentlyViewedDoctors,
+    count: recentlyViewedCount,
+    removeDoctor: removeRecentlyViewedDoctor,
+    clearAll: clearRecentlyViewedDoctors,
+  } = useRecentlyViewedDoctors()
   const [specialtySearchQuery, setSpecialtySearchQuery] = useState('')
   const [activeSlide, setActiveSlide] = useState(0)
   const [selectedDate, setSelectedDate] = useState('')
@@ -1285,9 +1297,46 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
   const handleSpecSheetTouchMove = () => {}
   const handleSpecSheetTouchEnd = () => {}
 
+  // Recently Viewed Bottom Sheet refs & gestures
+  const recentViewedSheetRef = useRef(null)
+  const recentViewedOverlayRef = useRef(null)
+  const recentViewedBodyRef = useRef(null)
+  const [isRecentViewedExpanded, setIsRecentViewedExpanded] = useState(false)
+  const isRecentViewedExpandedRef = useRef(false)
+  const lastRecentViewedDragEndTimeRef = useRef(0)
+
+  useEffect(() => {
+    isRecentViewedExpandedRef.current = isRecentViewedExpanded
+  }, [isRecentViewedExpanded])
+
+  const closeRecentlyViewedPopup = useCallback(() => {
+    animateBottomSheetClose({
+      sheetRef: recentViewedSheetRef,
+      overlayRef: recentViewedOverlayRef,
+      onDone: () => {
+        setShowRecentlyViewedPopup(false)
+        setIsRecentViewedExpanded(false)
+        isRecentViewedExpandedRef.current = false
+      },
+    })
+  }, [])
+
+  useBottomSheetGestures({
+    isOpen: showRecentlyViewedPopup,
+    sheetRef: recentViewedSheetRef,
+    overlayRef: recentViewedOverlayRef,
+    bodyRef: recentViewedBodyRef,
+    isExpandedRef: isRecentViewedExpandedRef,
+    setIsExpanded: setIsRecentViewedExpanded,
+    lastDragEndTimeRef: lastRecentViewedDragEndTimeRef,
+    onClose: closeRecentlyViewedPopup,
+    handleSelectors: ['.hero-mobile-sheet-drag-zone', '.hero-recent-viewed-header'],
+    excludeSelectors: ['.hero-recent-viewed-header button'],
+  })
+
   // Prevent background scroll when any mobile bottom sheet is open
   useEffect(() => {
-    if (showUnifiedModal || showAllSpecialtiesPopup || showEmergencyPopup) {
+    if (showUnifiedModal || showAllSpecialtiesPopup || showEmergencyPopup || showRecentlyViewedPopup) {
       document.body.style.overflow = 'hidden'
     } else {
       document.body.style.overflow = ''
@@ -1295,7 +1344,7 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
     return () => {
       document.body.style.overflow = ''
     }
-  }, [showUnifiedModal, showAllSpecialtiesPopup, showEmergencyPopup])
+  }, [showUnifiedModal, showAllSpecialtiesPopup, showEmergencyPopup, showRecentlyViewedPopup])
 
   const getDateLabel = () => {
     if (!selectedDate) return 'তারিখ'
@@ -2575,81 +2624,63 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
             </button>
           </form>
 
-          {/* 3. 4-Pill Filter Bar (Matching user image) */}
-          <div className="hero-mobile-filter-pills-row">
-            {/* Pill 1: অবস্থান */}
+          {/* 3. Smart Doctor Discovery Cards (3-Grid: Most Visited, Today Doctor, Recently Viewed) */}
+          <div className="hero-mobile-discovery-row">
+            {/* Discovery 1: সর্বাধিক ভিজিটেড (Top 10 Doctors) */}
             <button
               type="button"
-              onClick={() => {
-                setUnifiedTab('location')
-                setShowUnifiedModal(true)
-              }}
-              className={`hero-mobile-filter-pill ${locationLabel ? 'active' : ''}`}
+              className="hero-mobile-discovery-card hero-mobile-discovery-amber"
+              onClick={() => navigate('/doctors?top_10=1')}
             >
-              <IconMapPin size={13} color="#00803D" stroke={2.2} />
-              <span>{locationLabel ? locationLabel.split('>')[0].trim() : 'অবস্থান'}</span>
-              {locationLabel && (
-                <span
-                  className="hero-mobile-filter-pill-clear"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    setLocationLabel('')
-                    setLocationParams({})
-                  }}
-                >
-                  <IconX size={12} />
-                </span>
-              )}
+              <span className="hero-mobile-discovery-badge hero-mobile-discovery-badge-amber">
+                TOP
+              </span>
+              <div className="hero-mobile-discovery-icon-wrap hero-mobile-discovery-icon-amber">
+                <IconFlame size={19} color="#D97706" stroke={2.2} />
+              </div>
+              <div className="hero-mobile-discovery-text">
+                <div>সর্বাধিক</div>
+                <div>ভিজিটেড</div>
+              </div>
             </button>
 
-            {/* Pill 2: বিশেষজ্ঞতা */}
+            {/* Discovery 2: আজকের ডাক্তার (Today Available Doctors) */}
             <button
               type="button"
-              onClick={() => {
-                setUnifiedTab('specialty')
-                setShowUnifiedModal(true)
-              }}
-              className={`hero-mobile-filter-pill ${specialtyLabel ? 'active' : ''}`}
+              className="hero-mobile-discovery-card hero-mobile-discovery-emerald"
+              onClick={() => navigate('/doctors?date=today')}
             >
-              <IconStethoscope size={13} color="#00803D" stroke={2.2} />
-              <span>{specialtyLabel || 'বিশেষজ্ঞতা'}</span>
-              {specialtyLabel && (
-                <span
-                  className="hero-mobile-filter-pill-clear"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    setSpecialtyLabel('')
-                    setSelectedSpecialty('')
-                  }}
-                >
-                  <IconX size={12} />
-                </span>
-              )}
+              <span className="hero-mobile-discovery-badge hero-mobile-discovery-badge-emerald">
+                <span className="hero-mobile-discovery-pulse-dot" />
+                {todayDoctors.length > 0 ? `${toBnNumber(todayDoctors.length)}+` : 'আজ'}
+              </span>
+              <div className="hero-mobile-discovery-icon-wrap hero-mobile-discovery-icon-emerald">
+                <IconCalendarCheck size={19} color="#059669" stroke={2.2} />
+              </div>
+              <div className="hero-mobile-discovery-text">
+                <div>আজকের</div>
+                <div>ডাক্তার</div>
+              </div>
             </button>
 
-            {/* Pill 3: হাসপাতাল */}
+            {/* Discovery 3: সম্প্রতি দেখা (User's Recently Viewed Doctors) */}
             <button
               type="button"
-              onClick={() => {
-                setUnifiedTab('hospital')
-                setShowUnifiedModal(true)
-              }}
-              className={`hero-mobile-filter-pill ${hospitalLabel ? 'active' : ''}`}
+              className="hero-mobile-discovery-card hero-mobile-discovery-indigo"
+              onClick={() => setShowRecentlyViewedPopup(true)}
             >
-              <IconBuildingHospital size={13} color="#00803D" stroke={2.2} />
-              <span>{hospitalLabel || 'হাসপাতাল'}</span>
-              {hospitalLabel && (
-                <span
-                  className="hero-mobile-filter-pill-clear"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    setHospitalLabel('')
-                    setSelectedHospital('')
-                  }}
-                >
-                  <IconX size={12} />
+              {recentlyViewedCount > 0 && (
+                <span className="hero-mobile-discovery-badge hero-mobile-discovery-badge-indigo">
+                  {toBnNumber(recentlyViewedCount)}
                 </span>
               )}
+              <div className="hero-mobile-discovery-icon-wrap hero-mobile-discovery-icon-indigo">
+                <IconHistory size={19} color="#4F46E5" stroke={2.2} />
+              </div>
+              <div className="hero-mobile-discovery-text">
+                <div>সম্প্রতি</div>
+                <div>দেখা</div>
+              </div>
             </button>
           </div>
 
@@ -3293,6 +3324,190 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
                   <IconChevronRight size={17} stroke={2.4} />
                 </div>
               </div>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* 7. Recently Viewed Doctors Mobile Bottom Sheet */}
+      {showRecentlyViewedPopup && typeof document !== 'undefined' && createPortal(
+        <div
+          ref={recentViewedOverlayRef}
+          className="hero-recent-viewed-overlay"
+          onClick={closeRecentlyViewedPopup}
+        >
+          <div
+            ref={recentViewedSheetRef}
+            className={`hero-recent-viewed-sheet ${isRecentViewedExpanded ? 'is-expanded' : ''}`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Drag Handle */}
+            <div
+              className="hero-mobile-sheet-drag-zone"
+              onClick={() => {
+                if (Date.now() - lastRecentViewedDragEndTimeRef.current < 250) return
+                const next = !isRecentViewedExpandedRef.current
+                setIsRecentViewedExpanded(next)
+                isRecentViewedExpandedRef.current = next
+                if (recentViewedSheetRef.current) {
+                  recentViewedSheetRef.current.style.transition = 'height 0.32s cubic-bezier(0.16, 1, 0.3, 1), max-height 0.32s cubic-bezier(0.16, 1, 0.3, 1)'
+                  recentViewedSheetRef.current.style.height = next ? '90dvh' : '70dvh'
+                  recentViewedSheetRef.current.style.maxHeight = next ? '90dvh' : '70dvh'
+                }
+              }}
+            >
+              <div className="hero-mobile-sheet-drag-bar" />
+            </div>
+
+            {/* Header */}
+            <div className="hero-recent-viewed-header">
+              <div className="hero-recent-viewed-header-left">
+                <div className="hero-recent-viewed-header-icon">
+                  <IconHistory size={18} color="#4F46E5" stroke={2.2} />
+                </div>
+                <div className="hero-recent-viewed-title-wrap">
+                  <div className="hero-recent-viewed-title">
+                    <span>সম্প্রতি দেখা ডাক্তার</span>
+                    {recentlyViewedCount > 0 && (
+                      <span className="hero-recent-viewed-count-pill">
+                        {toBnNumber(recentlyViewedCount)}
+                      </span>
+                    )}
+                  </div>
+                  <div className="hero-recent-viewed-sub">
+                    আপনার ব্রাউজ করা ডাক্তারদের তালিকা
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className="hero-recent-viewed-close-btn"
+                onClick={closeRecentlyViewedPopup}
+                aria-label="বন্ধ করুন"
+              >
+                <IconX size={18} stroke={2.2} />
+              </button>
+            </div>
+
+            {/* Slim Utility Action Strip (only when list has items) */}
+            {recentlyViewedCount > 0 && (
+              <div className="hero-recent-viewed-toolbar">
+                <span className="hero-recent-viewed-toolbar-text">
+                  সর্বশেষ {toBnNumber(recentlyViewedCount)} জন ডাক্তার
+                </span>
+                <button
+                  type="button"
+                  className="hero-recent-viewed-clear-btn"
+                  onClick={clearRecentlyViewedDoctors}
+                >
+                  <IconTrash size={13} stroke={2.2} />
+                  <span>সব মুছুন</span>
+                </button>
+              </div>
+            )}
+
+            {/* Content List */}
+            <div ref={recentViewedBodyRef} className="hero-recent-viewed-body">
+              {recentlyViewedDoctors.length === 0 ? (
+                <div className="hero-recent-viewed-empty">
+                  <div className="hero-recent-viewed-empty-icon">
+                    <IconHistory size={30} color="#6366F1" stroke={1.8} />
+                  </div>
+                  <div className="hero-recent-viewed-empty-title">
+                    এখনো কোনো ডাক্তার দেখা হয়নি
+                  </div>
+                  <p className="hero-recent-viewed-empty-desc">
+                    আপনি যেকোনো ডাক্তারের প্রোফাইল দেখলে সেটি এখানে স্বয়ংক্রিয়ভাবে জমা থাকবে, যাতে পরবর্তীতে এক ট্যাপেই খুঁজে পান।
+                  </p>
+                  <button
+                    type="button"
+                    className="hero-recent-viewed-explore-btn"
+                    onClick={() => {
+                      closeRecentlyViewedPopup()
+                      navigate('/doctors')
+                    }}
+                  >
+                    <span>সকল ডাক্তার দেখুন</span>
+                    <IconArrowRight size={16} stroke={2.4} />
+                  </button>
+                </div>
+              ) : (
+                <div className="hero-recent-viewed-list">
+                  {recentlyViewedDoctors.map((doc) => {
+                    const docImg = doc.photo ? getMediaUrl(doc.photo) : '/images/default-doctor.png'
+                    const displayName = doc.name || doc.name_bn || 'Specialist Doctor'
+                    const relTime = formatRelativeViewedTimeBn(doc.viewed_at)
+
+                    return (
+                      <div
+                        key={doc.id}
+                        className="hero-recent-viewed-item"
+                        onClick={() => {
+                          closeRecentlyViewedPopup()
+                          navigate(doc.url || '/doctors')
+                        }}
+                      >
+                        <div className="hero-recent-viewed-avatar">
+                          <img
+                            src={docImg}
+                            alt={displayName}
+                            onError={(e) => {
+                              e.currentTarget.onerror = null
+                              e.currentTarget.src = '/images/default-doctor.png'
+                            }}
+                          />
+                        </div>
+
+                        <div className="hero-recent-viewed-info">
+                          <div className="hero-recent-viewed-name">{displayName}</div>
+                          <div className="hero-recent-viewed-spec">{doc.specialty}</div>
+                          {doc.hospital && (
+                            <div className="hero-recent-viewed-hosp">{doc.hospital}</div>
+                          )}
+                          <div className="hero-recent-viewed-meta">
+                            {doc.rating > 0 && (
+                              <span className="hero-recent-viewed-rating">
+                                <IconStarFilled size={12} color="#F59E0B" />
+                                {toBnNumber(doc.rating.toFixed(1))}
+                              </span>
+                            )}
+                            {relTime && (
+                              <span className="hero-recent-viewed-time">{relTime}</span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="hero-recent-viewed-actions">
+                          <button
+                            type="button"
+                            className="hero-recent-viewed-book-btn"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              closeRecentlyViewedPopup()
+                              navigate(doc.booking_url || '/book-appointment')
+                            }}
+                          >
+                            বুক করুন
+                          </button>
+                          <button
+                            type="button"
+                            className="hero-recent-viewed-remove-btn"
+                            aria-label="তালিকা থেকে সরান"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              removeRecentlyViewedDoctor(doc.id)
+                            }}
+                          >
+                            <IconX size={15} stroke={2.2} />
+                          </button>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
             </div>
           </div>
         </div>,
@@ -5128,84 +5343,160 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
             box-shadow: 0 0 0 2px #FFFFFF;
           }
 
-          /* ── 3. 3-Pill Filter Bar (Full width, merged margins, touch height) ── */
-          .hero-mobile-filter-pills-row {
+          /* ── 3. Smart Doctor Discovery Cards (3-Grid: Most Visited, Today, Recently Viewed) ── */
+          .hero-mobile-discovery-row {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
-            gap: 6px;
-            margin-top: 10px;
+            gap: 8px;
+            margin-top: 11px;
             width: 100%;
-            padding: 0;
             box-sizing: border-box;
           }
 
-          .hero-mobile-filter-pills-row::-webkit-scrollbar {
-            display: none;
-          }
-
-          .hero-mobile-filter-pill {
-            display: inline-flex;
+          .hero-mobile-discovery-card {
+            appearance: none;
+            -webkit-appearance: none;
+            border-radius: 15px;
+            padding: 9px 4px 8px 4px;
+            display: flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 4px;
-            background: #FFFFFF;
-            border: 1.5px solid #E2E8F0;
-            border-radius: 999px;
-            padding: 0 4px;
-            height: 38px;
-            font-size: 12.5px;
-            font-weight: 600;
-            color: #0F172A;
-            white-space: nowrap;
-            min-width: 0;
-            width: 100%;
             cursor: pointer;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
-            transition: all 0.2s ease;
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
             user-select: none;
-            font-family: 'Hind Siliguri', sans-serif;
-            line-height: 1.3;
-            letter-spacing: 0;
+            text-align: center;
+            min-height: 76px;
+            position: relative;
             box-sizing: border-box;
-          }
-
-          .hero-mobile-filter-pill svg {
-            flex-shrink: 0;
-          }
-
-          .hero-mobile-filter-pill span:not(.hero-mobile-filter-pill-clear) {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
+            width: 100%;
             min-width: 0;
-            letter-spacing: 0;
-            padding: 1px 0;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
           }
 
-          .hero-mobile-filter-pill:active {
-            transform: scale(0.97);
-            background: #F8FAFC;
+          .hero-mobile-discovery-card:active {
+            transform: scale(0.96);
           }
 
-          .hero-mobile-filter-pill.active {
-            background: #E8F8F2;
-            border-color: #00803D;
-            color: #00803D;
-            box-shadow: 0 2px 8px rgba(0, 128, 61, 0.12);
+          .hero-mobile-discovery-amber {
+            background: linear-gradient(180deg, #FFFDF5 0%, #FFFFFF 100%);
+            border: 1px solid #FDE68A;
+          }
+          .hero-mobile-discovery-amber:active {
+            border-color: #D97706;
           }
 
-          .hero-mobile-filter-pill-clear {
-            color: #64748B;
-            display: inline-flex;
+          .hero-mobile-discovery-emerald {
+            background: linear-gradient(180deg, #F4FDF9 0%, #FFFFFF 100%);
+            border: 1px solid #A7F3D0;
+          }
+          .hero-mobile-discovery-emerald:active {
+            border-color: #059669;
+          }
+
+          .hero-mobile-discovery-indigo {
+            background: linear-gradient(180deg, #F6F7FF 0%, #FFFFFF 100%);
+            border: 1px solid #C7D2FE;
+          }
+          .hero-mobile-discovery-indigo:active {
+            border-color: #4F46E5;
+          }
+
+          .hero-mobile-discovery-icon-wrap {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            display: flex;
             align-items: center;
             justify-content: center;
-            margin-left: 2px;
+            margin-bottom: 5px;
             flex-shrink: 0;
-            transition: color 0.15s;
+            transition: transform 0.2s ease;
           }
 
-          .hero-mobile-filter-pill-clear:hover {
-            color: #E53E3E;
+          .hero-mobile-discovery-card:hover .hero-mobile-discovery-icon-wrap {
+            transform: translateY(-1.5px);
+          }
+
+          .hero-mobile-discovery-icon-amber {
+            background: #FEF3C7;
+          }
+
+          .hero-mobile-discovery-icon-emerald {
+            background: #DCFCE7;
+          }
+
+          .hero-mobile-discovery-icon-indigo {
+            background: #E0E7FF;
+          }
+
+          .hero-mobile-discovery-badge {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            font-size: 8.5px;
+            font-weight: 800;
+            padding: 1.5px 5.5px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            line-height: 1.1;
+            z-index: 2;
+            font-family: 'Hind Siliguri', 'Inter', sans-serif;
+            letter-spacing: 0.02em;
+          }
+
+          .hero-mobile-discovery-badge-amber {
+            background: #D97706;
+            color: #FFFFFF;
+            box-shadow: 0 1px 4px rgba(217, 119, 6, 0.28);
+          }
+
+          .hero-mobile-discovery-badge-emerald {
+            background: #059669;
+            color: #FFFFFF;
+            box-shadow: 0 1px 4px rgba(5, 150, 105, 0.28);
+          }
+
+          .hero-mobile-discovery-badge-indigo {
+            background: #4F46E5;
+            color: #FFFFFF;
+            box-shadow: 0 1px 4px rgba(79, 70, 229, 0.28);
+          }
+
+          .hero-mobile-discovery-pulse-dot {
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: #FFFFFF;
+            display: inline-block;
+            box-shadow: 0 0 4px #FFFFFF;
+            animation: qlsPulseDot 1.4s infinite ease-in-out;
+          }
+
+          .hero-mobile-discovery-text {
+            font-size: 11.5px;
+            font-weight: 750;
+            color: #0F172A;
+            line-height: 1.22;
+            font-family: 'Hind Siliguri', sans-serif;
+            letter-spacing: 0;
+            text-align: center;
+            word-break: keep-all;
+          }
+
+          @media (max-width: 360px) {
+            .hero-mobile-discovery-row {
+              gap: 6px;
+            }
+            .hero-mobile-discovery-card {
+              min-height: 72px;
+              padding: 8px 2px 7px 2px;
+            }
+            .hero-mobile-discovery-text {
+              font-size: 10.8px;
+            }
           }
 
           /* ── 4. Quick Action Cards (3-Grid) ── */
@@ -6515,6 +6806,368 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
         }
 
         /* ── 9. Emergency Services Mobile Center Modal (Informative & Beautiful) ── */
+        .hero-recent-viewed-overlay {
+          position: fixed;
+          inset: 0;
+          background: rgba(15, 23, 42, 0.58);
+          backdrop-filter: blur(4px);
+          -webkit-backdrop-filter: blur(4px);
+          z-index: 999998;
+          display: flex;
+          align-items: flex-end;
+          justify-content: center;
+          animation: locFadeIn 0.2s ease;
+        }
+
+        .hero-recent-viewed-sheet {
+          background: #FFFFFF;
+          width: 100%;
+          max-width: 520px;
+          height: 70dvh;
+          max-height: 70dvh;
+          border-radius: 22px 22px 0 0;
+          display: flex;
+          flex-direction: column;
+          overflow: hidden;
+          box-shadow: 0 -12px 40px rgba(15, 23, 42, 0.22);
+          animation: mobileFilterSlideUp 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+          font-family: 'Hind Siliguri', sans-serif;
+        }
+
+        .hero-recent-viewed-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          padding: 6px 16px 12px 16px;
+          border-bottom: 1px solid #F1F5F9;
+          flex-shrink: 0;
+        }
+
+        .hero-recent-viewed-header-left {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          min-width: 0;
+          flex: 1;
+        }
+
+        .hero-recent-viewed-header-icon {
+          width: 36px;
+          height: 36px;
+          border-radius: 11px;
+          background: #EEF2FF;
+          border: 1px solid #C7D2FE;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+
+        .hero-recent-viewed-title-wrap {
+          min-width: 0;
+          flex: 1;
+        }
+
+        .hero-recent-viewed-title {
+          font-size: 15.5px;
+          font-weight: 800;
+          color: #0F172A;
+          display: flex;
+          align-items: center;
+          gap: 7px;
+          line-height: 1.25;
+          white-space: nowrap;
+        }
+
+        .hero-recent-viewed-count-pill {
+          background: #EEF2FF;
+          color: #4F46E5;
+          font-size: 11px;
+          font-weight: 800;
+          padding: 1px 7px;
+          border-radius: 999px;
+          border: 1px solid #C7D2FE;
+          line-height: 1.3;
+          flex-shrink: 0;
+        }
+
+        .hero-recent-viewed-sub {
+          font-size: 11.8px;
+          color: #64748B;
+          font-weight: 500;
+          margin-top: 2px;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .hero-recent-viewed-toolbar {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          padding: 7px 16px;
+          background: #F8FAFC;
+          border-bottom: 1px solid #F1F5F9;
+          flex-shrink: 0;
+        }
+
+        .hero-recent-viewed-toolbar-text {
+          font-size: 12px;
+          font-weight: 600;
+          color: #64748B;
+        }
+
+        .hero-recent-viewed-clear-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          background: #FEF2F2;
+          color: #DC2626;
+          border: 1px solid #FECACA;
+          border-radius: 999px;
+          padding: 4px 10px;
+          font-size: 11.5px;
+          font-weight: 700;
+          cursor: pointer;
+          transition: all 0.15s ease;
+          font-family: 'Hind Siliguri', sans-serif;
+          white-space: nowrap;
+        }
+
+        .hero-recent-viewed-clear-btn:active {
+          transform: scale(0.95);
+          background: #FEE2E2;
+        }
+
+        .hero-recent-viewed-close-btn {
+          width: 32px;
+          height: 32px;
+          border-radius: 50%;
+          border: none;
+          background: #F1F5F9;
+          color: #475569;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          flex-shrink: 0;
+          transition: background 0.15s ease;
+        }
+
+        .hero-recent-viewed-close-btn:active {
+          background: #E2E8F0;
+        }
+
+        .hero-recent-viewed-body {
+          flex: 1;
+          min-height: 0;
+          overflow-y: auto;
+          padding: 12px 14px calc(20px + env(safe-area-inset-bottom, 0px)) 14px;
+          overscroll-behavior: contain;
+        }
+
+        .hero-recent-viewed-empty {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          text-align: center;
+          padding: 34px 18px 24px;
+        }
+
+        .hero-recent-viewed-empty-icon {
+          width: 64px;
+          height: 64px;
+          border-radius: 50%;
+          background: #EEF2FF;
+          border: 1.5px solid #C7D2FE;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          margin-bottom: 14px;
+        }
+
+        .hero-recent-viewed-empty-title {
+          font-size: 16px;
+          font-weight: 800;
+          color: #0F172A;
+          margin-bottom: 6px;
+        }
+
+        .hero-recent-viewed-empty-desc {
+          font-size: 13px;
+          color: #64748B;
+          line-height: 1.55;
+          max-width: 290px;
+          margin: 0 0 18px 0;
+        }
+
+        .hero-recent-viewed-explore-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          background: linear-gradient(135deg, #00B875 0%, #059669 100%);
+          color: #FFFFFF;
+          border: none;
+          border-radius: 999px;
+          padding: 10px 22px;
+          font-size: 13.5px;
+          font-weight: 800;
+          cursor: pointer;
+          box-shadow: 0 6px 16px rgba(5, 150, 105, 0.25);
+          font-family: 'Hind Siliguri', sans-serif;
+        }
+
+        .hero-recent-viewed-list {
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+        }
+
+        .hero-recent-viewed-item {
+          display: flex;
+          align-items: center;
+          gap: 11px;
+          padding: 11px 11px;
+          background: #FFFFFF;
+          border: 1px solid #E2E8F0;
+          border-radius: 15px;
+          box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+          cursor: pointer;
+          transition: all 0.16s ease;
+        }
+
+        .hero-recent-viewed-item:active {
+          transform: scale(0.985);
+          background: #F8FAFC;
+        }
+
+        .hero-recent-viewed-avatar {
+          width: 52px;
+          height: 52px;
+          border-radius: 50%;
+          overflow: hidden;
+          background: #F1F5F9;
+          border: 2px solid #E2E8F0;
+          flex-shrink: 0;
+        }
+
+        .hero-recent-viewed-avatar img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          object-position: top center;
+          display: block;
+        }
+
+        .hero-recent-viewed-info {
+          flex: 1;
+          min-width: 0;
+        }
+
+        .hero-recent-viewed-name {
+          font-size: 14px;
+          font-weight: 800;
+          color: #0F172A;
+          line-height: 1.3;
+          font-family: 'Plus Jakarta Sans', 'Inter', 'Hind Siliguri', sans-serif;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .hero-recent-viewed-spec {
+          font-size: 12px;
+          font-weight: 600;
+          color: #059669;
+          line-height: 1.3;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          margin-top: 1px;
+        }
+
+        .hero-recent-viewed-hosp {
+          font-size: 11.5px;
+          color: #64748B;
+          line-height: 1.25;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          margin-top: 1px;
+        }
+
+        .hero-recent-viewed-meta {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          margin-top: 4px;
+          font-size: 11px;
+          color: #64748B;
+          font-weight: 600;
+        }
+
+        .hero-recent-viewed-rating {
+          display: inline-flex;
+          align-items: center;
+          gap: 3px;
+          color: #0F172A;
+          font-weight: 700;
+        }
+
+        .hero-recent-viewed-time {
+          color: #6366F1;
+          font-weight: 600;
+        }
+
+        .hero-recent-viewed-actions {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-end;
+          gap: 6px;
+          flex-shrink: 0;
+        }
+
+        .hero-recent-viewed-book-btn {
+          background: #ECFDF5;
+          color: #059669;
+          border: 1px solid #A7F3D0;
+          border-radius: 999px;
+          padding: 5px 11px;
+          font-size: 11.5px;
+          font-weight: 800;
+          cursor: pointer;
+          white-space: nowrap;
+          font-family: 'Hind Siliguri', sans-serif;
+          transition: all 0.15s ease;
+        }
+
+        .hero-recent-viewed-book-btn:active {
+          background: #059669;
+          color: #FFFFFF;
+        }
+
+        .hero-recent-viewed-remove-btn {
+          width: 26px;
+          height: 26px;
+          border-radius: 50%;
+          border: none;
+          background: #F8FAFC;
+          color: #94A3B8;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          transition: all 0.15s ease;
+        }
+
+        .hero-recent-viewed-remove-btn:active {
+          background: #FEE2E2;
+          color: #DC2626;
+        }
+
         .hero-emergency-sheet-overlay {
           position: fixed;
           inset: 0;
