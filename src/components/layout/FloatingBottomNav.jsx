@@ -2,12 +2,52 @@ import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   IconHome,
+  IconHomeFilled,
   IconStethoscope,
   IconBuildingHospital,
   IconCalendarEvent,
-  IconUser
+  IconCalendarEventFilled,
+  IconUser,
+  IconUserFilled
 } from '@tabler/icons-react';
 import { useAuth } from '../../context/AuthContext';
+
+// Custom solid filled icons matching Tabler 24x24 filled style (YouTube-style active fill)
+function FilledStethoscopeIcon({ size = 22 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M6 4.25H5.25A2.25 2.25 0 0 0 3 6.5v3.25a5.25 5.25 0 0 0 10.5 0V6.5a2.25 2.25 0 0 0-2.25-2.25H10.5"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="6.25" cy="4.25" r="1.45" fill="currentColor" />
+      <circle cx="10.25" cy="4.25" r="1.45" fill="currentColor" />
+      <path
+        d="M8.25 15v1.25a4.75 4.75 0 0 0 9.5 0V13.5"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
+      <circle cx="17.75" cy="10.25" r="3.25" fill="currentColor" />
+      <circle cx="17.75" cy="10.25" r="1.05" fill="#FFFFFF" />
+    </svg>
+  );
+}
+
+function FilledHospitalIcon({ size = 22 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="4" y="3" width="16" height="17.5" rx="2.6" fill="currentColor" />
+      <rect x="2.5" y="19.5" width="19" height="2" rx="1" fill="currentColor" />
+      <rect x="11" y="6.5" width="2" height="6" rx="0.65" fill="#FFFFFF" />
+      <rect x="9" y="8.5" width="6" height="2" rx="0.65" fill="#FFFFFF" />
+      <path d="M10 20.5v-4a1.5 1.5 0 0 1 1.5-1.5h1a1.5 1.5 0 0 1 1.5 1.5v4h-4Z" fill="#FFFFFF" />
+    </svg>
+  );
+}
 
 export default function FloatingBottomNav() {
   const navigate = useNavigate();
@@ -33,19 +73,20 @@ export default function FloatingBottomNav() {
 
   // Sequence: Home -> Doctor -> Hospital -> Booking -> Account
   const navItems = [
-    { id: 'home', icon: <IconHome size={22} stroke={1.8} />, path: '/', label: 'হোম' },
-    { id: 'doctor', icon: <IconStethoscope size={22} stroke={1.8} />, path: '/doctors', label: 'ডাক্তার' },
-    { id: 'hospital', icon: <IconBuildingHospital size={22} stroke={1.8} />, path: '/hospitals', label: 'হাসপাতাল' },
-    { id: 'booking', icon: <IconCalendarEvent size={22} stroke={1.8} />, path: '/quick-appointment', label: 'বুকিং' },
-    { 
-      id: 'account', 
-      icon: <IconUser size={22} stroke={1.8} />, 
-      path: isLoggedIn ? '/profile' : '/login', 
-      label: isLoggedIn ? 'প্রোফাইল' : 'লগইন' 
+    { id: 'home', Icon: IconHome, FilledIcon: IconHomeFilled, path: '/', label: 'হোম' },
+    { id: 'doctor', Icon: IconStethoscope, FilledIcon: FilledStethoscopeIcon, path: '/doctors', label: 'ডাক্তার' },
+    { id: 'hospital', Icon: IconBuildingHospital, FilledIcon: FilledHospitalIcon, path: '/hospitals', label: 'হাসপাতাল' },
+    { id: 'booking', Icon: IconCalendarEvent, FilledIcon: IconCalendarEventFilled, path: '/quick-appointment', label: 'বুকিং' },
+    {
+      id: 'account',
+      Icon: IconUser,
+      FilledIcon: IconUserFilled,
+      path: isLoggedIn ? '/profile' : '/login',
+      label: isLoggedIn ? 'প্রোফাইল' : 'লগইন'
     },
   ];
 
-  const activeColor = '#00B875'; // Brand Green
+  const activeColor = '#059669'; // Brand Emerald
   const mutedColor = '#64748B';
 
   const isActive = (item) => {
@@ -61,75 +102,111 @@ export default function FloatingBottomNav() {
   return (
     <>
       <style>{`
-        .nav-pill { 
-          position: relative; 
-          transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1); 
-          padding: 6px 12px;
-          border-radius: 12px;
-          display: flex; 
-          flex-direction: column; 
-          align-items: center; 
-          justify-content: center; 
-          gap: 2px; 
-          z-index: 2; 
+        .mobile-app-bottom-nav {
+          position: fixed;
+          bottom: 0;
+          left: 0;
+          right: 0;
+          background: rgba(255, 255, 255, 0.97);
+          backdrop-filter: blur(20px);
+          -webkit-backdrop-filter: blur(20px);
+          border-radius: 20px 20px 0 0;
+          border-top: 1px solid rgba(15, 23, 42, 0.06);
+          box-shadow: 0 -6px 24px -4px rgba(15, 23, 42, 0.08), 0 -1px 3px rgba(15, 23, 42, 0.03);
+          padding: 7px 6px max(8px, env(safe-area-inset-bottom)) 6px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          z-index: 1049;
+          will-change: transform;
+        }
+        .mobile-app-bottom-nav,
+        .mobile-app-bottom-nav * {
+          user-select: none;
+          -webkit-user-select: none;
+          -moz-user-select: none;
+          -ms-user-select: none;
+          -webkit-touch-callout: none;
+          -webkit-tap-highlight-color: transparent;
+        }
+        .mobile-nav-item {
+          flex: 1;
+          min-width: 0;
+          appearance: none;
+          -webkit-appearance: none;
+          background: transparent;
+          border: none;
+          padding: 3px 2px 2px 2px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 3px;
           cursor: pointer;
+          touch-action: manipulation;
+          outline: none;
+          transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
         }
-        .nav-pill.active {
-          background-color: #E8F8F2 !important; /* Dream Light Green */
-          color: ${activeColor} !important;
+        .mobile-nav-item:active {
+          transform: scale(0.9);
         }
-        .nav-pill .icon-container { 
-          display: flex; 
-          align-items: center; 
-          justify-content: center; 
-          transition: all 0.25s ease;
+        .mobile-nav-icon-wrap {
+          height: 24px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          pointer-events: none;
+          transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
         }
-        .nav-pill.active .icon-container { 
-          color: ${activeColor} !important; 
-          transform: translateY(-1px);
+        .mobile-nav-item.active .mobile-nav-icon-wrap {
+          transform: scale(1.06);
+        }
+        .mobile-nav-label {
+          font-size: 10.8px;
+          font-weight: 500;
+          font-family: 'Hind Siliguri', sans-serif;
+          line-height: 1.15;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          max-width: 100%;
+          pointer-events: none;
+          -webkit-font-smoothing: antialiased;
+          transition: color 0.18s ease, font-weight 0.18s ease;
+        }
+        .mobile-nav-item.active .mobile-nav-label {
+          font-weight: 700;
         }
       `}</style>
 
-      {/* Bottom Nav Bar */}
-      <div
-        className="d-md-none"
-        style={{
-          position: 'fixed', bottom: 0, left: 0, right: 0,
-          background: 'rgba(255, 255, 255, 0.98)', backdropFilter: 'blur(25px)', WebkitBackdropFilter: 'blur(25px)',
-          padding: '6px 8px', paddingBottom: 'max(6px, env(safe-area-inset-bottom))',
-          minHeight: '62px',
-          display: 'flex', justifyContent: 'space-around', alignItems: 'center',
-          boxShadow: '0 -8px 30px rgba(0, 0, 0, 0.08)', borderTop: '1px solid rgba(0, 0, 0, 0.06)', zIndex: 1049,
-          willChange: 'transform',
-        }}
-      >
+      {/* YouTube-Style Clean Filled-Icon Bottom Nav Bar */}
+      <nav className="d-md-none mobile-app-bottom-nav" aria-label="Primary mobile navigation">
         {navItems.map((item) => {
           const active = isActive(item);
+          const IconComp = active ? item.FilledIcon : item.Icon;
           return (
-            <div
+            <button
               key={item.id}
+              type="button"
               onClick={() => handleNavClick(item)}
-              className={`nav-pill ${active ? 'active' : ''}`}
-              style={{
-                color: active ? activeColor : mutedColor,
-              }}
+              className={`mobile-nav-item ${active ? 'active' : ''}`}
+              style={{ color: active ? activeColor : mutedColor }}
             >
-              <div className="icon-container">{item.icon}</div>
+              <span className="mobile-nav-icon-wrap">
+                {active ? <IconComp size={22} /> : <IconComp size={22} stroke={1.75} />}
+              </span>
               {item.label && (
-                <span style={{ 
-                  fontSize: 11, 
-                  fontWeight: active ? 800 : 600, 
-                  fontFamily: "'Hind Siliguri', sans-serif", 
-                  color: active ? activeColor : mutedColor,
-                  lineHeight: 1
-                }}>
+                <span
+                  className="mobile-nav-label"
+                  style={{ color: active ? activeColor : mutedColor }}
+                >
                   {item.label}
                 </span>
               )}
-            </div>
+            </button>
           );
         })}
-      </div>
+      </nav>
     </>
   );
 }

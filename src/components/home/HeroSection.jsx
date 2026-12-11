@@ -328,17 +328,20 @@ function SearchablePopup({ title, placeholder, items, getLabel, onClose, onSelec
   )
 }
 
-// ── Unified Location Tab ─────────────────────────────────────────────
+// ── Unified Location Tab (Unified List View + Search + 4-Level Hierarchy) ────────────────
 function UnifiedLocationTab({ locationParams, setLocationParams, locationLabel, setLocationLabel }) {
   const {
-    divisions, districts, upazilas,
+    divisions, districts, upazilas, unions,
     selectedDivision, setSelectedDivision,
     selectedDistrict, setSelectedDistrict,
     selectedUpazila, setSelectedUpazila,
-    loadingDistricts, loadingUpazilas
+    selectedUnion, setSelectedUnion,
+    loadingDistricts, loadingUpazilas, loadingUnions
   } = useLocations()
 
+  const [locQuery, setLocQuery] = useState('')
   const [step, setStep] = useState(() => {
+    if (locationParams.upazila_id) return 'union'
     if (locationParams.district_id) return 'upazila'
     if (locationParams.division_id) return 'district'
     return 'division'
@@ -352,6 +355,10 @@ function UnifiedLocationTab({ locationParams, setLocationParams, locationLabel, 
     if (!locationLabel) return ''
     return locationLabel.split('>')[1]?.trim() || ''
   })
+  const [upzName, setUpzName] = useState(() => {
+    if (!locationLabel) return ''
+    return locationLabel.split('>')[2]?.trim() || ''
+  })
 
   useEffect(() => {
     if (locationParams.division_id && !selectedDivision) {
@@ -360,162 +367,285 @@ function UnifiedLocationTab({ locationParams, setLocationParams, locationLabel, 
     if (locationParams.district_id && !selectedDistrict) {
       setSelectedDistrict(locationParams.district_id)
     }
+    if (locationParams.upazila_id && !selectedUpazila) {
+      setSelectedUpazila(locationParams.upazila_id)
+    }
+    if (locationParams.union_id && !selectedUnion) {
+      setSelectedUnion(locationParams.union_id)
+    }
+    if (!locationParams.division_id && !locationParams.district_id && !locationParams.upazila_id && !locationParams.union_id) {
+      setStep('division')
+      setDivName('')
+      setDistName('')
+      setUpzName('')
+    }
   }, [locationParams])
 
   const handleDivSelect = (div) => {
     setSelectedDivision(div.id)
+    setSelectedDistrict('')
+    setSelectedUpazila('')
+    setSelectedUnion('')
     const name = div.bangla_name || div.name
     setDivName(name)
-    setLocationParams(prev => ({ ...prev, division_id: div.id, district_id: '', upazila_id: '' }))
+    setDistName('')
+    setUpzName('')
+    setLocationParams({ division_id: div.id, district_id: '', upazila_id: '', union_id: '' })
     setLocationLabel(name)
+    setLocQuery('')
     setStep('district')
   }
 
   const handleDistSelect = (dist) => {
     setSelectedDistrict(dist.id)
+    setSelectedUpazila('')
+    setSelectedUnion('')
     const name = dist.bangla_name || dist.name
     setDistName(name)
+    setUpzName('')
     setLocationParams(prev => ({
       ...prev,
       division_id: selectedDivision || prev?.division_id,
       district_id: dist.id,
-      upazila_id: ''
+      upazila_id: '',
+      union_id: ''
     }))
     setLocationLabel(`${divName} > ${name}`)
+    setLocQuery('')
     setStep('upazila')
   }
 
   const handleUpzSelect = (upz) => {
     setSelectedUpazila(upz.id)
+    setSelectedUnion('')
     const name = upz.bangla_name || upz.name
+    setUpzName(name)
     setLocationParams(prev => ({
       ...prev,
       division_id: selectedDivision || prev?.division_id,
       district_id: selectedDistrict || prev?.district_id,
-      upazila_id: upz.id
+      upazila_id: upz.id,
+      union_id: ''
     }))
     setLocationLabel(`${divName} > ${distName} > ${name}`)
+    setLocQuery('')
+    setStep('union')
   }
 
-  const handleClearLocation = () => {
-    setSelectedDivision('')
-    setSelectedDistrict('')
-    setSelectedUpazila('')
-    setDivName('')
-    setDistName('')
-    setLocationLabel('')
-    setLocationParams({})
-    setStep('division')
+  const handleUnionSelect = (union) => {
+    const isAlreadySel = String(locationParams.union_id) === String(union.id)
+    if (isAlreadySel) {
+      setSelectedUnion('')
+      setLocationParams(prev => ({
+        ...prev,
+        division_id: selectedDivision || prev?.division_id,
+        district_id: selectedDistrict || prev?.district_id,
+        upazila_id: selectedUpazila || prev?.upazila_id,
+        union_id: ''
+      }))
+      setLocationLabel([divName, distName, upzName].filter(Boolean).join(' > '))
+      return
+    }
+    setSelectedUnion(union.id)
+    const name = union.bangla_name || union.name
+    setLocationParams(prev => ({
+      ...prev,
+      division_id: selectedDivision || prev?.division_id,
+      district_id: selectedDistrict || prev?.district_id,
+      upazila_id: selectedUpazila || prev?.upazila_id,
+      union_id: union.id
+    }))
+    setLocationLabel([divName, distName, upzName, name].filter(Boolean).join(' > '))
   }
+
+  const rawItems =
+    step === 'division'
+      ? (divisions || [])
+      : step === 'district'
+        ? (districts || [])
+        : step === 'upazila'
+          ? (upazilas || [])
+          : (unions || [])
+
+  const filteredItems = rawItems.filter((item) => {
+    if (!locQuery.trim()) return true
+    const q = locQuery.trim().toLowerCase()
+    const bn = (item.bangla_name || item.name_bn || '').toLowerCase()
+    const en = (item.name || '').toLowerCase()
+    return bn.includes(q) || en.includes(q)
+  })
+
+  const searchPlaceholder =
+    step === 'division'
+      ? 'বিভাগের নাম লিখে খুঁজুন...'
+      : step === 'district'
+        ? `${divName ? `${divName}-এর ` : ''}জেলার নাম লিখে খুঁজুন...`
+        : step === 'upazila'
+          ? `${distName ? `${distName}-এর ` : ''}উপজেলার নাম লিখে খুঁজুন...`
+          : `${upzName ? `${upzName}-এর ` : ''}ইউনিয়নের নাম লিখে খুঁজুন...`
+
+  const isLoadingStep =
+    (step === 'district' && loadingDistricts) ||
+    (step === 'upazila' && loadingUpazilas) ||
+    (step === 'union' && loadingUnions)
 
   return (
     <div className="unified-loc-container" style={{ display: 'flex', flexDirection: 'column', height: '100%', flex: 1, minHeight: 0 }}>
-      {locationLabel && (
-        <div className="unified-loc-selected-bar">
-          <div className="d-flex align-items-center gap-2">
-            <IconMapPin size={16} color="#00803D" />
-            <span className="unified-loc-selected-text">
-              <strong>নির্বাচিত:</strong> {locationLabel}
-            </span>
-          </div>
-          <button type="button" onClick={handleClearLocation} className="unified-loc-clear-btn" title="মুছে ফেলুন">
-            <IconX size={16} />
-          </button>
+      {/* Search Bar (Consistent with Specialty & Hospital Tabs) */}
+      <div className="hero-mobile-specialties-popup-search" style={{ padding: '0 0 10px 0', background: 'transparent', flexShrink: 0 }}>
+        <div className="hero-mobile-specialties-search-box" style={{ height: 40, borderRadius: 12 }}>
+          <IconSearch size={17} color="#059669" />
+          <input
+            type="text"
+            placeholder={searchPlaceholder}
+            value={locQuery}
+            onChange={(e) => setLocQuery(e.target.value)}
+            className="hero-mobile-specialties-search-input"
+          />
+          {locQuery && (
+            <button
+              type="button"
+              onClick={() => setLocQuery('')}
+              className="hero-mobile-specialties-search-clear"
+            >
+              <IconX size={15} />
+            </button>
+          )}
         </div>
-      )}
+      </div>
 
+      {/* Step Breadcrumb / Back Navigation Bar */}
       <div className="unified-loc-nav-bar">
         {step !== 'division' && (
           <button
             type="button"
             className="unified-loc-back-btn"
             onClick={() => {
-              if (step === 'upazila') setStep('district')
-              else if (step === 'district') setStep('division')
+              setLocQuery('')
+              if (step === 'union') {
+                setSelectedUnion('')
+                setSelectedUpazila('')
+                setUpzName('')
+                setLocationParams(prev => ({
+                  ...prev,
+                  division_id: selectedDivision || prev?.division_id || '',
+                  district_id: selectedDistrict || prev?.district_id || '',
+                  upazila_id: '',
+                  union_id: ''
+                }))
+                setLocationLabel([divName, distName].filter(Boolean).join(' > '))
+                setStep('upazila')
+              } else if (step === 'upazila') {
+                setSelectedUnion('')
+                setSelectedUpazila('')
+                setSelectedDistrict('')
+                setUpzName('')
+                setDistName('')
+                setLocationParams(prev => ({
+                  ...prev,
+                  division_id: selectedDivision || prev?.division_id || '',
+                  district_id: '',
+                  upazila_id: '',
+                  union_id: ''
+                }))
+                setLocationLabel(divName || '')
+                setStep('district')
+              } else if (step === 'district') {
+                setSelectedUnion('')
+                setSelectedUpazila('')
+                setSelectedDistrict('')
+                setSelectedDivision('')
+                setUpzName('')
+                setDistName('')
+                setDivName('')
+                setLocationParams({})
+                setLocationLabel('')
+                setStep('division')
+              }
             }}
           >
-            <IconChevronLeft size={16} /> পূর্ববর্তী
+            <IconChevronLeft size={15} /> পূর্ববর্তী
           </button>
         )}
         <span className="unified-loc-step-title">
-          {step === 'division' && 'বিভাগ নির্বাচন করুন:'}
-          {step === 'district' && `${divName} এর জেলা নির্বাচন করুন:`}
-          {step === 'upazila' && `${distName} এর উপজেলা নির্বাচন করুন:`}
+          {step === 'division' && 'বিভাগ নির্বাচন করুন'}
+          {step === 'district' && `${divName} · জেলা নির্বাচন করুন`}
+          {step === 'upazila' && `${distName} · উপজেলা নির্বাচন করুন`}
+          {step === 'union' && `${upzName} · ইউনিয়ন নির্বাচন করুন`}
         </span>
       </div>
 
-      <div className="unified-loc-grid">
-        {step === 'division' && (
-          divisions?.map((div) => {
-            const isSel = locationParams.division_id === div.id
+      {/* Unified List View */}
+      <div className="unified-hospital-list">
+        {isLoadingStep ? (
+          <div style={{ padding: '28px 0', textAlign: 'center', color: '#64748B', fontSize: 13 }}>
+            {step === 'district' ? 'জেলা লোড হচ্ছে...' : step === 'upazila' ? 'উপজেলা লোড হচ্ছে...' : 'ইউনিয়ন লোড হচ্ছে...'}
+          </div>
+        ) : filteredItems.length === 0 ? (
+          <div className="hero-mobile-specialties-empty">
+            <IconMapPin size={30} color="#94A3B8" />
+            <div>
+              {step === 'union' && !locQuery.trim()
+                ? 'এই উপজেলায় আলাদা ইউনিয়ন তালিকা নেই — নিচের "ডাক্তার খুঁজুন" বাটনে চাপুন'
+                : 'কোনো অবস্থান পাওয়া যায়নি'}
+            </div>
+          </div>
+        ) : (
+          filteredItems.map((item) => {
+            const bnName = item.bangla_name || item.name_bn || item.name
+            const enName = item.name && item.name !== bnName ? item.name : ''
+            const isSel =
+              (step === 'division' && String(locationParams.division_id) === String(item.id)) ||
+              (step === 'district' && String(locationParams.district_id) === String(item.id)) ||
+              (step === 'upazila' && String(locationParams.upazila_id) === String(item.id)) ||
+              (step === 'union' && String(locationParams.union_id) === String(item.id))
+
             return (
-              <button
-                key={div.id}
-                type="button"
-                className={`unified-loc-card ${isSel ? 'active' : ''}`}
-                onClick={() => handleDivSelect(div)}
+              <div
+                key={item.id}
+                className={`unified-hospital-card ${isSel ? 'active' : ''}`}
+                onClick={() => {
+                  if (step === 'division') handleDivSelect(item)
+                  else if (step === 'district') handleDistSelect(item)
+                  else if (step === 'upazila') handleUpzSelect(item)
+                  else handleUnionSelect(item)
+                }}
               >
-                <IconMapPin size={16} color={isSel ? '#00803D' : '#64748B'} />
-                <span>{div.bangla_name || div.name}</span>
-                {isSel && <IconCheck size={14} color="#00803D" style={{ marginLeft: 'auto' }} />}
-              </button>
+                <div className="unified-hospital-icon-box">
+                  <IconMapPin size={19} color={isSel ? '#00803D' : '#059669'} stroke={2.1} />
+                </div>
+                <div className="unified-hospital-info">
+                  <div className="unified-hospital-name">{bnName}</div>
+                  {enName && <div className="unified-hospital-sub">{enName}</div>}
+                </div>
+                {step === 'union' ? (
+                  isSel ? (
+                    <div className="unified-check-circle active">
+                      <IconCheck size={14} color="#FFFFFF" stroke={3} />
+                    </div>
+                  ) : (
+                    <div className="unified-check-circle" />
+                  )
+                ) : (
+                  <div className="unified-loc-row-right">
+                    {isSel && (
+                      <span className="unified-loc-sel-dot">
+                        <IconCheck size={12} color="#FFFFFF" stroke={3} />
+                      </span>
+                    )}
+                    <IconChevronRight size={17} color={isSel ? '#059669' : '#94A3B8'} stroke={2.2} />
+                  </div>
+                )}
+              </div>
             )
           })
-        )}
-
-        {step === 'district' && (
-          loadingDistricts ? (
-            <div style={{ gridColumn: '1 / -1', padding: '24px 0', textAlign: 'center', color: '#64748B', fontSize: 13 }}>
-              জেলা লোড হচ্ছে...
-            </div>
-          ) : (
-            districts?.map((dist) => {
-              const isSel = locationParams.district_id === dist.id
-              return (
-                <button
-                  key={dist.id}
-                  type="button"
-                  className={`unified-loc-card ${isSel ? 'active' : ''}`}
-                  onClick={() => handleDistSelect(dist)}
-                >
-                  <IconMapPin size={16} color={isSel ? '#00803D' : '#64748B'} />
-                  <span>{dist.bangla_name || dist.name}</span>
-                  {isSel && <IconCheck size={14} color="#00803D" style={{ marginLeft: 'auto' }} />}
-                </button>
-              )
-            })
-          )
-        )}
-
-        {step === 'upazila' && (
-          loadingUpazilas ? (
-            <div style={{ gridColumn: '1 / -1', padding: '24px 0', textAlign: 'center', color: '#64748B', fontSize: 13 }}>
-              উপজেলা লোড হচ্ছে...
-            </div>
-          ) : (
-            upazilas?.map((upz) => {
-              const isSel = locationParams.upazila_id === upz.id
-              return (
-                <button
-                  key={upz.id}
-                  type="button"
-                  className={`unified-loc-card ${isSel ? 'active' : ''}`}
-                  onClick={() => handleUpzSelect(upz)}
-                >
-                  <IconMapPin size={16} color={isSel ? '#00803D' : '#64748B'} />
-                  <span>{upz.bangla_name || upz.name}</span>
-                  {isSel && <IconCheck size={14} color="#00803D" style={{ marginLeft: 'auto' }} />}
-                </button>
-              )
-            })
-          )
         )}
       </div>
     </div>
   )
 }
 
-// ── Unified Specialty Tab ──────────────────────────────────────────
+// ── Unified Specialty Tab (Unified List View) ──────────────────────
 function UnifiedSpecialtyTab({
   activeSpecialtiesList,
   selectedSpecialty,
@@ -536,12 +666,12 @@ function UnifiedSpecialtyTab({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', flex: 1, minHeight: 0 }}>
-      <div className="hero-mobile-specialties-popup-search" style={{ padding: '0 0 12px 0', background: 'transparent', flexShrink: 0 }}>
-        <div className="hero-mobile-specialties-search-box">
-          <IconSearch size={18} color="#00803D" />
+      <div className="hero-mobile-specialties-popup-search" style={{ padding: '0 0 10px 0', background: 'transparent', flexShrink: 0 }}>
+        <div className="hero-mobile-specialties-search-box" style={{ height: 40, borderRadius: 12 }}>
+          <IconSearch size={17} color="#059669" />
           <input
             type="text"
-            placeholder="বিভাগের নাম লিখে খুঁজুন (মেডিসিন, হৃদরোগ...)"
+            placeholder="বিভাগের নাম খুঁজুন (মেডিসিন, হৃদরোগ...)"
             value={specQuery}
             onChange={(e) => setSpecQuery(e.target.value)}
             className="hero-mobile-specialties-search-input"
@@ -552,30 +682,22 @@ function UnifiedSpecialtyTab({
               onClick={() => setSpecQuery('')}
               className="hero-mobile-specialties-search-clear"
             >
-              <IconX size={16} />
+              <IconX size={15} />
             </button>
           )}
         </div>
       </div>
 
-      <div className="hero-mobile-specialties-popup-grid" style={{ padding: '0', flex: 1, minHeight: 0, overflowY: 'auto', alignContent: 'start' }}>
+      <div className="unified-hospital-list">
         {filtered.map(spec => {
           const meta = getMobileSpecialtyMeta(spec)
           const displayName = spec.name_bn || spec.name || meta.name
+          const enSub = (spec.name && spec.name !== displayName) ? spec.name : (spec.name_en && spec.name_en !== displayName ? spec.name_en : '')
           const isSel = String(selectedSpecialty) === String(spec.id) || specialtyLabel === displayName
           return (
             <div
               key={spec.id || meta.name}
-              className={`hero-mobile-specialties-popup-card unified-spec-card ${isSel ? 'active' : ''}`}
-              style={{
-                backgroundColor: isSel ? '#E8F8F2' : meta.bg,
-                borderColor: isSel ? '#00803D' : meta.border,
-                borderWidth: isSel ? '2px' : '1px',
-                position: 'relative',
-                boxShadow: isSel ? '0 4px 12px rgba(0, 128, 61, 0.18)' : 'none',
-                minHeight: '84px',
-                height: '86px'
-              }}
+              className={`unified-hospital-card ${isSel ? 'active' : ''}`}
               onClick={() => {
                 if (isSel) {
                   setSelectedSpecialty('')
@@ -586,23 +708,31 @@ function UnifiedSpecialtyTab({
                 }
               }}
             >
-              {isSel && (
-                <div className="unified-card-badge">
-                  <IconCheck size={11} color="#FFFFFF" stroke={3} />
-                </div>
-              )}
-              <div className="hero-mobile-specialty-icon">
+              <div
+                className="unified-spec-list-icon"
+                style={{
+                  background: `linear-gradient(145deg, #FFFFFF 0%, ${meta.bg || '#ECFDF5'} 45%, ${meta.border || '#D1FAE5'} 100%)`,
+                }}
+              >
                 {meta.icon}
               </div>
-              <div className="hero-mobile-specialty-name" style={{ fontWeight: isSel ? 800 : 700, color: isSel ? '#006630' : '#1E293B' }}>
-                {displayName}
+              <div className="unified-hospital-info">
+                <div className="unified-hospital-name">{displayName}</div>
+                {enSub && <div className="unified-hospital-sub">{enSub}</div>}
               </div>
+              {isSel ? (
+                <div className="unified-check-circle active">
+                  <IconCheck size={14} color="#FFFFFF" stroke={3} />
+                </div>
+              ) : (
+                <div className="unified-check-circle" />
+              )}
             </div>
           )
         })}
         {filtered.length === 0 && (
           <div className="hero-mobile-specialties-empty">
-            <IconSearch size={32} color="#94A3B8" />
+            <IconSearch size={30} color="#94A3B8" />
             <div>কোনো বিশেষজ্ঞ বিভাগ পাওয়া যায়নি</div>
           </div>
         )}
@@ -611,7 +741,7 @@ function UnifiedSpecialtyTab({
   )
 }
 
-// ── Unified Hospital Tab ───────────────────────────────────────────
+// ── Unified Hospital Tab (Unified List View) ───────────────────────
 function UnifiedHospitalTab({
   hospitals,
   selectedHospital,
@@ -632,9 +762,9 @@ function UnifiedHospitalTab({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', flex: 1, minHeight: 0 }}>
-      <div className="hero-mobile-specialties-popup-search" style={{ padding: '0 0 12px 0', background: 'transparent', flexShrink: 0 }}>
-        <div className="hero-mobile-specialties-search-box">
-          <IconSearch size={18} color="#00803D" />
+      <div className="hero-mobile-specialties-popup-search" style={{ padding: '0 0 10px 0', background: 'transparent', flexShrink: 0 }}>
+        <div className="hero-mobile-specialties-search-box" style={{ height: 40, borderRadius: 12 }}>
+          <IconSearch size={17} color="#059669" />
           <input
             type="text"
             placeholder="হাসপাতালের নাম লিখে খুঁজুন..."
@@ -648,7 +778,7 @@ function UnifiedHospitalTab({
               onClick={() => setHospQuery('')}
               className="hero-mobile-specialties-search-clear"
             >
-              <IconX size={16} />
+              <IconX size={15} />
             </button>
           )}
         </div>
@@ -866,7 +996,7 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
     let isHandleTouch = false
     let currentDeltaY = 0
 
-    const getMinHeight = () => Math.round(window.innerHeight * 0.70)
+    const getMinHeight = () => Math.round(window.innerHeight * 0.78)
     const getMaxHeight = () => Math.round(window.innerHeight * 0.92)
 
     const findScrollableAncestor = (target) => {
@@ -888,6 +1018,7 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
       if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') return true
       if (target.closest('.hero-mobile-unified-footer')) return true
       if (target.closest('.hero-mobile-unified-tabs')) return true
+      if (target.closest('.hero-mobile-unified-chips')) return true
       if (target.closest('.hero-mobile-unified-header button')) return true
       return false
     }
@@ -1027,8 +1158,8 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
           setIsUnifiedSheetExpanded(true)
           isUnifiedSheetExpandedRef.current = true
         } else {
-          sheet.style.height = '70dvh'
-          sheet.style.maxHeight = '70dvh'
+          sheet.style.height = '78dvh'
+          sheet.style.maxHeight = '78dvh'
           setIsUnifiedSheetExpanded(false)
           isUnifiedSheetExpandedRef.current = false
         }
@@ -1038,8 +1169,8 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
           ? (finalDeltaY > 45 || (finalDeltaY > 20 && releaseVelocityY >= 0.45))
           : (finalDeltaY >= 120 || (finalDeltaY >= 55 && releaseVelocityY >= 0.65))
         if (shouldCollapse) {
-          sheet.style.height = '70dvh'
-          sheet.style.maxHeight = '70dvh'
+          sheet.style.height = '78dvh'
+          sheet.style.maxHeight = '78dvh'
           setIsUnifiedSheetExpanded(false)
           isUnifiedSheetExpandedRef.current = false
         } else {
@@ -1189,8 +1320,8 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
             setIsUnifiedSheetExpanded(true)
             isUnifiedSheetExpandedRef.current = true
           } else {
-            sheet.style.height = '70dvh'
-            sheet.style.maxHeight = '70dvh'
+            sheet.style.height = '78dvh'
+            sheet.style.maxHeight = '78dvh'
             setIsUnifiedSheetExpanded(false)
             isUnifiedSheetExpandedRef.current = false
           }
@@ -1200,8 +1331,8 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
             ? (finalDeltaY > 45 || (finalDeltaY > 20 && releaseVelocityY >= 0.45))
             : (finalDeltaY >= 120 || (finalDeltaY >= 55 && releaseVelocityY >= 0.65))
           if (shouldCollapse) {
-            sheet.style.height = '70dvh'
-            sheet.style.maxHeight = '70dvh'
+            sheet.style.height = '78dvh'
+            sheet.style.maxHeight = '78dvh'
             setIsUnifiedSheetExpanded(false)
             isUnifiedSheetExpandedRef.current = false
           } else {
@@ -2758,7 +2889,7 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
             </div>
           </div>
 
-          {/* 6. Popular Specialties Section (জনপ্রিয় বিশেষজ্ঞতা - 10 Dynamic + সব দেখুন) */}
+          {/* 6. Popular Specialties Section (জনপ্রিয় বিশেষজ্ঞতা - Option 1: Matching Horizontal Squircle App Dock) */}
           <div className="hero-mobile-specialties-section">
             <div className="hero-mobile-section-header">
               <h3 className="hero-mobile-section-title">জনপ্রিয় বিশেষজ্ঞতা</h3>
@@ -2771,42 +2902,50 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
               </button>
             </div>
 
-            <div className="hero-mobile-specialties-scroll">
-              {top10Specialties.map((spec) => {
-                const meta = getMobileSpecialtyMeta(spec)
-                return (
-                  <div
-                    key={spec.id || meta.name}
-                    className="hero-mobile-specialty-card"
-                    style={{ backgroundColor: meta.bg, borderColor: meta.border }}
-                    onClick={() => handleSpecialtyClick(spec)}
-                  >
-                    <div className="hero-mobile-specialty-icon">
-                      {meta.icon}
-                    </div>
-                    <div className="hero-mobile-specialty-name">
-                      {meta.name}
-                    </div>
-                  </div>
-                )
-              })}
+            <div className="hero-mobile-spec-dock">
+              <div className="hero-mobile-spec-scroll">
+                {top10Specialties.map((spec) => {
+                  const meta = getMobileSpecialtyMeta(spec)
+                  return (
+                    <button
+                      type="button"
+                      key={spec.id || meta.name}
+                      className="hero-mobile-spec-tile"
+                      onClick={() => handleSpecialtyClick(spec)}
+                    >
+                      <div
+                        className="hero-mobile-spec-squircle"
+                        style={{
+                          background: `linear-gradient(145deg, #FFFFFF 0%, ${meta.bg || '#F0FDF4'} 45%, ${meta.border || '#DCFCE7'} 100%)`,
+                        }}
+                      >
+                        {meta.icon}
+                      </div>
+                      <span className="hero-mobile-spec-label" title={meta.name}>
+                        {meta.name}
+                      </span>
+                    </button>
+                  )
+                })}
 
-              {/* 11th Card: সব দেখুন (Opens All Specialties Popup) */}
-              <div
-                className="hero-mobile-specialty-card hero-mobile-specialty-all-card"
-                onClick={() => setShowAllSpecialtiesPopup(true)}
-              >
-                <div className="hero-mobile-specialty-icon hero-mobile-all-icon-box">
-                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#00803D" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
-                    <rect x="4" y="4" width="6" height="6" rx="2" fill="rgba(0, 128, 61, 0.15)" />
-                    <rect x="14" y="4" width="6" height="6" rx="2" fill="rgba(0, 128, 61, 0.15)" />
-                    <rect x="4" y="14" width="6" height="6" rx="2" fill="rgba(0, 128, 61, 0.15)" />
-                    <rect x="14" y="14" width="6" height="6" rx="2" fill="rgba(0, 128, 61, 0.15)" />
-                  </svg>
-                </div>
-                <div className="hero-mobile-specialty-name" style={{ color: '#00803D', fontWeight: 800 }}>
-                  সব দেখুন
-                </div>
+                {/* Last Tile: সব দেখুন (Opens All Specialties Popup) */}
+                <button
+                  type="button"
+                  className="hero-mobile-spec-tile"
+                  onClick={() => setShowAllSpecialtiesPopup(true)}
+                >
+                  <div className="hero-mobile-spec-squircle hero-mobile-spec-squircle-all">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="4" y="4" width="6" height="6" rx="2" fill="rgba(5, 150, 105, 0.16)" />
+                      <rect x="14" y="4" width="6" height="6" rx="2" fill="rgba(5, 150, 105, 0.16)" />
+                      <rect x="4" y="14" width="6" height="6" rx="2" fill="rgba(5, 150, 105, 0.16)" />
+                      <rect x="14" y="14" width="6" height="6" rx="2" fill="rgba(5, 150, 105, 0.16)" />
+                    </svg>
+                  </div>
+                  <span className="hero-mobile-spec-label hero-mobile-spec-label-all">
+                    সব দেখুন
+                  </span>
+                </button>
               </div>
             </div>
           </div>
@@ -2946,24 +3085,22 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
                 isUnifiedSheetExpandedRef.current = next
                 if (unifiedSheetRef.current) {
                   unifiedSheetRef.current.style.transition = 'height 0.32s cubic-bezier(0.16, 1, 0.3, 1), max-height 0.32s cubic-bezier(0.16, 1, 0.3, 1)'
-                  unifiedSheetRef.current.style.height = next ? '92dvh' : '70dvh'
-                  unifiedSheetRef.current.style.maxHeight = next ? '92dvh' : '70dvh'
+                  unifiedSheetRef.current.style.height = next ? '92dvh' : '78dvh'
+                  unifiedSheetRef.current.style.maxHeight = next ? '92dvh' : '78dvh'
                 }
               }}
             >
               <div className="hero-mobile-sheet-drag-bar" />
             </div>
 
-            {/* Header (swipe-enabled, no close button) */}
-            <div
-              className="hero-mobile-unified-header"
-            >
-              <div>
+            {/* Header */}
+            <div className="hero-mobile-unified-header">
+              <div className="hero-mobile-unified-header-text">
                 <div className="hero-mobile-unified-title">
-                  ডাক্তার ও সেবা অনুসন্ধান
+                  <span>ডাক্তার ও সেবা অনুসন্ধান</span>
                   {activeFiltersCount > 0 && (
                     <span className="hero-mobile-unified-badge">
-                      {toBnNumber(activeFiltersCount)}টি ফিল্টার সক্রিয়
+                      {toBnNumber(activeFiltersCount)}
                     </span>
                   )}
                 </div>
@@ -2975,66 +3112,105 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
                 type="button"
                 onClick={closeUnifiedSheet}
                 aria-label="Close"
-                style={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: '50%',
-                  border: 'none',
-                  background: '#F1F5F9',
-                  color: '#475569',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                  flexShrink: 0,
-                  padding: 0,
-                  transition: 'all 0.15s ease'
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.background = '#E2E8F0'
-                  e.currentTarget.style.color = '#0F172A'
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.background = '#F1F5F9'
-                  e.currentTarget.style.color = '#475569'
-                }}
+                className="hero-mobile-unified-close-btn"
               >
-                <IconX size={19} stroke={2.2} />
+                <IconX size={17} stroke={2.2} />
               </button>
             </div>
 
-            {/* Segmented Tab Bar */}
-            <div className="hero-mobile-unified-tabs">
-              <button
-                type="button"
-                className={`hero-mobile-unified-tab ${unifiedTab === 'specialty' ? 'active' : ''}`}
-                onClick={() => setUnifiedTab('specialty')}
-              >
-                <IconStethoscope size={16} stroke={2.2} />
-                <span>বিশেষজ্ঞতা</span>
-                {specialtyLabel && <span className="unified-tab-dot" />}
-              </button>
+            {/* Clean Modern Underline Tab Bar */}
+            <div className="hero-mobile-unified-tabs-wrap">
+              <div className="hero-mobile-unified-tabs">
+                <button
+                  type="button"
+                  className={`hero-mobile-unified-tab ${unifiedTab === 'specialty' ? 'active' : ''}`}
+                  onClick={() => setUnifiedTab('specialty')}
+                >
+                  <IconStethoscope size={16} stroke={unifiedTab === 'specialty' ? 2.1 : 1.8} />
+                  <span>বিশেষজ্ঞতা</span>
+                  {specialtyLabel && <span className="unified-tab-dot" />}
+                </button>
 
-              <button
-                type="button"
-                className={`hero-mobile-unified-tab ${unifiedTab === 'location' ? 'active' : ''}`}
-                onClick={() => setUnifiedTab('location')}
-              >
-                <IconMapPin size={16} stroke={2.2} />
-                <span>অবস্থান</span>
-                {locationLabel && <span className="unified-tab-dot" />}
-              </button>
+                <button
+                  type="button"
+                  className={`hero-mobile-unified-tab ${unifiedTab === 'location' ? 'active' : ''}`}
+                  onClick={() => setUnifiedTab('location')}
+                >
+                  <IconMapPin size={16} stroke={unifiedTab === 'location' ? 2.1 : 1.8} />
+                  <span>অবস্থান</span>
+                  {locationLabel && <span className="unified-tab-dot" />}
+                </button>
 
-              <button
-                type="button"
-                className={`hero-mobile-unified-tab ${unifiedTab === 'hospital' ? 'active' : ''}`}
-                onClick={() => setUnifiedTab('hospital')}
-              >
-                <IconBuildingHospital size={16} stroke={2.2} />
-                <span>হাসপাতাল</span>
-                {hospitalLabel && <span className="unified-tab-dot" />}
-              </button>
+                <button
+                  type="button"
+                  className={`hero-mobile-unified-tab ${unifiedTab === 'hospital' ? 'active' : ''}`}
+                  onClick={() => setUnifiedTab('hospital')}
+                >
+                  <IconBuildingHospital size={16} stroke={unifiedTab === 'hospital' ? 2.1 : 1.8} />
+                  <span>হাসপাতাল</span>
+                  {hospitalLabel && <span className="unified-tab-dot" />}
+                </button>
+              </div>
             </div>
+
+            {/* Live Selected Filter Chips */}
+            {(specialtyLabel || locationLabel || hospitalLabel) && (
+              <div className="hero-mobile-unified-chips">
+                {specialtyLabel && (
+                  <span className="hero-mobile-unified-chip">
+                    <IconStethoscope size={12} stroke={2.3} />
+                    <span className="hero-mobile-unified-chip-text">{specialtyLabel}</span>
+                    <button
+                      type="button"
+                      className="hero-mobile-unified-chip-x"
+                      aria-label="বিশেষজ্ঞতা মুছুন"
+                      onClick={() => {
+                        setSelectedSpecialty('')
+                        setSpecialtyLabel('')
+                      }}
+                    >
+                      <IconX size={12} stroke={2.6} />
+                    </button>
+                  </span>
+                )}
+                {locationLabel && (
+                  <span className="hero-mobile-unified-chip hero-mobile-unified-chip-loc">
+                    <IconMapPin size={12} stroke={2.3} />
+                    <span className="hero-mobile-unified-chip-loc-text">
+                      {locationLabel.split('>').map(s => s.trim()).filter(Boolean).join(' › ')}
+                    </span>
+                    <button
+                      type="button"
+                      className="hero-mobile-unified-chip-x"
+                      aria-label="অবস্থান মুছুন"
+                      onClick={() => {
+                        setLocationLabel('')
+                        setLocationParams({})
+                      }}
+                    >
+                      <IconX size={12} stroke={2.6} />
+                    </button>
+                  </span>
+                )}
+                {hospitalLabel && (
+                  <span className="hero-mobile-unified-chip">
+                    <IconBuildingHospital size={12} stroke={2.3} />
+                    <span className="hero-mobile-unified-chip-text">{hospitalLabel}</span>
+                    <button
+                      type="button"
+                      className="hero-mobile-unified-chip-x"
+                      aria-label="হাসপাতাল মুছুন"
+                      onClick={() => {
+                        setSelectedHospital('')
+                        setHospitalLabel('')
+                      }}
+                    >
+                      <IconX size={12} stroke={2.6} />
+                    </button>
+                  </span>
+                )}
+              </div>
+            )}
 
             {/* Content Body */}
             <div ref={unifiedBodyRef} className="hero-mobile-unified-content">
@@ -3073,7 +3249,8 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
             <div className="hero-mobile-unified-footer">
               <button
                 type="button"
-                className="hero-mobile-unified-reset-btn"
+                className={`hero-mobile-unified-reset-btn ${activeFiltersCount === 0 ? 'is-muted' : ''}`}
+                disabled={activeFiltersCount === 0}
                 onClick={handleResetAllFilters}
               >
                 রিসেট
@@ -3086,9 +3263,9 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
                   handleSearch(e)
                 }}
               >
-                <IconSearch size={18} stroke={2.5} />
-                <span>ডাক্তার অনুসন্ধান করুন</span>
-                <IconArrowRight size={18} />
+                <IconSearch size={17} stroke={2.5} />
+                <span>ডাক্তার খুঁজুন</span>
+                <IconArrowRight size={17} stroke={2.5} />
               </button>
             </div>
           </div>
@@ -5212,32 +5389,32 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
           .hero-mobile-search-row {
             display: flex;
             align-items: center;
-            gap: 10px;
-            margin-top: 14px;
+            gap: 8px;
+            margin-top: 10px;
             width: 100%;
           }
 
           .hero-mobile-search-pill {
             flex: 1;
-            height: 50px;
+            height: 46px;
             background: #FFFFFF;
-            border: 1.5px solid #E2E8F0;
+            border: 1px solid rgba(15, 23, 42, 0.07);
             border-radius: 16px;
             padding: 0 12px;
             display: flex;
             align-items: center;
             gap: 8px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+            box-shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.03);
             transition: all 0.2s ease;
           }
 
           .hero-mobile-search-pill:focus-within {
-            border-color: #00B875;
-            box-shadow: 0 2px 12px rgba(0, 184, 117, 0.14);
+            border-color: #059669;
+            box-shadow: 0 4px 16px -2px rgba(5, 150, 105, 0.16);
           }
 
           .hero-mobile-search-icon {
-            color: #00B875;
+            color: #059669;
             flex-shrink: 0;
           }
 
@@ -5248,7 +5425,7 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
             width: 100%;
             min-width: 0;
             font-size: 13px;
-            font-weight: 600;
+            font-weight: 500;
             color: #1E293B;
             font-family: 'Hind Siliguri', sans-serif;
           }
@@ -5264,7 +5441,7 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
             background: none;
             border: none;
             padding: 0;
-            color: #00B875;
+            color: #059669;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -5278,18 +5455,18 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
           }
 
           .hero-mobile-filter-btn {
-            width: 50px;
-            height: 50px;
+            width: 46px;
+            height: 46px;
             border-radius: 16px;
             background: #FFFFFF;
-            border: 1.5px solid #E2E8F0;
+            border: 1px solid rgba(15, 23, 42, 0.07);
             display: flex;
             align-items: center;
             justify-content: center;
             color: #1E293B;
             flex-shrink: 0;
             cursor: pointer;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+            box-shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.03);
             position: relative;
             transition: all 0.2s ease;
           }
@@ -5575,6 +5752,131 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
 
           .hero-mobile-section-all-link:hover .hero-mobile-section-all-arrow {
             transform: translateX(3px);
+          }
+
+          /* ── 6.1 Popular Specialties Horizontal Squircle App Dock ── */
+          .hero-mobile-spec-dock {
+            margin-top: 4px;
+            background: #FFFFFF;
+            border-radius: 20px;
+            padding: 10px 6px 8px 6px;
+            border: 1px solid rgba(15, 23, 42, 0.06);
+            box-shadow: 0 8px 24px -8px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.03);
+            width: 100%;
+            box-sizing: border-box;
+          }
+
+          .hero-mobile-spec-scroll {
+            display: flex;
+            align-items: flex-start;
+            gap: 4px;
+            overflow-x: auto;
+            scroll-behavior: smooth;
+            -webkit-overflow-scrolling: touch;
+            scroll-snap-type: x proximity;
+            padding: 2px 2px 2px 2px;
+            scrollbar-width: none;
+          }
+
+          .hero-mobile-spec-scroll::-webkit-scrollbar {
+            display: none;
+          }
+
+          .hero-mobile-spec-tile {
+            appearance: none;
+            -webkit-appearance: none;
+            flex: 0 0 78px;
+            width: 78px;
+            min-width: 78px;
+            background: transparent;
+            border: none;
+            border-radius: 14px;
+            padding: 4px 3px 3px 3px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            cursor: pointer;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            scroll-snap-align: start;
+            text-align: center;
+            transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease;
+            box-sizing: border-box;
+          }
+
+          .hero-mobile-spec-tile:active {
+            transform: scale(0.92);
+            background: #F8FAFC;
+          }
+
+          .hero-mobile-spec-squircle {
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.85), 0 5px 12px -4px rgba(15, 23, 42, 0.13);
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+          }
+
+          .hero-mobile-spec-squircle svg {
+            width: 22px;
+            height: 22px;
+          }
+
+          .hero-mobile-spec-tile:hover .hero-mobile-spec-squircle {
+            transform: translateY(-2px);
+          }
+
+          .hero-mobile-spec-squircle-all {
+            background: linear-gradient(145deg, #ECFDF5 0%, #A7F3D0 100%);
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.85), 0 5px 12px -4px rgba(5, 150, 105, 0.28);
+          }
+
+          .hero-mobile-spec-label {
+            margin-top: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #334155;
+            line-height: 1.24;
+            font-family: 'Hind Siliguri', 'Plus Jakarta Sans', sans-serif;
+            text-align: center;
+            width: 100%;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            word-break: break-word;
+            box-sizing: border-box;
+          }
+
+          .hero-mobile-spec-label-all {
+            color: #059669;
+            font-weight: 700;
+          }
+
+          @media (max-width: 360px) {
+            .hero-mobile-spec-dock {
+              padding: 9px 4px 7px 4px;
+              border-radius: 18px;
+            }
+            .hero-mobile-spec-tile {
+              flex: 0 0 74px;
+              width: 74px;
+              min-width: 74px;
+            }
+            .hero-mobile-spec-squircle {
+              width: 41px;
+              height: 41px;
+              border-radius: 13px;
+            }
+            .hero-mobile-spec-label {
+              font-size: 10.5px;
+              margin-top: 5px;
+            }
           }
 
           .hero-mobile-specialties-scroll {
@@ -6243,10 +6545,10 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
             background: #FFFFFF;
             width: 100%;
             max-width: 480px;
-            height: 70vh;
-            height: 70dvh;
-            max-height: 72dvh;
-            border-radius: 16px 16px 0 0;
+            height: 78vh;
+            height: 78dvh;
+            max-height: 80dvh;
+            border-radius: 22px 22px 0 0;
             display: flex;
             flex-direction: column;
             overflow: hidden;
@@ -6271,7 +6573,7 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 12px 0 6px 0;
+            padding: 9px 0 4px 0;
             cursor: grab;
             touch-action: none;
             user-select: none;
@@ -6283,8 +6585,8 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
           }
 
           .hero-mobile-sheet-drag-bar {
-            width: 44px;
-            height: 4.5px;
+            width: 40px;
+            height: 4px;
             border-radius: 999px;
             background: #CBD5E1;
             transition: background 0.2s ease, transform 0.2s ease;
@@ -6298,9 +6600,10 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
 
           .hero-mobile-unified-header {
             display: flex;
-            align-items: flex-start;
+            align-items: center;
             justify-content: space-between;
-            padding: 4px 20px 12px 20px;
+            gap: 10px;
+            padding: 2px 16px 9px 16px;
             border-bottom: 1px solid #F1F5F9;
             flex-shrink: 0;
             touch-action: none;
@@ -6308,40 +6611,80 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
             user-select: none;
           }
 
+          .hero-mobile-unified-header-text {
+            min-width: 0;
+            flex: 1;
+          }
+
           .hero-mobile-unified-title {
-            font-size: 17px;
+            font-size: 15.5px;
             font-weight: 800;
             color: #0F172A;
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 7px;
+            line-height: 1.25;
             font-family: 'Hind Siliguri', sans-serif;
           }
 
           .hero-mobile-unified-badge {
-            background: #E8F8F0;
-            color: #00803D;
-            font-size: 11.5px;
-            font-weight: 700;
-            padding: 2px 8px;
-            border-radius: 20px;
-            border: 1px solid rgba(0, 184, 117, 0.2);
+            background: #ECFDF5;
+            color: #059669;
+            font-size: 11px;
+            font-weight: 800;
+            min-width: 20px;
+            height: 20px;
+            padding: 0 6px;
+            border-radius: 999px;
+            border: 1px solid #A7F3D0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
           }
 
           .hero-mobile-unified-sub {
-            font-size: 12px;
+            font-size: 11.5px;
             color: #64748B;
-            margin-top: 3px;
+            margin-top: 1px;
             font-family: 'Hind Siliguri', sans-serif;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+
+          .hero-mobile-unified-close-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: none;
+            background: #F1F5F9;
+            color: #475569;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            padding: 0;
+            transition: background 0.15s ease, color 0.15s ease;
+          }
+
+          .hero-mobile-unified-close-btn:active {
+            background: #E2E8F0;
+            color: #0F172A;
+          }
+
+          .hero-mobile-unified-tabs-wrap {
+            padding: 0 12px;
+            flex-shrink: 0;
+            background: #FFFFFF;
+            border-bottom: 1px solid #E2E8F0;
           }
 
           .hero-mobile-unified-tabs {
             display: flex;
-            background: #F8FAFC;
-            padding: 8px 16px;
-            gap: 8px;
-            border-bottom: 1px solid #E2E8F0;
-            flex-shrink: 0;
+            background: transparent;
+            padding: 0;
+            gap: 4px;
           }
 
           .hero-mobile-unified-tab {
@@ -6349,44 +6692,113 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 6px;
-            padding: 8px 10px;
-            border-radius: 10px;
-            border: 1px solid #E2E8F0;
-            background: #FFFFFF;
+            gap: 5px;
+            padding: 10px 4px 9px 4px;
+            border: none;
+            background: transparent;
             color: #64748B;
             font-size: 13px;
-            font-weight: 700;
+            font-weight: 500;
             font-family: 'Hind Siliguri', sans-serif;
+            line-height: 1.25;
+            letter-spacing: 0.01em;
+            -webkit-font-smoothing: antialiased;
             cursor: pointer;
-            transition: all 0.15s ease;
+            transition: color 0.18s ease;
             position: relative;
+            white-space: nowrap;
+          }
+
+          .hero-mobile-unified-tab::after {
+            content: '';
+            position: absolute;
+            left: 14%;
+            right: 14%;
+            bottom: 0;
+            height: 2.5px;
+            border-radius: 999px 999px 0 0;
+            background: transparent;
+            transform: scaleX(0.4);
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
           }
 
           .hero-mobile-unified-tab.active {
-            background: #00803D;
-            border-color: #00803D;
-            color: #FFFFFF;
-            box-shadow: 0 2px 8px rgba(0, 128, 61, 0.25);
+            color: #059669;
+            font-weight: 600;
+          }
+
+          .hero-mobile-unified-tab.active::after {
+            background: #059669;
+            transform: scaleX(1);
           }
 
           .unified-tab-dot {
-            width: 6px;
-            height: 6px;
+            width: 5.5px;
+            height: 5.5px;
             border-radius: 50%;
-            background: #FF5252;
-            position: absolute;
-            top: 6px;
-            right: 6px;
+            background: #10B981;
+            flex-shrink: 0;
           }
-          .hero-mobile-unified-tab.active .unified-tab-dot {
-            background: #FFD54F;
+
+          .hero-mobile-unified-chips {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px 2px 14px;
+            overflow-x: auto;
+            scrollbar-width: none;
+            flex-shrink: 0;
+          }
+
+          .hero-mobile-unified-chips::-webkit-scrollbar {
+            display: none;
+          }
+
+          .hero-mobile-unified-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: #ECFDF5;
+            color: #047857;
+            border: 1px solid #A7F3D0;
+            border-radius: 999px;
+            padding: 3px 6px 3px 8px;
+            font-size: 11.5px;
+            font-weight: 700;
+            font-family: 'Hind Siliguri', sans-serif;
+            white-space: nowrap;
+            flex-shrink: 0;
+          }
+
+          .hero-mobile-unified-chip-text {
+            max-width: 140px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+
+          .hero-mobile-unified-chip-loc-text {
+            white-space: nowrap;
+          }
+
+          .hero-mobile-unified-chip-x {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(5, 150, 105, 0.14);
+            color: #047857;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            cursor: pointer;
           }
 
           .hero-mobile-unified-content {
             flex: 1;
             overflow-y: auto;
-            padding: 14px 16px;
+            padding: 10px 14px;
             scrollbar-width: thin;
             -webkit-overflow-scrolling: touch;
             overscroll-behavior: none;
@@ -6396,46 +6808,89 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
             min-height: 0;
           }
 
+          /* Shared List Row Icon & Location Row Helpers inside Unified Filter */
+          .unified-spec-list-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.85), 0 3px 8px -3px rgba(15, 23, 42, 0.12);
+          }
+
+          .unified-spec-list-icon svg {
+            width: 20px;
+            height: 20px;
+          }
+
+          .unified-loc-row-right {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+          }
+
+          .unified-loc-sel-dot {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #059669;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+          }
+
           .hero-mobile-unified-footer {
             display: flex;
             align-items: center;
-            gap: 10px;
-            padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)) 16px;
+            gap: 8px;
+            padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px)) 14px;
             background: #FFFFFF;
             border-top: 1px solid #F1F5F9;
             flex-shrink: 0;
           }
 
           .hero-mobile-unified-reset-btn {
-            flex: 1;
-            height: 48px;
+            flex: 0 0 auto;
+            height: 44px;
+            padding: 0 16px;
             border-radius: 12px;
             background: #F1F5F9;
             border: 1px solid #E2E8F0;
-            color: #475569;
+            color: #334155;
             font-weight: 700;
-            font-size: 13.5px;
+            font-size: 13px;
             cursor: pointer;
             font-family: 'Hind Siliguri', sans-serif;
+            transition: all 0.15s ease;
+            white-space: nowrap;
+          }
+
+          .hero-mobile-unified-reset-btn.is-muted {
+            opacity: 0.5;
+            cursor: not-allowed;
           }
 
           .hero-mobile-unified-search-btn {
-            flex: 2.2;
-            height: 48px;
+            flex: 1;
+            height: 44px;
             border-radius: 12px;
-            background: linear-gradient(135deg, #00B875 0%, #00803D 100%);
+            background: linear-gradient(135deg, #00B875 0%, #059669 100%);
             border: none;
             color: #FFFFFF;
             font-weight: 800;
-            font-size: 15px;
+            font-size: 14.5px;
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 8px;
-            box-shadow: 0 4px 14px rgba(0, 184, 117, 0.35);
+            gap: 7px;
+            box-shadow: 0 4px 14px rgba(5, 150, 105, 0.3);
             cursor: pointer;
             font-family: 'Hind Siliguri', sans-serif;
             transition: transform 0.15s ease;
+            white-space: nowrap;
           }
 
           .hero-mobile-unified-search-btn:active {
@@ -6569,21 +7024,25 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
           }
           .unified-hospital-name {
             font-size: 13.5px;
-            font-weight: 700;
-            color: #0F172A;
-            font-family: 'Hind Siliguri', sans-serif;
+            font-weight: 600;
+            color: #1E293B;
+            line-height: 1.3;
+            font-family: 'Plus Jakarta Sans', 'Inter', 'Hind Siliguri', sans-serif;
+            -webkit-font-smoothing: antialiased;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
           }
           .unified-hospital-sub {
             font-size: 11.5px;
+            font-weight: 500;
             color: #64748B;
-            font-family: 'Hind Siliguri', sans-serif;
+            line-height: 1.3;
+            font-family: 'Plus Jakarta Sans', 'Inter', 'Hind Siliguri', sans-serif;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            margin-top: 1px;
+            margin-top: 2px;
           }
           .unified-check-circle {
             width: 20px;
