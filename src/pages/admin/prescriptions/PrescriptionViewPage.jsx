@@ -382,9 +382,9 @@ export default function PrescriptionViewPage() {
   const rx = prescription
 
   return (
-    <div className="dr-preview-page-container" style={{ minHeight: '100vh', background: '#f1f5f9', padding: '16px 12px 80px' }}>
+    <div className="dr-preview-page-container rxv-page" style={{ minHeight: '100vh', background: '#f1f5f9', padding: '16px 12px 80px' }}>
       <div 
-        className="dr-preview-standalone-card" 
+        className="dr-preview-standalone-card rxv-card" 
         style={{ 
           maxWidth: 960, 
           margin: '0 auto', 
@@ -399,7 +399,7 @@ export default function PrescriptionViewPage() {
       >
         {/* Top Preview Action Bar matching Preview Modal */}
         <div 
-          className="dr-modal-header no-print" 
+          className="dr-modal-header no-print rxv-header" 
           style={{ 
             display: 'flex', 
             justifyContent: 'space-between', 
@@ -411,8 +411,9 @@ export default function PrescriptionViewPage() {
             gap: 10 
           }}
         >
-          <div className="dr-modal-title" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 16, fontWeight: 700, color: '#0f172a' }}>
-            <Eye size={18} color="#2563eb" /> Live Digital Prescription Preview
+          <div className="dr-modal-title rxv-title-row" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 16, fontWeight: 700, color: '#0f172a', flexWrap: 'wrap' }}>
+            <Eye size={18} color="#2563eb" style={{ flexShrink: 0 }} />
+            <span>Live Digital Prescription Preview</span>
             {rx?.status === 'finalized' || rx?.status === 'locked' ? (
               <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 6, background: '#ecfdf5', color: '#059669', border: '1px solid #a7f3d0', fontWeight: 700 }}>
                 🔒 Finalized
@@ -424,9 +425,9 @@ export default function PrescriptionViewPage() {
             )}
           </div>
 
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: '#f8fafc', padding: '4px 10px', borderRadius: 6, border: '1px solid #e2e8f0' }}>
-              <span style={{ fontSize: 11, fontWeight: 700, color: '#475569' }}>Template:</span>
+          <div className="rxv-controls" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            <div className="rxv-template-box" style={{ display: 'flex', alignItems: 'center', gap: 6, background: '#f8fafc', padding: '4px 10px', borderRadius: 6, border: '1px solid #e2e8f0' }}>
+              <span style={{ fontSize: 11, fontWeight: 700, color: '#475569', flexShrink: 0 }}>Template:</span>
               <select 
                 className="dr-select-box"
                 style={{ height: 30, fontSize: 12, padding: '0 24px 0 8px', backgroundPosition: 'right 6px center' }}
@@ -439,59 +440,88 @@ export default function PrescriptionViewPage() {
               </select>
             </div>
 
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#475569', cursor: 'pointer', userSelect: 'none', background: '#f8fafc', padding: '4px 8px', borderRadius: 6, border: '1px solid #e2e8f0' }}>
+            <label className="rxv-hide-toggle" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#475569', cursor: 'pointer', userSelect: 'none', background: '#f8fafc', padding: '4px 8px', borderRadius: 6, border: '1px solid #e2e8f0' }}>
               <input type="checkbox" checked={hideAll} onChange={e => setHideAll(e.target.checked)} />
               <span>Hide Pad Header/Footer</span>
             </label>
 
-            <button 
-              type="button" 
-              onClick={handlePrintNow}
-              style={{ 
-                background: '#2563eb', 
-                color: '#ffffff', 
-                border: 'none', 
-                borderRadius: 6, 
-                padding: '7px 16px', 
-                fontSize: 13, 
-                fontWeight: 600, 
-                display: 'flex', 
-                alignItems: 'center', 
-                gap: 6, 
-                cursor: 'pointer',
-                boxShadow: '0 2px 6px rgba(37,99,235,0.25)'
-              }}
-            >
-              <Printer size={15} /> Print Now
-            </button>
+            <div className="rxv-action-btns" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <button 
+                type="button" 
+                onClick={handlePrintNow}
+                className="rxv-btn"
+                style={{ 
+                  background: '#2563eb', 
+                  color: '#ffffff', 
+                  border: 'none', 
+                  borderRadius: 6, 
+                  padding: '7px 16px', 
+                  fontSize: 13, 
+                  fontWeight: 600, 
+                  display: 'flex', 
+                  alignItems: 'center', 
+                  justifyContent: 'center',
+                  gap: 6, 
+                  cursor: 'pointer',
+                  boxShadow: '0 2px 6px rgba(37,99,235,0.25)'
+                }}
+              >
+                <Printer size={15} /> Print Now
+              </button>
 
-            <button 
-              type="button" 
-              onClick={handleOpenPDF}
-              style={{ 
-                background: '#00A88C', 
-                color: '#ffffff', 
-                border: 'none', 
-                borderRadius: 6, 
-                padding: '7px 14px', 
-                fontSize: 13, 
-                fontWeight: 600, 
-                display: 'flex', 
-                alignItems: 'center', 
-                gap: 6, 
-                cursor: 'pointer',
-                boxShadow: '0 2px 6px rgba(0,168,140,0.25)'
-              }}
-            >
-              <Download size={14} /> PDF
-            </button>
+              <button 
+                type="button" 
+                onClick={handleOpenPDF}
+                className="rxv-btn"
+                style={{ 
+                  background: '#00A88C', 
+                  color: '#ffffff', 
+                  border: 'none', 
+                  borderRadius: 6, 
+                  padding: '7px 14px', 
+                  fontSize: 13, 
+                  fontWeight: 600, 
+                  display: 'flex', 
+                  alignItems: 'center', 
+                  justifyContent: 'center',
+                  gap: 6, 
+                  cursor: 'pointer',
+                  boxShadow: '0 2px 6px rgba(0,168,140,0.25)'
+                }}
+              >
+                <Download size={14} /> PDF
+              </button>
 
-            {rx?.status === 'draft' && (
-              <Link 
-                to={`/admin/prescriptions/edit/${rx?.public_id || rx?.id || id}?return_to=${encodeURIComponent(returnTo)}`} 
+              {rx?.status === 'draft' && (
+                <Link 
+                  to={`/admin/prescriptions/edit/${rx?.public_id || rx?.id || id}?return_to=${encodeURIComponent(returnTo)}`} 
+                  className="rxv-btn"
+                  style={{ 
+                    background: '#ffffff', 
+                    color: '#475569', 
+                    border: '1px solid #cbd5e1', 
+                    borderRadius: 6, 
+                    padding: '6px 12px', 
+                    fontSize: 13, 
+                    fontWeight: 600, 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    justifyContent: 'center',
+                    gap: 6, 
+                    textDecoration: 'none'
+                  }}
+                >
+                  <Edit2 size={13} /> Edit
+                </Link>
+              )}
+
+              <button 
+                type="button" 
+                onClick={() => navigate(returnTo)} 
+                className="rxv-btn"
                 style={{ 
                   background: '#ffffff', 
-                  color: '#475569', 
+                  color: '#64748b', 
                   border: '1px solid #cbd5e1', 
                   borderRadius: 6, 
                   padding: '6px 12px', 
@@ -499,39 +529,20 @@ export default function PrescriptionViewPage() {
                   fontWeight: 600, 
                   display: 'flex', 
                   alignItems: 'center', 
+                  justifyContent: 'center',
                   gap: 6, 
-                  textDecoration: 'none'
+                  cursor: 'pointer' 
                 }}
               >
-                <Edit2 size={13} /> Edit
-              </Link>
-            )}
-
-            <button 
-              type="button" 
-              onClick={() => navigate(returnTo)} 
-              style={{ 
-                background: '#ffffff', 
-                color: '#64748b', 
-                border: '1px solid #cbd5e1', 
-                borderRadius: 6, 
-                padding: '6px 12px', 
-                fontSize: 13, 
-                fontWeight: 600, 
-                display: 'flex', 
-                alignItems: 'center', 
-                gap: 6, 
-                cursor: 'pointer' 
-              }}
-            >
-              <ArrowLeft size={14} /> {returnTo.includes('serial-display') ? 'সিরিয়াল ডিসপ্লে' : 'Back'}
-            </button>
+                <ArrowLeft size={14} /> {returnTo.includes('serial-display') ? 'সিরিয়াল ডিসপ্লে' : 'Back'}
+              </button>
+            </div>
           </div>
         </div>
 
         {/* Prescription Paper Display */}
         <div 
-          className="dr-preview-body" 
+          className="dr-preview-body rxv-paper-wrap" 
           style={{ 
             background: '#f8fafc', 
             padding: '24px 16px 60px', 
@@ -545,6 +556,32 @@ export default function PrescriptionViewPage() {
           <PrescriptionPaper ref={paperRef} prescription={prescription} template={selectedTemplate} hideAll={hideAll} />
         </div>
       </div>
+
+      <style>{`
+        @media screen and (max-width: 640px) {
+          .rxv-page { padding: 6px 4px 32px !important; }
+          .rxv-card { border-radius: 12px !important; }
+          .rxv-header { padding: 12px !important; gap: 10px !important; }
+          .rxv-title-row { width: 100% !important; font-size: 14px !important; }
+          .rxv-controls { width: 100% !important; flex-direction: column !important; align-items: stretch !important; gap: 8px !important; }
+          .rxv-template-box { width: 100% !important; }
+          .rxv-template-box select { flex: 1 1 auto !important; min-width: 0 !important; }
+          .rxv-hide-toggle { width: 100% !important; justify-content: flex-start !important; padding: 7px 10px !important; }
+          .rxv-action-btns {
+            width: 100% !important;
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 8px !important;
+          }
+          .rxv-btn {
+            width: 100% !important;
+            padding: 9px 10px !important;
+            font-size: 12.5px !important;
+            white-space: nowrap !important;
+          }
+          .rxv-paper-wrap { padding: 10px 6px 24px !important; }
+        }
+      `}</style>
     </div>
   )
 }

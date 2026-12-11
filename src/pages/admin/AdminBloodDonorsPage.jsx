@@ -32,7 +32,7 @@ const enToBn = { '0': '০', '1': '১', '2': '২', '3': '৩', '4': '৪', '5'
 const toBn = (str) => str !== null && str !== undefined && str !== '' ? String(str).replace(/\d/g, d => enToBn[d] || d) : ''
 
 // Custom Searchable Dropdown Component (matching PatientListPage)
-function SearchableSelect({ label, options = [], value, onChange, placeholder, disabled = false }) {
+function SearchableSelect({ label, options = [], value, onChange, placeholder, disabled = false, className = '' }) {
   const [isOpen, setIsOpen] = useState(false)
   const [search, setSearch] = useState('')
   const dropdownRef = useRef(null)
@@ -54,14 +54,14 @@ function SearchableSelect({ label, options = [], value, onChange, placeholder, d
     .sort((a, b) => (a.bangla_name || a.name || '').localeCompare(b.bangla_name || b.name || ''))
 
   return (
-    <div style={{ position: 'relative', flex: '1 1 180px', opacity: disabled ? 0.6 : 1 }}>
+    <div className={`searchable-select-container ${className}`} ref={dropdownRef} style={{ position: 'relative', flex: '1 1 180px', opacity: disabled ? 0.6 : 1 }}>
       <label style={{ fontSize: 11, fontWeight: 700, color: 'var(--admin-text-muted)', display: 'block', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
         {label}
       </label>
       <div 
         className="status-select" 
         style={{ 
-          display: 'flex', justifyContent: 'space-between', alignItems: 'center', 
+          display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6,
           cursor: disabled ? 'not-allowed' : 'pointer', background: 'var(--admin-card-bg)', 
           height: 42, padding: '0 14px', border: '1px solid var(--admin-border)', borderRadius: 10, 
           fontSize: 13, fontWeight: 500, boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)', transition: 'all 0.2s',
@@ -69,10 +69,10 @@ function SearchableSelect({ label, options = [], value, onChange, placeholder, d
         }}
         onClick={() => !disabled && setIsOpen(!isOpen)}
       >
-        <span style={{ color: selectedOption ? 'var(--admin-text)' : 'var(--admin-text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <span style={{ color: selectedOption ? 'var(--admin-text)' : 'var(--admin-text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
           {selectedOption ? (selectedOption.bangla_name || selectedOption.name) : placeholder}
         </span>
-        <span style={{ fontSize: 10, color: 'var(--admin-text-muted)' }}>{isOpen ? '▲' : '▼'}</span>
+        <span style={{ fontSize: 10, color: 'var(--admin-text-muted)', flexShrink: 0 }}>{isOpen ? '▲' : '▼'}</span>
       </div>
 
       {isOpen && (
@@ -254,7 +254,7 @@ export default function AdminBloodDonorsPage() {
   }
 
   return (
-    <div style={{ animation: 'fadeIn 0.4s ease-out' }}>
+    <div className="bd-page-container" style={{ animation: 'fadeIn 0.4s ease-out' }}>
       
       {/* ── 1. UNIFIED ADMIN PAGE HEADER ── */}
       <div className="admin-page-header">
@@ -270,99 +270,99 @@ export default function AdminBloodDonorsPage() {
       </div>
 
       {/* ── 2. KPI STATS SUMMARY ROW ── */}
-      <div style={{
+      <div className="bd-kpi-grid" style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
         gap: 16,
         marginBottom: 20
       }}>
         {/* Total Donors */}
-        <div style={{
+        <div className="bd-kpi-card" style={{
           background: 'var(--admin-card-bg)', border: '1px solid var(--admin-border)', borderRadius: 14,
           padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 14,
           boxShadow: 'var(--admin-shadow-sm)'
         }}>
-          <div style={{
-            width: 44, height: 44, borderRadius: 12,
+          <div className="bd-kpi-icon" style={{
+            width: 44, height: 44, borderRadius: 12, flexShrink: 0,
             background: 'rgba(99, 102, 241, 0.1)', color: '#6366F1',
             display: 'flex', alignItems: 'center', justifyContent: 'center'
           }}>
             <HeartHandshake size={22} />
           </div>
-          <div>
-            <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--admin-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+          <div style={{ minWidth: 0 }}>
+            <div className="bd-kpi-label" style={{ fontSize: 12, fontWeight: 700, color: 'var(--admin-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
               মোট রক্তদাতা
             </div>
-            <div style={{ fontSize: 24, fontWeight: 900, color: 'var(--admin-text)', marginTop: 2 }}>
+            <div className="bd-kpi-val" style={{ fontSize: 24, fontWeight: 900, color: 'var(--admin-text)', marginTop: 2 }}>
               {statsLoading ? '...' : toBn(stats.total_donors)}
             </div>
           </div>
         </div>
 
         {/* Ready to Donate */}
-        <div style={{
+        <div className="bd-kpi-card" style={{
           background: 'var(--admin-card-bg)', border: '1px solid var(--admin-border)', borderRadius: 14,
           padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 14,
           boxShadow: 'var(--admin-shadow-sm)'
         }}>
-          <div style={{
-            width: 44, height: 44, borderRadius: 12,
+          <div className="bd-kpi-icon" style={{
+            width: 44, height: 44, borderRadius: 12, flexShrink: 0,
             background: 'rgba(16, 185, 129, 0.1)', color: '#10B981',
             display: 'flex', alignItems: 'center', justifyContent: 'center'
           }}>
             <CheckCircle2 size={22} />
           </div>
-          <div>
-            <div style={{ fontSize: 12, fontWeight: 700, color: '#059669', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+          <div style={{ minWidth: 0 }}>
+            <div className="bd-kpi-label" style={{ fontSize: 12, fontWeight: 700, color: '#059669', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
               রক্তদানে প্রস্তুত
             </div>
-            <div style={{ fontSize: 24, fontWeight: 900, color: '#10B981', marginTop: 2 }}>
+            <div className="bd-kpi-val" style={{ fontSize: 24, fontWeight: 900, color: '#10B981', marginTop: 2 }}>
               {statsLoading ? '...' : toBn(stats.ready_donors)}
             </div>
           </div>
         </div>
 
         {/* Cooldown Period */}
-        <div style={{
+        <div className="bd-kpi-card" style={{
           background: 'var(--admin-card-bg)', border: '1px solid var(--admin-border)', borderRadius: 14,
           padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 14,
           boxShadow: 'var(--admin-shadow-sm)'
         }}>
-          <div style={{
-            width: 44, height: 44, borderRadius: 12,
+          <div className="bd-kpi-icon" style={{
+            width: 44, height: 44, borderRadius: 12, flexShrink: 0,
             background: 'rgba(245, 158, 11, 0.1)', color: '#F59E0B',
             display: 'flex', alignItems: 'center', justifyContent: 'center'
           }}>
             <Clock size={22} />
           </div>
-          <div>
-            <div style={{ fontSize: 12, fontWeight: 700, color: '#D97706', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+          <div style={{ minWidth: 0 }}>
+            <div className="bd-kpi-label" style={{ fontSize: 12, fontWeight: 700, color: '#D97706', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
               বিশ্রামে (Cooldown)
             </div>
-            <div style={{ fontSize: 24, fontWeight: 900, color: '#F59E0B', marginTop: 2 }}>
+            <div className="bd-kpi-val" style={{ fontSize: 24, fontWeight: 900, color: '#F59E0B', marginTop: 2 }}>
               {statsLoading ? '...' : toBn(stats.cooldown_donors)}
             </div>
           </div>
         </div>
 
         {/* Paused / Inactive */}
-        <div style={{
+        <div className="bd-kpi-card" style={{
           background: 'var(--admin-card-bg)', border: '1px solid var(--admin-border)', borderRadius: 14,
           padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 14,
           boxShadow: 'var(--admin-shadow-sm)'
         }}>
-          <div style={{
-            width: 44, height: 44, borderRadius: 12,
+          <div className="bd-kpi-icon" style={{
+            width: 44, height: 44, borderRadius: 12, flexShrink: 0,
             background: 'rgba(239, 68, 68, 0.1)', color: '#EF4444',
             display: 'flex', alignItems: 'center', justifyContent: 'center'
           }}>
             <UserX size={22} />
           </div>
-          <div>
-            <div style={{ fontSize: 12, fontWeight: 700, color: '#DC2626', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+          <div style={{ minWidth: 0 }}>
+            <div className="bd-kpi-label" style={{ fontSize: 12, fontWeight: 700, color: '#DC2626', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
               প্রাপ্যতা বন্ধ / নিষ্ক্রিয়
             </div>
-            <div style={{ fontSize: 24, fontWeight: 900, color: '#EF4444', marginTop: 2 }}>
+            <div className="bd-kpi-val" style={{ fontSize: 24, fontWeight: 900, color: '#EF4444', marginTop: 2 }}>
               {statsLoading ? '...' : toBn(stats.paused_donors)}
             </div>
           </div>
@@ -371,6 +371,7 @@ export default function AdminBloodDonorsPage() {
 
       {/* ── 3. STANDARD LIST TOOLBAR (MATCHING PATIENTLISTPAGE) ── */}
       <ListToolbar
+        className="bd-list-toolbar"
         search={search}
         onSearchChange={(val) => { setSearch(val); setCurrentPage(1); }}
         searchPlaceholder="নাম, মোবাইল নম্বর, রক্তের গ্রুপ বা এলাকা দিয়ে খুঁজুন..."
@@ -408,7 +409,7 @@ export default function AdminBloodDonorsPage() {
             href="/blood-donors"
             target="_blank"
             rel="noopener noreferrer"
-            className="admin-btn admin-btn-primary"
+            className="admin-btn admin-btn-primary bd-public-btn"
             style={{ height: 38, display: 'inline-flex', alignItems: 'center', gap: 6, textDecoration: 'none' }}
           >
             <span>পাবলিক ডিরেক্টরি</span>
@@ -421,11 +422,12 @@ export default function AdminBloodDonorsPage() {
         <SearchableSelect label="উপজেলা (Upazila)" placeholder="সকল উপজেলা" options={upazilas} value={upazilaId} onChange={setUpazilaId} disabled={!districtId} />
 
         {/* Blood Group Select */}
-        <div style={{ minWidth: 140, flex: '1 1 140px' }}>
+        <div className="bd-filter-field" style={{ minWidth: 140, flex: '1 1 140px' }}>
           <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--admin-text-muted)', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
             রক্তের গ্রুপ
           </label>
           <select
+            className="status-select"
             value={bloodGroup}
             onChange={e => { setBloodGroup(e.target.value); setCurrentPage(1); }}
             style={{
@@ -450,11 +452,12 @@ export default function AdminBloodDonorsPage() {
         </div>
 
         {/* Status Select */}
-        <div style={{ minWidth: 160, flex: '1 1 160px' }}>
+        <div className="bd-filter-field bd-filter-full" style={{ minWidth: 160, flex: '1 1 160px' }}>
           <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--admin-text-muted)', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
             বর্তমান স্ট্যাটাস
           </label>
           <select
+            className="status-select"
             value={statusFilter}
             onChange={e => { setStatusFilter(e.target.value); setCurrentPage(1); }}
             style={{
@@ -481,9 +484,9 @@ export default function AdminBloodDonorsPage() {
       </ListToolbar>
 
       {/* ── 4. DATA TABLE CARD (MATCHING PATIENTLISTPAGE) ── */}
-      <div className="admin-card">
+      <div className="admin-card bd-list-card">
         <div
-          className="admin-card-header"
+          className="admin-card-header bd-card-header"
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -499,6 +502,7 @@ export default function AdminBloodDonorsPage() {
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
             <div
+              className="bd-count-pill"
               style={{
                 fontSize: 13,
                 fontWeight: 600,
@@ -533,7 +537,135 @@ export default function AdminBloodDonorsPage() {
             description="অন্য কোনো ফিল্টার বা সার্চ দিয়ে চেষ্টা করুন অথবা ফিল্টার রিসেট করুন।"
           />
         ) : (
-          <div className="admin-table-wrapper">
+          <>
+          {/* Mobile Blood Donor Cards (≤ 640px) */}
+          <div className="bd-mobile-list">
+            {(loading && donors.length === 0) ? (
+              Array.from({ length: 4 }).map((_, i) => (
+                <div key={`bd-mob-skel-${i}`} className="bd-mobile-item">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <div className="skeleton-box" style={{ width: 40, height: 40, borderRadius: '50%' }} />
+                    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                      <div className="skeleton-box" style={{ width: '60%', height: 14, borderRadius: 4 }} />
+                      <div className="skeleton-box" style={{ width: '40%', height: 11, borderRadius: 4 }} />
+                    </div>
+                  </div>
+                </div>
+              ))
+            ) : donors.map(donor => {
+              const isCooldown = Boolean(donor.days_until_available > 0 || donor.status === 'cooldown')
+              const accent = donor.status === 'banned' ? '#EF4444' : isCooldown ? '#F59E0B' : donor.is_available ? '#10B981' : '#94A3B8'
+              const locMain = [donor.upazila?.bangla_name || donor.upazila?.name, donor.district?.bangla_name || donor.district?.name].filter(Boolean).join(', ')
+
+              return (
+                <div
+                  key={donor.id}
+                  className="bd-mobile-item"
+                  style={{ borderLeft: `3.5px solid ${accent}` }}
+                >
+                  <div className="bd-mobile-top">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
+                      <div className="bd-mobile-avatar">
+                        {donor.photo_url ? (
+                          <img src={getMediaUrl(donor.photo_url)} alt={donor.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { e.target.style.display = 'none' }} />
+                        ) : (
+                          donor.name?.charAt(0)?.toUpperCase() || 'D'
+                        )}
+                      </div>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div className="bd-mobile-name">{donor.name}</div>
+                        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 5, marginTop: 2 }}>
+                          <CompactUlid value={donor.id} />
+                          <span style={{ fontSize: 11, color: 'var(--admin-text-muted)' }}>
+                            {donor.gender === 'female' ? 'নারী' : (donor.gender === 'male' ? 'পুরুষ' : 'অন্যান্য')}
+                            {donor.age ? ` • ${toBn(donor.age)} বছর` : ''}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4, flexShrink: 0 }}>
+                      <span className="bd-blood-pill">
+                        <Droplet size={11} fill="#EF4444" color="#EF4444" />
+                        {donor.blood_group}
+                      </span>
+                      {donor.status === 'banned' ? (
+                        <span className="bd-status-pill" style={{ background: 'rgba(239, 68, 68, 0.12)', color: '#DC2626' }}>
+                          <ShieldAlert size={10} /> ব্যান
+                        </span>
+                      ) : isCooldown ? (
+                        <span className="bd-status-pill" style={{ background: 'rgba(245, 158, 11, 0.12)', color: '#D97706' }}>
+                          <Clock size={10} /> বিশ্রামে ({toBn(donor.days_until_available)} দিন)
+                        </span>
+                      ) : donor.is_available ? (
+                        <span className="bd-status-pill" style={{ background: 'rgba(16, 185, 129, 0.12)', color: '#059669' }}>
+                          ● প্রস্তুত
+                        </span>
+                      ) : (
+                        <span className="bd-status-pill" style={{ background: 'rgba(148, 163, 184, 0.15)', color: '#64748B' }}>
+                          ● বন্ধ
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="bd-mobile-chips">
+                    {donor.contact_number && (
+                      <a href={`tel:${donor.contact_number}`} className="bd-chip bd-chip-blue">
+                        <Phone size={11} /> {donor.contact_number}
+                      </a>
+                    )}
+                    {donor.alternate_contact_number && (
+                      <span className="bd-chip">বিকল্প: {donor.alternate_contact_number}</span>
+                    )}
+                    {locMain && (
+                      <span className="bd-chip"><MapPin size={11} color="#059669" /> {locMain}</span>
+                    )}
+                    <span className="bd-chip">
+                      🩸 {toBn(donor.total_donations || 0)} বার {donor.last_donated_at ? `• ${toBn(donor.last_donated_at)}` : ''}
+                    </span>
+                  </div>
+
+                  <div className="bd-mobile-footer">
+                    <select
+                      value={donor.status}
+                      onChange={(e) => handleStatusChange(donor.id, e.target.value)}
+                      className="bd-mobile-status-select"
+                    >
+                      <option value="active">সক্রিয়</option>
+                      <option value="inactive">নিষ্ক্রিয়</option>
+                      <option value="banned">ব্যান</option>
+                    </select>
+
+                    <div className="bd-mobile-actions">
+                      {(isCooldown || donor.total_donations > 0 || donor.last_donated_at) && (
+                        <button
+                          type="button"
+                          onClick={() => setRevertingDonor(donor)}
+                          className="bd-reset-btn"
+                        >
+                          <RotateCcw size={12} />
+                          <span>রিসেট</span>
+                        </button>
+                      )}
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(donor)}
+                          className="admin-action-btn admin-action-btn-delete"
+                          title="রক্তদাতার রেকর্ড মুছুন"
+                        >
+                          <img src="/icons/delete.png" alt="Delete" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+
+          <div className="admin-table-wrapper bd-desktop-table">
             <table className="admin-table">
               <thead>
                 <tr>
@@ -786,6 +918,7 @@ export default function AdminBloodDonorsPage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 
@@ -803,23 +936,23 @@ export default function AdminBloodDonorsPage() {
         <div style={{
           position: 'fixed', inset: 0, zIndex: 99999,
           background: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(3px)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20
+          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16
         }}>
-          <div style={{
+          <div className="bd-revert-modal" style={{
             background: 'var(--admin-card-bg, #FFFFFF)', borderRadius: 18, width: '100%', maxWidth: 480,
             padding: '24px 26px', boxShadow: '0 20px 40px rgba(0, 0, 0, 0.25)',
             border: '1px solid var(--admin-border, #E2E8F0)', animation: 'fadeIn 0.2s ease-out'
           }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, marginBottom: 14 }}>
               <div style={{
-                width: 44, height: 44, borderRadius: 12,
+                width: 44, height: 44, borderRadius: 12, flexShrink: 0,
                 background: 'rgba(245, 158, 11, 0.15)', color: '#D97706',
                 display: 'flex', alignItems: 'center', justifyContent: 'center'
               }}>
                 <RotateCcw size={22} />
               </div>
-              <div>
-                <h3 style={{ fontSize: 16.5, fontWeight: 800, color: 'var(--admin-text, #0F172A)', margin: 0 }}>
+              <div style={{ minWidth: 0 }}>
+                <h3 style={{ fontSize: 16.5, fontWeight: 800, color: 'var(--admin-text, #0F172A)', margin: 0, lineHeight: 1.3 }}>
                   ভুল রক্তদান রেকর্ড বাতিল ও Cooldown রিসেট
                 </h3>
                 <span style={{ fontSize: 12, color: 'var(--admin-text-muted, #64748B)' }}>
@@ -841,7 +974,7 @@ export default function AdminBloodDonorsPage() {
               <div>✔️ ৯০ দিনের Cooldown অবিলম্বে বাতিল হয়ে রক্তদাতা <strong>"রক্তদানে প্রস্তুত"</strong> হিসেবে সক্রিয় হবেন।</div>
             </div>
 
-            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+            <div className="bd-revert-actions" style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
               <button
                 type="button"
                 disabled={revertingLoading}
@@ -849,7 +982,8 @@ export default function AdminBloodDonorsPage() {
                 style={{
                   padding: '8px 16px', borderRadius: 8,
                   border: '1.5px solid var(--admin-border, #CBD5E1)', background: 'var(--admin-card-bg, #FFFFFF)',
-                  color: 'var(--admin-text, #475569)', fontSize: 13, fontWeight: 700, cursor: 'pointer'
+                  color: 'var(--admin-text, #475569)', fontSize: 13, fontWeight: 700, cursor: 'pointer',
+                  justifyContent: 'center'
                 }}
               >
                 বাতিল
@@ -859,7 +993,7 @@ export default function AdminBloodDonorsPage() {
                 disabled={revertingLoading}
                 onClick={confirmRevertDonation}
                 style={{
-                  display: 'inline-flex', alignItems: 'center', gap: 6,
+                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
                   padding: '8px 18px', borderRadius: 8,
                   border: 'none', background: '#D97706',
                   color: '#FFFFFF', fontSize: 13, fontWeight: 700, cursor: 'pointer'
@@ -894,6 +1028,273 @@ export default function AdminBloodDonorsPage() {
 
       <style dangerouslySetInnerHTML={{ __html: `
         @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .bd-mobile-list { display: none !important; }
+
+        @media (max-width: 640px) {
+          .admin-content .bd-page-container .bd-kpi-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 10px !important;
+            margin-bottom: 14px !important;
+          }
+          .bd-kpi-card {
+            padding: 11px 12px !important;
+            gap: 10px !important;
+            border-radius: 12px !important;
+          }
+          .bd-kpi-icon {
+            width: 34px !important;
+            height: 34px !important;
+            border-radius: 9px !important;
+          }
+          .bd-kpi-label {
+            font-size: 10px !important;
+            line-height: 1.25;
+          }
+          .bd-kpi-val {
+            font-size: 20px !important;
+          }
+          .bd-list-toolbar .list-toolbar-primary {
+            gap: 8px !important;
+          }
+          .bd-list-toolbar .list-toolbar-actions {
+            width: 100% !important;
+            margin-left: 0 !important;
+            flex-wrap: nowrap !important;
+            gap: 6px !important;
+          }
+          .bd-list-toolbar .list-toolbar-filter-btn {
+            height: 36px !important;
+            padding: 0 10px !important;
+            font-size: 12.5px !important;
+            gap: 5px !important;
+            flex-shrink: 0 !important;
+            white-space: nowrap !important;
+          }
+          .bd-list-toolbar .list-toolbar-refresh-btn {
+            width: 36px !important;
+            height: 36px !important;
+            padding: 0 !important;
+            justify-content: center !important;
+            flex-shrink: 0 !important;
+          }
+          .bd-list-toolbar .bd-public-btn {
+            flex: 1 1 auto !important;
+            min-width: 0 !important;
+            height: 36px !important;
+            padding: 0 10px !important;
+            font-size: 12px !important;
+            justify-content: center !important;
+            white-space: nowrap !important;
+            border-radius: 9px !important;
+          }
+          .bd-list-toolbar .list-toolbar-filters-panel {
+            margin-top: 10px !important;
+            padding: 10px !important;
+            border-top: none !important;
+            background: var(--admin-bg, #f8fafc);
+            border: 1px solid var(--admin-border, #e2e8f0);
+            border-radius: 10px;
+          }
+          .bd-list-toolbar .list-toolbar-filters-grid {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 9px 8px !important;
+            align-items: end !important;
+          }
+          .bd-list-toolbar .searchable-select-container,
+          .bd-list-toolbar .bd-filter-field {
+            min-width: 0 !important;
+            width: 100% !important;
+            flex: none !important;
+          }
+          .bd-list-toolbar .bd-filter-full {
+            grid-column: 1 / -1 !important;
+          }
+          .bd-list-toolbar .searchable-select-container label,
+          .bd-list-toolbar .bd-filter-field label {
+            font-size: 10px !important;
+            font-weight: 700 !important;
+            letter-spacing: 0.04em !important;
+            margin-bottom: 4px !important;
+          }
+          .bd-list-toolbar .searchable-select-container .status-select,
+          .bd-list-toolbar .bd-filter-field .status-select {
+            height: 36px !important;
+            padding: 0 9px !important;
+            border-radius: 8px !important;
+            font-size: 12px !important;
+            box-sizing: border-box !important;
+            width: 100% !important;
+          }
+          .bd-list-card {
+            border-radius: 14px !important;
+            overflow: hidden;
+          }
+          .bd-card-header {
+            padding: 12px 14px !important;
+            flex-direction: row !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+          }
+          .bd-count-pill {
+            font-size: 11px !important;
+            padding: 3px 9px !important;
+            border-radius: 999px !important;
+          }
+          .bd-desktop-table {
+            display: none !important;
+          }
+          .bd-mobile-list {
+            display: flex !important;
+            flex-direction: column;
+            gap: 10px;
+            padding: 12px;
+            background: var(--admin-card-bg, #ffffff);
+          }
+          .bd-mobile-item {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            padding: 12px;
+            border-radius: 12px;
+            background: var(--admin-bg, #f8fafc);
+            border: 1px solid var(--admin-border, #e2e8f0);
+          }
+          .bd-mobile-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+          }
+          .bd-mobile-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(225, 29, 72, 0.12);
+            color: #E11D48;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 14px;
+            overflow: hidden;
+            flex-shrink: 0;
+          }
+          .bd-mobile-name {
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--admin-text, #0f172a);
+            line-height: 1.25;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+          .bd-blood-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: rgba(239, 68, 68, 0.12);
+            color: #EF4444;
+            border: 1px solid rgba(239, 68, 68, 0.25);
+            white-space: nowrap;
+          }
+          .bd-status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 999px;
+            white-space: nowrap;
+          }
+          .bd-mobile-chips {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 5px;
+          }
+          .bd-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--admin-text, #334155);
+            background: var(--admin-card-bg, #ffffff);
+            border: 1px solid var(--admin-border, #e2e8f0);
+            padding: 2px 8px;
+            border-radius: 999px;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            text-decoration: none;
+          }
+          .bd-chip-blue {
+            background: rgba(2, 132, 199, 0.08);
+            color: #0284C7;
+            border-color: rgba(2, 132, 199, 0.22);
+            font-weight: 700;
+          }
+          .bd-mobile-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-top: 8px;
+            border-top: 1px dashed var(--admin-border, #e2e8f0);
+          }
+          .bd-mobile-status-select {
+            height: 34px;
+            padding: 0 10px;
+            border-radius: 8px;
+            border: 1px solid var(--admin-border, #cbd5e1);
+            background: var(--admin-card-bg, #ffffff);
+            color: var(--admin-text, #0f172a);
+            font-size: 12px;
+            font-weight: 700;
+            outline: none;
+          }
+          .bd-mobile-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+          }
+          .bd-reset-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            height: 34px;
+            padding: 0 10px;
+            border-radius: 9px;
+            background: #FFFBEB;
+            border: 1px solid #FDE68A;
+            color: #B45309;
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+          }
+          .bd-mobile-actions .admin-action-btn {
+            width: 34px !important;
+            height: 34px !important;
+            border-radius: 9px !important;
+          }
+          .bd-revert-modal {
+            padding: 18px 16px !important;
+          }
+          .bd-revert-actions {
+            flex-direction: column-reverse !important;
+          }
+          .bd-revert-actions > button {
+            width: 100%;
+            height: 40px;
+          }
+        }
       `}} />
 
     </div>

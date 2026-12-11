@@ -385,20 +385,20 @@ export default function AdminAmbulancesPage() {
   ].filter(Boolean)
 
   return (
-    <div className="admin-page-container p-3 p-md-4">
+    <div className="admin-page-container p-3 p-md-4 amb-page-container">
       {/* ── Page Header ── */}
-      <div className="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
-        <div>
-          <h2 className="fw-bold mb-1" style={{ fontSize: 22, color: 'var(--admin-text, #0F172A)' }}>
+      <div className="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3 amb-page-header">
+        <div style={{ minWidth: 0, flex: '1 1 200px' }}>
+          <h2 className="fw-bold mb-1 amb-page-title" style={{ fontSize: 22, color: 'var(--admin-text, #0F172A)' }}>
             অ্যাম্বুলেন্স তালিকাভুক্তি ও অনুমোদন
           </h2>
-          <p className="text-muted mb-0" style={{ fontSize: 13 }}>
+          <p className="text-muted mb-0 amb-page-sub" style={{ fontSize: 13 }}>
             পাবলিক ডিরেক্টরিতে আসা নতুন অ্যাম্বুলেন্স আবেদন যাচাই, অনুমোদন ও নিয়ন্ত্রণ করুন
           </p>
         </div>
         <button
           type="button"
-          className="admin-btn admin-btn-sm admin-btn-outline d-inline-flex align-items-center gap-2"
+          className="admin-btn admin-btn-sm admin-btn-outline d-inline-flex align-items-center gap-2 amb-header-refresh"
           onClick={() => fetchAmbulances()}
           disabled={isFetching}
           style={{
@@ -446,6 +446,7 @@ export default function AdminAmbulancesPage() {
       </div>
 
       {/* ── ListToolbar (Enterprise Search + Collapsible Filter Drawer + Active Chips) ── */}
+      <div className="amb-list-toolbar">
       <ListToolbar
         search={search}
         onSearchChange={handleSearchChange}
@@ -458,8 +459,8 @@ export default function AdminAmbulancesPage() {
         onClearFilters={handleClearFilters}
         activeFilters={activeFiltersChips}
       >
-        <div className="row g-3">
-          <div className="col-12 col-md-4">
+        <div className="row g-3 amb-filter-grid">
+          <div className="col-12 col-md-4 amb-filter-col">
             <label className="form-label mb-1" style={{ fontSize: 12, fontWeight: 700, color: 'var(--admin-text-muted, #64748B)' }}>
               জেলা ফিল্টার
             </label>
@@ -476,7 +477,7 @@ export default function AdminAmbulancesPage() {
             </select>
           </div>
 
-          <div className="col-12 col-md-4">
+          <div className="col-12 col-md-4 amb-filter-col">
             <label className="form-label mb-1" style={{ fontSize: 12, fontWeight: 700, color: 'var(--admin-text-muted, #64748B)' }}>
               স্ট্যাটাস ফিল্টার
             </label>
@@ -496,7 +497,7 @@ export default function AdminAmbulancesPage() {
             </select>
           </div>
 
-          <div className="col-12 col-md-4">
+          <div className="col-12 col-md-4 amb-filter-col amb-filter-full">
             <label className="form-label mb-1" style={{ fontSize: 12, fontWeight: 700, color: 'var(--admin-text-muted, #64748B)' }}>
               অ্যাম্বুলেন্সের ধরন
             </label>
@@ -514,11 +515,12 @@ export default function AdminAmbulancesPage() {
           </div>
         </div>
       </ListToolbar>
+      </div>
 
       {/* ── Main Data Card & Table ── */}
-      <div className="admin-card" style={{ marginBottom: 16 }}>
+      <div className="admin-card amb-data-card" style={{ marginBottom: 16 }}>
         <div
-          className="admin-card-header"
+          className="admin-card-header amb-card-header"
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -527,15 +529,16 @@ export default function AdminAmbulancesPage() {
             borderBottom: '1px solid var(--admin-border, #E2E8F0)'
           }}
         >
-          <div className="d-flex align-items-center gap-2">
-            <Truck size={17} color="var(--admin-primary, #00B875)" />
+          <div className="d-flex align-items-center gap-2 amb-card-header-title">
+            <Truck size={17} color="var(--admin-primary, #00B875)" style={{ flexShrink: 0 }} />
             <h3 className="mb-0 fw-bold" style={{ fontSize: 15, color: 'var(--admin-text, #0F172A)' }}>
               নিবন্ধিত অ্যাম্বুলেন্স তালিকা
             </h3>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+          <div className="amb-card-header-right" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
             {selectedIds.length > 0 && (
               <div
+                className="amb-bulk-bar"
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -548,7 +551,7 @@ export default function AdminAmbulancesPage() {
                   boxShadow: '0 2px 6px rgba(225, 29, 72, 0.08)'
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <div className="amb-bulk-info" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <span
                     style={{
                       width: 18,
@@ -570,11 +573,12 @@ export default function AdminAmbulancesPage() {
                   </span>
                 </div>
 
-                <div style={{ width: 1, height: 16, background: '#FDA4AF', opacity: 0.6 }} />
+                <div className="amb-bulk-sep" style={{ width: 1, height: 16, background: '#FDA4AF', opacity: 0.6 }} />
 
                 <button
                   type="button"
                   onClick={() => setSelectedIds([])}
+                  className="amb-bulk-cancel"
                   style={{
                     background: 'transparent',
                     border: 'none',
@@ -592,6 +596,7 @@ export default function AdminAmbulancesPage() {
                 <button
                   type="button"
                   onClick={() => setShowBulkApproveModal(true)}
+                  className="amb-bulk-act-btn"
                   style={{
                     background: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
                     color: '#FFFFFF',
@@ -614,6 +619,7 @@ export default function AdminAmbulancesPage() {
                 <button
                   type="button"
                   onClick={() => setShowBulkDeleteModal(true)}
+                  className="amb-bulk-act-btn"
                   style={{
                     background: 'linear-gradient(135deg, #E11D48 0%, #BE123C 100%)',
                     color: '#FFFFFF',
@@ -636,6 +642,7 @@ export default function AdminAmbulancesPage() {
             )}
 
             <div
+              className="amb-total-pill"
               style={{
                 fontSize: 12.5,
                 fontWeight: 700,
@@ -674,7 +681,8 @@ export default function AdminAmbulancesPage() {
               description="অনুসন্ধানের কি-ওয়ার্ড পরিবর্তন করুন অথবা ফিল্টার রিসেট করুন।"
             />
           ) : (
-            <div className="admin-table-wrapper" style={{ overflowX: 'auto' }}>
+            <>
+            <div className="admin-table-wrapper amb-table-wrap" style={{ overflowX: 'auto' }}>
               <table className="admin-table">
                 <thead>
                   <tr>
@@ -951,6 +959,196 @@ export default function AdminAmbulancesPage() {
                 </tbody>
               </table>
             </div>
+
+            {/* ── NATIVE MOBILE AMBULANCE CARDS (≤ 640px) ── */}
+            <div className="amb-mobile-list">
+              <div className="amb-mobile-selectbar">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }} onClick={toggleSelectAll}>
+                  <TableCheckbox
+                    checked={isAllSelected}
+                    indeterminate={!isAllSelected && isSomeSelected}
+                    onChange={toggleSelectAll}
+                    title="এই পৃষ্ঠার সব নির্বাচন করুন"
+                  />
+                  <span style={{ fontSize: 12, fontWeight: 700, color: '#475569' }}>
+                    এই পৃষ্ঠার সব নির্বাচন করুন
+                  </span>
+                </div>
+                <span style={{ fontSize: 11.5, fontWeight: 700, color: '#64748B' }}>
+                  পৃষ্ঠা {toBn(page)}
+                </span>
+              </div>
+
+              {ambulances.map((amb, idx) => {
+                const typeInfo = AMBULANCE_TYPES[amb.ambulance_type] || AMBULANCE_TYPES.basic
+                const isSelected = selectedIds.includes(amb.id)
+                const borderColor = amb.status === 'approved'
+                  ? '#059669'
+                  : amb.status === 'rejected'
+                  ? '#DC2626'
+                  : '#D97706'
+                const locLabel = [
+                  amb.upazila?.bangla_name || amb.upazila?.name,
+                  amb.district?.bangla_name || amb.district?.name,
+                ].filter(Boolean).join(', ')
+
+                return (
+                  <div
+                    key={amb.id}
+                    className={`amb-mobile-card ${isSelected ? 'selected' : ''}`}
+                    style={{ borderLeftColor: borderColor }}
+                  >
+                    {/* Header: Checkbox + Name + Status Pill */}
+                    <div className="amb-mcard-head">
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, minWidth: 0, flex: 1 }}>
+                        <div style={{ paddingTop: 2 }}>
+                          <TableCheckbox
+                            checked={isSelected}
+                            onChange={() => toggleSelectOne(amb.id)}
+                            title={`${amb.service_name} নির্বাচন করুন`}
+                          />
+                        </div>
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <button
+                            type="button"
+                            onClick={() => setViewTarget(amb)}
+                            className="amb-mcard-name"
+                          >
+                            {amb.service_name}
+                          </button>
+                          {amb.created_at && (
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10.5, color: '#64748B', marginTop: 2 }}>
+                              <Clock size={10} style={{ flexShrink: 0 }} />
+                              <span>{formatDateTimeBn(amb.created_at)}</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <div style={{ flexShrink: 0 }}>
+                        {amb.status === 'approved' && (
+                          <span style={{
+                            display: 'inline-flex', alignItems: 'center', gap: 3,
+                            padding: '2.5px 7px', borderRadius: 99, fontSize: 10.5, fontWeight: 800,
+                            background: '#ECFDF5', color: '#059669', border: '1px solid #A7F3D0', whiteSpace: 'nowrap'
+                          }}>
+                            <CheckCircle2 size={11} /> অনুমোদিত
+                          </span>
+                        )}
+                        {amb.status === 'pending' && (
+                          <span style={{
+                            display: 'inline-flex', alignItems: 'center', gap: 3,
+                            padding: '2.5px 7px', borderRadius: 99, fontSize: 10.5, fontWeight: 800,
+                            background: '#FEF3C7', color: '#D97706', border: '1px solid #FDE68A', whiteSpace: 'nowrap'
+                          }}>
+                            <AlertTriangle size={11} /> অপেক্ষমাণ
+                          </span>
+                        )}
+                        {amb.status === 'rejected' && (
+                          <span style={{
+                            display: 'inline-flex', alignItems: 'center', gap: 3,
+                            padding: '2.5px 7px', borderRadius: 99, fontSize: 10.5, fontWeight: 800,
+                            background: '#FEE2E2', color: '#DC2626', border: '1px solid #FECACA', whiteSpace: 'nowrap'
+                          }}>
+                            <XCircle size={11} /> বাতিল
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Meta Chips */}
+                    <div className="amb-mcard-chips">
+                      <span
+                        className="amb-mchip"
+                        style={{ color: typeInfo.color, background: typeInfo.bg, borderColor: 'transparent', fontWeight: 700 }}
+                      >
+                        {typeInfo.label}
+                      </span>
+
+                      {amb.phone && (
+                        <a href={`tel:${amb.phone}`} className="amb-mchip" style={{ color: '#0F172A', fontWeight: 700 }}>
+                          <Phone size={11} color="#059669" />
+                          {amb.phone}
+                        </a>
+                      )}
+
+                      {amb.alt_phone && (
+                        <a href={`tel:${amb.alt_phone}`} className="amb-mchip">
+                          বিকল্প: {amb.alt_phone}
+                        </a>
+                      )}
+
+                      {amb.contact_person && (
+                        <span className="amb-mchip">
+                          <User size={11} color="#64748B" />
+                          {amb.contact_person}
+                        </span>
+                      )}
+
+                      {locLabel && (
+                        <span className="amb-mchip">
+                          <MapPin size={11} color="#DC2626" />
+                          {locLabel}
+                        </span>
+                      )}
+                    </div>
+
+                    {amb.stand_address && (
+                      <div className="amb-mcard-stand">
+                        <MapPin size={11} color="#64748B" style={{ flexShrink: 0, marginTop: 2 }} />
+                        <span>{amb.stand_address}</span>
+                      </div>
+                    )}
+
+                    {/* Action Footer */}
+                    <div className="amb-mcard-footer">
+                      <button
+                        type="button"
+                        onClick={() => setViewTarget(amb)}
+                        className="amb-mact-btn amb-mact-view"
+                      >
+                        <Eye size={13} /> বিস্তারিত
+                      </button>
+
+                      {amb.status !== 'approved' && (
+                        <button
+                          type="button"
+                          onClick={() => setApproveTarget(amb)}
+                          className="amb-mact-btn amb-mact-approve"
+                        >
+                          <Check size={13} strokeWidth={2.6} /> অনুমোদন
+                        </button>
+                      )}
+
+                      {amb.status !== 'rejected' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRejectTarget(amb)
+                            setRejectionReason('')
+                            setRejectError('')
+                          }}
+                          className="amb-mact-btn amb-mact-reject"
+                        >
+                          <X size={13} strokeWidth={2.6} /> বাতিল
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(amb)}
+                        className="amb-mact-del"
+                        title="মুছে ফেলুন"
+                        aria-label="মুছে ফেলুন"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+            </>
           )}
         </div>
 
@@ -969,7 +1167,7 @@ export default function AdminAmbulancesPage() {
       </div>
 
       {/* ── View & Moderation Detail Modal ── */}
-      <Modal show={Boolean(viewTarget)} onHide={() => setViewTarget(null)} centered size="lg">
+      <Modal show={Boolean(viewTarget)} onHide={() => setViewTarget(null)} centered size="lg" className="amb-view-modal">
         {viewTarget && (() => {
           const v = viewTarget
           const typeInfo = AMBULANCE_TYPES[v.ambulance_type] || AMBULANCE_TYPES.basic
@@ -984,7 +1182,7 @@ export default function AdminAmbulancesPage() {
             <>
               <Modal.Header closeButton style={{ borderBottom: '1px solid var(--admin-border, #E2E8F0)', padding: '16px 20px' }}>
                 <div className="d-flex align-items-center gap-3" style={{ minWidth: 0 }}>
-                  <div style={{
+                  <div className="amb-vmodal-icon" style={{
                     width: 44,
                     height: 44,
                     borderRadius: 12,
@@ -999,7 +1197,7 @@ export default function AdminAmbulancesPage() {
                   </div>
                   <div style={{ minWidth: 0 }}>
                     <div className="d-flex align-items-center flex-wrap gap-2">
-                      <Modal.Title style={{ fontSize: 17, fontWeight: 800, color: 'var(--admin-text, #0F172A)', margin: 0 }}>
+                      <Modal.Title className="amb-vmodal-title" style={{ fontSize: 17, fontWeight: 800, color: 'var(--admin-text, #0F172A)', margin: 0 }}>
                         {v.service_name}
                       </Modal.Title>
                       <span style={{
@@ -1257,10 +1455,10 @@ export default function AdminAmbulancesPage() {
                 </div>
               </Modal.Body>
 
-              <Modal.Footer style={{ borderTop: '1px solid var(--admin-border, #E2E8F0)', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+              <Modal.Footer className="amb-vmodal-footer" style={{ borderTop: '1px solid var(--admin-border, #E2E8F0)', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
                 <button
                   type="button"
-                  className="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1 fw-bold"
+                  className="btn btn-sm btn-outline-danger d-inline-flex align-items-center justify-content-center gap-1 fw-bold amb-vmodal-del"
                   onClick={() => {
                     const target = v
                     setViewTarget(null)
@@ -1271,7 +1469,7 @@ export default function AdminAmbulancesPage() {
                   <span>মুছে ফেলুন</span>
                 </button>
 
-                <div className="d-flex align-items-center gap-2">
+                <div className="d-flex align-items-center gap-2 amb-vmodal-actions">
                   <button type="button" className="btn btn-sm btn-light fw-bold" onClick={() => setViewTarget(null)}>
                     বন্ধ করুন
                   </button>
@@ -1313,7 +1511,7 @@ export default function AdminAmbulancesPage() {
       </Modal>
 
       {/* ── Approve Modal ── */}
-      <Modal show={Boolean(approveTarget)} onHide={() => setApproveTarget(null)} centered size="sm">
+      <Modal show={Boolean(approveTarget)} onHide={() => setApproveTarget(null)} centered size="sm" className="amb-action-modal">
         <Modal.Header closeButton style={{ borderBottom: '1px solid var(--admin-border, #E2E8F0)' }}>
           <Modal.Title style={{ fontSize: 16, fontWeight: 800, color: '#059669' }}>
             অ্যাম্বুলেন্স অনুমোদন
@@ -1331,7 +1529,7 @@ export default function AdminAmbulancesPage() {
       </Modal>
 
       {/* ── Reject Modal ── */}
-      <Modal show={Boolean(rejectTarget)} onHide={() => setRejectTarget(null)} centered>
+      <Modal show={Boolean(rejectTarget)} onHide={() => setRejectTarget(null)} centered className="amb-action-modal">
         <Modal.Header closeButton style={{ borderBottom: '1px solid var(--admin-border, #E2E8F0)' }}>
           <Modal.Title style={{ fontSize: 16, fontWeight: 800, color: '#DC2626' }}>
             আবেদন বাতিলের কারণ
@@ -1362,7 +1560,7 @@ export default function AdminAmbulancesPage() {
       </Modal>
 
       {/* ── Delete Modal ── */}
-      <Modal show={Boolean(deleteTarget)} onHide={() => setDeleteTarget(null)} centered size="sm">
+      <Modal show={Boolean(deleteTarget)} onHide={() => setDeleteTarget(null)} centered size="sm" className="amb-action-modal">
         <Modal.Header closeButton style={{ borderBottom: '1px solid var(--admin-border, #E2E8F0)' }}>
           <Modal.Title style={{ fontSize: 16, fontWeight: 800, color: '#DC2626' }}>
             রেকর্ড মুছে ফেলুন
@@ -1380,7 +1578,7 @@ export default function AdminAmbulancesPage() {
       </Modal>
 
       {/* ── Bulk Approve Modal ── */}
-      <Modal show={showBulkApproveModal} onHide={() => setShowBulkApproveModal(false)} centered size="sm">
+      <Modal show={showBulkApproveModal} onHide={() => setShowBulkApproveModal(false)} centered size="sm" className="amb-action-modal">
         <Modal.Header closeButton style={{ borderBottom: '1px solid var(--admin-border, #E2E8F0)' }}>
           <Modal.Title style={{ fontSize: 16, fontWeight: 800, color: '#059669' }}>
             একসাথে অনুমোদন
@@ -1398,7 +1596,7 @@ export default function AdminAmbulancesPage() {
       </Modal>
 
       {/* ── Bulk Delete Modal ── */}
-      <Modal show={showBulkDeleteModal} onHide={() => setShowBulkDeleteModal(false)} centered size="sm">
+      <Modal show={showBulkDeleteModal} onHide={() => setShowBulkDeleteModal(false)} centered size="sm" className="amb-action-modal">
         <Modal.Header closeButton style={{ borderBottom: '1px solid var(--admin-border, #E2E8F0)' }}>
           <Modal.Title style={{ fontSize: 16, fontWeight: 800, color: '#DC2626' }}>
             একসাথে মুছে ফেলুন
@@ -1531,6 +1729,317 @@ export default function AdminAmbulancesPage() {
           font-size: 11px;
           font-weight: 900;
           color: var(--kpi-color);
+        }
+
+        .amb-mobile-list {
+          display: none;
+        }
+
+        @media (max-width: 640px) {
+          .amb-page-container {
+            padding: 0 !important;
+          }
+          .amb-page-header {
+            margin-bottom: 14px !important;
+            gap: 10px !important;
+            align-items: flex-start !important;
+            flex-wrap: nowrap !important;
+          }
+          .amb-page-title {
+            font-size: 18px !important;
+            line-height: 1.25 !important;
+          }
+          .amb-page-sub {
+            font-size: 12px !important;
+            line-height: 1.4 !important;
+          }
+          .amb-header-refresh {
+            padding: 6px 10px !important;
+            font-size: 12px !important;
+            flex-shrink: 0 !important;
+            white-space: nowrap !important;
+          }
+
+          /* 2x2 Interactive KPI Grid (replaces horizontal scroll) */
+          .admin-content .amb-page-container .appointment-kpi-grid {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            overflow-x: visible !important;
+            padding-bottom: 0 !important;
+            gap: 8px !important;
+            margin-bottom: 12px !important;
+          }
+          .amb-page-container .appointment-kpi-card {
+            flex: unset !important;
+            width: 100% !important;
+            padding: 9px 10px !important;
+            gap: 9px !important;
+            min-height: 54px !important;
+            border-radius: 11px !important;
+          }
+          .amb-page-container .appointment-kpi-icon {
+            width: 32px !important;
+            height: 32px !important;
+            border-radius: 9px !important;
+          }
+          .amb-page-container .appointment-kpi-title {
+            font-size: 10.5px !important;
+          }
+          .amb-page-container .appointment-kpi-value {
+            font-size: 17px !important;
+          }
+
+          /* ListToolbar single-row actions & 2-col filter drawer */
+          .amb-list-toolbar .list-toolbar-primary {
+            gap: 8px !important;
+          }
+          .amb-list-toolbar .list-toolbar-actions {
+            width: 100% !important;
+            display: flex !important;
+            align-items: center !important;
+            gap: 8px !important;
+          }
+          .amb-list-toolbar .list-toolbar-filter-btn {
+            flex: 1 1 auto !important;
+            justify-content: center !important;
+          }
+          .amb-list-toolbar .amb-filter-grid {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 8px !important;
+            margin: 0 !important;
+          }
+          .amb-list-toolbar .amb-filter-col {
+            width: 100% !important;
+            max-width: 100% !important;
+            padding: 0 !important;
+          }
+          .amb-list-toolbar .amb-filter-full {
+            grid-column: 1 / -1 !important;
+          }
+
+          /* Data Card Header & Bulk Selection Bar */
+          .amb-card-header {
+            padding: 12px !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 8px !important;
+          }
+          .amb-card-header-title h3 {
+            font-size: 14px !important;
+          }
+          .amb-card-header-right {
+            justify-content: space-between !important;
+            gap: 8px !important;
+          }
+          .amb-bulk-bar {
+            width: 100% !important;
+            border-radius: 12px !important;
+            padding: 8px 10px !important;
+            justify-content: space-between !important;
+            gap: 6px !important;
+          }
+          .amb-bulk-sep {
+            display: none !important;
+          }
+          .amb-bulk-act-btn {
+            flex: 1 1 auto !important;
+            justify-content: center !important;
+            padding: 6px 10px !important;
+            font-size: 11.5px !important;
+          }
+          .amb-total-pill {
+            font-size: 11.5px !important;
+            padding: 3px 10px !important;
+          }
+
+          /* Swap desktop table for native mobile cards */
+          .amb-table-wrap {
+            display: none !important;
+          }
+          .amb-mobile-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 12px;
+          }
+          .amb-mobile-selectbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 10px;
+            border-radius: 10px;
+            background: #F8FAFC;
+            border: 1px solid #E2E8F0;
+            cursor: pointer;
+          }
+          .amb-mobile-card {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-left-width: 4px;
+            border-radius: 12px;
+            padding: 11px 12px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+          }
+          .amb-mobile-card.selected {
+            background: rgba(16, 185, 129, 0.05);
+            border-color: #6EE7B7;
+          }
+          .amb-mcard-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+          }
+          .amb-mcard-name {
+            background: transparent;
+            border: none;
+            padding: 0;
+            text-align: left;
+            font-size: 13.5px;
+            font-weight: 800;
+            color: #0F172A;
+            line-height: 1.3;
+            cursor: pointer;
+            word-break: break-word;
+          }
+          .amb-mcard-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 9px;
+          }
+          .amb-mchip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 7px;
+            background: #F8FAFC;
+            border: 1px solid #E2E8F0;
+            color: #334155;
+            text-decoration: none;
+            max-width: 100%;
+          }
+          .amb-mcard-stand {
+            margin-top: 7px;
+            padding: 6px 8px;
+            border-radius: 8px;
+            background: #F8FAFC;
+            border: 1px solid #F1F5F9;
+            display: flex;
+            align-items: flex-start;
+            gap: 5px;
+            font-size: 11px;
+            color: #475569;
+            line-height: 1.4;
+          }
+          .amb-mcard-footer {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 10px;
+            padding-top: 9px;
+            border-top: 1px solid #F1F5F9;
+          }
+          .amb-mact-btn {
+            flex: 1 1 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 6px 8px;
+            border-radius: 8px;
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+          }
+          .amb-mact-view {
+            background: #EFF6FF;
+            color: #2563EB;
+            border: 1px solid #BFDBFE;
+          }
+          .amb-mact-approve {
+            background: #059669;
+            color: #FFFFFF;
+            border: 1px solid #059669;
+          }
+          .amb-mact-reject {
+            background: #FEF2F2;
+            color: #DC2626;
+            border: 1px solid #FECACA;
+          }
+          .amb-mact-del {
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            border-radius: 8px;
+            background: #F8FAFC;
+            color: #DC2626;
+            border: 1px solid #E2E8F0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+          }
+
+          /* Modals mobile polish */
+          .amb-view-modal .modal-header {
+            padding: 12px 14px !important;
+          }
+          .amb-view-modal .amb-vmodal-icon {
+            width: 36px !important;
+            height: 36px !important;
+            border-radius: 10px !important;
+          }
+          .amb-view-modal .amb-vmodal-title {
+            font-size: 15px !important;
+          }
+          .amb-view-modal .modal-body {
+            padding: 12px !important;
+          }
+          .amb-view-modal .amb-vmodal-footer {
+            padding: 10px 12px !important;
+            flex-direction: column-reverse !important;
+            align-items: stretch !important;
+            gap: 8px !important;
+          }
+          .amb-view-modal .amb-vmodal-actions {
+            width: 100% !important;
+            display: flex !important;
+            flex-wrap: wrap !important;
+            gap: 6px !important;
+          }
+          .amb-view-modal .amb-vmodal-actions button {
+            flex: 1 1 auto !important;
+            justify-content: center !important;
+            white-space: nowrap !important;
+          }
+          .amb-view-modal .amb-vmodal-del {
+            width: 100% !important;
+          }
+
+          .amb-action-modal .modal-header {
+            padding: 12px 14px !important;
+          }
+          .amb-action-modal .modal-body {
+            padding: 14px !important;
+          }
+          .amb-action-modal .modal-footer {
+            padding: 10px 14px !important;
+            display: flex !important;
+            flex-wrap: nowrap !important;
+            gap: 8px !important;
+          }
+          .amb-action-modal .modal-footer button {
+            flex: 1 1 0 !important;
+            margin: 0 !important;
+            white-space: nowrap !important;
+          }
         }
       `}</style>
     </div>

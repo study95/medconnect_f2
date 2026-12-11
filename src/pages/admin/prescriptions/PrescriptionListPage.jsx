@@ -323,21 +323,21 @@ export default function PrescriptionListPage() {
   const paginatedData = filtered.slice((currentPage - 1) * perPage, currentPage * perPage)
 
   return (
-    <div>
-      <div className="admin-page-header">
+    <div className="rxlist-page">
+      <div className="admin-page-header rxlist-header">
         <div>
-          <h2 className="admin-page-title" style={{ color: 'var(--admin-text)' }}>
-            <span style={{ marginRight: 12 }}>📋</span>
+          <h2 className="admin-page-title rxlist-title" style={{ color: 'var(--admin-text)' }}>
+            <span style={{ marginRight: 10 }}>📋</span>
             Prescriptions
           </h2>
-          <p className="admin-page-subtitle" style={{ color: 'var(--admin-text-muted)' }}>
+          <p className="admin-page-subtitle rxlist-sub" style={{ color: 'var(--admin-text-muted)' }}>
             Digital clinical prescriptions, draft records, and patient diagnosis
           </p>
         </div>
       </div>
 
       {/* Segmented Status Tabs (All / Drafts / Completed) */}
-      <div style={{
+      <div className="rxlist-tabs" style={{
         display: 'flex',
         alignItems: 'center',
         gap: 10,
@@ -446,6 +446,7 @@ export default function PrescriptionListPage() {
         </button>
       </div>
 
+      <div className="rxlist-toolbar">
       <ListToolbar
         search={search}
         onSearchChange={setSearch}
@@ -522,6 +523,7 @@ export default function PrescriptionListPage() {
           onChange={setSourceTypeFilter}
         />
       </ListToolbar>
+      </div>
 
       <div className="admin-card">
         <div className="admin-card-header">
@@ -551,7 +553,8 @@ export default function PrescriptionListPage() {
             primaryAction={isDoctor ? { label: '+ New Prescription', to: '/admin/prescriptions/create' } : undefined} 
           />
         ) : (
-          <div className="admin-table-wrapper">
+          <>
+          <div className="admin-table-wrapper rxlist-table-wrap">
             <table className="admin-table">
               <thead>
                 <tr>
@@ -780,6 +783,146 @@ export default function PrescriptionListPage() {
               </tbody>
             </table>
           </div>
+
+          {/* ── NATIVE MOBILE PRESCRIPTION CARDS (≤ 640px) ── */}
+          <div className="rxlist-mobile-list">
+            {(loading && prescriptions.length === 0) ? (
+              Array.from({ length: 4 }).map((_, idx) => (
+                <div key={`rx-mob-skel-${idx}`} className="rxlist-mcard" style={{ borderLeftColor: '#CBD5E1' }}>
+                  <div className="skeleton-box" style={{ width: '60%', height: 15, borderRadius: 4 }} />
+                  <div className="skeleton-box" style={{ width: '40%', height: 11, borderRadius: 4, marginTop: 6 }} />
+                  <div className="skeleton-box" style={{ width: '100%', height: 34, borderRadius: 8, marginTop: 10 }} />
+                </div>
+              ))
+            ) : paginatedData.map(p => {
+              const isDraft = p.status === 'draft'
+              const borderColor = isDraft ? '#F59E0B' : '#10B981'
+              const patientDisplay = p.patient_name || (p.patient ? p.patient.name : '—')
+              const doctorDisplay = p.doctor_name || (p.doctor ? p.doctor.name : '—')
+              const rxDate = p.prescription_date || (p.visited_at ? new Date(p.visited_at).toLocaleDateString() : '—')
+              const medCount = p.medicines ? p.medicines.length : 0
+
+              return (
+                <div key={`mob-${p.id}`} className="rxlist-mcard" style={{ borderLeftColor: borderColor }}>
+                  <div className="rxlist-mcard-head">
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ fontWeight: 800, fontSize: 13.5, color: 'var(--admin-text)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                        {isDraft && <PulseLight size={7} title="খসড়া প্রেসক্রিপশন" />}
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{patientDisplay}</span>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 3 }}>
+                        <CompactUlid value={p.public_id || p.id} />
+                        <span style={{ fontSize: 11, color: 'var(--admin-text-muted)', fontWeight: 600 }}>{rxDate}</span>
+                      </div>
+                    </div>
+
+                    <div style={{ flexShrink: 0 }}>
+                      {isDraft ? (
+                        <span style={{
+                          display: 'inline-flex', alignItems: 'center', gap: 3, padding: '2.5px 7px', borderRadius: 99,
+                          fontSize: 10.5, fontWeight: 800, background: '#FEF3C7', color: '#B45309', border: '1px solid #FCD34D', whiteSpace: 'nowrap'
+                        }}>
+                          <Clock size={10} /> {p.is_local_draft ? 'Local Draft' : 'Draft'}
+                        </span>
+                      ) : (
+                        <span style={{
+                          display: 'inline-flex', alignItems: 'center', gap: 3, padding: '2.5px 7px', borderRadius: 99,
+                          fontSize: 10.5, fontWeight: 800, background: '#DCFCE7', color: '#15803D', border: '1px solid #86EFAC', whiteSpace: 'nowrap'
+                        }}>
+                          <CheckCircle2 size={10} /> Finalized
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Meta Chips */}
+                  <div className="rxlist-mcard-chips">
+                    {p.appointment_id ? (
+                      <span className="rxlist-mchip" style={{ background: '#EFF6FF', color: '#1D4ED8', borderColor: '#BFDBFE' }}>
+                        📅 Appointment
+                      </span>
+                    ) : (
+                      <span className="rxlist-mchip" style={{ background: '#FEF3C7', color: '#92400E', borderColor: '#FDE68A' }}>
+                        🚶 Walk-in
+                      </span>
+                    )}
+
+                    <span className="rxlist-mchip" style={{ background: '#F0FDFA', color: '#0F766E', borderColor: '#99F6E4' }}>
+                      💊 {medCount} items
+                    </span>
+
+                    {p.patient_phone && p.patient_phone !== '—' && (
+                      <a href={`tel:${p.patient_phone}`} className="rxlist-mchip" style={{ color: '#0F172A', fontWeight: 700, textDecoration: 'none' }}>
+                        📞 {p.patient_phone}
+                      </a>
+                    )}
+
+                    {isAdmin && doctorDisplay !== '—' && (
+                      <span className="rxlist-mchip">👨‍⚕️ {doctorDisplay}</span>
+                    )}
+                  </div>
+
+                  {/* Diagnosis Line */}
+                  <div className="rxlist-mcard-diag">
+                    <span style={{ color: 'var(--admin-text-muted)', fontWeight: 700 }}>Diagnosis: </span>
+                    <span>{p.diagnosis || (isDraft ? 'Pending diagnosis...' : '—')}</span>
+                  </div>
+
+                  {/* Footer Actions */}
+                  <div className="rxlist-mcard-footer">
+                    {isDraft ? (
+                      isDoctor ? (
+                        <>
+                          <button
+                            type="button"
+                            className="rxlist-mact-primary"
+                            onClick={() => {
+                              if (isSubscriptionBlocked) {
+                                setShowUpgradeModal(true)
+                                return
+                              }
+                              if (p.is_local_draft) {
+                                navigate(p.appointment_id ? `/admin/prescriptions/create?appointment_id=${p.appointment_id}` : '/admin/prescriptions/create')
+                              } else {
+                                navigate(`/admin/prescriptions/edit/${p.public_id || p.id}`)
+                              }
+                            }}
+                          >
+                            <PenLine size={13} /> Complete Prescription
+                          </button>
+                          <button
+                            type="button"
+                            className="rxlist-mact-del"
+                            onClick={() => setDeleteTarget(p)}
+                            title="Discard Draft"
+                          >
+                            🗑️
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          className="rxlist-mact-view"
+                          onClick={() => navigate(`/admin/prescriptions/view/${p.public_id || p.id}`)}
+                        >
+                          👁 View Draft Preview
+                        </button>
+                      )
+                    ) : (
+                      <button
+                        type="button"
+                        className="rxlist-mact-view"
+                        onClick={() => navigate(`/admin/prescriptions/view/${p.public_id || p.id}`)}
+                      >
+                        👁 View & Print Prescription
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+          </>
         )}
       </div>
 
@@ -810,6 +953,152 @@ export default function PrescriptionListPage() {
         targetEntity="doctor"
         featureName="ডিজিটাল প্রেসক্রিপশন"
       />
+
+      <style>{`
+        .rxlist-mobile-list { display: none; }
+        @media (max-width: 640px) {
+          .rxlist-header { margin-bottom: 12px !important; }
+          .rxlist-title { font-size: 18px !important; }
+          .rxlist-sub { font-size: 12px !important; }
+          .rxlist-tabs {
+            width: 100% !important;
+            display: grid !important;
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            gap: 4px !important;
+            padding: 4px !important;
+            margin-bottom: 12px !important;
+          }
+          .rxlist-tabs button {
+            padding: 7px 4px !important;
+            font-size: 11px !important;
+            justify-content: center !important;
+            gap: 4px !important;
+            flex-wrap: wrap !important;
+          }
+          .rxlist-toolbar .list-toolbar-actions {
+            width: 100% !important;
+            display: flex !important;
+            align-items: center !important;
+            gap: 6px !important;
+          }
+          .rxlist-toolbar .list-toolbar-actions > .admin-btn-primary {
+            flex: 1 1 auto !important;
+            justify-content: center !important;
+            font-size: 12px !important;
+            padding: 0 10px !important;
+            white-space: nowrap !important;
+          }
+          .admin-content .rxlist-page .list-toolbar-filters-grid {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 8px !important;
+          }
+          .rxlist-toolbar .list-toolbar-filters-grid > * {
+            min-width: 0 !important;
+            width: 100% !important;
+          }
+          .rxlist-table-wrap { display: none !important; }
+          .rxlist-mobile-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 12px;
+          }
+          .rxlist-mcard {
+            background: var(--admin-card-bg, #FFFFFF);
+            border: 1px solid var(--admin-border, #E2E8F0);
+            border-left-width: 4px;
+            border-radius: 12px;
+            padding: 11px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+          }
+          .rxlist-mcard-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+          }
+          .rxlist-mcard-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 8px;
+          }
+          .rxlist-mchip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 2.5px 7px;
+            border-radius: 6px;
+            background: var(--admin-bg, #F8FAFC);
+            border: 1px solid var(--admin-border, #E2E8F0);
+            color: var(--admin-text, #334155);
+          }
+          .rxlist-mcard-diag {
+            margin-top: 8px;
+            padding: 6px 8px;
+            border-radius: 7px;
+            background: var(--admin-bg, #F8FAFC);
+            font-size: 11.5px;
+            color: var(--admin-text, #334155);
+            line-height: 1.4;
+          }
+          .rxlist-mcard-footer {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 9px;
+            padding-top: 8px;
+            border-top: 1px solid var(--admin-border, #F1F5F9);
+          }
+          .rxlist-mact-primary {
+            flex: 1 1 auto;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            padding: 7px 12px;
+            border-radius: 8px;
+            border: none;
+            background: #00A88C;
+            color: #FFFFFF;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+          }
+          .rxlist-mact-view {
+            flex: 1 1 auto;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            padding: 7px 12px;
+            border-radius: 8px;
+            border: 1px solid #BFDBFE;
+            background: #EFF6FF;
+            color: #2563EB;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+          }
+          .rxlist-mact-del {
+            width: 34px;
+            height: 33px;
+            padding: 0;
+            border-radius: 8px;
+            border: 1px solid #FECACA;
+            background: #FEF2F2;
+            color: #DC2626;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+          }
+        }
+      `}</style>
     </div>
   )
 }

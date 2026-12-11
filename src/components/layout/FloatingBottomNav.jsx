@@ -76,7 +76,7 @@ export default function FloatingBottomNav() {
     { id: 'home', Icon: IconHome, FilledIcon: IconHomeFilled, path: '/', label: 'হোম' },
     { id: 'doctor', Icon: IconStethoscope, FilledIcon: FilledStethoscopeIcon, path: '/doctors', label: 'ডাক্তার' },
     { id: 'hospital', Icon: IconBuildingHospital, FilledIcon: FilledHospitalIcon, path: '/hospitals', label: 'হাসপাতাল' },
-    { id: 'booking', Icon: IconCalendarEvent, FilledIcon: IconCalendarEventFilled, path: '/quick-appointment', label: 'বুকিং' },
+    { id: 'booking', Icon: IconCalendarEvent, FilledIcon: IconCalendarEventFilled, path: '/quick-appointment', label: 'দ্রুত বুকিং' },
     {
       id: 'account',
       Icon: IconUser,

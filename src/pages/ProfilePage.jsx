@@ -18,7 +18,7 @@ import {
   IconDroplet, IconStethoscope, IconBuildingHospital, IconBuildingStore, IconAmbulance,
   IconMapPin, IconEdit, IconLogout, IconX, IconCamera, 
   IconHeart, IconShieldCheck, IconCheck, IconSparkles,
-  IconArrowRight, IconArrowLeft, IconActivity, IconBookmark, IconChevronDown, IconChevronUp,
+  IconArrowRight, IconArrowLeft, IconActivity, IconBookmark, IconChevronDown, IconChevronUp, IconChevronRight,
   IconTicket, IconRefresh, IconLayoutGrid, IconCopy, IconAlertTriangle
 } from '@tabler/icons-react'
 import axiosInstance from '../api/axiosInstance'
@@ -1399,615 +1399,683 @@ function ProfilePage() {
           {mobileSubView === null ? (
             /* MAIN MOBILE MENU HUB */
             <>
-              {/* Mobile Top Profile Banner (Name, Address in One Row, Role Badge) */}
+              {/* Mobile Top Profile Card (Pure Crisp White Native App Surface + Soft Accent Harmony) */}
               <div style={{
-                background: 'linear-gradient(135deg, #013A28 0%, #064E3B 50%, #00B875 100%)',
-                borderRadius: 5,
-                padding: '22px 18px',
-                color: 'white',
-                marginBottom: 20,
-                boxShadow: '0 10px 30px rgba(0, 184, 117, 0.25)',
+                background: '#FFFFFF',
+                border: '1px solid rgba(15, 23, 42, 0.06)',
+                borderRadius: 20,
+                marginBottom: 14,
+                boxShadow: '0 6px 20px -6px rgba(15, 23, 42, 0.07), 0 1px 3px rgba(15, 23, 42, 0.03)',
                 position: 'relative',
                 overflow: 'hidden'
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                  <div style={{ position: 'relative' }}>
-                    <div style={{
-                      width: 64, height: 64, borderRadius: 5,
-                      background: photoPreview ? 'transparent' : getColor(displayName),
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: 26, fontWeight: 800, color: 'white',
-                      overflow: 'hidden', border: '2.5px solid rgba(255,255,255,0.85)',
-                      flexShrink: 0
-                    }}>
-                      {photoPreview ? (
-                        <img src={getMediaUrl(photoPreview)} alt={displayName} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                      ) : (
-                        getInitials(displayName)
-                      )}
-                    </div>
-                    <label style={{
-                      position: 'absolute', bottom: -4, right: -4,
-                      width: 26, height: 26, borderRadius: 5, background: '#00B875',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      cursor: 'pointer', boxShadow: '0 2px 8px rgba(0,0,0,0.3)', border: '1.5px solid white'
-                    }} title="ছবি পরিবর্তন করুন">
-                      <IconCamera size={14} color="white" />
-                      <input type="file" accept="image/*" onChange={handlePhotoChange} style={{ display: 'none' }} />
-                    </label>
-                  </div>
-                  <div style={{ flexGrow: 1, minWidth: 0 }}>
-                    {/* NAME */}
-                    <h3 style={{ fontWeight: 900, fontSize: 19, margin: '0 0 3px', color: 'white', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {displayName}
-                    </h3>
-                    
-                    {/* ADDRESS IN ONE ROW */}
-                    <div style={{ 
-                      fontSize: 12.5, 
-                      color: '#DCFCE7', 
-                      fontWeight: 700, 
-                      marginBottom: 6, 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      gap: 5, 
-                      whiteSpace: 'nowrap', 
-                      overflow: 'hidden', 
-                      textOverflow: 'ellipsis' 
-                    }}>
-                      <IconMapPin size={14} style={{ flexShrink: 0 }} />
-                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {displayAddress}
-                      </span>
+                {/* Ultra-subtle soft ambient glow in top-right */}
+                <div style={{
+                  position: 'absolute',
+                  top: -36,
+                  right: -28,
+                  width: 140,
+                  height: 140,
+                  borderRadius: '50%',
+                  background: 'radial-gradient(circle, rgba(16, 185, 129, 0.09) 0%, rgba(16, 185, 129, 0) 70%)',
+                  pointerEvents: 'none'
+                }} />
+
+                {/* Profile Identity Row */}
+                <div style={{ padding: '16px 15px 14px 15px', position: 'relative', zIndex: 1 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 13 }}>
+                    {/* Clean Rounded Avatar */}
+                    <div style={{ position: 'relative', flexShrink: 0 }}>
+                      <div style={{
+                        width: 60, height: 60, borderRadius: 16,
+                        background: photoPreview ? '#F8FAFC' : getColor(displayName),
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        fontSize: 23, fontWeight: 800, color: 'white',
+                        overflow: 'hidden', border: '2px solid #E2E8F0',
+                        boxShadow: '0 4px 12px rgba(15, 23, 42, 0.07)'
+                      }}>
+                        {photoPreview ? (
+                          <img src={getMediaUrl(photoPreview)} alt={displayName} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        ) : (
+                          getInitials(displayName)
+                        )}
+                      </div>
+                      <label style={{
+                        position: 'absolute', bottom: -3, right: -3,
+                        width: 23, height: 23, borderRadius: '50%', background: '#059669',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        cursor: 'pointer', boxShadow: '0 2px 6px rgba(5, 150, 105, 0.3)', border: '2px solid #FFFFFF'
+                      }} title="ছবি পরিবর্তন করুন">
+                        <IconCamera size={11.5} color="white" />
+                        <input type="file" accept="image/*" onChange={handlePhotoChange} style={{ display: 'none' }} />
+                      </label>
                     </div>
 
-                    {/* ROLE BADGE */}
-                    <div style={{ fontSize: 11, background: 'rgba(255,255,255,0.2)', color: '#DCFCE7', padding: '2px 10px', borderRadius: 5, display: 'inline-block', fontWeight: 800 }}>
-                      {isAdmin ? 'সিস্টেম এডমিন' : (isDoctorUser ? 'ডাক্তার' : (isManager ? 'হাসপাতাল' : (isAgent ? 'ফিল্ড পার্টনার' : (isPendingVerification ? 'যাচাইকরণাধীন' : 'রোগী'))))}
+                    {/* Name, Address & Role */}
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                        <h3 style={{ fontWeight: 800, fontSize: 16.5, margin: 0, color: '#0F172A', lineHeight: 1.25, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {displayName}
+                        </h3>
+                        <button
+                          type="button"
+                          onClick={() => openMobileSubView('profile')}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 3.5,
+                            background: '#F8FAFC',
+                            color: '#334155',
+                            border: '1px solid #E2E8F0',
+                            borderRadius: 999,
+                            padding: '4px 10px',
+                            fontSize: 11,
+                            fontWeight: 700,
+                            fontFamily: "'Hind Siliguri', sans-serif",
+                            cursor: 'pointer',
+                            flexShrink: 0
+                          }}
+                        >
+                          <IconEdit size={12.5} color="#059669" stroke={2.2} />
+                          <span>এডিট</span>
+                        </button>
+                      </div>
+
+                      <div style={{
+                        fontSize: 11.8,
+                        color: '#64748B',
+                        fontWeight: 500,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 4,
+                        marginTop: 2,
+                        marginBottom: 6,
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis'
+                      }}>
+                        <IconMapPin size={12.5} color="#059669" style={{ flexShrink: 0 }} />
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {displayAddress}
+                        </span>
+                      </div>
+
+                      <span style={{
+                        fontSize: 10.5,
+                        background: '#ECFDF5',
+                        color: '#047857',
+                        padding: '2px 9px',
+                        borderRadius: 999,
+                        fontWeight: 700,
+                        border: '1px solid #D1FAE5',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 3,
+                        lineHeight: 1.3
+                      }}>
+                        <IconShieldCheck size={11.5} stroke={2.3} />
+                        {isAdmin ? 'সিস্টেম এডমিন' : (isDoctorUser ? 'ডাক্তার' : (isManager ? 'হাসপাতাল' : (isAgent ? 'ফিল্ড পার্টনার' : (isPendingVerification ? 'যাচাইকরণাধীন' : 'রোগী'))))}
+                      </span>
                     </div>
                   </div>
                 </div>
+
+                {/* Clean 3-Column Quick Stats Strip (Non-Agent) */}
+                {!isAgent && (
+                  <div style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(3, 1fr)',
+                    borderTop: '1px solid #F1F5F9',
+                    background: '#FFFFFF'
+                  }}>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/my-appointments')}
+                      style={{
+                        appearance: 'none',
+                        background: 'transparent',
+                        border: 'none',
+                        borderRight: '1px solid #F1F5F9',
+                        padding: '10px 4px',
+                        textAlign: 'center',
+                        cursor: 'pointer',
+                        fontFamily: "'Hind Siliguri', sans-serif"
+                      }}
+                    >
+                      <div style={{ fontSize: 15, fontWeight: 800, color: '#059669', lineHeight: 1.15 }}>
+                        {toBnNum(appointments.length)}
+                      </div>
+                      <div style={{ fontSize: 10.5, fontWeight: 600, color: '#64748B', marginTop: 2 }}>
+                        অ্যাপয়েন্টমেন্ট
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => openMobileSubView('fav_doctors')}
+                      style={{
+                        appearance: 'none',
+                        background: 'transparent',
+                        border: 'none',
+                        borderRight: '1px solid #F1F5F9',
+                        padding: '10px 4px',
+                        textAlign: 'center',
+                        cursor: 'pointer',
+                        fontFamily: "'Hind Siliguri', sans-serif"
+                      }}
+                    >
+                      <div style={{ fontSize: 15, fontWeight: 800, color: '#E11D48', lineHeight: 1.15 }}>
+                        {toBnNum(favoriteDoctors.length)}
+                      </div>
+                      <div style={{ fontSize: 10.5, fontWeight: 600, color: '#64748B', marginTop: 2 }}>
+                        পছন্দের ডাক্তার
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => openMobileSubView('fav_hospitals')}
+                      style={{
+                        appearance: 'none',
+                        background: 'transparent',
+                        border: 'none',
+                        padding: '10px 4px',
+                        textAlign: 'center',
+                        cursor: 'pointer',
+                        fontFamily: "'Hind Siliguri', sans-serif"
+                      }}
+                    >
+                      <div style={{ fontSize: 15, fontWeight: 800, color: '#7C3AED', lineHeight: 1.15 }}>
+                        {toBnNum(favoriteHospitals.length)}
+                      </div>
+                      <div style={{ fontSize: 10.5, fontWeight: 600, color: '#64748B', marginTop: 2 }}>
+                        হাসপাতাল
+                      </div>
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Mobile Active Today Live Queue Summary Card */}
               {!isAgent && (
-                <div style={{ marginBottom: 18 }}>
+                <div style={{ marginBottom: 14 }}>
                   <PatientLiveQueueSummaryCard appointment={activeTodayAppt} />
                 </div>
               )}
 
-              {/* 4 CLEAN LISTING MENU BUTTONS (NO SERIAL NUMBERS, BORDER-RADIUS: 5PX) */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 24 }}>
+              {/* GROUPED NATIVE APP PROFILE MENU */}
+              <style>{`
+                .mob-prof-groups,
+                .mob-prof-groups * {
+                  user-select: none;
+                  -webkit-user-select: none;
+                  -webkit-touch-callout: none;
+                  -webkit-tap-highlight-color: transparent;
+                }
+                .mob-prof-group-label {
+                  font-size: 11.8px;
+                  font-weight: 700;
+                  color: #64748B;
+                  padding: 0 6px 6px 6px;
+                  font-family: 'Hind Siliguri', sans-serif;
+                  letter-spacing: 0.01em;
+                }
+                .mob-prof-card {
+                  background: #FFFFFF;
+                  border-radius: 18px;
+                  border: 1px solid rgba(15, 23, 42, 0.06);
+                  box-shadow: 0 6px 20px -6px rgba(15, 23, 42, 0.07), 0 1px 3px rgba(15, 23, 42, 0.03);
+                  overflow: hidden;
+                }
+                .mob-prof-row {
+                  width: 100%;
+                  appearance: none;
+                  -webkit-appearance: none;
+                  background: transparent;
+                  border: none;
+                  padding: 11px 13px;
+                  display: flex;
+                  align-items: center;
+                  justify-content: space-between;
+                  gap: 10px;
+                  cursor: pointer;
+                  text-align: left;
+                  position: relative;
+                  transition: background-color 0.14s ease;
+                  font-family: 'Hind Siliguri', sans-serif;
+                }
+                .mob-prof-row:active {
+                  background: #F8FAFC;
+                }
+                .mob-prof-row + .mob-prof-row::before {
+                  content: '';
+                  position: absolute;
+                  top: 0;
+                  left: 60px;
+                  right: 14px;
+                  height: 1px;
+                  background: #F1F5F9;
+                }
+                .mob-prof-row-left {
+                  display: flex;
+                  align-items: center;
+                  gap: 11px;
+                  min-width: 0;
+                  flex: 1;
+                }
+                .mob-prof-squircle {
+                  width: 36px;
+                  height: 36px;
+                  border-radius: 11px;
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  flex-shrink: 0;
+                  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.85);
+                }
+                .mob-prof-row-title {
+                  font-size: 13.8px;
+                  font-weight: 600;
+                  color: #1E293B;
+                  line-height: 1.25;
+                  white-space: nowrap;
+                  overflow: hidden;
+                  text-overflow: ellipsis;
+                  -webkit-font-smoothing: antialiased;
+                }
+                .mob-prof-row-sub {
+                  font-size: 11.2px;
+                  font-weight: 500;
+                  color: #64748B;
+                  line-height: 1.2;
+                  margin-top: 1px;
+                  white-space: nowrap;
+                  overflow: hidden;
+                  text-overflow: ellipsis;
+                }
+                .mob-prof-row-right {
+                  display: flex;
+                  align-items: center;
+                  gap: 6px;
+                  flex-shrink: 0;
+                }
+                .mob-prof-count-pill {
+                  background: #F1F5F9;
+                  color: #334155;
+                  font-size: 11.5px;
+                  font-weight: 700;
+                  min-width: 22px;
+                  height: 22px;
+                  padding: 0 7px;
+                  border-radius: 999px;
+                  display: inline-flex;
+                  align-items: center;
+                  justify-content: center;
+                }
+                .mob-prof-count-pill.emerald {
+                  background: #ECFDF5;
+                  color: #059669;
+                }
+              `}</style>
+
+              <div className="mob-prof-groups" style={{ display: 'flex', flexDirection: 'column', gap: 14, marginBottom: 16 }}>
                 {isAgent ? (
                   <>
-                    {/* Item 1: Agent Workspace & Dashboard */}
-                    <button
-                      onClick={() => navigate('/agent')}
-                      style={{
-                        width: '100%',
-                        padding: '16px 18px',
-                        borderRadius: 5,
-                        border: '1.5px solid #A7F3D0',
-                        background: 'linear-gradient(135deg, #ECFDF5 0%, #FFFFFF 100%)',
-                        color: '#065F46',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        fontWeight: 800,
-                        fontSize: 15,
-                        cursor: 'pointer',
-                        boxShadow: '0 4px 14px rgba(16, 185, 129, 0.08)',
-                        transition: 'all 0.25s ease'
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                        <div style={{ width: 38, height: 38, borderRadius: 5, background: '#00803D', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 3px 10px rgba(0,128,61,0.25)' }}>
-                          <IconLayoutGrid size={20} />
-                        </div>
-                        <div style={{ textAlign: 'left' }}>
-                          <div>এজেন্ট ওয়ার্কস্পেস ও ড্যাশবোর্ড</div>
-                          <div style={{ fontSize: 11.5, color: '#047857', fontWeight: 600 }}>কমিশন ওয়ালেট, অনবোর্ডিং ও পরিসংখ্যান</div>
-                        </div>
-                      </div>
-                      <div style={{ width: 28, height: 28, borderRadius: 5, background: '#D1FAE5', color: '#00803D', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <IconArrowRight size={16} />
-                      </div>
-                    </button>
+                    {/* Agent Group 1: Workspace & Onboarding */}
+                    <div>
+                      <div className="mob-prof-group-label">এজেন্ট ওয়ার্কস্পেস</div>
+                      <div className="mob-prof-card">
+                        <button type="button" className="mob-prof-row" onClick={() => navigate('/agent')}>
+                          <div className="mob-prof-row-left">
+                            <div className="mob-prof-squircle" style={{ background: 'linear-gradient(145deg, #ECFDF5 0%, #A7F3D0 100%)', color: '#059669' }}>
+                              <IconLayoutGrid size={19} stroke={2.1} />
+                            </div>
+                            <div style={{ minWidth: 0 }}>
+                              <div className="mob-prof-row-title">এজেন্ট ওয়ার্কস্পেস ও ড্যাশবোর্ড</div>
+                              <div className="mob-prof-row-sub">কমিশন ওয়ালেট, অনবোর্ডিং ও পরিসংখ্যান</div>
+                            </div>
+                          </div>
+                          <div className="mob-prof-row-right">
+                            <IconChevronRight size={17} color="#94A3B8" stroke={2.1} />
+                          </div>
+                        </button>
 
-                    {/* Item 2: Profile See Sub-Page */}
-                    <button
-                      onClick={() => openMobileSubView('profile')}
-                      style={{
-                        width: '100%',
-                        padding: '16px 18px',
-                        borderRadius: 5,
-                        border: '1.5px solid #E2E8F0',
-                        background: 'white',
-                        color: '#0F172A',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        fontWeight: 800,
-                        fontSize: 15,
-                        cursor: 'pointer',
-                        boxShadow: '0 4px 14px rgba(0,0,0,0.04)',
-                        transition: 'all 0.25s ease'
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                        <div style={{ width: 38, height: 38, borderRadius: 5, background: '#F0FDF4', color: '#00B875', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          <IconUser size={20} />
-                        </div>
-                        <span>প্রোফাইল তথ্য ও বিবরণ</span>
-                      </div>
-                      <div style={{ width: 28, height: 28, borderRadius: 5, background: '#F1F5F9', color: '#64748B', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <IconArrowRight size={16} />
-                      </div>
-                    </button>
+                        <button type="button" className="mob-prof-row" onClick={() => navigate('/agent/onboard/doctor')}>
+                          <div className="mob-prof-row-left">
+                            <div className="mob-prof-squircle" style={{ background: 'linear-gradient(145deg, #EFF6FF 0%, #BFDBFE 100%)', color: '#2563EB' }}>
+                              <IconStethoscope size={19} stroke={2.1} />
+                            </div>
+                            <div className="mob-prof-row-title">নতুন ডাক্তার অনবোর্ডিং</div>
+                          </div>
+                          <div className="mob-prof-row-right">
+                            <IconChevronRight size={17} color="#94A3B8" stroke={2.1} />
+                          </div>
+                        </button>
 
-                    {/* Item 3: Doctor Onboarding Shortcut */}
-                    <button
-                      onClick={() => navigate('/agent/onboard/doctor')}
-                      style={{
-                        width: '100%',
-                        padding: '16px 18px',
-                        borderRadius: 5,
-                        border: '1.5px solid #E2E8F0',
-                        background: 'white',
-                        color: '#0F172A',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        fontWeight: 800,
-                        fontSize: 15,
-                        cursor: 'pointer',
-                        boxShadow: '0 4px 14px rgba(0,0,0,0.04)',
-                        transition: 'all 0.25s ease'
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                        <div style={{ width: 38, height: 38, borderRadius: 5, background: '#EFF6FF', color: '#2563EB', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          <IconStethoscope size={20} />
-                        </div>
-                        <span>নতুন ডাক্তার অনবোর্ডিং</span>
-                      </div>
-                      <div style={{ width: 28, height: 28, borderRadius: 5, background: '#F1F5F9', color: '#64748B', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <IconArrowRight size={16} />
-                      </div>
-                    </button>
+                        <button type="button" className="mob-prof-row" onClick={() => navigate('/agent/onboard/hospital')}>
+                          <div className="mob-prof-row-left">
+                            <div className="mob-prof-squircle" style={{ background: 'linear-gradient(145deg, #F5F3FF 0%, #DDD6FE 100%)', color: '#7C3AED' }}>
+                              <IconBuildingHospital size={19} stroke={2.1} />
+                            </div>
+                            <div className="mob-prof-row-title">নতুন হাসপাতাল অনবোর্ডিং</div>
+                          </div>
+                          <div className="mob-prof-row-right">
+                            <IconChevronRight size={17} color="#94A3B8" stroke={2.1} />
+                          </div>
+                        </button>
 
-                    {/* Item 4: Hospital Onboarding Shortcut */}
-                    <button
-                      onClick={() => navigate('/agent/onboard/hospital')}
-                      style={{
-                        width: '100%',
-                        padding: '16px 18px',
-                        borderRadius: 5,
-                        border: '1.5px solid #E2E8F0',
-                        background: 'white',
-                        color: '#0F172A',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        fontWeight: 800,
-                        fontSize: 15,
-                        cursor: 'pointer',
-                        boxShadow: '0 4px 14px rgba(0,0,0,0.04)',
-                        transition: 'all 0.25s ease'
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                        <div style={{ width: 38, height: 38, borderRadius: 5, background: '#F5F3FF', color: '#7C3AED', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          <IconBuildingHospital size={20} />
-                        </div>
-                        <span>নতুন হাসপাতাল অনবোর্ডিং</span>
+                        <button type="button" className="mob-prof-row" onClick={() => navigate('/agent/tracker')}>
+                          <div className="mob-prof-row-left">
+                            <div className="mob-prof-squircle" style={{ background: 'linear-gradient(145deg, #FFFBEB 0%, #FDE68A 100%)', color: '#D97706' }}>
+                              <IconBookmark size={19} stroke={2.1} />
+                            </div>
+                            <div className="mob-prof-row-title">আমার অনবোর্ডিং সাবমিশনসমূহ</div>
+                          </div>
+                          <div className="mob-prof-row-right">
+                            <IconChevronRight size={17} color="#94A3B8" stroke={2.1} />
+                          </div>
+                        </button>
                       </div>
-                      <div style={{ width: 28, height: 28, borderRadius: 5, background: '#F1F5F9', color: '#64748B', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <IconArrowRight size={16} />
-                      </div>
-                    </button>
+                    </div>
 
-                    {/* Item 5: Submissions List */}
-                    <button
-                      onClick={() => navigate('/agent/tracker')}
-                      style={{
-                        width: '100%',
-                        padding: '16px 18px',
-                        borderRadius: 5,
-                        border: '1.5px solid #E2E8F0',
-                        background: 'white',
-                        color: '#0F172A',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        fontWeight: 800,
-                        fontSize: 15,
-                        cursor: 'pointer',
-                        boxShadow: '0 4px 14px rgba(0,0,0,0.04)',
-                        transition: 'all 0.25s ease'
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                        <div style={{ width: 38, height: 38, borderRadius: 5, background: '#FFFBEB', color: '#D97706', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          <IconBookmark size={20} />
-                        </div>
-                        <span>আমার অনবোর্ডিং সাবমিশনসমূহ</span>
-                      </div>
-                      <div style={{ width: 28, height: 28, borderRadius: 5, background: '#F1F5F9', color: '#64748B', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <IconArrowRight size={16} />
-                      </div>
-                    </button>
+                    {/* Agent Group 2: Account & Support */}
+                    <div>
+                      <div className="mob-prof-group-label">অ্যাকাউন্ট ও সহায়তা</div>
+                      <div className="mob-prof-card">
+                        <button type="button" className="mob-prof-row" onClick={() => openMobileSubView('profile')}>
+                          <div className="mob-prof-row-left">
+                            <div className="mob-prof-squircle" style={{ background: 'linear-gradient(145deg, #ECFDF5 0%, #A7F3D0 100%)', color: '#059669' }}>
+                              <IconUser size={19} stroke={2.1} />
+                            </div>
+                            <div className="mob-prof-row-title">প্রোফাইল তথ্য ও বিবরণ</div>
+                          </div>
+                          <div className="mob-prof-row-right">
+                            <IconChevronRight size={17} color="#94A3B8" stroke={2.1} />
+                          </div>
+                        </button>
 
-                    {/* Item 6: Support Portal */}
-                    <button
-                      onClick={() => openMobileSubView('support')}
-                      style={{
-                        width: '100%',
-                        padding: '16px 18px',
-                        borderRadius: 5,
-                        border: '1.5px solid #FEF3C7',
-                        background: 'linear-gradient(135deg, #FFFBEB 0%, #FEFCE8 100%)',
-                        color: '#0F172A',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        fontWeight: 800,
-                        fontSize: 15,
-                        cursor: 'pointer',
-                        boxShadow: '0 4px 14px rgba(245,158,11,0.08)',
-                        transition: 'all 0.25s ease'
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                        <div style={{ width: 38, height: 38, borderRadius: 5, background: '#FEF3C7', color: '#D97706', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          <IconTicket size={20} />
-                        </div>
-                        <div style={{ textAlign: 'left' }}>
-                          <div>সাপোর্ট / অভিযোগ পোর্টাল</div>
-                          <div style={{ fontSize: 11.5, fontWeight: 600, color: '#92400E', marginTop: 1 }}>টিকিট ট্র্যাক ও জমা দিন</div>
-                        </div>
+                        <button type="button" className="mob-prof-row" onClick={() => openMobileSubView('support')}>
+                          <div className="mob-prof-row-left">
+                            <div className="mob-prof-squircle" style={{ background: 'linear-gradient(145deg, #FFFBEB 0%, #FDE68A 100%)', color: '#D97706' }}>
+                              <IconTicket size={19} stroke={2.1} />
+                            </div>
+                            <div style={{ minWidth: 0 }}>
+                              <div className="mob-prof-row-title">সাপোর্ট / অভিযোগ পোর্টাল</div>
+                              <div className="mob-prof-row-sub">টিকিট ট্র্যাক ও জমা দিন</div>
+                            </div>
+                          </div>
+                          <div className="mob-prof-row-right">
+                            <IconChevronRight size={17} color="#94A3B8" stroke={2.1} />
+                          </div>
+                        </button>
+
+                        <button type="button" className="mob-prof-row" onClick={logout}>
+                          <div className="mob-prof-row-left">
+                            <div className="mob-prof-squircle" style={{ background: 'linear-gradient(145deg, #FEF2F2 0%, #FECACA 100%)', color: '#DC2626' }}>
+                              <IconLogout size={19} stroke={2.1} />
+                            </div>
+                            <div className="mob-prof-row-title" style={{ color: '#DC2626' }}>লগআউট</div>
+                          </div>
+                          <div className="mob-prof-row-right">
+                            <IconChevronRight size={17} color="#FCA5A5" stroke={2.1} />
+                          </div>
+                        </button>
                       </div>
-                      <div style={{ width: 28, height: 28, borderRadius: 5, background: '#FEF3C7', color: '#D97706', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <IconArrowRight size={16} />
-                      </div>
-                    </button>
+                    </div>
                   </>
                 ) : (
                   <>
-                    {/* Item 1: Profile See Sub-Page */}
-                <button
-                  onClick={() => openMobileSubView('profile')}
-                  style={{
-                    width: '100%',
-                    padding: '16px 18px',
-                    borderRadius: 5,
-                    border: '1.5px solid #E2E8F0',
-                    background: 'white',
-                    color: '#0F172A',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    fontWeight: 800,
-                    fontSize: 15,
-                    cursor: 'pointer',
-                    boxShadow: '0 4px 14px rgba(0,0,0,0.04)',
-                    transition: 'all 0.25s ease'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                    <div style={{ width: 38, height: 38, borderRadius: 5, background: '#F0FDF4', color: '#00B875', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <IconUser size={20} />
-                    </div>
-                    <span>প্রোফাইল তথ্য ও বিবরণ</span>
-                  </div>
-                  <div style={{ width: 28, height: 28, borderRadius: 5, background: '#F1F5F9', color: '#64748B', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <IconArrowRight size={16} />
-                  </div>
-                </button>
+                    {/* Group 1: My Account */}
+                    <div>
+                      <div className="mob-prof-group-label">আমার অ্যাকাউন্ট</div>
+                      <div className="mob-prof-card">
+                        {(isAdmin || isDoctor || isManager) && (
+                          <button type="button" className="mob-prof-row" onClick={() => navigate('/dashboard')}>
+                            <div className="mob-prof-row-left">
+                              <div className="mob-prof-squircle" style={{ background: 'linear-gradient(135deg, #10B981 0%, #059669 100%)', color: '#FFFFFF' }}>
+                                <IconLayoutGrid size={19} stroke={2.1} />
+                              </div>
+                              <div className="mob-prof-row-title" style={{ color: '#065F46', fontWeight: 700 }}>
+                                {isAdmin ? 'অ্যাডমিন প্যানেল' : (isDoctor ? 'ডাক্তার প্যানেল' : 'হাসপাতাল প্যানেল')}
+                              </div>
+                            </div>
+                            <div className="mob-prof-row-right">
+                              <IconChevronRight size={17} color="#059669" stroke={2.2} />
+                            </div>
+                          </button>
+                        )}
 
-                {/* Item 2: Appointment list -> Navigates to /my-appointments */}
-                <button
-                  onClick={() => navigate('/my-appointments')}
-                  style={{
-                    width: '100%',
-                    padding: '16px 18px',
-                    borderRadius: 5,
-                    border: '1.5px solid #E2E8F0',
-                    background: 'white',
-                    color: '#0F172A',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    fontWeight: 800,
-                    fontSize: 15,
-                    cursor: 'pointer',
-                    boxShadow: '0 4px 14px rgba(0,0,0,0.04)',
-                    transition: 'all 0.25s ease'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                    <div style={{ width: 38, height: 38, borderRadius: 5, background: '#EFF6FF', color: '#2563EB', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <IconCalendar size={20} />
-                    </div>
-                    <span>আমার অ্যাপয়েন্টমেন্টসমূহ ({toBnNum(appointments.length)})</span>
-                  </div>
-                  <div style={{ width: 28, height: 28, borderRadius: 5, background: '#F1F5F9', color: '#64748B', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <IconArrowRight size={16} />
-                  </div>
-                </button>
+                        <button type="button" className="mob-prof-row" onClick={() => openMobileSubView('profile')}>
+                          <div className="mob-prof-row-left">
+                            <div className="mob-prof-squircle" style={{ background: 'linear-gradient(145deg, #ECFDF5 0%, #A7F3D0 100%)', color: '#059669' }}>
+                              <IconUser size={19} stroke={2.1} />
+                            </div>
+                            <div className="mob-prof-row-title">প্রোফাইল তথ্য ও বিবরণ</div>
+                          </div>
+                          <div className="mob-prof-row-right">
+                            <IconChevronRight size={17} color="#94A3B8" stroke={2.1} />
+                          </div>
+                        </button>
 
-                {/* Item 2.5: Blood Donor Profile & Action */}
-                <button
-                  onClick={() => navigate('/blood-donors/register')}
-                  style={{
-                    width: '100%',
-                    padding: '16px 18px',
-                    borderRadius: 5,
-                    border: '1.5px solid #FECDD3',
-                    background: '#FFF1F2',
-                    color: '#9F1239',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    fontWeight: 800,
-                    fontSize: 15,
-                    cursor: 'pointer',
-                    boxShadow: '0 4px 14px rgba(225,29,72,0.06)',
-                    transition: 'all 0.25s ease'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                    <div style={{ width: 38, height: 38, borderRadius: 5, background: '#FFE4E6', color: '#E11D48', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <IconDroplet size={20} />
-                    </div>
-                    <span>রক্তদাতা প্রোফাইল ও রক্তদান</span>
-                  </div>
-                  <div style={{ width: 28, height: 28, borderRadius: 5, background: '#FFE4E6', color: '#E11D48', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <IconArrowRight size={16} />
-                  </div>
-                </button>
+                        <button type="button" className="mob-prof-row" onClick={() => navigate('/my-appointments')}>
+                          <div className="mob-prof-row-left">
+                            <div className="mob-prof-squircle" style={{ background: 'linear-gradient(145deg, #EFF6FF 0%, #BFDBFE 100%)', color: '#2563EB' }}>
+                              <IconCalendar size={19} stroke={2.1} />
+                            </div>
+                            <div className="mob-prof-row-title">আমার অ্যাপয়েন্টমেন্টসমূহ</div>
+                          </div>
+                          <div className="mob-prof-row-right">
+                            <span className="mob-prof-count-pill emerald">{toBnNum(appointments.length)}</span>
+                            <IconChevronRight size={17} color="#94A3B8" stroke={2.1} />
+                          </div>
+                        </button>
 
-                {/* Item 2.6: Pharmacy Profile & Management */}
-                <button
-                  onClick={() => navigate('/pharmacy-register')}
-                  style={{
-                    width: '100%',
-                    padding: '16px 18px',
-                    borderRadius: 5,
-                    border: '1.5px solid #A7F3D0',
-                    background: '#ECFDF5',
-                    color: '#065F46',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    fontWeight: 800,
-                    fontSize: 15,
-                    cursor: 'pointer',
-                    boxShadow: '0 4px 14px rgba(5,150,105,0.06)',
-                    transition: 'all 0.25s ease'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                    <div style={{ width: 38, height: 38, borderRadius: 5, background: '#D1FAE5', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <IconBuildingStore size={20} />
-                    </div>
-                    <span>ফার্মেসি প্রোফাইল ও ওষুধ সেবা</span>
-                  </div>
-                  <div style={{ width: 28, height: 28, borderRadius: 5, background: '#D1FAE5', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <IconArrowRight size={16} />
-                  </div>
-                </button>
+                        <button type="button" className="mob-prof-row" onClick={() => openMobileSubView('fav_doctors')}>
+                          <div className="mob-prof-row-left">
+                            <div className="mob-prof-squircle" style={{ background: 'linear-gradient(145deg, #FFF1F2 0%, #FECDD3 100%)', color: '#E11D48' }}>
+                              <IconStethoscope size={19} stroke={2.1} />
+                            </div>
+                            <div className="mob-prof-row-title">পছন্দের ডাক্তার</div>
+                          </div>
+                          <div className="mob-prof-row-right">
+                            <span className="mob-prof-count-pill">{toBnNum(favoriteDoctors.length)}</span>
+                            <IconChevronRight size={17} color="#94A3B8" stroke={2.1} />
+                          </div>
+                        </button>
 
-                {/* Item 2.7: Ambulance Profile & Management */}
-                <button
-                  onClick={() => navigate('/ambulance-register')}
-                  style={{
-                    width: '100%',
-                    padding: '16px 18px',
-                    borderRadius: 5,
-                    border: '1.5px solid #FECACA',
-                    background: '#FEF2F2',
-                    color: '#991B1B',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    fontWeight: 800,
-                    fontSize: 15,
-                    cursor: 'pointer',
-                    boxShadow: '0 4px 14px rgba(220,38,38,0.06)',
-                    transition: 'all 0.25s ease'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                    <div style={{ width: 38, height: 38, borderRadius: 5, background: '#FEE2E2', color: '#DC2626', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <IconAmbulance size={20} />
-                    </div>
-                    <span>অ্যাম্বুলেন্স প্রোফাইল ও জরুরি সেবা</span>
-                  </div>
-                  <div style={{ width: 28, height: 28, borderRadius: 5, background: '#FEE2E2', color: '#DC2626', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <IconArrowRight size={16} />
-                  </div>
-                </button>
-
-                {/* Item 3: Favorite Doctor List -> Saved Doctors Sub-Page */}
-                <button
-                  onClick={() => openMobileSubView('fav_doctors')}
-                  style={{
-                    width: '100%',
-                    padding: '16px 18px',
-                    borderRadius: 5,
-                    border: '1.5px solid #E2E8F0',
-                    background: 'white',
-                    color: '#0F172A',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    fontWeight: 800,
-                    fontSize: 15,
-                    cursor: 'pointer',
-                    boxShadow: '0 4px 14px rgba(0,0,0,0.04)',
-                    transition: 'all 0.25s ease'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                    <div style={{ width: 38, height: 38, borderRadius: 5, background: '#FEF2F2', color: '#EF4444', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <IconStethoscope size={20} />
-                    </div>
-                    পছন্দের ডাক্তার ({toBnNum(favoriteDoctors.length)})
-                  </div>
-                  <div style={{ width: 28, height: 28, borderRadius: 5, background: '#F1F5F9', color: '#64748B', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <IconArrowRight size={16} />
-                  </div>
-                </button>
-
-                {/* Item 4: Favorite Hospital List -> Saved Hospitals Sub-Page */}
-                <button
-                  onClick={() => openMobileSubView('fav_hospitals')}
-                  style={{
-                    width: '100%',
-                    padding: '16px 18px',
-                    borderRadius: 5,
-                    border: '1.5px solid #E2E8F0',
-                    background: 'white',
-                    color: '#0F172A',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    fontWeight: 800,
-                    fontSize: 15,
-                    cursor: 'pointer',
-                    boxShadow: '0 4px 14px rgba(0,0,0,0.04)',
-                    transition: 'all 0.25s ease'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                    <div style={{ width: 38, height: 38, borderRadius: 5, background: '#F5F3FF', color: '#7C3AED', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <IconBuildingHospital size={20} />
-                    </div>
-                    <span>পছন্দের হাসপাতাল তালিকা ({toBnNum(favoriteHospitals.length)})</span>
-                  </div>
-                  <div style={{ width: 28, height: 28, borderRadius: 5, background: '#F1F5F9', color: '#64748B', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <IconArrowRight size={16} />
-                  </div>
-                </button>
-
-                {/* Item 5: Support Ticket / অভিযোগ পোর্টাল */}
-                <button
-                  onClick={() => openMobileSubView('support')}
-                  style={{
-                    width: '100%',
-                    padding: '16px 18px',
-                    borderRadius: 5,
-                    border: '1.5px solid #FEF3C7',
-                    background: 'linear-gradient(135deg, #FFFBEB 0%, #FEFCE8 100%)',
-                    color: '#0F172A',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    fontWeight: 800,
-                    fontSize: 15,
-                    cursor: 'pointer',
-                    boxShadow: '0 4px 14px rgba(245,158,11,0.08)',
-                    transition: 'all 0.25s ease'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                    <div style={{ width: 38, height: 38, borderRadius: 5, background: '#FEF3C7', color: '#D97706', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <IconTicket size={20} />
-                    </div>
-                    <div style={{ textAlign: 'left' }}>
-                      <div>সাপোর্ট / অভিযোগ পোর্টাল</div>
-                      <div style={{ fontSize: 11.5, fontWeight: 600, color: '#92400E', marginTop: 1 }}>টিকিট ট্র্যাক ও জমা দিন</div>
-                    </div>
-                  </div>
-                  <div style={{ width: 28, height: 28, borderRadius: 5, background: '#FEF3C7', color: '#D97706', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <IconArrowRight size={16} />
-                  </div>
-                </button>
-
-                {/* Admin Panel Button — visible only for admin / doctor / manager */}
-                {(isAdmin || isDoctor || isManager) && (
-                  <button
-                    onClick={() => navigate('/dashboard')}
-                    style={{
-                      width: '100%',
-                      padding: '16px 18px',
-                      borderRadius: 5,
-                      border: '1.5px solid #A7F3D0',
-                      background: 'linear-gradient(135deg, #F0FDF4 0%, #ECFDF5 100%)',
-                      color: '#064E3B',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      fontWeight: 800,
-                      fontSize: 15,
-                      cursor: 'pointer',
-                      boxShadow: '0 4px 14px rgba(0, 184, 117, 0.08)',
-                      transition: 'all 0.25s ease'
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                      <div style={{ width: 38, height: 38, borderRadius: 5, background: '#00B875', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 3px 10px rgba(0,184,117,0.3)' }}>
-                        <IconLayoutGrid size={20} />
+                        <button type="button" className="mob-prof-row" onClick={() => openMobileSubView('fav_hospitals')}>
+                          <div className="mob-prof-row-left">
+                            <div className="mob-prof-squircle" style={{ background: 'linear-gradient(145deg, #F5F3FF 0%, #DDD6FE 100%)', color: '#7C3AED' }}>
+                              <IconBuildingHospital size={19} stroke={2.1} />
+                            </div>
+                            <div className="mob-prof-row-title">পছন্দের হাসপাতাল</div>
+                          </div>
+                          <div className="mob-prof-row-right">
+                            <span className="mob-prof-count-pill">{toBnNum(favoriteHospitals.length)}</span>
+                            <IconChevronRight size={17} color="#94A3B8" stroke={2.1} />
+                          </div>
+                        </button>
                       </div>
-                      <span>
-                        {isAdmin ? 'অ্যাডমিন প্যানেল' : (isDoctor ? 'ডাক্তার প্যানেল' : 'হাসপাতাল প্যানেল')}
-                      </span>
                     </div>
-                    <div style={{ width: 28, height: 28, borderRadius: 5, background: '#D1FAE5', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <IconArrowRight size={16} />
+
+                    {/* Group 2: Emergency & Partner Service Profiles */}
+                    <div>
+                      <div className="mob-prof-group-label">জরুরি ও সেবা প্রোফাইল</div>
+                      <div className="mob-prof-card">
+                        <button type="button" className="mob-prof-row" onClick={() => navigate('/blood-donors/register')}>
+                          <div className="mob-prof-row-left">
+                            <div className="mob-prof-squircle" style={{ background: 'linear-gradient(145deg, #FFF1F2 0%, #FECDD3 100%)', color: '#E11D48' }}>
+                              <IconDroplet size={19} stroke={2.1} />
+                            </div>
+                            <div className="mob-prof-row-title">রক্তদাতা প্রোফাইল ও রক্তদান</div>
+                          </div>
+                          <div className="mob-prof-row-right">
+                            <IconChevronRight size={17} color="#94A3B8" stroke={2.1} />
+                          </div>
+                        </button>
+
+                        <button type="button" className="mob-prof-row" onClick={() => navigate('/pharmacy-register')}>
+                          <div className="mob-prof-row-left">
+                            <div className="mob-prof-squircle" style={{ background: 'linear-gradient(145deg, #F0FDFA 0%, #99F6E4 100%)', color: '#0D9488' }}>
+                              <IconBuildingStore size={19} stroke={2.1} />
+                            </div>
+                            <div className="mob-prof-row-title">ফার্মেসি প্রোফাইল ও ওষুধ সেবা</div>
+                          </div>
+                          <div className="mob-prof-row-right">
+                            <IconChevronRight size={17} color="#94A3B8" stroke={2.1} />
+                          </div>
+                        </button>
+
+                        <button type="button" className="mob-prof-row" onClick={() => navigate('/ambulance-register')}>
+                          <div className="mob-prof-row-left">
+                            <div className="mob-prof-squircle" style={{ background: 'linear-gradient(145deg, #FEF2F2 0%, #FECACA 100%)', color: '#DC2626' }}>
+                              <IconAmbulance size={19} stroke={2.1} />
+                            </div>
+                            <div className="mob-prof-row-title">অ্যাম্বুলেন্স প্রোফাইল ও জরুরি সেবা</div>
+                          </div>
+                          <div className="mob-prof-row-right">
+                            <IconChevronRight size={17} color="#94A3B8" stroke={2.1} />
+                          </div>
+                        </button>
+                      </div>
                     </div>
-                  </button>
-                )}
+
+                    {/* Group 3: Support & Session */}
+                    <div>
+                      <div className="mob-prof-group-label">সহায়তা ও সেটিংস</div>
+                      <div className="mob-prof-card">
+                        <button type="button" className="mob-prof-row" onClick={() => openMobileSubView('support')}>
+                          <div className="mob-prof-row-left">
+                            <div className="mob-prof-squircle" style={{ background: 'linear-gradient(145deg, #FFFBEB 0%, #FDE68A 100%)', color: '#D97706' }}>
+                              <IconTicket size={19} stroke={2.1} />
+                            </div>
+                            <div style={{ minWidth: 0 }}>
+                              <div className="mob-prof-row-title">সাপোর্ট / অভিযোগ পোর্টাল</div>
+                              <div className="mob-prof-row-sub">টিকিট ট্র্যাক ও জমা দিন</div>
+                            </div>
+                          </div>
+                          <div className="mob-prof-row-right">
+                            <IconChevronRight size={17} color="#94A3B8" stroke={2.1} />
+                          </div>
+                        </button>
+
+                        <button type="button" className="mob-prof-row" onClick={logout}>
+                          <div className="mob-prof-row-left">
+                            <div className="mob-prof-squircle" style={{ background: 'linear-gradient(145deg, #FEF2F2 0%, #FECACA 100%)', color: '#DC2626' }}>
+                              <IconLogout size={19} stroke={2.1} />
+                            </div>
+                            <div className="mob-prof-row-title" style={{ color: '#DC2626' }}>লগআউট</div>
+                          </div>
+                          <div className="mob-prof-row-right">
+                            <IconChevronRight size={17} color="#FCA5A5" stroke={2.1} />
+                          </div>
+                        </button>
+                      </div>
+                    </div>
                   </>
                 )}
-
-                {/* Item 5: Logout Button */}
-                <button
-                  onClick={logout}
-                  style={{
-                    width: '100%',
-                    padding: '16px 18px',
-                    borderRadius: 5,
-                    border: '1.5px solid #FEE2E2',
-                    background: 'white',
-                    color: '#DC2626',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    fontWeight: 800,
-                    fontSize: 15,
-                    cursor: 'pointer',
-                    boxShadow: '0 4px 14px rgba(220, 38, 38, 0.04)',
-                    transition: 'all 0.25s ease'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                    <div style={{ width: 38, height: 38, borderRadius: 5, background: '#FEF2F2', color: '#DC2626', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <IconLogout size={20} />
-                    </div>
-                    <span>লগআউট</span>
-                  </div>
-                  <div style={{ width: 28, height: 28, borderRadius: 5, background: '#FEF2F2', color: '#DC2626', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <IconArrowRight size={16} />
-                  </div>
-                </button>
-
               </div>
             </>
           ) : (
             /* DEDICATED FULL MOBILE SUB-PAGE SCREEN */
-            <div>
+            <div style={{ paddingBottom: 16 }}>
+              {/* Shared Native App Sub-Page Styles */}
+              <style>{`
+                .mob-sub-surface,
+                .mob-sub-surface * {
+                  user-select: none;
+                  -webkit-user-select: none;
+                  -webkit-touch-callout: none;
+                  -webkit-tap-highlight-color: transparent;
+                }
+                .mob-sub-surface input,
+                .mob-sub-surface textarea {
+                  user-select: text;
+                  -webkit-user-select: text;
+                }
+                .mob-sub-card {
+                  background: #FFFFFF;
+                  border-radius: 18px;
+                  border: 1px solid rgba(15, 23, 42, 0.06);
+                  box-shadow: 0 6px 20px -6px rgba(15, 23, 42, 0.07), 0 1px 3px rgba(15, 23, 42, 0.03);
+                  overflow: hidden;
+                }
+                .mob-sub-row {
+                  width: 100%;
+                  appearance: none;
+                  -webkit-appearance: none;
+                  background: transparent;
+                  border: none;
+                  padding: 12px 14px;
+                  display: flex;
+                  align-items: center;
+                  justify-content: space-between;
+                  gap: 11px;
+                  cursor: pointer;
+                  text-align: left;
+                  position: relative;
+                  transition: background-color 0.14s ease;
+                  font-family: 'Hind Siliguri', sans-serif;
+                }
+                .mob-sub-row:active {
+                  background: #F8FAFC;
+                }
+                .mob-sub-row + .mob-sub-row::before {
+                  content: '';
+                  position: absolute;
+                  top: 0;
+                  left: 62px;
+                  right: 14px;
+                  height: 1px;
+                  background: #F1F5F9;
+                }
+                .mob-sub-squircle {
+                  width: 38px;
+                  height: 38px;
+                  border-radius: 12px;
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  flex-shrink: 0;
+                  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.85);
+                }
+                .mob-sub-input {
+                  width: 100%;
+                  padding: 11px 13px;
+                  border-radius: 12px;
+                  border: 1px solid #E2E8F0;
+                  outline: none;
+                  font-size: 13.5px;
+                  font-weight: 500;
+                  color: #0F172A;
+                  background: #FFFFFF;
+                  font-family: 'Hind Siliguri', 'Plus Jakarta Sans', sans-serif;
+                  box-sizing: border-box;
+                  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+                }
+                .mob-sub-input:focus {
+                  border-color: #059669;
+                  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.1);
+                }
+                .mob-sub-label {
+                  font-size: 12.5px;
+                  font-weight: 700;
+                  color: #334155;
+                  font-family: 'Hind Siliguri', sans-serif;
+                }
+              `}</style>
+
               {/* Sleek Mobile Navigation Bar (Active Sub-Page) */}
-              <div style={{
+              <div className="mob-sub-surface" style={{
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
+                gap: 8,
                 background: '#FFFFFF',
-                padding: '10px 14px',
-                borderRadius: 14,
-                border: '1px solid #E2E8F0',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.03)',
+                padding: '10px 12px',
+                borderRadius: 18,
+                border: '1px solid rgba(15, 23, 42, 0.06)',
+                boxShadow: '0 6px 20px -6px rgba(15, 23, 42, 0.07), 0 1px 3px rgba(15, 23, 42, 0.03)',
                 marginBottom: 14
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
@@ -2017,26 +2085,26 @@ function ProfilePage() {
                     style={{
                       width: 36,
                       height: 36,
-                      borderRadius: 10,
-                      background: '#F0FDF4',
-                      color: '#00B875',
-                      border: '1px solid #DCFCE7',
+                      borderRadius: 12,
+                      background: 'linear-gradient(145deg, #ECFDF5 0%, #D1FAE5 100%)',
+                      color: '#059669',
+                      border: '1px solid rgba(5, 150, 105, 0.14)',
                       display: 'inline-flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       cursor: 'pointer',
                       flexShrink: 0,
-                      transition: 'all 0.2s ease'
+                      transition: 'transform 0.15s ease'
                     }}
                     title="পেছনে ফিরে যান"
                   >
-                    <IconArrowLeft size={18} strokeWidth={2.5} />
+                    <IconArrowLeft size={18} strokeWidth={2.3} />
                   </button>
                   <div style={{ minWidth: 0 }}>
-                    <h5 style={{ margin: 0, fontWeight: 800, fontSize: 15, color: '#0F172A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <h5 style={{ margin: 0, fontWeight: 700, fontSize: 15, color: '#0F172A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontFamily: "'Hind Siliguri', sans-serif" }}>
                       {getMobileHeaderTitle()}
                     </h5>
-                    <div style={{ fontSize: 11, color: '#64748B', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4, marginTop: 1 }}>
+                    <div style={{ fontSize: 11, color: '#64748B', fontWeight: 500, display: 'flex', alignItems: 'center', gap: 4, marginTop: 1, fontFamily: "'Hind Siliguri', sans-serif" }}>
                       <span>প্রোফাইল</span>
                       {mobileSubView === 'support' && <span>› সাপোর্ট</span>}
                       {supportView && <span>› {supportView === 'new_ticket' ? 'নতুন টিকিট' : supportView === 'tracking' ? 'ট্র্যাকিং' : 'তালিকা'}</span>}
@@ -2051,13 +2119,14 @@ function ProfilePage() {
                     style={{
                       background: '#F8FAFC',
                       border: '1px solid #E2E8F0',
-                      borderRadius: 8,
-                      padding: '5px 10px',
-                      fontSize: 11.5,
+                      borderRadius: 999,
+                      padding: '5px 11px',
+                      fontSize: 11.2,
                       fontWeight: 700,
-                      color: '#64748B',
+                      color: '#475569',
                       cursor: 'pointer',
-                      whiteSpace: 'nowrap'
+                      whiteSpace: 'nowrap',
+                      fontFamily: "'Hind Siliguri', sans-serif"
                     }}
                   >
                     মূল মেনু
@@ -2486,97 +2555,66 @@ function ProfilePage() {
                 </div>
               )}
 
-              {/* SUB-PAGE 4: SUPPORT TICKET PORTAL */}
+              {/* SUB-PAGE 4: SUPPORT TICKET PORTAL (Matching Main Profile Flagship Design) */}
               {mobileSubView === 'support' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div className="mob-sub-surface" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
 
                   {/* ── LANDING PAGE ── */}
                   {supportView === null && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                      
-                      {/* Button 1: Ticket List */}
-                      <button
-                        onClick={() => openSupportView('list')}
-                        style={{
-                          width: '100%',
-                          padding: '16px 18px',
-                          borderRadius: 16,
-                          border: '1.5px solid #E2E8F0',
-                          background: '#FFFFFF',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 14,
-                          cursor: 'pointer',
-                          boxShadow: '0 4px 14px rgba(0,0,0,0.03)',
-                          transition: 'all 0.2s ease',
-                          textAlign: 'left'
-                        }}
-                      >
-                        <div style={{ width: 44, height: 44, borderRadius: 12, background: '#EFF6FF', color: '#3B82F6', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                          <IconBookmark size={22} />
-                        </div>
-                        <div style={{ flex: 1 }}>
-                          <div style={{ fontWeight: 800, fontSize: 15, color: '#0F172A', marginBottom: 2 }}>জমা দেওয়া টিকিট লিস্ট</div>
-                          <div style={{ fontSize: 12, color: '#64748B', fontWeight: 600 }}>পূর্ববর্তী সকল টিকিট দেখুন</div>
-                        </div>
-                        <IconArrowRight size={18} color="#94A3B8" />
-                      </button>
+                    <div>
+                      <div style={{ fontSize: 11.8, fontWeight: 700, color: '#64748B', padding: '0 6px 6px 6px', fontFamily: "'Hind Siliguri', sans-serif" }}>
+                        সাপোর্ট অপশনসমূহ
+                      </div>
+                      <div className="mob-sub-card">
+                        {/* Row 1: Ticket List */}
+                        <button type="button" className="mob-sub-row" onClick={() => openSupportView('list')}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: 1 }}>
+                            <div className="mob-sub-squircle" style={{ background: 'linear-gradient(145deg, #EFF6FF 0%, #BFDBFE 100%)', color: '#2563EB' }}>
+                              <IconBookmark size={19} stroke={2.1} />
+                            </div>
+                            <div style={{ minWidth: 0 }}>
+                              <div style={{ fontWeight: 600, fontSize: 14, color: '#1E293B', lineHeight: 1.25 }}>জমা দেওয়া টিকিট লিস্ট</div>
+                              <div style={{ fontSize: 11.5, color: '#64748B', fontWeight: 500, marginTop: 1 }}>পূর্ববর্তী সকল টিকিট দেখুন</div>
+                            </div>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                            {userTickets.length > 0 && (
+                              <span style={{ background: '#EFF6FF', color: '#2563EB', fontSize: 11, fontWeight: 700, minWidth: 22, height: 22, padding: '0 7px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                                {toBnNum(userTickets.length)}
+                              </span>
+                            )}
+                            <IconChevronRight size={17} color="#94A3B8" stroke={2.1} />
+                          </div>
+                        </button>
 
-                      {/* Button 2: New Ticket */}
-                      <button
-                        onClick={() => openSupportView('new_ticket')}
-                        style={{
-                          width: '100%',
-                          padding: '16px 18px',
-                          borderRadius: 16,
-                          border: '1.5px solid #E2E8F0',
-                          background: '#FFFFFF',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 14,
-                          cursor: 'pointer',
-                          boxShadow: '0 4px 14px rgba(0,0,0,0.03)',
-                          transition: 'all 0.2s ease',
-                          textAlign: 'left'
-                        }}
-                      >
-                        <div style={{ width: 44, height: 44, borderRadius: 12, background: '#F0FDF4', color: '#00B875', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                          <IconTicket size={22} />
-                        </div>
-                        <div style={{ flex: 1 }}>
-                          <div style={{ fontWeight: 800, fontSize: 15, color: '#0F172A', marginBottom: 2 }}>নতুন টিকিট / অভিযোগ</div>
-                          <div style={{ fontSize: 12, color: '#64748B', fontWeight: 600 }}>নতুন সমস্যা জমা দিন</div>
-                        </div>
-                        <IconArrowRight size={18} color="#94A3B8" />
-                      </button>
+                        {/* Row 2: New Ticket */}
+                        <button type="button" className="mob-sub-row" onClick={() => openSupportView('new_ticket')}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: 1 }}>
+                            <div className="mob-sub-squircle" style={{ background: 'linear-gradient(145deg, #ECFDF5 0%, #A7F3D0 100%)', color: '#059669' }}>
+                              <IconTicket size={19} stroke={2.1} />
+                            </div>
+                            <div style={{ minWidth: 0 }}>
+                              <div style={{ fontWeight: 600, fontSize: 14, color: '#1E293B', lineHeight: 1.25 }}>নতুন টিকিট / অভিযোগ</div>
+                              <div style={{ fontSize: 11.5, color: '#64748B', fontWeight: 500, marginTop: 1 }}>নতুন সমস্যা বা মতামত জমা দিন</div>
+                            </div>
+                          </div>
+                          <IconChevronRight size={17} color="#94A3B8" stroke={2.1} />
+                        </button>
 
-                      {/* Button 3: Track Ticket */}
-                      <button
-                        onClick={() => openSupportView('tracking')}
-                        style={{
-                          width: '100%',
-                          padding: '16px 18px',
-                          borderRadius: 16,
-                          border: '1.5px solid #E2E8F0',
-                          background: '#FFFFFF',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 14,
-                          cursor: 'pointer',
-                          boxShadow: '0 4px 14px rgba(0,0,0,0.03)',
-                          transition: 'all 0.2s ease',
-                          textAlign: 'left'
-                        }}
-                      >
-                        <div style={{ width: 44, height: 44, borderRadius: 12, background: '#FFFBEB', color: '#D97706', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                          <IconActivity size={22} />
-                        </div>
-                        <div style={{ flex: 1 }}>
-                          <div style={{ fontWeight: 800, fontSize: 15, color: '#0F172A', marginBottom: 2 }}>টিকিট ট্র্যাকিং</div>
-                          <div style={{ fontSize: 12, color: '#64748B', fontWeight: 600 }}>টিকিট আইডি দিয়ে স্ট্যাটাস দেখুন</div>
-                        </div>
-                        <IconArrowRight size={18} color="#94A3B8" />
-                      </button>
+                        {/* Row 3: Track Ticket */}
+                        <button type="button" className="mob-sub-row" onClick={() => openSupportView('tracking')}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: 1 }}>
+                            <div className="mob-sub-squircle" style={{ background: 'linear-gradient(145deg, #FFFBEB 0%, #FDE68A 100%)', color: '#D97706' }}>
+                              <IconActivity size={19} stroke={2.1} />
+                            </div>
+                            <div style={{ minWidth: 0 }}>
+                              <div style={{ fontWeight: 600, fontSize: 14, color: '#1E293B', lineHeight: 1.25 }}>টিকিট ট্র্যাকিং</div>
+                              <div style={{ fontSize: 11.5, color: '#64748B', fontWeight: 500, marginTop: 1 }}>টিকিট আইডি দিয়ে লাইভ স্ট্যাটাস দেখুন</div>
+                            </div>
+                          </div>
+                          <IconChevronRight size={17} color="#94A3B8" stroke={2.1} />
+                        </button>
+                      </div>
                     </div>
                   )}
 
@@ -2586,33 +2624,33 @@ function ProfilePage() {
 
                       {/* Success Card */}
                       {submittedTicket && (
-                        <div style={{ background: 'white', borderRadius: 20, border: '2px solid #00B875', padding: '28px 20px 24px', textAlign: 'center', boxShadow: '0 12px 40px rgba(0,184,117,0.15)' }}>
-                          <div style={{ width: 72, height: 72, borderRadius: '50%', background: 'linear-gradient(135deg, #00B875, #10B981)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px', boxShadow: '0 8px 24px rgba(0,184,117,0.3)' }}>
-                            <IconCheck size={36} color="white" strokeWidth={3} />
+                        <div className="mob-sub-card" style={{ padding: '24px 18px 20px', textAlign: 'center', borderColor: '#A7F3D0' }}>
+                          <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'linear-gradient(135deg, #00B875, #059669)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 14px', boxShadow: '0 8px 22px rgba(5, 150, 105, 0.28)' }}>
+                            <IconCheck size={32} color="white" strokeWidth={3} />
                           </div>
-                          <div style={{ fontSize: 20, fontWeight: 900, color: '#064E3B', marginBottom: 6 }}>টিকিট সফলভাবে জমা হয়েছে!</div>
-                          <div style={{ fontSize: 13.5, color: '#047857', fontWeight: 600, marginBottom: 20, lineHeight: 1.5 }}>আমাদের টিম শীঘ্রই আপনার সাথে যোগাযোগ করবে।</div>
-                          <div style={{ background: '#F0FDF4', borderRadius: 14, border: '1.5px dashed #86EFAC', padding: '14px 16px', marginBottom: 20, textAlign: 'left' }}>
-                            <div style={{ fontSize: 11.5, fontWeight: 700, color: '#64748B', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.05em' }}>আপনার টিকিট আইডি</div>
+                          <div style={{ fontSize: 18, fontWeight: 800, color: '#064E3B', marginBottom: 4, fontFamily: "'Hind Siliguri', sans-serif" }}>টিকিট সফলভাবে জমা হয়েছে!</div>
+                          <div style={{ fontSize: 13, color: '#475569', fontWeight: 500, marginBottom: 16, lineHeight: 1.5, fontFamily: "'Hind Siliguri', sans-serif" }}>আমাদের টিম শীঘ্রই আপনার সাথে যোগাযোগ করবে।</div>
+                          <div style={{ background: '#F4FDF9', borderRadius: 14, border: '1px dashed #6EE7B7', padding: '12px 14px', marginBottom: 16, textAlign: 'left' }}>
+                            <div style={{ fontSize: 11, fontWeight: 700, color: '#64748B', marginBottom: 5 }}>আপনার টিকিট আইডি</div>
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                              <div style={{ fontSize: 22, fontWeight: 900, fontFamily: 'monospace', color: '#00B875', letterSpacing: '0.06em' }}>{submittedTicket.id}</div>
-                              <button onClick={() => handleCopyTicketId(submittedTicket.id)} style={{ background: '#00B875', border: 'none', borderRadius: 10, padding: '8px 14px', fontSize: 12.5, fontWeight: 800, color: 'white', display: 'flex', alignItems: 'center', gap: 5, cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 }}>
-                                <IconCopy size={14} />
-                                {copiedTicketId ? '✓ কপি হয়েছে' : 'আইডি কপি'}
+                              <div style={{ fontSize: 19, fontWeight: 800, fontFamily: 'monospace', color: '#059669', letterSpacing: '0.05em' }}>{submittedTicket.id}</div>
+                              <button type="button" onClick={() => handleCopyTicketId(submittedTicket.id)} style={{ background: '#059669', border: 'none', borderRadius: 999, padding: '6px 12px', fontSize: 12, fontWeight: 700, color: 'white', display: 'flex', alignItems: 'center', gap: 5, cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                                <IconCopy size={13} />
+                                {copiedTicketId ? 'কপি হয়েছে' : 'আইডি কপি'}
                               </button>
                             </div>
-                            <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 4, borderTop: '1px solid #D1FAE5', paddingTop: 10 }}>
-                              <div style={{ fontSize: 12.5, color: '#475569', fontWeight: 600 }}><span style={{ color: '#334155', fontWeight: 700 }}>বিষয়:</span> {submittedTicket.subject}</div>
-                              <div style={{ fontSize: 12.5, color: '#475569', fontWeight: 600 }}><span style={{ color: '#334155', fontWeight: 700 }}>ক্যাটাগরি:</span> {submittedTicket.category}</div>
-                              <div style={{ fontSize: 12.5, color: '#475569', fontWeight: 600 }}><span style={{ color: '#334155', fontWeight: 700 }}>জরুরি মাত্রা:</span> {submittedTicket.priority}</div>
+                            <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 4, borderTop: '1px solid #D1FAE5', paddingTop: 9, fontSize: 12.2, color: '#475569' }}>
+                              <div><strong style={{ color: '#1E293B' }}>বিষয়:</strong> {submittedTicket.subject}</div>
+                              <div><strong style={{ color: '#1E293B' }}>ক্যাটাগরি:</strong> {submittedTicket.category}</div>
+                              <div><strong style={{ color: '#1E293B' }}>জরুরি মাত্রা:</strong> {submittedTicket.priority}</div>
                             </div>
                           </div>
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                            <button onClick={() => { openSupportView('tracking'); setProfileTrackId(submittedTicket.id); }} style={{ width: '100%', padding: '14px', borderRadius: 14, background: '#00B875', color: 'white', border: 'none', fontWeight: 800, fontSize: 15, cursor: 'pointer', boxShadow: '0 6px 18px rgba(0,184,117,0.25)' }}>
-                              টিকিট স্ট্যাটাস দেখুন →
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                            <button type="button" onClick={() => { openSupportView('tracking'); setProfileTrackId(submittedTicket.id); }} style={{ width: '100%', height: 44, borderRadius: 12, background: 'linear-gradient(135deg, #00B875 0%, #059669 100%)', color: 'white', border: 'none', fontWeight: 700, fontSize: 14, cursor: 'pointer', boxShadow: '0 4px 14px rgba(5, 150, 105, 0.25)', fontFamily: "'Hind Siliguri', sans-serif" }}>
+                              টিকিট স্ট্যাটাস দেখুন
                             </button>
-                            <button onClick={() => setSubmittedTicket(null)} style={{ width: '100%', padding: '12px', borderRadius: 14, background: 'white', color: '#475569', border: '1.5px solid #E2E8F0', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>
-                              নতুন টিকিট জমা দিন
+                            <button type="button" onClick={() => setSubmittedTicket(null)} style={{ width: '100%', height: 42, borderRadius: 12, background: '#F8FAFC', color: '#475569', border: '1px solid #E2E8F0', fontWeight: 600, fontSize: 13.5, cursor: 'pointer', fontFamily: "'Hind Siliguri', sans-serif" }}>
+                              আরেকটি টিকিট জমা দিন
                             </button>
                           </div>
                         </div>
@@ -2620,21 +2658,33 @@ function ProfilePage() {
 
                       {/* Form */}
                       {!submittedTicket && (
-                        <div style={{ background: 'white', borderRadius: 18, border: '1.5px solid #E2E8F0', padding: '20px 16px', boxShadow: '0 6px 20px rgba(0,0,0,0.04)' }}>
-                          <div style={{ marginBottom: 16, padding: '10px 14px', background: '#F8FAFC', borderRadius: 12, border: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', gap: 8 }}>
-                            <span style={{ fontSize: 15 }}>📝</span>
-                            <p style={{ color: '#475569', fontSize: 12.5, margin: 0, fontWeight: 600, lineHeight: 1.4 }}>আপনার যেকোনো সমস্যা বা জিজ্ঞাসা নিচে জমা দিন। আমাদের সাপোর্ট টিম দ্রুত সহায়তা করবে।</p>
+                        <div className="mob-sub-card">
+                          <div style={{
+                            padding: '12px 15px',
+                            background: 'linear-gradient(135deg, #FFFFFF 0%, #F4FDF9 100%)',
+                            borderBottom: '1px solid #F1F5F9',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 10
+                          }}>
+                            <div className="mob-sub-squircle" style={{ width: 34, height: 34, borderRadius: 10, background: 'linear-gradient(145deg, #ECFDF5 0%, #A7F3D0 100%)', color: '#059669' }}>
+                              <IconTicket size={18} stroke={2.1} />
+                            </div>
+                            <div style={{ minWidth: 0 }}>
+                              <div style={{ fontSize: 14, fontWeight: 700, color: '#0F172A', lineHeight: 1.2, fontFamily: "'Hind Siliguri', sans-serif" }}>সমস্যার তথ্য দিন</div>
+                              <div style={{ fontSize: 11.5, color: '#64748B', fontWeight: 500, fontFamily: "'Hind Siliguri', sans-serif" }}>আমাদের সাপোর্ট টিম দ্রুত সমাধান করবে</div>
+                            </div>
                           </div>
 
-                          <form onSubmit={handleSupportTicketSubmit}>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                          <form onSubmit={handleSupportTicketSubmit} style={{ padding: '14px 15px 16px' }}>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                               {/* Name */}
                               <div>
-                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-                                  <label style={{ fontSize: 13.5, fontWeight: 700, color: '#334155', margin: 0 }}>আপনার নাম <span style={{ color: '#EF4444' }}>*</span></label>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 5 }}>
+                                  <label className="mob-sub-label" style={{ margin: 0 }}>আপনার নাম <span style={{ color: '#EF4444' }}>*</span></label>
                                   {lockedTicketName && (
-                                    <span style={{ fontSize: 11, fontWeight: 700, color: '#059669', background: '#ECFDF5', padding: '2px 8px', borderRadius: 999, border: '1px solid #A7F3D0' }}>
-                                      প্রোফাইল থেকে অটো-ফিল্ড
+                                    <span style={{ fontSize: 10.5, fontWeight: 700, color: '#059669', background: '#ECFDF5', padding: '1.5px 7px', borderRadius: 999, border: '1px solid #A7F3D0' }}>
+                                      অটো-ফিল্ড
                                     </span>
                                   )}
                                 </div>
@@ -2644,30 +2694,22 @@ function ProfilePage() {
                                   value={lockedTicketName || ticketForm.name}
                                   onChange={e => { if (!lockedTicketName) setTicketForm({ ...ticketForm, name: e.target.value }) }}
                                   placeholder="উদাঃ সাকিব হাসান"
+                                  className="mob-sub-input"
                                   style={{
-                                    width: '100%',
-                                    padding: '13px 16px',
-                                    borderRadius: 14,
-                                    border: '1.5px solid #E2E8F0',
-                                    outline: 'none',
-                                    fontSize: 14.5,
-                                    fontWeight: 600,
                                     color: lockedTicketName ? '#475569' : '#0F172A',
-                                    background: lockedTicketName ? '#F1F5F9' : '#FFFFFF',
+                                    background: lockedTicketName ? '#F8FAFC' : '#FFFFFF',
                                     cursor: lockedTicketName ? 'not-allowed' : 'text',
-                                    boxShadow: '0 2px 6px rgba(0,0,0,0.02)',
-                                    boxSizing: 'border-box'
                                   }}
                                 />
                               </div>
 
                               {/* Contact */}
                               <div>
-                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-                                  <label style={{ fontSize: 13.5, fontWeight: 700, color: '#334155', margin: 0 }}>মোবাইল নম্বর / ইমেইল <span style={{ color: '#EF4444' }}>*</span></label>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 5 }}>
+                                  <label className="mob-sub-label" style={{ margin: 0 }}>মোবাইল নম্বর / ইমেইল <span style={{ color: '#EF4444' }}>*</span></label>
                                   {lockedTicketContact && (
-                                    <span style={{ fontSize: 11, fontWeight: 700, color: '#059669', background: '#ECFDF5', padding: '2px 8px', borderRadius: 999, border: '1px solid #A7F3D0' }}>
-                                      প্রোফাইল থেকে অটো-ফিল্ড
+                                    <span style={{ fontSize: 10.5, fontWeight: 700, color: '#059669', background: '#ECFDF5', padding: '1.5px 7px', borderRadius: 999, border: '1px solid #A7F3D0' }}>
+                                      অটো-ফিল্ড
                                     </span>
                                   )}
                                 </div>
@@ -2684,38 +2726,41 @@ function ProfilePage() {
                                     }}
                                     onBlur={e => { if (!lockedTicketContact) checkContactRegistration(e.target.value) }}
                                     placeholder="017XXXXXXXX / email@example.com"
+                                    className="mob-sub-input"
                                     style={{
-                                      width: '100%',
-                                      padding: '13px 16px',
-                                      borderRadius: 14,
-                                      border: contactWarning ? '1.5px solid #EF4444' : contactSuccess ? '1.5px solid #10B981' : '1.5px solid #E2E8F0',
-                                      outline: 'none',
-                                      fontSize: 14.5,
-                                      fontWeight: 600,
+                                      borderColor: contactWarning ? '#EF4444' : contactSuccess ? '#10B981' : '#E2E8F0',
                                       color: lockedTicketContact ? '#475569' : '#0F172A',
-                                      background: lockedTicketContact ? '#F1F5F9' : (contactWarning ? '#FEF2F2' : contactSuccess ? '#F0FDF4' : '#FFFFFF'),
+                                      background: lockedTicketContact ? '#F8FAFC' : (contactWarning ? '#FEF2F2' : contactSuccess ? '#F0FDF4' : '#FFFFFF'),
                                       cursor: lockedTicketContact ? 'not-allowed' : 'text',
-                                      boxShadow: '0 2px 6px rgba(0,0,0,0.02)',
-                                      boxSizing: 'border-box'
                                     }}
                                   />
-                                  {contactChecking && (<div style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', fontSize: 12, color: '#64748B' }}>যাচাই হচ্ছে...</div>)}
+                                  {contactChecking && (<div style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', fontSize: 11.5, color: '#64748B' }}>যাচাই হচ্ছে...</div>)}
                                 </div>
-                                {contactSuccess && (<div style={{ marginTop: 6, fontSize: 12.5, color: '#059669', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 5 }}><IconCheck size={15} /> {contactSuccess}</div>)}
+                                {contactSuccess && (<div style={{ marginTop: 5, fontSize: 12, color: '#059669', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4 }}><IconCheck size={14} /> {contactSuccess}</div>)}
                               </div>
 
                               {/* Category */}
                               <div style={{ position: 'relative' }}>
-                                <label style={{ fontSize: 13.5, fontWeight: 700, color: '#334155', display: 'block', marginBottom: 6 }}>সমস্যার ক্যাটাগরি <span style={{ color: '#EF4444' }}>*</span></label>
-                                <div onClick={() => { setCategoryDropdownOpen(!categoryDropdownOpen); setPriorityDropdownOpen(false); }} style={{ width: '100%', padding: '13px 16px', borderRadius: 14, border: categoryDropdownOpen ? '1.5px solid #00B875' : '1.5px solid #CBD5E1', background: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 14.5, fontWeight: 600, color: '#0F172A', cursor: 'pointer', boxShadow: categoryDropdownOpen ? '0 0 0 3px rgba(0,184,117,0.12)' : '0 2px 6px rgba(0,0,0,0.02)', boxSizing: 'border-box', userSelect: 'none' }}>
+                                <label className="mob-sub-label" style={{ display: 'block', marginBottom: 5 }}>সমস্যার ক্যাটাগরি <span style={{ color: '#EF4444' }}>*</span></label>
+                                <div
+                                  onClick={() => { setCategoryDropdownOpen(!categoryDropdownOpen); setPriorityDropdownOpen(false); }}
+                                  style={{
+                                    width: '100%', padding: '11px 13px', borderRadius: 12,
+                                    border: categoryDropdownOpen ? '1px solid #059669' : '1px solid #E2E8F0',
+                                    background: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                                    fontSize: 13.5, fontWeight: 600, color: '#1E293B', cursor: 'pointer',
+                                    boxShadow: categoryDropdownOpen ? '0 0 0 3px rgba(5,150,105,0.1)' : 'none',
+                                    boxSizing: 'border-box', fontFamily: "'Hind Siliguri', sans-serif"
+                                  }}
+                                >
                                   <span>{ticketForm.category || 'অ্যাপয়েন্টমেন্ট সমস্যা'}</span>
-                                  <IconChevronDown size={19} color="#64748B" style={{ transform: categoryDropdownOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease', flexShrink: 0 }} />
+                                  <IconChevronDown size={17} color="#64748B" style={{ transform: categoryDropdownOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease', flexShrink: 0 }} />
                                 </div>
                                 {categoryDropdownOpen && (
-                                  <div style={{ position: 'absolute', top: 'calc(100% + 6px)', left: 0, right: 0, background: '#FFFFFF', borderRadius: 14, border: '1.5px solid #E2E8F0', boxShadow: '0 10px 25px rgba(0,0,0,0.12)', zIndex: 60, overflow: 'hidden' }}>
+                                  <div style={{ position: 'absolute', top: 'calc(100% + 5px)', left: 0, right: 0, background: '#FFFFFF', borderRadius: 14, border: '1px solid #E2E8F0', boxShadow: '0 10px 24px rgba(15,23,42,0.12)', zIndex: 60, overflow: 'hidden' }}>
                                     {['অ্যাপয়েন্টমেন্ট সমস্যা', 'পেমেন্ট ও রিফান্ড', 'ভিডিও কল সমস্যা', 'ডাক্তার সম্পর্কিত তথ্য', 'অন্যান্য জিজ্ঞাসা'].map((cat, idx, arr) => {
                                       const isSelected = ticketForm.category === cat;
-                                      return (<div key={cat} onClick={() => { setTicketForm({ ...ticketForm, category: cat }); setCategoryDropdownOpen(false); }} style={{ padding: '12px 16px', fontSize: 14, fontWeight: isSelected ? 800 : 600, color: isSelected ? '#00B875' : '#1E293B', background: isSelected ? '#F0FDF4' : '#FFFFFF', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: idx !== arr.length - 1 ? '1px solid #F1F5F9' : 'none' }}><span>{cat}</span>{isSelected && <IconCheck size={16} color="#00B875" />}</div>);
+                                      return (<div key={cat} onClick={() => { setTicketForm({ ...ticketForm, category: cat }); setCategoryDropdownOpen(false); }} style={{ padding: '10px 14px', fontSize: 13.5, fontWeight: isSelected ? 700 : 500, color: isSelected ? '#059669' : '#1E293B', background: isSelected ? '#ECFDF5' : '#FFFFFF', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: idx !== arr.length - 1 ? '1px solid #F1F5F9' : 'none', fontFamily: "'Hind Siliguri', sans-serif" }}><span>{cat}</span>{isSelected && <IconCheck size={15} color="#059669" />}</div>);
                                     })}
                                   </div>
                                 )}
@@ -2723,16 +2768,26 @@ function ProfilePage() {
 
                               {/* Priority */}
                               <div style={{ position: 'relative' }}>
-                                <label style={{ fontSize: 13.5, fontWeight: 700, color: '#334155', display: 'block', marginBottom: 6 }}>জরুরি মাত্রা (Priority) <span style={{ color: '#EF4444' }}>*</span></label>
-                                <div onClick={() => { setPriorityDropdownOpen(!priorityDropdownOpen); setCategoryDropdownOpen(false); }} style={{ width: '100%', padding: '13px 16px', borderRadius: 14, border: priorityDropdownOpen ? '1.5px solid #00B875' : '1.5px solid #CBD5E1', background: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 14.5, fontWeight: 600, color: '#0F172A', cursor: 'pointer', boxShadow: priorityDropdownOpen ? '0 0 0 3px rgba(0,184,117,0.12)' : '0 2px 6px rgba(0,0,0,0.02)', boxSizing: 'border-box', userSelect: 'none' }}>
+                                <label className="mob-sub-label" style={{ display: 'block', marginBottom: 5 }}>জরুরি মাত্রা (Priority) <span style={{ color: '#EF4444' }}>*</span></label>
+                                <div
+                                  onClick={() => { setPriorityDropdownOpen(!priorityDropdownOpen); setCategoryDropdownOpen(false); }}
+                                  style={{
+                                    width: '100%', padding: '11px 13px', borderRadius: 12,
+                                    border: priorityDropdownOpen ? '1px solid #059669' : '1px solid #E2E8F0',
+                                    background: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                                    fontSize: 13.5, fontWeight: 600, color: '#1E293B', cursor: 'pointer',
+                                    boxShadow: priorityDropdownOpen ? '0 0 0 3px rgba(5,150,105,0.1)' : 'none',
+                                    boxSizing: 'border-box', fontFamily: "'Hind Siliguri', sans-serif"
+                                  }}
+                                >
                                   <span>{ticketForm.priority === 'অত্যন্ত জরুরী' ? 'অত্যন্ত জরুরী (Critical)' : ticketForm.priority === 'জরুরী' ? 'জরুরী (High Priority)' : 'সাধারণ (Normal)'}</span>
-                                  <IconChevronDown size={19} color="#64748B" style={{ transform: priorityDropdownOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease', flexShrink: 0 }} />
+                                  <IconChevronDown size={17} color="#64748B" style={{ transform: priorityDropdownOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease', flexShrink: 0 }} />
                                 </div>
                                 {priorityDropdownOpen && (
-                                  <div style={{ position: 'absolute', top: 'calc(100% + 6px)', left: 0, right: 0, background: '#FFFFFF', borderRadius: 14, border: '1.5px solid #E2E8F0', boxShadow: '0 10px 25px rgba(0,0,0,0.12)', zIndex: 60, overflow: 'hidden' }}>
+                                  <div style={{ position: 'absolute', top: 'calc(100% + 5px)', left: 0, right: 0, background: '#FFFFFF', borderRadius: 14, border: '1px solid #E2E8F0', boxShadow: '0 10px 24px rgba(15,23,42,0.12)', zIndex: 60, overflow: 'hidden' }}>
                                     {[{ value: 'সাধারণ', label: 'সাধারণ (Normal)' }, { value: 'জরুরী', label: 'জরুরী (High Priority)' }, { value: 'অত্যন্ত জরুরী', label: 'অত্যন্ত জরুরী (Critical)' }].map((p, idx, arr) => {
                                       const isSelected = ticketForm.priority === p.value;
-                                      return (<div key={p.value} onClick={() => { setTicketForm({ ...ticketForm, priority: p.value }); setPriorityDropdownOpen(false); }} style={{ padding: '12px 16px', fontSize: 14, fontWeight: isSelected ? 800 : 600, color: isSelected ? '#00B875' : '#1E293B', background: isSelected ? '#F0FDF4' : '#FFFFFF', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: idx !== arr.length - 1 ? '1px solid #F1F5F9' : 'none' }}><span>{p.label}</span>{isSelected && <IconCheck size={16} color="#00B875" />}</div>);
+                                      return (<div key={p.value} onClick={() => { setTicketForm({ ...ticketForm, priority: p.value }); setPriorityDropdownOpen(false); }} style={{ padding: '10px 14px', fontSize: 13.5, fontWeight: isSelected ? 700 : 500, color: isSelected ? '#059669' : '#1E293B', background: isSelected ? '#ECFDF5' : '#FFFFFF', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: idx !== arr.length - 1 ? '1px solid #F1F5F9' : 'none', fontFamily: "'Hind Siliguri', sans-serif" }}><span>{p.label}</span>{isSelected && <IconCheck size={15} color="#059669" />}</div>);
                                     })}
                                   </div>
                                 )}
@@ -2740,20 +2795,20 @@ function ProfilePage() {
 
                               {/* Subject */}
                               <div>
-                                <label style={{ fontSize: 13.5, fontWeight: 700, color: '#334155', display: 'block', marginBottom: 6 }}>বিষয়ের শিরোনাম <span style={{ color: '#EF4444' }}>*</span></label>
-                                <input required value={ticketForm.subject} onChange={e => setTicketForm({ ...ticketForm, subject: e.target.value })} placeholder="উদাঃ বিকাশ পেমেন্ট সম্পন্ন কিন্তু স্লট কনফার্ম হয়নি" style={{ width: '100%', padding: '13px 16px', borderRadius: 14, border: '1.5px solid #CBD5E1', outline: 'none', fontSize: 14.5, fontWeight: 600, color: '#0F172A', background: '#FFFFFF', boxShadow: '0 2px 6px rgba(0,0,0,0.02)', boxSizing: 'border-box' }} />
+                                <label className="mob-sub-label" style={{ display: 'block', marginBottom: 5 }}>বিষয়ের শিরোনাম <span style={{ color: '#EF4444' }}>*</span></label>
+                                <input required value={ticketForm.subject} onChange={e => setTicketForm({ ...ticketForm, subject: e.target.value })} placeholder="উদাঃ বিকাশ পেমেন্ট সম্পন্ন কিন্তু স্লট কনফার্ম হয়নি" className="mob-sub-input" />
                               </div>
 
                               {/* Message */}
                               <div>
-                                <label style={{ fontSize: 13.5, fontWeight: 700, color: '#334155', display: 'block', marginBottom: 6 }}>সমস্যার বিস্তারিত বিবরণ <span style={{ color: '#EF4444' }}>*</span></label>
-                                <textarea required rows={4} value={ticketForm.message} onChange={e => setTicketForm({ ...ticketForm, message: e.target.value })} placeholder="আপনার সমস্যাটি বিস্তারিত লিখুন..." style={{ width: '100%', padding: '13px 16px', borderRadius: 14, border: '1.5px solid #CBD5E1', outline: 'none', fontSize: 14.5, lineHeight: 1.5, color: '#0F172A', background: '#FFFFFF', resize: 'vertical', boxShadow: '0 2px 6px rgba(0,0,0,0.02)', boxSizing: 'border-box' }} />
+                                <label className="mob-sub-label" style={{ display: 'block', marginBottom: 5 }}>সমস্যার বিস্তারিত বিবরণ <span style={{ color: '#EF4444' }}>*</span></label>
+                                <textarea required rows={4} value={ticketForm.message} onChange={e => setTicketForm({ ...ticketForm, message: e.target.value })} placeholder="আপনার সমস্যাটি বিস্তারিত লিখুন..." className="mob-sub-input" style={{ lineHeight: 1.5, resize: 'vertical' }} />
                               </div>
 
-                              {contactWarning && (<div style={{ padding: '12px 14px', background: '#FEF2F2', border: '1px solid #FCA5A5', borderRadius: 12, color: '#991B1B', fontSize: 13, fontWeight: 600 }}>⚠️ {contactWarning}</div>)}
+                              {contactWarning && (<div style={{ padding: '10px 12px', background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: 12, color: '#991B1B', fontSize: 12.5, fontWeight: 600 }}>⚠️ {contactWarning}</div>)}
 
-                              <button type="submit" disabled={ticketSubmitting} style={{ width: '100%', padding: '14px', borderRadius: 14, background: '#00B875', color: 'white', border: 'none', fontWeight: 800, fontSize: 15.5, cursor: ticketSubmitting ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, boxShadow: '0 6px 18px rgba(0,184,117,0.25)', marginTop: 4 }}>
-                                <IconTicket size={20} />
+                              <button type="submit" disabled={ticketSubmitting} style={{ width: '100%', height: 46, borderRadius: 13, background: 'linear-gradient(135deg, #00B875 0%, #059669 100%)', color: 'white', border: 'none', fontWeight: 700, fontSize: 14.5, cursor: ticketSubmitting ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, boxShadow: '0 6px 16px rgba(5, 150, 105, 0.26)', marginTop: 2, fontFamily: "'Hind Siliguri', sans-serif" }}>
+                                <IconTicket size={18} />
                                 {ticketSubmitting ? 'জমা হচ্ছে...' : 'টিকিট সাবমিট করুন'}
                               </button>
                             </div>
@@ -2766,360 +2821,342 @@ function ProfilePage() {
                   {/* ── TRACKING VIEW ── */}
                   {supportView === 'tracking' && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                      <div style={{ background: 'white', borderRadius: 18, border: '1.5px solid #E2E8F0', padding: '20px 16px', boxShadow: '0 6px 20px rgba(0,0,0,0.04)' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
-                          <div style={{ width: 36, height: 36, borderRadius: 10, background: '#FEF3C7', color: '#D97706', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><IconActivity size={18} /></div>
+                      <div className="mob-sub-card">
+                        <div style={{
+                          padding: '13px 15px',
+                          background: 'linear-gradient(135deg, #FFFFFF 0%, #FFFDF5 100%)',
+                          borderBottom: '1px solid #F1F5F9',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 11
+                        }}>
+                          <div className="mob-sub-squircle" style={{ background: 'linear-gradient(145deg, #FFFBEB 0%, #FDE68A 100%)', color: '#D97706' }}>
+                            <IconActivity size={19} stroke={2.1} />
+                          </div>
                           <div>
-                            <div style={{ fontWeight: 800, fontSize: 15, color: '#0F172A' }}>টিকিট ট্র্যাকিং</div>
-                            <div style={{ fontSize: 12, color: '#64748B' }}>আপনার টিকিট আইডি দিয়ে স্ট্যাটাস জানুন</div>
+                            <div style={{ fontWeight: 700, fontSize: 14.5, color: '#0F172A', lineHeight: 1.2, fontFamily: "'Hind Siliguri', sans-serif" }}>টিকিট ট্র্যাকিং</div>
+                            <div style={{ fontSize: 11.8, color: '#64748B', fontWeight: 500, fontFamily: "'Hind Siliguri', sans-serif" }}>টিকিট আইডি দিয়ে লাইভ স্ট্যাটাস জানুন</div>
                           </div>
                         </div>
 
-                        <div style={{ display: 'flex', gap: 8, alignItems: 'stretch' }}>
-                          <div style={{ flex: 1, position: 'relative' }}>
-                            <input
-                              value={profileTrackId}
-                              onChange={e => {
-                                setProfileTrackId(e.target.value.toUpperCase());
-                                if (profileTrackError) setProfileTrackError('');
-                              }}
-                              placeholder="TID-XXXXXX"
-                              style={{
-                                width: '100%',
-                                height: 48,
-                                padding: '0 14px',
-                                borderRadius: 14,
-                                border: '1.5px solid #CBD5E1',
-                                outline: 'none',
-                                fontSize: 14.5,
-                                fontWeight: 700,
-                                fontFamily: 'monospace',
-                                color: '#0F172A',
-                                background: '#FFFFFF',
-                                boxSizing: 'border-box',
-                                letterSpacing: '0.04em'
-                              }}
-                            />
-                            {profileTrackId && (
-                              <button
-                                onClick={() => {
-                                  setProfileTrackId('');
-                                  setProfileTrackResult(null);
-                                  setProfileTrackError('');
+                        <div style={{ padding: '14px 15px 16px' }}>
+                          <div style={{ display: 'flex', gap: 8, alignItems: 'stretch' }}>
+                            <div style={{ flex: 1, position: 'relative' }}>
+                              <input
+                                value={profileTrackId}
+                                onChange={e => {
+                                  setProfileTrackId(e.target.value.toUpperCase());
+                                  if (profileTrackError) setProfileTrackError('');
                                 }}
+                                placeholder="TID-XXXXXX"
+                                className="mob-sub-input"
                                 style={{
-                                  position: 'absolute',
-                                  right: 10,
-                                  top: '50%',
-                                  transform: 'translateY(-50%)',
-                                  background: '#E2E8F0',
-                                  border: 'none',
-                                  borderRadius: '50%',
-                                  width: 20,
-                                  height: 20,
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  cursor: 'pointer',
-                                  color: '#64748B'
+                                  height: 44,
+                                  padding: '0 34px 0 13px',
+                                  fontWeight: 700,
+                                  fontFamily: 'monospace',
+                                  letterSpacing: '0.04em'
                                 }}
-                              >
-                                <IconX size={12} />
-                              </button>
-                            )}
-                          </div>
+                              />
+                              {profileTrackId && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setProfileTrackId('');
+                                    setProfileTrackResult(null);
+                                    setProfileTrackError('');
+                                  }}
+                                  style={{
+                                    position: 'absolute',
+                                    right: 10,
+                                    top: '50%',
+                                    transform: 'translateY(-50%)',
+                                    background: '#F1F5F9',
+                                    border: 'none',
+                                    borderRadius: '50%',
+                                    width: 22,
+                                    height: 22,
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    cursor: 'pointer',
+                                    color: '#64748B'
+                                  }}
+                                >
+                                  <IconX size={12} />
+                                </button>
+                              )}
+                            </div>
 
-                          <button
-                            onClick={handleTrackTicket}
-                            disabled={profileTrackLoading || !profileTrackId.trim()}
-                            style={{
-                              height: 48,
-                              minWidth: 105,
-                              padding: '0 16px',
-                              borderRadius: 14,
-                              background: '#00B875',
-                              color: 'white',
-                              border: 'none',
-                              fontWeight: 800,
-                              fontSize: 14,
-                              cursor: (profileTrackLoading || !profileTrackId.trim()) ? 'not-allowed' : 'pointer',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              gap: 6,
-                              whiteSpace: 'nowrap',
-                              flexShrink: 0,
-                              boxShadow: '0 4px 12px rgba(0,184,117,0.25)',
-                              opacity: (profileTrackLoading || !profileTrackId.trim()) ? 0.75 : 1
-                            }}
-                          >
-                            {profileTrackLoading ? (
-                              <>
-                                <div className="spinner-border spinner-border-sm" style={{ width: 14, height: 14, borderWidth: 2 }} />
-                                <span>খুঁজছি...</span>
-                              </>
-                            ) : (
-                              <>
-                                <IconRefresh size={16} />
-                                <span>খুঁজুন</span>
-                              </>
-                            )}
-                          </button>
-                        </div>
-
-                        {profileTrackError && (
-                          <div style={{ marginTop: 12, padding: '10px 14px', background: '#FEF2F2', border: '1px solid #FCA5A5', borderRadius: 12, color: '#991B1B', fontSize: 13, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                            <span>⚠️ {profileTrackError}</span>
-                            <button onClick={() => setProfileTrackError('')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#991B1B' }}>
-                              <IconX size={14} />
-                            </button>
-                          </div>
-                        )}
-
-                        {/* Result Output Card with Dismiss / Close Icon */}
-                        {profileTrackResult && (
-                          <div style={{
-                            marginTop: 14,
-                            padding: '16px',
-                            background: '#F8FAFC',
-                            borderRadius: 14,
-                            border: '1.5px solid #E2E8F0',
-                            position: 'relative'
-                          }}>
-                            {/* Close Button at Top-Right of Out Card */}
                             <button
-                              onClick={() => setProfileTrackResult(null)}
+                              type="button"
+                              onClick={handleTrackTicket}
+                              disabled={profileTrackLoading || !profileTrackId.trim()}
                               style={{
-                                position: 'absolute',
-                                top: 12,
-                                right: 12,
-                                width: 28,
-                                height: 28,
-                                borderRadius: 8,
-                                background: '#E2E8F0',
+                                height: 44,
+                                minWidth: 96,
+                                padding: '0 14px',
+                                borderRadius: 12,
+                                background: 'linear-gradient(135deg, #00B875 0%, #059669 100%)',
+                                color: 'white',
                                 border: 'none',
-                                color: '#475569',
+                                fontWeight: 700,
+                                fontSize: 13.5,
+                                cursor: (profileTrackLoading || !profileTrackId.trim()) ? 'not-allowed' : 'pointer',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                cursor: 'pointer',
-                                transition: 'all 0.2s ease'
+                                gap: 5,
+                                whiteSpace: 'nowrap',
+                                flexShrink: 0,
+                                boxShadow: '0 4px 12px rgba(5, 150, 105, 0.25)',
+                                opacity: (profileTrackLoading || !profileTrackId.trim()) ? 0.65 : 1,
+                                fontFamily: "'Hind Siliguri', sans-serif"
                               }}
-                              title="বন্ধ করুন"
                             >
-                              <IconX size={16} />
+                              {profileTrackLoading ? (
+                                <>
+                                  <div className="spinner-border spinner-border-sm" style={{ width: 13, height: 13, borderWidth: 2 }} />
+                                  <span>খুঁজছি...</span>
+                                </>
+                              ) : (
+                                <>
+                                  <IconRefresh size={15} />
+                                  <span>খুঁজুন</span>
+                                </>
+                              )}
                             </button>
-
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10, paddingRight: 32 }}>
-                              <span style={{
-                                background: profileTrackResult.status === 'সমাধান হয়েছে' || profileTrackResult.status === 'resolved' ? '#DCFCE7' : '#FEF3C7',
-                                color: profileTrackResult.status === 'সমাধান হয়েছে' || profileTrackResult.status === 'resolved' ? '#15803D' : '#B45309',
-                                fontWeight: 800,
-                                padding: '4px 10px',
-                                borderRadius: 99,
-                                fontSize: 12
-                              }}>
-                                {profileTrackResult.status || 'অপেক্ষমাণ (Pending)'}
-                              </span>
-                              <span style={{
-                                background: '#EFF6FF',
-                                color: '#1D4ED8',
-                                fontWeight: 700,
-                                padding: '4px 10px',
-                                borderRadius: 99,
-                                fontSize: 11.5
-                              }}>
-                                অগ্রাধিকার: {profileTrackResult.priority || 'সাধারণ'}
-                              </span>
-                            </div>
-
-                            <div style={{ fontSize: 14.5, fontWeight: 700, color: '#1E293B', marginBottom: 4 }}>
-                              <span style={{ color: '#64748B' }}>বিষয়:</span> {profileTrackResult.subject}
-                            </div>
-                            <div style={{ fontSize: 12.5, color: '#64748B', marginBottom: profileTrackResult.note ? 10 : 0 }}>
-                              তারিখ: {profileTrackResult.date || 'আজ'}
-                            </div>
-
-                            {profileTrackResult.note && (
-                              <div style={{ marginTop: 10, padding: '10px 12px', background: 'white', border: '1px solid #E2E8F0', borderRadius: 10, fontSize: 13, color: '#0F172A', fontWeight: 600, lineHeight: 1.5 }}>
-                                <div style={{ fontSize: 10.5, fontWeight: 800, color: '#00B875', marginBottom: 2, textTransform: 'uppercase' }}>সাপোর্ট নোট</div>
-                                {profileTrackResult.note}
-                              </div>
-                            )}
                           </div>
-                        )}
+
+                          {profileTrackError && (
+                            <div style={{ marginTop: 12, padding: '10px 12px', background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: 12, color: '#991B1B', fontSize: 12.5, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                              <span>⚠️ {profileTrackError}</span>
+                              <button type="button" onClick={() => setProfileTrackError('')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#991B1B' }}>
+                                <IconX size={14} />
+                              </button>
+                            </div>
+                          )}
+
+                          {/* Result Output Card */}
+                          {profileTrackResult && (
+                            <div style={{
+                              marginTop: 14,
+                              padding: '14px',
+                              background: '#F8FAFC',
+                              borderRadius: 14,
+                              border: '1px solid #E2E8F0',
+                              position: 'relative'
+                            }}>
+                              <button
+                                type="button"
+                                onClick={() => setProfileTrackResult(null)}
+                                style={{
+                                  position: 'absolute',
+                                  top: 10,
+                                  right: 10,
+                                  width: 26,
+                                  height: 26,
+                                  borderRadius: '50%',
+                                  background: '#E2E8F0',
+                                  border: 'none',
+                                  color: '#475569',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  cursor: 'pointer'
+                                }}
+                                title="বন্ধ করুন"
+                              >
+                                <IconX size={14} />
+                              </button>
+
+                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10, paddingRight: 30 }}>
+                                <span style={{
+                                  background: profileTrackResult.status === 'সমাধান হয়েছে' || profileTrackResult.status === 'resolved' ? '#DCFCE7' : '#FEF3C7',
+                                  color: profileTrackResult.status === 'সমাধান হয়েছে' || profileTrackResult.status === 'resolved' ? '#15803D' : '#B45309',
+                                  fontWeight: 700,
+                                  padding: '3px 10px',
+                                  borderRadius: 999,
+                                  fontSize: 11.5
+                                }}>
+                                  {profileTrackResult.status || 'অপেক্ষমাণ (Pending)'}
+                                </span>
+                                <span style={{
+                                  background: '#EFF6FF',
+                                  color: '#1D4ED8',
+                                  fontWeight: 600,
+                                  padding: '3px 10px',
+                                  borderRadius: 999,
+                                  fontSize: 11.2
+                                }}>
+                                  অগ্রাধিকার: {profileTrackResult.priority || 'সাধারণ'}
+                                </span>
+                              </div>
+
+                              <div style={{ fontSize: 14, fontWeight: 700, color: '#1E293B', marginBottom: 3 }}>
+                                <span style={{ color: '#64748B', fontWeight: 600 }}>বিষয়:</span> {profileTrackResult.subject}
+                              </div>
+                              <div style={{ fontSize: 12, color: '#64748B', marginBottom: profileTrackResult.note ? 10 : 0 }}>
+                                তারিখ: {profileTrackResult.date || 'আজ'}
+                              </div>
+
+                              {profileTrackResult.note && (
+                                <div style={{ marginTop: 10, padding: '10px 12px', background: '#FFFFFF', border: '1px solid #D1FAE5', borderRadius: 11, fontSize: 12.5, color: '#0F172A', fontWeight: 500, lineHeight: 1.5 }}>
+                                  <div style={{ fontSize: 10.5, fontWeight: 800, color: '#059669', marginBottom: 2 }}>সাপোর্ট নোট</div>
+                                  {profileTrackResult.note}
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
                   )}
 
                   {/* ── TICKET LIST VIEW ── */}
                   {supportView === 'list' && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                      
-                      {/* Header with Stats & Reload */}
-                      <div style={{
-                        background: 'white',
-                        borderRadius: 18,
-                        border: '1.5px solid #E2E8F0',
-                        padding: '16px 18px',
-                        boxShadow: '0 4px 14px rgba(0,0,0,0.03)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between'
-                      }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                          <div style={{ width: 38, height: 38, borderRadius: 12, background: '#EFF6FF', color: '#3B82F6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                            <IconBookmark size={20} />
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                      {/* Header Card */}
+                      <div className="mob-sub-card" style={{ padding: '12px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
+                          <div className="mob-sub-squircle" style={{ background: 'linear-gradient(145deg, #EFF6FF 0%, #BFDBFE 100%)', color: '#2563EB' }}>
+                            <IconBookmark size={19} stroke={2.1} />
                           </div>
                           <div>
-                            <div style={{ fontWeight: 900, fontSize: 16, color: '#0F172A' }}>আমার টিকিটসমূহ</div>
-                            <div style={{ fontSize: 12, color: '#64748B', fontWeight: 600 }}>
-                              মোট: {toBnNum(userTickets.length)}টি টিকিট
+                            <div style={{ fontWeight: 700, fontSize: 14.5, color: '#0F172A', lineHeight: 1.2, fontFamily: "'Hind Siliguri', sans-serif" }}>আমার টিকিটসমূহ</div>
+                            <div style={{ fontSize: 11.8, color: '#64748B', fontWeight: 500, fontFamily: "'Hind Siliguri', sans-serif" }}>
+                              মোট {toBnNum(userTickets.length)}টি টিকিট
                             </div>
                           </div>
                         </div>
 
                         <button
+                          type="button"
                           onClick={loadUserTickets}
                           disabled={loadingUserTickets}
                           style={{
-                            padding: '8px 12px',
-                            borderRadius: 10,
-                            background: '#F1F5F9',
+                            padding: '6px 12px',
+                            borderRadius: 999,
+                            background: '#F8FAFC',
                             border: '1px solid #E2E8F0',
                             color: '#475569',
                             fontWeight: 700,
-                            fontSize: 12.5,
+                            fontSize: 12,
                             cursor: loadingUserTickets ? 'not-allowed' : 'pointer',
-                            display: 'flex',
+                            display: 'inline-flex',
                             alignItems: 'center',
-                            gap: 5
+                            gap: 5,
+                            fontFamily: "'Hind Siliguri', sans-serif"
                           }}
                         >
-                          <IconRefresh size={14} className={loadingUserTickets ? 'spinner-border spinner-border-sm' : ''} />
+                          <IconRefresh size={13} className={loadingUserTickets ? 'spinner-border spinner-border-sm' : ''} />
                           <span>রিফ্রেশ</span>
                         </button>
                       </div>
 
                       {/* Loading State */}
                       {loadingUserTickets && (
-                        <div style={{ textAlign: 'center', padding: '36px 16px', background: 'white', borderRadius: 18, border: '1.5px solid #E2E8F0' }}>
-                          <div className="spinner-border text-success" style={{ width: 32, height: 32, borderWidth: 3, marginBottom: 12 }} />
-                          <div style={{ fontSize: 14, fontWeight: 700, color: '#64748B' }}>টিকিট লোড হচ্ছে...</div>
+                        <div className="mob-sub-card" style={{ textAlign: 'center', padding: '32px 16px' }}>
+                          <div className="spinner-border text-success" style={{ width: 28, height: 28, borderWidth: 2.5, marginBottom: 10 }} />
+                          <div style={{ fontSize: 13.5, fontWeight: 600, color: '#64748B' }}>টিকিট লোড হচ্ছে...</div>
                         </div>
                       )}
 
                       {/* Error State */}
                       {!loadingUserTickets && userTicketsError && (
-                        <div style={{ padding: '14px 16px', background: '#FEF2F2', border: '1.5px solid #FCA5A5', borderRadius: 16, color: '#991B1B', fontSize: 13.5, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <div style={{ padding: '12px 14px', background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: 14, color: '#991B1B', fontSize: 13, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                           <span>⚠️ {userTicketsError}</span>
-                          <button onClick={loadUserTickets} style={{ background: '#EF4444', color: 'white', border: 'none', padding: '4px 10px', borderRadius: 8, fontSize: 12, fontWeight: 800, cursor: 'pointer' }}>পুনরায় চেষ্টা করুন</button>
+                          <button type="button" onClick={loadUserTickets} style={{ background: '#DC2626', color: 'white', border: 'none', padding: '5px 10px', borderRadius: 999, fontSize: 11.5, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>আবার চেষ্টা করুন</button>
                         </div>
                       )}
 
                       {/* Cards List */}
                       {!loadingUserTickets && !userTicketsError && userTickets.length > 0 && (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                           {userTickets.map((t, idx) => {
                             const isResolved = t.status === 'resolved' || t.status === 'সমাধান হয়েছে';
                             const isProcessing = t.status === 'processing' || t.status === 'প্রক্রিয়াধীন';
                             const isClosed = t.status === 'closed' || t.status === 'বাতিল';
-                            
+
                             const statusBg = isResolved ? '#DCFCE7' : isProcessing ? '#EFF6FF' : isClosed ? '#F1F5F9' : '#FEF3C7';
                             const statusColor = isResolved ? '#15803D' : isProcessing ? '#1D4ED8' : isClosed ? '#475569' : '#B45309';
                             const statusLabel = isResolved ? 'সমাধান হয়েছে' : isProcessing ? 'প্রক্রিয়াধীন' : isClosed ? 'বন্ধ/বাতিল' : 'অপেক্ষমাণ';
 
                             return (
-                              <div
-                                key={t.id || idx}
-                                style={{
-                                  background: 'white',
-                                  borderRadius: 18,
-                                  border: '1.5px solid #E2E8F0',
-                                  padding: '16px',
-                                  boxShadow: '0 4px 16px rgba(0,0,0,0.03)',
-                                  display: 'flex',
-                                  flexDirection: 'column',
-                                  gap: 10
-                                }}
-                              >
-                                {/* Top Badges & TID */}
-                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                                    <span style={{ fontSize: 13, fontWeight: 900, fontFamily: 'monospace', color: '#00B875', background: '#F0FDF4', padding: '4px 10px', borderRadius: 8, border: '1px solid #BBF7D0' }}>
+                              <div key={t.id || idx} className="mob-sub-card" style={{ padding: '13px 14px', display: 'flex', flexDirection: 'column', gap: 9 }}>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                                    <span style={{ fontSize: 12, fontWeight: 800, fontFamily: 'monospace', color: '#059669', background: '#ECFDF5', padding: '3px 9px', borderRadius: 8, border: '1px solid #A7F3D0' }}>
                                       {t.ticket_number || ('TID-' + t.id)}
                                     </span>
                                     <button
+                                      type="button"
                                       onClick={() => handleCopyTicketId(t.ticket_number || ('TID-' + t.id))}
-                                      style={{ background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer', padding: 2 }}
+                                      style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 7, width: 24, height: 24, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#64748B', cursor: 'pointer' }}
                                       title="আইডি কপি করুন"
                                     >
-                                      <IconCopy size={15} />
+                                      <IconCopy size={13} />
                                     </button>
                                   </div>
 
-                                  <div style={{ display: 'flex', gap: 6 }}>
-                                    <span style={{ background: statusBg, color: statusColor, fontWeight: 800, padding: '3px 10px', borderRadius: 99, fontSize: 11.5 }}>
+                                  <div style={{ display: 'flex', gap: 5 }}>
+                                    <span style={{ background: statusBg, color: statusColor, fontWeight: 700, padding: '2.5px 9px', borderRadius: 999, fontSize: 11 }}>
                                       {statusLabel}
                                     </span>
                                     {t.priority && (
-                                      <span style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', color: '#64748B', fontWeight: 700, padding: '3px 8px', borderRadius: 99, fontSize: 11 }}>
+                                      <span style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', color: '#64748B', fontWeight: 600, padding: '2.5px 8px', borderRadius: 999, fontSize: 10.8 }}>
                                         {t.priority}
                                       </span>
                                     )}
                                   </div>
                                 </div>
 
-                                {/* Subject & Category */}
                                 <div>
-                                  <div style={{ fontWeight: 800, fontSize: 15, color: '#0F172A', marginBottom: 3 }}>
+                                  <div style={{ fontWeight: 700, fontSize: 14, color: '#0F172A', lineHeight: 1.3, marginBottom: 2, fontFamily: "'Hind Siliguri', sans-serif" }}>
                                     {t.subject}
                                   </div>
-                                  <div style={{ fontSize: 12.5, color: '#00B875', fontWeight: 700 }}>
-                                    📂 {t.category || 'সাধারণ'}
+                                  <div style={{ fontSize: 12, color: '#059669', fontWeight: 600, fontFamily: "'Hind Siliguri', sans-serif" }}>
+                                    {t.category || 'সাধারণ'}
                                   </div>
                                 </div>
 
-                                {/* Message */}
                                 {t.message && (
-                                  <div style={{ fontSize: 13, color: '#475569', background: '#F8FAFC', padding: '10px 12px', borderRadius: 10, border: '1px solid #F1F5F9', lineHeight: 1.45 }}>
+                                  <div style={{ fontSize: 12.5, color: '#475569', background: '#F8FAFC', padding: '9px 11px', borderRadius: 10, border: '1px solid #F1F5F9', lineHeight: 1.45 }}>
                                     {t.message}
                                   </div>
                                 )}
 
-                                {/* Admin Response / Support Note */}
                                 {t.admin_note && (
-                                  <div style={{ padding: '10px 12px', background: '#F0FDF4', border: '1px solid #86EFAC', borderRadius: 10, fontSize: 13, color: '#064E3B', fontWeight: 600, lineHeight: 1.5 }}>
-                                    <div style={{ fontSize: 10.5, fontWeight: 900, color: '#059669', marginBottom: 2, textTransform: 'uppercase' }}>
-                                      ✓ সাপোর্ট টিম নোট:
-                                    </div>
+                                  <div style={{ padding: '9px 11px', background: '#F4FDF9', border: '1px solid #A7F3D0', borderRadius: 10, fontSize: 12.5, color: '#064E3B', fontWeight: 500, lineHeight: 1.45 }}>
+                                    <div style={{ fontSize: 10.5, fontWeight: 800, color: '#059669', marginBottom: 2 }}>✓ সাপোর্ট টিম নোট</div>
                                     {t.admin_note}
                                   </div>
                                 )}
 
-                                {/* Card Footer with Date & Action */}
-                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8, borderTop: '1px solid #F1F5F9', marginTop: 2 }}>
-                                  <span style={{ fontSize: 11.5, color: '#94A3B8', fontWeight: 600 }}>
-                                    📅 {t.created_at ? new Date(t.created_at).toLocaleDateString('bn-BD', { year: 'numeric', month: 'short', day: 'numeric' }) : 'আজ'}
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8, borderTop: '1px solid #F1F5F9' }}>
+                                  <span style={{ fontSize: 11.5, color: '#94A3B8', fontWeight: 500 }}>
+                                    {t.created_at ? new Date(t.created_at).toLocaleDateString('bn-BD', { year: 'numeric', month: 'short', day: 'numeric' }) : 'আজ'}
                                   </span>
 
                                   <button
+                                    type="button"
                                     onClick={() => {
                                       setProfileTrackId(t.ticket_number || ('TID-' + t.id));
                                       openSupportView('tracking');
                                     }}
                                     style={{
-                                      background: '#00B875',
-                                      color: 'white',
-                                      border: 'none',
-                                      padding: '6px 12px',
-                                      borderRadius: 8,
-                                      fontWeight: 800,
-                                      fontSize: 12,
+                                      background: '#ECFDF5',
+                                      color: '#059669',
+                                      border: '1px solid #A7F3D0',
+                                      padding: '5px 11px',
+                                      borderRadius: 999,
+                                      fontWeight: 700,
+                                      fontSize: 11.8,
                                       cursor: 'pointer',
-                                      display: 'flex',
+                                      display: 'inline-flex',
                                       alignItems: 'center',
-                                      gap: 4
+                                      gap: 4,
+                                      fontFamily: "'Hind Siliguri', sans-serif"
                                     }}
                                   >
                                     <IconActivity size={13} />
@@ -3134,27 +3171,29 @@ function ProfilePage() {
 
                       {/* Empty State */}
                       {!loadingUserTickets && !userTicketsError && userTickets.length === 0 && (
-                        <div style={{ textAlign: 'center', padding: '36px 16px', background: 'white', borderRadius: 18, border: '1.5px dashed #CBD5E1' }}>
-                          <div style={{ width: 52, height: 52, borderRadius: '50%', background: '#F1F5F9', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
-                            <IconTicket size={26} color="#94A3B8" />
+                        <div className="mob-sub-card" style={{ textAlign: 'center', padding: '32px 18px' }}>
+                          <div className="mob-sub-squircle" style={{ width: 52, height: 52, borderRadius: 16, background: 'linear-gradient(145deg, #ECFDF5 0%, #D1FAE5 100%)', color: '#059669', margin: '0 auto 12px' }}>
+                            <IconTicket size={25} stroke={2} />
                           </div>
-                          <div style={{ fontWeight: 800, fontSize: 15.5, color: '#1E293B', marginBottom: 4 }}>কোনো টিকিট পাওয়া যায়নি</div>
-                          <div style={{ fontSize: 12.5, color: '#64748B', fontWeight: 600, marginBottom: 16 }}>আপনি পূর্বে কোনো সাপোর্ট টিকিট জমা দেননি।</div>
+                          <div style={{ fontWeight: 700, fontSize: 15, color: '#0F172A', marginBottom: 4, fontFamily: "'Hind Siliguri', sans-serif" }}>কোনো টিকিট পাওয়া যায়নি</div>
+                          <div style={{ fontSize: 12.2, color: '#64748B', fontWeight: 500, marginBottom: 16, fontFamily: "'Hind Siliguri', sans-serif" }}>আপনি এখনো কোনো সাপোর্ট টিকিট জমা দেননি।</div>
                           <button
+                            type="button"
                             onClick={() => openSupportView('new_ticket')}
                             style={{
-                              padding: '11px 20px',
-                              borderRadius: 12,
-                              background: '#00B875',
+                              padding: '10px 20px',
+                              borderRadius: 999,
+                              background: 'linear-gradient(135deg, #00B875 0%, #059669 100%)',
                               color: 'white',
                               border: 'none',
-                              fontWeight: 800,
+                              fontWeight: 700,
                               fontSize: 13.5,
                               cursor: 'pointer',
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: 6,
-                              boxShadow: '0 4px 12px rgba(0,184,117,0.25)'
+                              boxShadow: '0 4px 12px rgba(5, 150, 105, 0.25)',
+                              fontFamily: "'Hind Siliguri', sans-serif"
                             }}
                           >
                             <IconTicket size={16} />
@@ -3162,7 +3201,6 @@ function ProfilePage() {
                           </button>
                         </div>
                       )}
-
                     </div>
                   )}
 

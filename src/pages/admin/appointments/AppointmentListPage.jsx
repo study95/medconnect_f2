@@ -462,9 +462,9 @@ export default function AppointmentListPage() {
 
 
   return (
-    <div className="admin-container">
+    <div className="admin-container appt-list-page">
       <div
-        className="admin-page-header"
+        className="admin-page-header appt-page-header"
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -475,17 +475,17 @@ export default function AppointmentListPage() {
         }}
       >
         <div>
-          <h2 className="admin-page-title" style={{ color: 'var(--admin-text)', margin: 0 }}>
-            <span style={{ marginRight: 12 }}>📅</span>
+          <h2 className="admin-page-title appt-page-title" style={{ color: 'var(--admin-text)', margin: 0 }}>
+            <span style={{ marginRight: 10 }}>📅</span>
             Appointment Management
           </h2>
-          <p className="admin-page-subtitle" style={{ color: 'var(--admin-text-muted)', margin: '4px 0 0 0' }}>
+          <p className="admin-page-subtitle appt-page-subtitle" style={{ color: 'var(--admin-text-muted)', margin: '4px 0 0 0' }}>
             Track patient bookings and manage clinical schedules
           </p>
         </div>
 
         {/* Action Controls: Quick Today Filter, Print & Export */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <div className="appt-header-actions" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           {/* Today's Appointments Quick Button */}
           <button
             type="button"
@@ -542,11 +542,11 @@ export default function AppointmentListPage() {
 
       {/* Interactive KPI Badge/Stat Cards (Admin, Doctor & Hospital Panels) */}
       <div className="appointment-kpi-grid">
-        {kpiCards.map((card) => (
+        {kpiCards.map((card, idx) => (
           <div
             key={card.id}
             onClick={card.onClick}
-            className={`appointment-kpi-card ${card.isActive ? 'active' : ''}`}
+            className={`appointment-kpi-card ${idx === 0 ? 'appt-kpi-wide' : ''} ${card.isActive ? 'active' : ''}`}
             style={{
               '--kpi-color': card.color,
               '--kpi-bg': card.bgLight,
@@ -573,6 +573,7 @@ export default function AppointmentListPage() {
         ))}
       </div>
 
+      <div className="appt-list-toolbar">
       <ListToolbar
         search={search}
         onSearchChange={setSearch}
@@ -600,22 +601,22 @@ export default function AppointmentListPage() {
           roleFilter && { key: 'role', label: `Role: ${roleFilter}`, onRemove: () => setRoleFilter('') },
         ].filter(Boolean)}
       >
-        <div style={{ minWidth: 140 }}>
+        <div className="appt-filter-item" style={{ minWidth: 140 }}>
           <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--admin-text-muted)', marginBottom: 4, textTransform: 'uppercase' }}>From Date</label>
           <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} style={{ width: '100%', height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid var(--admin-border)', background: 'var(--admin-card-bg)', color: 'var(--admin-text)' }} />
         </div>
-        <div style={{ minWidth: 140 }}>
+        <div className="appt-filter-item" style={{ minWidth: 140 }}>
           <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--admin-text-muted)', marginBottom: 4, textTransform: 'uppercase' }}>To Date</label>
           <input type="date" value={dateTo} min={dateFrom || undefined} onChange={e => setDateTo(e.target.value)} style={{ width: '100%', height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid var(--admin-border)', background: 'var(--admin-card-bg)', color: 'var(--admin-text)' }} />
         </div>
-        <div style={{ minWidth: 130 }}>
+        <div className="appt-filter-item" style={{ minWidth: 130 }}>
           <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--admin-text-muted)', marginBottom: 4, textTransform: 'uppercase' }}>Month</label>
           <select value={month} onChange={e => setMonth(e.target.value)} style={{ width: '100%', height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid var(--admin-border)', background: 'var(--admin-card-bg)', color: 'var(--admin-text)' }}>
             <option value="">All Months</option>
             {months.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
           </select>
         </div>
-        <div style={{ minWidth: 110 }}>
+        <div className="appt-filter-item" style={{ minWidth: 110 }}>
           <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--admin-text-muted)', marginBottom: 4, textTransform: 'uppercase' }}>Year</label>
           <select value={year} onChange={e => setYear(e.target.value)} style={{ width: '100%', height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid var(--admin-border)', background: 'var(--admin-card-bg)', color: 'var(--admin-text)' }}>
             <option value="">All Years</option>
@@ -629,10 +630,11 @@ export default function AppointmentListPage() {
           <SearchableSelect label="Hospital" placeholder="All Hospitals" options={hospitals} value={hospitalId} onChange={setHospitalId} />
         )}
       </ListToolbar>
+      </div>
 
-      <div className="admin-card">
+      <div className="admin-card appt-data-card">
         <div
-          className="admin-card-header"
+          className="admin-card-header appt-card-header"
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -646,9 +648,10 @@ export default function AppointmentListPage() {
             <h3 className="admin-card-title" style={{ margin: 0 }}>Patient Appointments</h3>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <div className="appt-card-header-right" style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
             {selectedIds.length > 0 && (
               <div
+                className="appt-bulk-bar"
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -778,7 +781,8 @@ export default function AppointmentListPage() {
           {!loading && appointments.length === 0 ? (
             <EmptyState hasFilters={Boolean(dateFrom || dateTo || month || year || doctorId || hospitalId || roleFilter || search)} searchQuery={search} onClearFilters={clearFilters} onClearSearch={() => setSearch('')} icon="📅" title="No appointments found" description="Try selecting a different date range or reset active filters." />
           ) : (
-            <div className="admin-table-wrapper">
+            <>
+            <div className="admin-table-wrapper appt-table-wrap">
               <table className="admin-table">
                 <thead>
                   <tr>
@@ -1190,6 +1194,285 @@ export default function AppointmentListPage() {
                 </tbody>
               </table>
             </div>
+
+            {/* ── NATIVE MOBILE APPOINTMENT CARDS (≤ 640px) ── */}
+            <div className="appt-mobile-list">
+              {isAdmin && appointments.length > 0 && (
+                <div className="appt-mobile-selectbar" onClick={toggleSelectAll}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <TableCheckbox
+                      checked={!loading && isAllSelected}
+                      indeterminate={!loading && isSomeSelected && !isAllSelected}
+                      onChange={toggleSelectAll}
+                      title={isAllSelected ? 'Deselect all' : 'Select all on this page'}
+                    />
+                    <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--admin-text-muted)' }}>
+                      Select all on page
+                    </span>
+                  </div>
+                  <span style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--admin-text-muted)' }}>
+                    Page {currentPage}
+                  </span>
+                </div>
+              )}
+
+              {(loading && appointments.length === 0) ? (
+                Array.from({ length: 4 }).map((_, idx) => (
+                  <div key={`appt-mob-skel-${idx}`} className="appt-mobile-card" style={{ borderLeftColor: '#CBD5E1' }}>
+                    <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                      <div className="skeleton-box" style={{ width: 38, height: 38, borderRadius: 10 }} />
+                      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                        <div className="skeleton-box" style={{ width: '65%', height: 14, borderRadius: 4 }} />
+                        <div className="skeleton-box" style={{ width: '40%', height: 11, borderRadius: 4 }} />
+                      </div>
+                    </div>
+                    <div className="skeleton-box" style={{ width: '100%', height: 48, borderRadius: 8, marginTop: 10 }} />
+                  </div>
+                ))
+              ) : appointments.map(appt => {
+                const isSelected = selectedIds.includes(appt.id)
+                const borderColor = appt.status === 'confirmed'
+                  ? '#10B981'
+                  : appt.status === 'completed'
+                  ? '#8B5CF6'
+                  : appt.status === 'cancelled'
+                  ? '#EF4444'
+                  : '#F59E0B'
+                const patientName = appt.patient?.name || appt.patient_name || appt.user_name || 'Unknown Patient'
+                const doctorName = appt.doctor?.name || appt.doctor_name || 'No Doctor assigned'
+                const venueName = appt.hospital?.name || appt.hospital_name || appt.chamber?.name || appt.chamber?.chamber_name || appt.chamber_name || '—'
+                const bookerName = appt.created_by_name || appt.user_name || appt.booker?.name || 'Unknown'
+                const bookerPhone = appt.created_by_phone || appt.booker?.phone || appt.user?.phone || appt.patient_phone || appt.patient?.phone
+                const prescId = appt.prescription?.public_id || appt.prescription_public_id || appt.prescription_id
+                const rawDate = appt.appointment_date || appt.date
+                const isFuture = (() => {
+                  if (!rawDate) return false
+                  const d = new Date(rawDate)
+                  if (isNaN(d.getTime())) return false
+                  const today = new Date()
+                  today.setHours(0, 0, 0, 0)
+                  d.setHours(0, 0, 0, 0)
+                  return d.getTime() > today.getTime()
+                })()
+
+                return (
+                  <div
+                    key={`mob-${appt.id}`}
+                    className={`appt-mobile-card ${isSelected ? 'selected' : ''}`}
+                    style={{ borderLeftColor: borderColor }}
+                  >
+                    {/* Header: Checkbox + Avatar + Patient Name + Serial/Date */}
+                    <div className="appt-mcard-head">
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, minWidth: 0, flex: 1 }}>
+                        {isAdmin && (
+                          <div style={{ paddingTop: 2 }} onClick={e => e.stopPropagation()}>
+                            <TableCheckbox
+                              checked={isSelected}
+                              onChange={() => toggleSelectOne(appt.id)}
+                              title="Select row"
+                            />
+                          </div>
+                        )}
+                        <div className="appt-mcard-avatar">
+                          {patientName.charAt(0).toUpperCase()}
+                        </div>
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div className="appt-mcard-patient">
+                            {appt.status === 'pending' && !isSeen(appt.id, appt.public_id) && (
+                              <span
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  markSeen(appt.id, appt.public_id)
+                                }}
+                                style={{ cursor: 'pointer', display: 'inline-flex', flexShrink: 0 }}
+                                title="নতুন / অপেক্ষমাণ অ্যাপয়েন্টমেন্ট"
+                              >
+                                <PulseLight size={6.5} />
+                              </span>
+                            )}
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{patientName}</span>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 3 }}>
+                            <CompactUlid value={appt.public_id || appt.id} />
+                            <span style={{ fontSize: 10.5, fontWeight: 800, background: 'rgba(0, 168, 140, 0.12)', color: '#00876D', padding: '1px 6px', borderRadius: 5 }}>
+                              Serial-{appt.serial_number || 1}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                        <div style={{ fontSize: 11.5, fontWeight: 800, color: 'var(--admin-text)' }}>
+                          {appt.date ? new Date(appt.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '—'}
+                        </div>
+                        <div style={{ fontSize: 10.5, fontWeight: 600, color: 'var(--admin-text-muted)' }}>
+                          {appt.time || '10:00 AM'}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Relative Badge if booking for someone else */}
+                    {appt.booking_for && appt.booking_for !== 'myself' && (
+                      <div style={{ marginTop: 7, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                        <span style={{
+                          display: 'inline-flex', alignItems: 'center', padding: '1px 7px', borderRadius: 6,
+                          fontSize: 10.5, fontWeight: 700, background: '#FEF3C7', color: '#92400E', border: '1px solid #FDE68A'
+                        }}>
+                          আত্মীয় ({appt.patient_relation || appt.patient?.patient_relation || 'Relative'})
+                        </span>
+                        {(appt.user_name || appt.booker?.name) && (
+                          <span style={{ fontSize: 10.5, color: 'var(--admin-text-muted)' }}>
+                            দ্বারা: {appt.user_name || appt.booker?.name}
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Doctor & Facility 2-Col Info Box */}
+                    <div className="appt-mcard-grid">
+                      <div className="appt-mcard-box">
+                        <div className="appt-mcard-box-lbl">👨‍⚕️ Doctor</div>
+                        <div className="appt-mcard-box-val">{doctorName}</div>
+                      </div>
+                      <div className="appt-mcard-box">
+                        <div className="appt-mcard-box-lbl">🏥 Facility</div>
+                        <div className="appt-mcard-box-val">{venueName}</div>
+                      </div>
+                    </div>
+
+                    {/* Booked By + Phone Strip */}
+                    <div className="appt-mcard-booker">
+                      <span style={{ fontSize: 11, color: 'var(--admin-text-muted)' }}>
+                        {appt.created_by_role === 'patient' ? '👤' : '👨‍⚕️'} <strong style={{ color: 'var(--admin-text)' }}>{bookerName}</strong>{' '}
+                        <span style={{ fontSize: 9.5, fontWeight: 800, textTransform: 'uppercase', color: appt.created_by_role === 'patient' ? '#6366F1' : '#0D9488' }}>
+                          ({appt.created_by_role || 'PATIENT'})
+                        </span>
+                      </span>
+                      {bookerPhone && (
+                        <a href={`tel:${bookerPhone}`} style={{ fontSize: 11, fontWeight: 700, color: '#059669', textDecoration: 'none', fontFamily: 'monospace', whiteSpace: 'nowrap' }}>
+                          📞 {bookerPhone}
+                        </a>
+                      )}
+                    </div>
+
+                    {/* Fee/Payment & Status Strip */}
+                    <div className="appt-mcard-paystatus">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', minWidth: 0, flex: 1 }}>
+                        <span style={{ fontSize: 13.5, fontWeight: 900, color: 'var(--admin-text)' }}>
+                          ৳{appt.amount || appt.chamber?.fee || 500}
+                        </span>
+                        {appt.payment_status === 'Paid' ? (
+                          <span style={{
+                            display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 10.5, fontWeight: 700,
+                            background: '#DCFCE7', color: '#15803D', border: '1px solid #BBF7D0', padding: '2px 6px', borderRadius: 6
+                          }}>
+                            ✓ Paid ({appt.payment_method || 'Cash'})
+                          </span>
+                        ) : (
+                          <>
+                            <span style={{
+                              display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 10.5, fontWeight: 700,
+                              background: '#FEF3C7', color: '#92400E', border: '1px solid #FDE68A', padding: '1.5px 6px', borderRadius: 6
+                            }}>
+                              ⏳ Unpaid
+                            </span>
+                            <button
+                              type="button"
+                              disabled={changingStatus === appt.id}
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                handleQuickCashCollect(appt)
+                              }}
+                              style={{
+                                background: 'linear-gradient(135deg, #00A88C, #00C9A7)', color: '#FFFFFF', border: 'none',
+                                borderRadius: 6, padding: '2.5px 7px', fontSize: 10.5, fontWeight: 700, cursor: 'pointer',
+                                display: 'inline-flex', alignItems: 'center', gap: 3, whiteSpace: 'nowrap'
+                              }}
+                            >
+                              💵 ক্যাশ
+                            </button>
+                          </>
+                        )}
+                      </div>
+
+                      <div style={{ flexShrink: 0 }}>
+                        {appt.status === 'completed' || appt.is_payment_locked ? (
+                          <span style={{
+                            display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 10.5, fontWeight: 800,
+                            padding: '4px 8px', borderRadius: 7, background: 'rgba(16,185,129,0.12)', color: '#059669',
+                            border: '1px solid rgba(16,185,129,0.3)', whiteSpace: 'nowrap'
+                          }}>
+                            🔒 Completed
+                          </span>
+                        ) : (
+                          <select
+                            className={`status-select-minimal status-${appt.status}`}
+                            style={{ padding: '4px 8px', fontSize: 11.5 }}
+                            value={appt.status}
+                            disabled={changingStatus === appt.id}
+                            onChange={(e) => {
+                              const newStat = e.target.value
+                              if (newStat === appt.status) return
+                              setStatusModalTarget({ appt, targetStatus: newStat })
+                            }}
+                          >
+                            <option value="pending">Pending</option>
+                            <option value="confirmed">Confirmed</option>
+                            <option value="cancelled">Cancelled</option>
+                          </select>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Action Footer Row */}
+                    <div className="appt-mcard-footer">
+                      <Link
+                        to={`/admin/appointments/view/${appt.id}`}
+                        onClick={() => markSeen(appt.id, appt.public_id)}
+                        className="appt-mact-btn appt-mact-view"
+                      >
+                        👁 View
+                      </Link>
+                      {isAdmin && (
+                        <Link to={`/admin/appointments/edit/${appt.id}`} className="appt-mact-btn appt-mact-edit">
+                          ✏️ Edit
+                        </Link>
+                      )}
+                      {(isDoctor || isAdmin) && (
+                        prescId ? (
+                          <Link to={`/admin/prescriptions/view/${prescId}`} className="appt-mact-btn appt-mact-rx">
+                            Rx View
+                          </Link>
+                        ) : isFuture ? (
+                          <span className="appt-mact-btn appt-mact-rx-locked" title="Cannot create prescription before scheduled date">
+                            Rx 🔒
+                          </span>
+                        ) : (
+                          <Link
+                            to={`/admin/prescriptions/create?appointment_id=${appt.public_id || appt.id}`}
+                            state={{ appointment: appt }}
+                            className="appt-mact-btn appt-mact-rx"
+                          >
+                            + Rx
+                          </Link>
+                        )
+                      )}
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          className="appt-mact-del"
+                          title="Delete"
+                          onClick={() => setDeleteTarget(appt)}
+                        >
+                          🗑️
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+            </>
           )}
         </div>
       </div>
@@ -1439,6 +1722,293 @@ export default function AppointmentListPage() {
         }
 
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .appt-mobile-list { display: none; }
+
+        @media (max-width: 640px) {
+          .appt-list-page { padding: 0 !important; }
+          .appt-page-header {
+            margin-bottom: 12px !important;
+            gap: 10px !important;
+          }
+          .appt-page-title {
+            font-size: 18px !important;
+            line-height: 1.25 !important;
+          }
+          .appt-page-subtitle {
+            font-size: 12px !important;
+          }
+          .admin-content .appt-list-page .appt-header-actions {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 8px !important;
+            width: 100% !important;
+          }
+          .appt-header-actions button {
+            width: 100% !important;
+            justify-content: center !important;
+            padding: 8px 10px !important;
+            font-size: 11.5px !important;
+            gap: 5px !important;
+            border-radius: 10px !important;
+            white-space: nowrap !important;
+          }
+
+          /* 7 KPI Cards: Top wide 'Total' + 2x3 balanced grid */
+          .admin-content .appt-list-page .appointment-kpi-grid {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            overflow-x: visible !important;
+            padding-bottom: 0 !important;
+            gap: 7px !important;
+            margin-bottom: 12px !important;
+          }
+          .appt-list-page .appointment-kpi-card {
+            flex: unset !important;
+            width: 100% !important;
+            padding: 8px 10px !important;
+            gap: 8px !important;
+            min-height: 46px !important;
+          }
+          .appt-list-page .appointment-kpi-card.appt-kpi-wide {
+            grid-column: 1 / -1 !important;
+            padding: 9px 12px !important;
+          }
+          .appt-list-page .appointment-kpi-card.appt-kpi-wide .appointment-kpi-content {
+            flex-direction: row !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+          }
+          .appt-list-page .appointment-kpi-icon {
+            width: 28px !important;
+            height: 28px !important;
+          }
+          .appt-list-page .appointment-kpi-title {
+            font-size: 10.5px !important;
+          }
+          .appt-list-page .appointment-kpi-value {
+            font-size: 16px !important;
+          }
+
+          /* ListToolbar single-row actions + 2-col filter drawer */
+          .appt-list-toolbar .list-toolbar-actions {
+            width: 100% !important;
+            display: flex !important;
+            align-items: center !important;
+            gap: 8px !important;
+          }
+          .appt-list-toolbar .list-toolbar-filter-btn {
+            flex: 1 1 auto !important;
+            justify-content: center !important;
+          }
+          .admin-content .appt-list-page .list-toolbar-filters-grid {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 8px !important;
+          }
+          .appt-list-toolbar .appt-filter-item,
+          .appt-list-toolbar .list-toolbar-filters-grid > * {
+            min-width: 0 !important;
+            width: 100% !important;
+          }
+          .appt-list-toolbar .appt-filter-item input,
+          .appt-list-toolbar .appt-filter-item select {
+            font-size: 12px !important;
+            height: 36px !important;
+            padding: 0 7px !important;
+          }
+
+          /* Card header & bulk bar */
+          .appt-card-header {
+            padding: 12px !important;
+            gap: 8px !important;
+          }
+          .appt-card-header .admin-card-title {
+            font-size: 14.5px !important;
+          }
+          .appt-card-header-right {
+            width: 100% !important;
+            justify-content: space-between !important;
+            flex-wrap: wrap !important;
+            gap: 8px !important;
+          }
+          .appt-bulk-bar {
+            width: 100% !important;
+            justify-content: space-between !important;
+            border-radius: 12px !important;
+            padding: 6px 10px !important;
+            gap: 8px !important;
+          }
+
+          /* Swap desktop table for native mobile cards */
+          .appt-table-wrap { display: none !important; }
+          .appt-mobile-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 12px;
+          }
+          .appt-mobile-selectbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 10px;
+            border-radius: 10px;
+            background: var(--admin-bg, #F8FAFC);
+            border: 1px solid var(--admin-border, #E2E8F0);
+            cursor: pointer;
+          }
+          .appt-mobile-card {
+            background: var(--admin-card-bg, #FFFFFF);
+            border: 1px solid var(--admin-border, #E2E8F0);
+            border-left-width: 4px;
+            border-radius: 12px;
+            padding: 11px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+          }
+          .appt-mobile-card.selected {
+            background: rgba(16, 185, 129, 0.05);
+            border-color: #6EE7B7;
+          }
+          .appt-mcard-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+          }
+          .appt-mcard-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: var(--admin-bg, #F1F5F9);
+            border: 1px solid var(--admin-border, #E2E8F0);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 13px;
+            color: var(--admin-text, #0F172A);
+            flex-shrink: 0;
+          }
+          .appt-mcard-patient {
+            font-weight: 800;
+            font-size: 13.5px;
+            color: var(--admin-text, #0F172A);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            line-height: 1.25;
+            min-width: 0;
+          }
+          .admin-content .appt-list-page .appt-mcard-grid {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 6px !important;
+            margin-top: 9px !important;
+          }
+          .appt-mcard-box {
+            background: var(--admin-bg, #F8FAFC);
+            border: 1px solid var(--admin-border, #E2E8F0);
+            border-radius: 8px;
+            padding: 6px 8px;
+            min-width: 0;
+          }
+          .appt-mcard-box-lbl {
+            font-size: 9.5px;
+            font-weight: 700;
+            color: var(--admin-text-muted, #64748B);
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+          }
+          .appt-mcard-box-val {
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--admin-text, #0F172A);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-top: 2px;
+          }
+          .appt-mcard-booker {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: 7px;
+            padding: 5px 8px;
+            border-radius: 7px;
+            background: var(--admin-bg, #F8FAFC);
+          }
+          .appt-mcard-paystatus {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px dashed var(--admin-border, #E2E8F0);
+          }
+          .appt-mcard-footer {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 9px;
+            padding-top: 8px;
+            border-top: 1px solid var(--admin-border, #F1F5F9);
+          }
+          .appt-mact-btn {
+            flex: 1 1 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 6px 8px;
+            border-radius: 8px;
+            font-size: 11.5px;
+            font-weight: 700;
+            text-decoration: none;
+            white-space: nowrap;
+            border: 1px solid transparent;
+          }
+          .appt-mact-view {
+            background: #EFF6FF;
+            color: #2563EB;
+            border-color: #BFDBFE;
+          }
+          .appt-mact-edit {
+            background: #FEF3C7;
+            color: #B45309;
+            border-color: #FDE68A;
+          }
+          .appt-mact-rx {
+            background: rgba(0, 168, 140, 0.1);
+            color: #00876D;
+            border-color: rgba(0, 168, 140, 0.3);
+            font-weight: 800;
+          }
+          .appt-mact-rx-locked {
+            background: #F8FAFC;
+            color: #94A3B8;
+            border-color: #E2E8F0;
+            opacity: 0.7;
+          }
+          .appt-mact-del {
+            width: 32px;
+            height: 31px;
+            padding: 0;
+            border-radius: 8px;
+            background: #FEF2F2;
+            color: #DC2626;
+            border: 1px solid #FECACA;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            font-size: 13px;
+          }
+        }
       `}} />
     </div>
   )

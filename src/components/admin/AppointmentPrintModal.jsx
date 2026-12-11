@@ -194,6 +194,7 @@ export default function AppointmentPrintModal({
 
   return (
     <div
+      className="apm-overlay"
       style={{
         position: 'fixed',
         inset: 0,
@@ -208,6 +209,7 @@ export default function AppointmentPrintModal({
       onClick={onClose}
     >
       <div
+        className="apm-dialog"
         style={{
           background: '#FFFFFF',
           borderRadius: 18,
@@ -224,6 +226,7 @@ export default function AppointmentPrintModal({
       >
         {/* MODAL TOOLBAR HEADER */}
         <div
+          className="apm-header"
           style={{
             padding: '16px 24px',
             borderBottom: '1px solid #E2E8F0',
@@ -235,8 +238,9 @@ export default function AppointmentPrintModal({
             background: '#F8FAFC'
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div className="apm-title-row" style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
             <div
+              className="apm-icon"
               style={{
                 width: 38,
                 height: 38,
@@ -245,26 +249,36 @@ export default function AppointmentPrintModal({
                 color: '#059669',
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'center'
+                justifyContent: 'center',
+                flexShrink: 0
               }}
             >
               <Printer size={20} />
             </div>
-            <div>
-              <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: '#0F172A' }}>
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <h3 className="apm-title" style={{ margin: 0, fontSize: 17, fontWeight: 800, color: '#0F172A' }}>
                 অ্যাপয়েন্টমেন্ট প্রিন্ট ও রিপোর্ট প্রিভিউ
               </h3>
-              <p style={{ margin: 0, fontSize: 12, color: '#64748B' }}>
+              <p className="apm-sub" style={{ margin: 0, fontSize: 12, color: '#64748B' }}>
                 মোট {dataToPrint.length} টি অ্যাপয়েন্টমেন্ট প্রস্তুত
                 {fetchingAll && ' (সম্পূর্ণ ডেটা লোড হচ্ছে...)'}
               </p>
             </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="apm-close-mobile"
+              aria-label="Close"
+            >
+              <X size={18} />
+            </button>
           </div>
 
           {/* ACTION BUTTONS */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <div className="apm-actions" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             {total > appointments.length && (
               <div
+                className="apm-scope-toggle"
                 style={{
                   display: 'flex',
                   background: '#E2E8F0',
@@ -307,81 +321,87 @@ export default function AppointmentPrintModal({
               </div>
             )}
 
-            <button
-              type="button"
-              onClick={handleExportCsv}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '8px 13px',
-                borderRadius: 10,
-                border: '1.5px solid #CBD5E1',
-                background: '#FFFFFF',
-                color: '#334155',
-                fontSize: 12.5,
-                fontWeight: 700,
-                cursor: 'pointer',
-                transition: 'all 0.15s'
-              }}
-              title="Export as Excel compatible CSV"
-            >
-              <FileSpreadsheet size={15} color="#16A34A" />
-              <span>Excel / CSV</span>
-            </button>
+            <div className="apm-export-btns" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="apm-btn"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '8px 13px',
+                  borderRadius: 10,
+                  border: '1.5px solid #CBD5E1',
+                  background: '#FFFFFF',
+                  color: '#334155',
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  transition: 'all 0.15s'
+                }}
+                title="Export as Excel compatible CSV"
+              >
+                <FileSpreadsheet size={15} color="#16A34A" />
+                <span>Excel / CSV</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={handleDownloadPdf}
-              disabled={downloadingPdf || fetchingAll}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '8px 14px',
-                borderRadius: 10,
-                border: downloadingPdf ? '1.5px solid #0284C7' : '1.5px solid #E2E8F0',
-                background: downloadingPdf ? '#F0F9FF' : '#F8FAFC',
-                color: downloadingPdf ? '#0284C7' : '#0F172A',
-                fontSize: 12.5,
-                fontWeight: 700,
-                cursor: downloadingPdf || fetchingAll ? 'not-allowed' : 'pointer',
-                transition: 'all 0.15s'
-              }}
-              title="Download direct PDF file"
-            >
-              {downloadingPdf ? <Loader2 size={15} className="animate-spin" color="#0284C7" /> : <FileText size={15} color="#0284C7" />}
-              <span>{downloadingPdf ? 'ডাউনলোড হচ্ছে...' : 'PDF ডাউনলোড'}</span>
-            </button>
+              <button
+                type="button"
+                onClick={handleDownloadPdf}
+                disabled={downloadingPdf || fetchingAll}
+                className="apm-btn"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '8px 14px',
+                  borderRadius: 10,
+                  border: downloadingPdf ? '1.5px solid #0284C7' : '1.5px solid #E2E8F0',
+                  background: downloadingPdf ? '#F0F9FF' : '#F8FAFC',
+                  color: downloadingPdf ? '#0284C7' : '#0F172A',
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  cursor: downloadingPdf || fetchingAll ? 'not-allowed' : 'pointer',
+                  transition: 'all 0.15s'
+                }}
+                title="Download direct PDF file"
+              >
+                {downloadingPdf ? <Loader2 size={15} className="animate-spin" color="#0284C7" /> : <FileText size={15} color="#0284C7" />}
+                <span>{downloadingPdf ? 'ডাউনলোড...' : 'PDF ডাউনলোড'}</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => handlePrint()}
-              disabled={fetchingAll}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 7,
-                padding: '8px 18px',
-                borderRadius: 10,
-                border: 'none',
-                background: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
-                color: '#FFFFFF',
-                fontSize: 13,
-                fontWeight: 800,
-                cursor: fetchingAll ? 'not-allowed' : 'pointer',
-                boxShadow: '0 4px 12px rgba(5, 150, 105, 0.25)',
-                transition: 'all 0.15s'
-              }}
-              title="Print document or save using browser dialog"
-            >
-              {fetchingAll ? <Loader2 size={16} className="animate-spin" /> : <Printer size={16} />}
-              <span>প্রিন্ট করুন</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => handlePrint()}
+                disabled={fetchingAll}
+                className="apm-btn apm-btn-print"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 7,
+                  padding: '8px 18px',
+                  borderRadius: 10,
+                  border: 'none',
+                  background: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
+                  color: '#FFFFFF',
+                  fontSize: 13,
+                  fontWeight: 800,
+                  cursor: fetchingAll ? 'not-allowed' : 'pointer',
+                  boxShadow: '0 4px 12px rgba(5, 150, 105, 0.25)',
+                  transition: 'all 0.15s'
+                }}
+                title="Print document or save using browser dialog"
+              >
+                {fetchingAll ? <Loader2 size={16} className="animate-spin" /> : <Printer size={16} />}
+                <span>প্রিন্ট করুন</span>
+              </button>
+            </div>
 
             <button
               type="button"
               onClick={onClose}
+              className="apm-close-desktop"
               style={{
                 border: 'none',
                 background: '#F1F5F9',
@@ -401,11 +421,18 @@ export default function AppointmentPrintModal({
           </div>
         </div>
 
+        {/* MOBILE SCROLL HINT */}
+        <div className="apm-mobile-scroll-hint">
+          ← A4 প্রিন্ট শিট দেখতে ডানে-বামে স্ক্রল করুন →
+        </div>
+
         {/* PRINT PREVIEW BODY */}
         <div
+          className="apm-preview-body"
           style={{
             flex: 1,
             overflowY: 'auto',
+            overflowX: 'auto',
             background: '#F1F5F9',
             padding: '24px 20px',
             display: 'flex',
@@ -642,9 +669,78 @@ export default function AppointmentPrintModal({
               </div>
             </div>
 
-            {/* PRINT CSS OVERRIDES */}
+            {/* PRINT CSS OVERRIDES & MOBILE RESPONSIVE PREVIEW */}
             <style>{`
+              .apm-close-mobile { display: none; }
+              .apm-mobile-scroll-hint { display: none; }
+              @media (max-width: 640px) {
+                .apm-overlay { padding: 8px !important; }
+                .apm-dialog { border-radius: 14px !important; max-height: 96vh !important; }
+                .apm-header { padding: 12px !important; gap: 10px !important; }
+                .apm-title-row { width: 100% !important; }
+                .apm-icon { width: 34px !important; height: 34px !important; }
+                .apm-title { font-size: 14px !important; line-height: 1.25 !important; }
+                .apm-sub { font-size: 11px !important; }
+                .apm-close-desktop { display: none !important; }
+                .apm-close-mobile {
+                  display: flex !important;
+                  align-items: center;
+                  justify-content: center;
+                  width: 32px;
+                  height: 32px;
+                  border-radius: 8px;
+                  border: none;
+                  background: #E2E8F0;
+                  color: #475569;
+                  flex-shrink: 0;
+                  cursor: pointer;
+                }
+                .apm-actions { width: 100% !important; gap: 8px !important; }
+                .apm-scope-toggle {
+                  width: 100% !important;
+                  display: grid !important;
+                  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                }
+                .apm-scope-toggle button {
+                  padding: 6px 8px !important;
+                  font-size: 11.5px !important;
+                  text-align: center !important;
+                }
+                .apm-export-btns {
+                  width: 100% !important;
+                  display: grid !important;
+                  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+                  gap: 6px !important;
+                }
+                .apm-btn {
+                  justify-content: center !important;
+                  padding: 7px 6px !important;
+                  font-size: 11px !important;
+                  gap: 4px !important;
+                  white-space: nowrap !important;
+                }
+                .apm-mobile-scroll-hint {
+                  display: block;
+                  text-align: center;
+                  font-size: 11px;
+                  font-weight: 700;
+                  color: #475569;
+                  background: #E2E8F0;
+                  padding: 5px 10px;
+                }
+                .apm-preview-body {
+                  padding: 10px !important;
+                  justify-content: flex-start !important;
+                  -webkit-overflow-scrolling: touch;
+                }
+                .appointment-print-sheet {
+                  min-width: 720px !important;
+                  min-height: auto !important;
+                  padding: 18px 16px !important;
+                }
+              }
               @media print {
+                .apm-mobile-scroll-hint { display: none !important; }
                 body {
                   background: white !important;
                   margin: 0 !important;
@@ -653,6 +749,7 @@ export default function AppointmentPrintModal({
                   print-color-adjust: exact !important;
                 }
                 .appointment-print-sheet {
+                  min-width: 0 !important;
                   max-width: 100% !important;
                   box-shadow: none !important;
                   padding: 8mm 6mm !important;

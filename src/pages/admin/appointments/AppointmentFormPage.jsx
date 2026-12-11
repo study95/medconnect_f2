@@ -140,19 +140,19 @@ export default function AppointmentFormPage() {
   )
 
   return (
-    <div className="admin-container" style={{ maxWidth: 1000 }}>
-      <div className="admin-page-header">
+    <div className="admin-container afp-page" style={{ maxWidth: 1000 }}>
+      <div className="admin-page-header afp-header">
         <div>
-          <h2 className="admin-page-title" style={{ color: 'var(--admin-text)' }}>
-            <span style={{ marginRight: 12 }}>✨</span>
+          <h2 className="admin-page-title afp-title" style={{ color: 'var(--admin-text)' }}>
+            <span style={{ marginRight: 10 }}>✨</span>
             {isEdit ? 'Edit Appointment' : 'New Appointment'}
           </h2>
-          <p className="admin-page-subtitle" style={{ color: 'var(--admin-text-muted)' }}>Fill in the details to schedule a new clinical visit</p>
+          <p className="admin-page-subtitle afp-sub" style={{ color: 'var(--admin-text-muted)' }}>Fill in the details to schedule a new clinical visit</p>
         </div>
-        <button type="button" onClick={() => { if (window.history.state && window.history.state.idx > 0) { navigate(-1) } else { navigate('/admin/appointments') } }} className="admin-btn admin-btn-outline" style={{ cursor: 'pointer' }}>Cancel</button>
+        <button type="button" onClick={() => { if (window.history.state && window.history.state.idx > 0) { navigate(-1) } else { navigate('/admin/appointments') } }} className="admin-btn admin-btn-outline afp-cancel-top" style={{ cursor: 'pointer' }}>← Back</button>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: 32 }}>
+      <div className="afp-main-grid" style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: 32 }}>
         {/* Main Form Area */}
         <div className="admin-card">
           <div className="admin-card-header">
@@ -160,7 +160,7 @@ export default function AppointmentFormPage() {
           </div>
           <div className="admin-card-body">
             <form onSubmit={handleSubmit}>
-              <div style={{ marginBottom: 24 }}>
+              <div className="afp-field-block" style={{ marginBottom: 24 }}>
                 <SearchableSelect 
                   label="Select Patient *" 
                   options={patients.map(p => ({ id: p.id, name: p.name, subtext: p.phone }))} 
@@ -173,14 +173,14 @@ export default function AppointmentFormPage() {
                   <button 
                     type="button" 
                     onClick={() => setShowWalkIn(true)}
-                    style={{ background: 'none', border: 'none', color: 'var(--admin-primary)', fontSize: 12, fontWeight: 700, padding: '8px 0', cursor: 'pointer' }}
+                    style={{ background: 'none', border: 'none', color: 'var(--admin-primary)', fontSize: 12.5, fontWeight: 700, padding: '8px 0', cursor: 'pointer' }}
                   >
                     + Add as New Walk-in Patient
                   </button>
                 )}
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, marginBottom: 24 }}>
+              <div className="afp-doc-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, marginBottom: 24 }}>
                 <SearchableSelect 
                   label="Assign Doctor *" 
                   options={doctors.map(d => ({ id: d.id, name: d.name, subtext: d.specialty?.name }))} 
@@ -191,7 +191,7 @@ export default function AppointmentFormPage() {
                   disabled={isDoctor}
                 />
                 
-                <div className="admin-form-group">
+                <div className="admin-form-group" style={{ marginBottom: 0 }}>
                   <label className="admin-form-label">Hospital/Chamber *</label>
                   <select 
                     className="admin-form-select" 
@@ -209,8 +209,8 @@ export default function AppointmentFormPage() {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 24, marginBottom: 24 }}>
-                <div className="admin-form-group">
+              <div className="afp-datetime-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 24, marginBottom: 24 }}>
+                <div className="admin-form-group afp-date-full" style={{ marginBottom: 0 }}>
                   <label className="admin-form-label">Appointment Date *</label>
                   <input 
                     type="date" 
@@ -221,7 +221,7 @@ export default function AppointmentFormPage() {
                   />
                   {errors.date && <div className="admin-form-error">{errors.date[0]}</div>}
                 </div>
-                <div className="admin-form-group">
+                <div className="admin-form-group" style={{ marginBottom: 0 }}>
                   <label className="admin-form-label">Time</label>
                   <input 
                     type="text" 
@@ -232,7 +232,7 @@ export default function AppointmentFormPage() {
                     style={{ background: 'var(--admin-card-bg)', color: 'var(--admin-text)', border: '1px solid var(--admin-border)' }}
                   />
                 </div>
-                <div className="admin-form-group">
+                <div className="admin-form-group" style={{ marginBottom: 0 }}>
                   <label className="admin-form-label">Serial # (Optional)</label>
                   <input 
                     type="text" 
@@ -245,7 +245,7 @@ export default function AppointmentFormPage() {
                 </div>
               </div>
 
-              <div className="admin-form-group" style={{ marginBottom: 32 }}>
+              <div className="admin-form-group afp-notes-block" style={{ marginBottom: 32 }}>
                 <label className="admin-form-label">Administrative Notes</label>
                 <textarea 
                   className="admin-form-input" 
@@ -257,7 +257,7 @@ export default function AppointmentFormPage() {
                 />
               </div>
 
-              <div style={{ display: 'flex', gap: 12 }}>
+              <div className="afp-submit-bar" style={{ display: 'flex', gap: 12 }}>
                 <button type="submit" className="admin-btn admin-btn-primary" disabled={saving} style={{ padding: '12px 32px' }}>
                   {saving ? 'Saving...' : isEdit ? 'Update Appointment' : 'Confirm Booking'}
                 </button>
@@ -294,8 +294,8 @@ export default function AppointmentFormPage() {
 
       {/* Walk-in Patient Modal */}
       {showWalkIn && (
-        <div className="modal-overlay">
-          <div className="admin-card premium-modal" style={{ maxWidth: 450, padding: 32, background: 'var(--admin-card-bg)' }}>
+        <div className="modal-overlay afp-modal-overlay">
+          <div className="admin-card premium-modal afp-walkin-modal" style={{ width: '100%', maxWidth: 450, padding: 32, background: 'var(--admin-card-bg)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
               <h3 style={{ margin: 0, fontWeight: 800, color: 'var(--admin-text)' }}>New Patient Record</h3>
               <button onClick={() => setShowWalkIn(false)} style={{ border: 'none', background: 'var(--admin-bg)', width: 32, height: 32, borderRadius: 8, cursor: 'pointer', color: 'var(--admin-text)' }}>✕</button>
@@ -327,6 +327,40 @@ export default function AppointmentFormPage() {
           background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px);
           display: flex; align-items: center; justify-content: center;
           z-index: 9999; padding: 20px;
+        }
+        @media (max-width: 640px) {
+          .afp-page { padding: 0 !important; }
+          .afp-header {
+            align-items: flex-start !important;
+            gap: 10px !important;
+            margin-bottom: 14px !important;
+          }
+          .afp-title { font-size: 19px !important; }
+          .afp-sub { font-size: 12px !important; }
+          .afp-cancel-top { padding: 7px 12px !important; font-size: 12.5px !important; flex-shrink: 0 !important; }
+          .afp-main-grid { gap: 14px !important; }
+          .afp-page .admin-card-header { padding: 12px 14px !important; }
+          .afp-page .admin-card-body { padding: 14px !important; }
+          .afp-field-block { margin-bottom: 14px !important; }
+          .afp-doc-grid { gap: 14px !important; margin-bottom: 14px !important; }
+          .admin-content .afp-page .afp-datetime-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 10px !important;
+            margin-bottom: 14px !important;
+          }
+          .afp-datetime-grid .afp-date-full { grid-column: 1 / -1 !important; }
+          .afp-notes-block { margin-bottom: 16px !important; }
+          .afp-submit-bar {
+            flex-direction: column !important;
+            gap: 8px !important;
+          }
+          .afp-submit-bar button {
+            width: 100% !important;
+            padding: 11px 16px !important;
+            justify-content: center !important;
+          }
+          .afp-modal-overlay { padding: 12px !important; }
+          .afp-walkin-modal { padding: 18px 16px !important; }
         }
       `}} />
     </div>

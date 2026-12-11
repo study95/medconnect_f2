@@ -4502,7 +4502,7 @@ export default function PrescriptionFormPage() {
           {/* Keyboard Shortcuts Button */}
           <button 
             type="button" 
-            className="dr-btn-white" 
+            className="dr-btn-white dr-hide-mobile-kbd" 
             onClick={() => setShowShortcutsModal(true)}
           >
             <Keyboard size={14} /> Keyboard Shortcuts
@@ -7491,11 +7491,11 @@ export default function PrescriptionFormPage() {
       {showPreviewModal && (
         <div className="dr-modal-backdrop" onClick={() => setShowPreviewModal(false)}>
           <div className="dr-modal-card dr-preview-modal-card" onClick={e => e.stopPropagation()} style={{ maxWidth: 920 }}>
-            <div className="dr-modal-header">
+            <div className="dr-modal-header dr-preview-modal-header">
               <div className="dr-modal-title">
                 <Eye size={18} color="#2563eb" /> Live Digital Prescription Preview
               </div>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <div className="dr-preview-modal-actions" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: '#f8fafc', padding: '3px 8px', borderRadius: 6, border: '1px solid #e2e8f0' }}>
                   <span style={{ fontSize: 11, fontWeight: 700, color: '#475569' }}>Template:</span>
                   <select 

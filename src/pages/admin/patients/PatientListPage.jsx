@@ -111,12 +111,12 @@ function SearchableSelect({ label, options, value, onChange, placeholder, disabl
     .sort((a, b) => (a.name || '').localeCompare(b.name || ''))
 
   return (
-    <div style={{ position: 'relative', flex: '1 1 180px', opacity: disabled ? 0.6 : 1 }}>
+    <div className="searchable-select-container" ref={dropdownRef} style={{ position: 'relative', flex: '1 1 180px', opacity: disabled ? 0.6 : 1 }}>
       <label style={{ fontSize: 11, fontWeight: 700, color: 'var(--admin-text-muted)', display: 'block', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.05em' }}>{label}</label>
       <div 
         className="status-select" 
         style={{ 
-          display: 'flex', justifyContent: 'space-between', alignItems: 'center', 
+          display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6,
           cursor: disabled ? 'not-allowed' : 'pointer', background: 'var(--admin-card-bg)', 
           height: 42, padding: '0 14px', border: '1px solid var(--admin-border)', borderRadius: 10, 
           fontSize: 13, fontWeight: 500, boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)', transition: 'all 0.2s',
@@ -124,10 +124,10 @@ function SearchableSelect({ label, options, value, onChange, placeholder, disabl
         }}
         onClick={() => !disabled && setIsOpen(!isOpen)}
       >
-        <span style={{ color: selectedOption ? 'var(--admin-text)' : 'var(--admin-text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <span style={{ color: selectedOption ? 'var(--admin-text)' : 'var(--admin-text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
           {selectedOption ? selectedOption.name : placeholder}
         </span>
-        <span style={{ fontSize: 10, color: 'var(--admin-text-muted)' }}>{isOpen ? '▲' : '▼'}</span>
+        <span style={{ fontSize: 10, color: 'var(--admin-text-muted)', flexShrink: 0 }}>{isOpen ? '▲' : '▼'}</span>
       </div>
 
       {isOpen && (
@@ -362,6 +362,7 @@ export default function PatientListPage() {
       </div>
 
       <ListToolbar
+        className="pt-list-toolbar"
         search={search}
         onSearchChange={setSearch}
         searchPlaceholder="Search by ID, patient name, phone, email, blood group, location..."
@@ -383,7 +384,7 @@ export default function PatientListPage() {
         ].filter(Boolean)}
         actions={
           isAdmin && (
-            <Link to="/admin/patients/create" className="admin-btn admin-btn-primary" style={{ height: 38, display: 'inline-flex', alignItems: 'center' }}>
+            <Link to="/admin/patients/create" className="admin-btn admin-btn-primary pt-add-btn" style={{ height: 38, display: 'inline-flex', alignItems: 'center' }}>
               + Register New Patient
             </Link>
           )
@@ -393,9 +394,10 @@ export default function PatientListPage() {
         <SearchableSelect label="District" placeholder="All Districts" options={districts} value={districtId} onChange={setDistrictId} disabled={!divisionId} />
         <SearchableSelect label="Upazila" placeholder="All Upazilas" options={upazilas} value={upazilaId} onChange={setUpazilaId} disabled={!districtId} />
         <SearchableSelect label="Union" placeholder="All Unions" options={unions} value={unionId} onChange={setUnionId} disabled={!upazilaId} />
-        <div style={{ minWidth: 140, flex: '1 1 140px' }}>
+        <div className="pt-filter-field" style={{ minWidth: 140, flex: '1 1 140px' }}>
           <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--admin-text-muted)', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Blood Group</label>
           <select
+            className="status-select"
             value={bloodGroupFilter}
             onChange={e => setBloodGroupFilter(e.target.value)}
             style={{
@@ -418,9 +420,10 @@ export default function PatientListPage() {
             ))}
           </select>
         </div>
-        <div style={{ minWidth: 130, flex: '1 1 130px' }}>
+        <div className="pt-filter-field" style={{ minWidth: 130, flex: '1 1 130px' }}>
           <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--admin-text-muted)', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Gender</label>
           <select
+            className="status-select"
             value={genderFilter}
             onChange={e => setGenderFilter(e.target.value)}
             style={{
@@ -443,10 +446,11 @@ export default function PatientListPage() {
             <option value="Other">Other</option>
           </select>
         </div>
-        <div style={{ minWidth: 140, flex: '1 1 140px' }}>
+        <div className="pt-filter-field" style={{ minWidth: 140, flex: '1 1 140px' }}>
           <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--admin-text-muted)', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Registered From</label>
           <input
             type="date"
+            className="status-select"
             value={dateFrom}
             onChange={e => setDateFrom(e.target.value)}
             style={{
@@ -462,10 +466,11 @@ export default function PatientListPage() {
             }}
           />
         </div>
-        <div style={{ minWidth: 140, flex: '1 1 140px' }}>
+        <div className="pt-filter-field" style={{ minWidth: 140, flex: '1 1 140px' }}>
           <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--admin-text-muted)', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Registered To</label>
           <input
             type="date"
+            className="status-select"
             value={dateTo}
             onChange={e => setDateTo(e.target.value)}
             style={{
@@ -483,9 +488,9 @@ export default function PatientListPage() {
         </div>
       </ListToolbar>
 
-      <div className="admin-card">
+      <div className="admin-card pt-list-card">
         <div
-          className="admin-card-header"
+          className="admin-card-header pt-card-header"
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -495,13 +500,17 @@ export default function PatientListPage() {
             padding: '14px 20px',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div className="pt-title-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
             <h3 className="admin-card-title" style={{ margin: 0 }}>Patient Records</h3>
+            <span className="pt-count-pill-mobile">
+              {loading ? '...' : `${total} Accounts`}
+            </span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <div className="pt-card-header-right" style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
             {selectedIds.length > 0 && (
               <div
+                className="pt-bulk-bar"
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -604,6 +613,7 @@ export default function PatientListPage() {
               </div>
             )}
             <div
+              className="pt-count-pill-desktop"
               style={{
                 fontSize: 13,
                 fontWeight: 600,
@@ -630,7 +640,151 @@ export default function PatientListPage() {
         {!loading && total === 0 ? (
           <EmptyState hasFilters={hasFilters} searchQuery={search} onClearFilters={clearFilters} onClearSearch={() => setSearch('')} icon="👤" title="No patients found" description="Try changing your search keywords or clear applied filters." primaryAction={isAdmin ? { label: '+ Register New Patient', to: '/admin/patients/create' } : undefined} />
         ) : (
-          <div className="admin-table-wrapper">
+          <>
+          {/* Mobile Patient Cards (≤ 640px) */}
+          <div className="pt-mobile-list">
+            {isAdmin && (
+              <div className="pt-mobile-selectbar">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <TableCheckbox
+                    checked={!loading && isAllSelected}
+                    indeterminate={!loading && isSomeSelected && !isAllSelected}
+                    onChange={toggleSelectAll}
+                    title={isAllSelected ? 'Deselect all' : 'Select all on this page'}
+                  />
+                  <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--admin-text-muted)' }}>
+                    Select all on page
+                  </span>
+                </div>
+                <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--admin-text-muted)' }}>
+                  Page {currentPage}
+                </span>
+              </div>
+            )}
+
+            {(loading && patients.length === 0) ? (
+              Array.from({ length: 4 }).map((_, i) => (
+                <div key={`pt-mob-skel-${i}`} className="pt-mobile-item">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <div className="skeleton-box" style={{ width: 40, height: 40, borderRadius: '50%' }} />
+                    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                      <div className="skeleton-box" style={{ width: '60%', height: 14, borderRadius: 4 }} />
+                      <div className="skeleton-box" style={{ width: '40%', height: 11, borderRadius: 4 }} />
+                    </div>
+                  </div>
+                </div>
+              ))
+            ) : paginatedData.map(patient => {
+              const isSelected = selectedIds.includes(patient.id)
+              const displayName = patient.name || patient.user?.name || 'Unnamed'
+              const displayPhone = patient.phone || patient.mobile || patient.user?.phone || patient.user?.mobile
+              const displayEmail = patient.email || patient.user?.email
+              const patientAge = calculateAge(patient.date_of_birth || patient.dob || patient.user?.date_of_birth)
+              const locStr = [patient.upazila?.name, patient.district?.name, patient.division?.name].filter(Boolean).slice(0, 2).join(', ')
+
+              return (
+                <div
+                  key={patient.id}
+                  className="pt-mobile-item"
+                  style={isSelected ? { background: 'rgba(16, 185, 129, 0.06)', borderColor: 'rgba(16, 185, 129, 0.35)' } : undefined}
+                >
+                  <div className="pt-mobile-top">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0, flex: 1 }}>
+                      {isAdmin && (
+                        <TableCheckbox
+                          checked={isSelected}
+                          onChange={() => toggleSelectOne(patient.id)}
+                          title="Select row"
+                        />
+                      )}
+                      <div
+                        className="pt-mobile-avatar"
+                        onClick={() => navigate(`/admin/patients/view/${patient.id}`)}
+                      >
+                        {patient.profile_pic || patient.photo ? (
+                          <img
+                            src={getMediaUrl(patient.profile_pic || patient.photo)}
+                            alt={displayName}
+                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                            onError={(e) => { e.target.style.display = 'none' }}
+                          />
+                        ) : (
+                          displayName.charAt(0).toUpperCase()
+                        )}
+                      </div>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div
+                          className="pt-mobile-name"
+                          onClick={() => navigate(`/admin/patients/view/${patient.id}`)}
+                        >
+                          {displayName}
+                        </div>
+                        <div style={{ marginTop: 2 }}>
+                          <CompactUlid value={patient.public_id || patient.id} />
+                        </div>
+                      </div>
+                    </div>
+
+                    {patient.blood_group && (
+                      <span className="pt-blood-pill">🩸 {patient.blood_group}</span>
+                    )}
+                  </div>
+
+                  <div className="pt-mobile-chips">
+                    {displayPhone && (
+                      <a href={`tel:${displayPhone}`} className="pt-chip">📞 {displayPhone}</a>
+                    )}
+                    {patient.gender && (
+                      <span className="pt-chip pt-chip-indigo">
+                        {patient.gender.charAt(0).toUpperCase() + patient.gender.slice(1)}
+                      </span>
+                    )}
+                    {patientAge !== null && (
+                      <span className="pt-chip pt-chip-green">{patientAge} Yrs</span>
+                    )}
+                    {locStr && <span className="pt-chip">📍 {locStr}</span>}
+                    {displayEmail && <span className="pt-chip">✉️ {displayEmail}</span>}
+                  </div>
+
+                  <div className="pt-mobile-footer">
+                    <span style={{ fontSize: 11.5, color: 'var(--admin-text-muted)', fontWeight: 600 }}>
+                      Reg: {patient.created_at ? new Date(patient.created_at).toLocaleDateString('en-GB') : '—'}
+                    </span>
+
+                    <div className="pt-mobile-actions">
+                      <Link
+                        to={`/admin/patients/view/${patient.id}`}
+                        className="admin-action-btn admin-action-btn-view"
+                        title="View patient details"
+                      >
+                        <img src="/icons/view.png" alt="View" />
+                      </Link>
+                      {isAdmin && (
+                        <Link
+                          to={`/admin/patients/edit/${patient.id}`}
+                          className="admin-action-btn admin-action-btn-edit"
+                          title="Edit patient profile"
+                        >
+                          <img src="/icons/edit.png" alt="Edit" />
+                        </Link>
+                      )}
+                      {isAdmin && (
+                        <button
+                          onClick={() => setDeleteTarget(patient)}
+                          className="admin-action-btn admin-action-btn-delete"
+                          title="Delete patient account"
+                        >
+                          <img src="/icons/delete.png" alt="Delete" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+
+          <div className="admin-table-wrapper pt-desktop-table">
             <table className="admin-table">
               <thead>
                 <tr>
@@ -849,6 +1003,7 @@ export default function PatientListPage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 
@@ -862,6 +1017,270 @@ export default function PatientListPage() {
 
       <style dangerouslySetInnerHTML={{ __html: `
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .pt-mobile-list,
+        .pt-count-pill-mobile {
+          display: none !important;
+        }
+
+        @media (max-width: 640px) {
+          .pt-list-toolbar .list-toolbar-primary {
+            gap: 8px !important;
+          }
+          .pt-list-toolbar .list-toolbar-actions {
+            width: 100% !important;
+            margin-left: 0 !important;
+            flex-wrap: nowrap !important;
+            gap: 6px !important;
+          }
+          .pt-list-toolbar .list-toolbar-filter-btn {
+            height: 36px !important;
+            padding: 0 10px !important;
+            font-size: 12.5px !important;
+            gap: 5px !important;
+            flex-shrink: 0 !important;
+            white-space: nowrap !important;
+          }
+          .pt-list-toolbar .list-toolbar-refresh-btn {
+            width: 36px !important;
+            height: 36px !important;
+            padding: 0 !important;
+            justify-content: center !important;
+            flex-shrink: 0 !important;
+          }
+          .pt-list-toolbar .pt-add-btn {
+            flex: 1 1 auto !important;
+            min-width: 0 !important;
+            height: 36px !important;
+            padding: 0 8px !important;
+            font-size: 12px !important;
+            justify-content: center !important;
+            white-space: nowrap !important;
+            border-radius: 9px !important;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+          .pt-list-toolbar .list-toolbar-filters-panel {
+            margin-top: 10px !important;
+            padding: 10px !important;
+            border-top: none !important;
+            background: var(--admin-bg, #f8fafc);
+            border: 1px solid var(--admin-border, #e2e8f0);
+            border-radius: 10px;
+          }
+          .pt-list-toolbar .list-toolbar-filters-grid {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 9px 8px !important;
+            align-items: end !important;
+          }
+          .pt-list-toolbar .searchable-select-container,
+          .pt-list-toolbar .pt-filter-field {
+            min-width: 0 !important;
+            width: 100% !important;
+            flex: none !important;
+          }
+          .pt-list-toolbar .searchable-select-container label,
+          .pt-list-toolbar .pt-filter-field label {
+            font-size: 10px !important;
+            font-weight: 700 !important;
+            letter-spacing: 0.04em !important;
+            margin-bottom: 4px !important;
+          }
+          .pt-list-toolbar .searchable-select-container .status-select,
+          .pt-list-toolbar .pt-filter-field .status-select {
+            height: 36px !important;
+            padding: 0 9px !important;
+            border-radius: 8px !important;
+            font-size: 12px !important;
+            box-sizing: border-box !important;
+            width: 100% !important;
+          }
+          .pt-list-toolbar .pt-filter-field input[type="date"] {
+            padding: 0 7px !important;
+            font-size: 11.5px !important;
+          }
+          .pt-list-toolbar .list-toolbar-active-chips {
+            gap: 5px !important;
+          }
+          .pt-list-toolbar .list-toolbar-active-chips > span:first-child {
+            width: 100%;
+            margin-bottom: 2px;
+          }
+          .pt-list-card {
+            border-radius: 14px !important;
+            overflow: hidden;
+          }
+          .pt-card-header {
+            padding: 12px 14px !important;
+            gap: 10px !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+          }
+          .pt-title-row {
+            width: 100%;
+          }
+          .pt-count-pill-mobile {
+            display: inline-flex !important;
+            align-items: center;
+            font-size: 11px;
+            font-weight: 700;
+            color: #059669;
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(16, 185, 129, 0.25);
+            padding: 3px 10px;
+            border-radius: 999px;
+            white-space: nowrap;
+          }
+          .pt-count-pill-desktop {
+            display: none !important;
+          }
+          .pt-card-header-right {
+            width: 100%;
+            gap: 8px !important;
+          }
+          .pt-bulk-bar {
+            width: 100%;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            padding: 6px 10px !important;
+            border-radius: 12px !important;
+          }
+          .pt-desktop-table {
+            display: none !important;
+          }
+          .pt-mobile-list {
+            display: flex !important;
+            flex-direction: column;
+            gap: 10px;
+            padding: 12px;
+            background: var(--admin-card-bg, #ffffff);
+          }
+          .pt-mobile-selectbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 10px;
+            border-radius: 10px;
+            background: var(--admin-bg, #f8fafc);
+            border: 1px solid var(--admin-border, #e2e8f0);
+          }
+          .pt-mobile-item {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            padding: 12px;
+            border-radius: 12px;
+            background: var(--admin-bg, #f8fafc);
+            border: 1px solid var(--admin-border, #e2e8f0);
+          }
+          .pt-mobile-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+          }
+          .pt-mobile-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(99, 102, 241, 0.12);
+            color: #6366f1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 14px;
+            overflow: hidden;
+            flex-shrink: 0;
+            cursor: pointer;
+          }
+          .pt-mobile-name {
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--admin-text, #0f172a);
+            line-height: 1.25;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            cursor: pointer;
+          }
+          .pt-blood-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: rgba(239, 68, 68, 0.12);
+            color: #EF4444;
+            border: 1px solid rgba(239, 68, 68, 0.25);
+            white-space: nowrap;
+            flex-shrink: 0;
+          }
+          .pt-mobile-chips {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 5px;
+          }
+          .pt-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--admin-text, #334155);
+            background: var(--admin-card-bg, #ffffff);
+            border: 1px solid var(--admin-border, #e2e8f0);
+            padding: 2px 8px;
+            border-radius: 999px;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            text-decoration: none;
+          }
+          .pt-chip-indigo {
+            background: rgba(99, 102, 241, 0.1);
+            color: #4f46e5;
+            border-color: rgba(99, 102, 241, 0.22);
+          }
+          .pt-chip-green {
+            background: rgba(16, 185, 129, 0.1);
+            color: #059669;
+            border-color: rgba(16, 185, 129, 0.22);
+          }
+          .pt-mobile-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-top: 8px;
+            border-top: 1px dashed var(--admin-border, #e2e8f0);
+          }
+          .pt-mobile-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+          }
+          .pt-mobile-actions .admin-action-btn {
+            width: 34px !important;
+            height: 34px !important;
+            border-radius: 9px !important;
+          }
+        }
+        @media (max-width: 380px) {
+          .pt-list-toolbar .list-toolbar-filter-btn {
+            padding: 0 8px !important;
+            font-size: 12px !important;
+            gap: 4px !important;
+          }
+          .pt-list-toolbar .pt-add-btn {
+            padding: 0 7px !important;
+            font-size: 11.5px !important;
+          }
+        }
       `}} />
 
       <DeleteModal

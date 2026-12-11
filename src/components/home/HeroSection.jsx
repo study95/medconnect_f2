@@ -41,7 +41,8 @@ import {
   IconFlame,
   IconCalendarCheck,
   IconHistory,
-  IconTrash
+  IconTrash,
+  IconRotate
 } from '@tabler/icons-react'
 import { getContent } from '../../utils/contentService'
 import { getMediaUrl } from '../../utils/mediaUtils'
@@ -926,15 +927,23 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
   const dateInputRef = useRef(null)
 
   // Unified Bottom Sheet drag-to-dismiss refs & handlers (Hardware Accelerated)
+  const UNIFIED_TABS = ['specialty', 'location', 'hospital']
+  const unifiedTabRef = useRef(unifiedTab)
   const unifiedSheetRef = useRef(null)
   const unifiedOverlayRef = useRef(null)
   const unifiedBodyRef = useRef(null)
+  const unifiedPagerTrackRef = useRef(null)
+  const wasUnifiedModalOpenRef = useRef(false)
   const sheetTouchStartY = useRef(0)
   const sheetCurrentY = useRef(0)
   const isSheetDragging = useRef(false)
   const [isUnifiedSheetExpanded, setIsUnifiedSheetExpanded] = useState(false)
   const isUnifiedSheetExpandedRef = useRef(false)
   const lastUnifiedDragEndTimeRef = useRef(0)
+
+  useEffect(() => {
+    unifiedTabRef.current = unifiedTab
+  }, [unifiedTab])
 
   useEffect(() => {
     isUnifiedSheetExpandedRef.current = isUnifiedSheetExpanded
@@ -1069,7 +1078,7 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
       const deltaY = touch.clientY - startY
       const deltaX = touch.clientX - startX
 
-      if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 10 && !isDragging) {
+      if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 8 && !isDragging) {
         lockedToNativeScroll = true
         return
       }
@@ -1238,7 +1247,7 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
         const deltaY = moveEvent.clientY - startY
         const deltaX = moveEvent.clientX - startX
 
-        if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 10 && !isDragging) {
+        if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 8 && !isDragging) {
           lockedToNativeScroll = true
           return
         }
@@ -1377,6 +1386,192 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
       sheet.removeEventListener('mousedown', handleMouseDown)
     }
   }, [showUnifiedModal, closeUnifiedSheet])
+
+  // ── UNIFIED FILTER HORIZONTAL SWIPEABLE TAB PAGER (NATIVE APP VIEWPAGER FEEL) ──
+  useEffect(() => {
+    if (!showUnifiedModal) {
+      wasUnifiedModalOpenRef.current = false
+      return
+    }
+    const track = unifiedPagerTrackRef.current
+    if (!track) return
+    const idx = Math.max(0, UNIFIED_TABS.indexOf(unifiedTab))
+    const isInitialOpen = !wasUnifiedModalOpenRef.current
+    wasUnifiedModalOpenRef.current = true
+    track.style.transition = isInitialOpen ? 'none' : 'transform 0.3s cubic-bezier(0.22, 1, 0.36, 1)'
+    track.style.transform = `translate3d(-${idx * 100}%, 0, 0)`
+  }, [showUnifiedModal, unifiedTab])
+
+  useEffect(() => {
+    if (!showUnifiedModal) return
+    const viewport = unifiedBodyRef.current
+    const track = unifiedPagerTrackRef.current
+    if (!viewport || !track) return
+
+    let isTracking = false
+    let isMouseTracking = false
+    let directionLocked = null // null | 'horizontal' | 'vertical'
+    let startX = 0
+    let startY = 0
+    let lastX = 0
+    let lastTime = 0
+    let velocityX = 0
+    let currentDx = 0
+    let viewportWidth = 360
+    let startIdx = 0
+    let suppressNextClickUntil = 0
+
+    const isSwipeExcluded = (target) => {
+      if (!target) return true
+      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') return true
+      return false
+    }
+
+    const beginSwipe = (clientX, clientY) => {
+      isTracking = true
+      directionLocked = null
+      startX = clientX
+      startY = clientY
+      lastX = clientX
+      lastTime = performance.now()
+      velocityX = 0
+      currentDx = 0
+      viewportWidth = viewport.clientWidth || window.innerWidth || 360
+      startIdx = Math.max(0, UNIFIED_TABS.indexOf(unifiedTabRef.current))
+    }
+
+    const moveSwipe = (clientX, clientY, ev) => {
+      if (!isTracking) return
+      const dx = clientX - startX
+      const dy = clientY - startY
+
+      if (directionLocked === null) {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return
+        if (Math.abs(dx) > Math.abs(dy) * 1.15) {
+          directionLocked = 'horizontal'
+          if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) {
+            document.activeElement.blur()
+          }
+        } else {
+          directionLocked = 'vertical'
+          return
+        }
+      }
+
+      if (directionLocked !== 'horizontal') return
+      if (ev && ev.cancelable) ev.preventDefault()
+
+      const now = performance.now()
+      const dt = now - lastTime
+      if (dt > 0) {
+        const instantV = (clientX - lastX) / dt
+        velocityX = velocityX * 0.4 + instantV * 0.6
+        lastX = clientX
+        lastTime = now
+      }
+
+      let effectiveDx = dx
+      if ((startIdx === 0 && dx > 0) || (startIdx === UNIFIED_TABS.length - 1 && dx < 0)) {
+        effectiveDx = dx * 0.24
+      }
+      currentDx = effectiveDx
+
+      track.style.transition = 'none'
+      track.style.transform = `translate3d(calc(-${startIdx * 100}% + ${effectiveDx}px), 0, 0)`
+    }
+
+    const endSwipe = () => {
+      if (!isTracking) return
+      const wasHorizontal = directionLocked === 'horizontal'
+      isTracking = false
+      directionLocked = null
+
+      if (!wasHorizontal) return
+
+      if (Math.abs(currentDx) > 8) {
+        suppressNextClickUntil = Date.now() + 260
+      }
+
+      let nextIdx = startIdx
+      const passedDistance = Math.abs(currentDx) > viewportWidth * 0.22
+      const passedFlick = Math.abs(velocityX) > 0.35 && Math.abs(currentDx) > 22
+
+      if (passedDistance || passedFlick) {
+        if (currentDx < 0 && startIdx < UNIFIED_TABS.length - 1) {
+          nextIdx = startIdx + 1
+        } else if (currentDx > 0 && startIdx > 0) {
+          nextIdx = startIdx - 1
+        }
+      }
+
+      track.style.transition = 'transform 0.3s cubic-bezier(0.22, 1, 0.36, 1)'
+      track.style.transform = `translate3d(-${nextIdx * 100}%, 0, 0)`
+
+      if (nextIdx !== startIdx) {
+        setUnifiedTab(UNIFIED_TABS[nextIdx])
+      }
+    }
+
+    const handleTouchStart = (e) => {
+      if (e.touches.length > 1 || isSwipeExcluded(e.target)) return
+      const t = e.touches[0]
+      beginSwipe(t.clientX, t.clientY)
+    }
+
+    const handleTouchMove = (e) => {
+      if (!isTracking || e.touches.length > 1) return
+      const t = e.touches[0]
+      moveSwipe(t.clientX, t.clientY, e)
+    }
+
+    const handleTouchEnd = () => {
+      endSwipe()
+    }
+
+    const handleMouseDown = (e) => {
+      if (e.button !== 0 || isSwipeExcluded(e.target)) return
+      isMouseTracking = true
+      beginSwipe(e.clientX, e.clientY)
+    }
+
+    const handleMouseMove = (e) => {
+      if (!isMouseTracking) return
+      moveSwipe(e.clientX, e.clientY, e)
+    }
+
+    const handleMouseUp = () => {
+      if (!isMouseTracking) return
+      isMouseTracking = false
+      endSwipe()
+    }
+
+    const handleCaptureClick = (e) => {
+      if (Date.now() < suppressNextClickUntil) {
+        e.preventDefault()
+        e.stopPropagation()
+      }
+    }
+
+    viewport.addEventListener('touchstart', handleTouchStart, { passive: true })
+    viewport.addEventListener('touchmove', handleTouchMove, { passive: false })
+    viewport.addEventListener('touchend', handleTouchEnd, { passive: true })
+    viewport.addEventListener('touchcancel', handleTouchEnd, { passive: true })
+    viewport.addEventListener('mousedown', handleMouseDown)
+    window.addEventListener('mousemove', handleMouseMove)
+    window.addEventListener('mouseup', handleMouseUp)
+    viewport.addEventListener('click', handleCaptureClick, true)
+
+    return () => {
+      viewport.removeEventListener('touchstart', handleTouchStart)
+      viewport.removeEventListener('touchmove', handleTouchMove)
+      viewport.removeEventListener('touchend', handleTouchEnd)
+      viewport.removeEventListener('touchcancel', handleTouchEnd)
+      viewport.removeEventListener('mousedown', handleMouseDown)
+      window.removeEventListener('mousemove', handleMouseMove)
+      window.removeEventListener('mouseup', handleMouseUp)
+      viewport.removeEventListener('click', handleCaptureClick, true)
+    }
+  }, [showUnifiedModal])
 
   const handleSheetTouchStart = () => {}
   const handleSheetTouchMove = () => {}
@@ -3212,48 +3407,51 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
               </div>
             )}
 
-            {/* Content Body */}
+            {/* Swipeable Horizontal Tab Pager Content Body */}
             <div ref={unifiedBodyRef} className="hero-mobile-unified-content">
-              {unifiedTab === 'specialty' && (
-                <UnifiedSpecialtyTab
-                  activeSpecialtiesList={activeSpecialtiesList}
-                  selectedSpecialty={selectedSpecialty}
-                  setSelectedSpecialty={setSelectedSpecialty}
-                  specialtyLabel={specialtyLabel}
-                  setSpecialtyLabel={setSpecialtyLabel}
-                  getMobileSpecialtyMeta={getMobileSpecialtyMeta}
-                />
-              )}
+              <div ref={unifiedPagerTrackRef} className="hero-mobile-unified-pager-track">
+                <div className="hero-mobile-unified-pager-pane">
+                  <UnifiedSpecialtyTab
+                    activeSpecialtiesList={activeSpecialtiesList}
+                    selectedSpecialty={selectedSpecialty}
+                    setSelectedSpecialty={setSelectedSpecialty}
+                    specialtyLabel={specialtyLabel}
+                    setSpecialtyLabel={setSpecialtyLabel}
+                    getMobileSpecialtyMeta={getMobileSpecialtyMeta}
+                  />
+                </div>
 
-              {unifiedTab === 'location' && (
-                <UnifiedLocationTab
-                  locationParams={locationParams}
-                  setLocationParams={setLocationParams}
-                  locationLabel={locationLabel}
-                  setLocationLabel={setLocationLabel}
-                />
-              )}
+                <div className="hero-mobile-unified-pager-pane">
+                  <UnifiedLocationTab
+                    locationParams={locationParams}
+                    setLocationParams={setLocationParams}
+                    locationLabel={locationLabel}
+                    setLocationLabel={setLocationLabel}
+                  />
+                </div>
 
-              {unifiedTab === 'hospital' && (
-                <UnifiedHospitalTab
-                  hospitals={hospitals}
-                  selectedHospital={selectedHospital}
-                  setSelectedHospital={setSelectedHospital}
-                  hospitalLabel={hospitalLabel}
-                  setHospitalLabel={setHospitalLabel}
-                />
-              )}
+                <div className="hero-mobile-unified-pager-pane">
+                  <UnifiedHospitalTab
+                    hospitals={hospitals}
+                    selectedHospital={selectedHospital}
+                    setSelectedHospital={setSelectedHospital}
+                    hospitalLabel={hospitalLabel}
+                    setHospitalLabel={setHospitalLabel}
+                  />
+                </div>
+              </div>
             </div>
 
             {/* Sticky Action Footer */}
             <div className="hero-mobile-unified-footer">
               <button
                 type="button"
-                className={`hero-mobile-unified-reset-btn ${activeFiltersCount === 0 ? 'is-muted' : ''}`}
+                className={`hero-mobile-unified-reset-btn ${activeFiltersCount === 0 ? 'is-muted' : 'is-active'}`}
                 disabled={activeFiltersCount === 0}
                 onClick={handleResetAllFilters}
               >
-                রিসেট
+                <IconRotate size={15} stroke={2.2} />
+                <span>রিসেট</span>
               </button>
               <button
                 type="button"
@@ -3263,9 +3461,8 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
                   handleSearch(e)
                 }}
               >
-                <IconSearch size={17} stroke={2.5} />
+                <IconSearch size={17} stroke={2.4} />
                 <span>ডাক্তার খুঁজুন</span>
-                <IconArrowRight size={17} stroke={2.5} />
               </button>
             </div>
           </div>
@@ -6603,8 +6800,7 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
             align-items: center;
             justify-content: space-between;
             gap: 10px;
-            padding: 2px 16px 9px 16px;
-            border-bottom: 1px solid #F1F5F9;
+            padding: 2px 16px 6px 16px;
             flex-shrink: 0;
             touch-action: none;
             cursor: grab;
@@ -6674,17 +6870,20 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
           }
 
           .hero-mobile-unified-tabs-wrap {
-            padding: 0 12px;
+            padding: 4px 14px 6px 14px;
             flex-shrink: 0;
             background: #FFFFFF;
-            border-bottom: 1px solid #E2E8F0;
+            border-bottom: none;
           }
 
           .hero-mobile-unified-tabs {
             display: flex;
             background: transparent;
             padding: 0;
-            gap: 4px;
+            gap: 6px;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
           }
 
           .hero-mobile-unified-tab {
@@ -6693,8 +6892,9 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
             align-items: center;
             justify-content: center;
             gap: 5px;
-            padding: 10px 4px 9px 4px;
-            border: none;
+            padding: 8px 6px;
+            border: 1px solid transparent;
+            border-radius: 11px;
             background: transparent;
             color: #64748B;
             font-size: 13px;
@@ -6703,33 +6903,22 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
             line-height: 1.25;
             letter-spacing: 0.01em;
             -webkit-font-smoothing: antialiased;
+            -webkit-tap-highlight-color: transparent;
             cursor: pointer;
-            transition: color 0.18s ease;
+            transition: background-color 0.22s ease, border-color 0.22s ease, color 0.18s ease, transform 0.12s ease;
             position: relative;
             white-space: nowrap;
           }
 
-          .hero-mobile-unified-tab::after {
-            content: '';
-            position: absolute;
-            left: 14%;
-            right: 14%;
-            bottom: 0;
-            height: 2.5px;
-            border-radius: 999px 999px 0 0;
-            background: transparent;
-            transform: scaleX(0.4);
-            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+          .hero-mobile-unified-tab:active {
+            transform: scale(0.97);
           }
 
           .hero-mobile-unified-tab.active {
+            background: #ECFDF5;
+            border-color: #D1FAE5;
             color: #059669;
             font-weight: 600;
-          }
-
-          .hero-mobile-unified-tab.active::after {
-            background: #059669;
-            transform: scaleX(1);
           }
 
           .unified-tab-dot {
@@ -6797,15 +6986,35 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
 
           .hero-mobile-unified-content {
             flex: 1;
-            overflow-y: auto;
-            padding: 10px 14px;
-            scrollbar-width: thin;
-            -webkit-overflow-scrolling: touch;
-            overscroll-behavior: none;
-            overscroll-behavior-y: none;
+            overflow: hidden;
+            padding: 0;
             display: flex;
             flex-direction: column;
             min-height: 0;
+            position: relative;
+            touch-action: pan-y;
+          }
+
+          .hero-mobile-unified-pager-track {
+            display: flex;
+            flex: 1;
+            width: 100%;
+            height: 100%;
+            min-height: 0;
+            will-change: transform;
+          }
+
+          .hero-mobile-unified-pager-pane {
+            flex: 0 0 100%;
+            width: 100%;
+            min-width: 100%;
+            height: 100%;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            padding: 6px 14px 10px 14px;
+            box-sizing: border-box;
+            overflow: hidden;
           }
 
           /* Shared List Row Icon & Location Row Helpers inside Unified Filter */
@@ -6845,56 +7054,79 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
           .hero-mobile-unified-footer {
             display: flex;
             align-items: center;
-            gap: 8px;
-            padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px)) 14px;
+            gap: 10px;
+            padding: 10px 14px calc(13px + env(safe-area-inset-bottom, 0px)) 14px;
             background: #FFFFFF;
-            border-top: 1px solid #F1F5F9;
+            border-top: 1px solid rgba(226, 232, 240, 0.7);
+            box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.045);
             flex-shrink: 0;
+            position: relative;
+            z-index: 2;
           }
 
           .hero-mobile-unified-reset-btn {
             flex: 0 0 auto;
-            height: 44px;
-            padding: 0 16px;
-            border-radius: 12px;
-            background: #F1F5F9;
-            border: 1px solid #E2E8F0;
-            color: #334155;
-            font-weight: 700;
-            font-size: 13px;
+            height: 46px;
+            padding: 0 15px;
+            border-radius: 14px;
+            background: #FFF1F2;
+            border: 1px solid #FECDD3;
+            color: #E11D48;
+            font-weight: 600;
+            font-size: 13.5px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
             cursor: pointer;
             font-family: 'Hind Siliguri', sans-serif;
-            transition: all 0.15s ease;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            user-select: none;
+            transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.12s ease;
             white-space: nowrap;
           }
 
+          .hero-mobile-unified-reset-btn.is-active:active {
+            transform: scale(0.96);
+            background: #FFE4E6;
+          }
+
           .hero-mobile-unified-reset-btn.is-muted {
-            opacity: 0.5;
+            background: #F8FAFC;
+            border-color: #E2E8F0;
+            color: #94A3B8;
             cursor: not-allowed;
           }
 
           .hero-mobile-unified-search-btn {
             flex: 1;
-            height: 44px;
-            border-radius: 12px;
-            background: linear-gradient(135deg, #00B875 0%, #059669 100%);
+            height: 46px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #10B981 0%, #059669 62%, #047857 100%);
             border: none;
             color: #FFFFFF;
-            font-weight: 800;
+            font-weight: 700;
             font-size: 14.5px;
+            letter-spacing: 0.01em;
             display: flex;
             align-items: center;
             justify-content: center;
             gap: 7px;
-            box-shadow: 0 4px 14px rgba(5, 150, 105, 0.3);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 8px 18px -6px rgba(5, 150, 105, 0.48);
             cursor: pointer;
             font-family: 'Hind Siliguri', sans-serif;
-            transition: transform 0.15s ease;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            user-select: none;
+            transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
             white-space: nowrap;
           }
 
           .hero-mobile-unified-search-btn:active {
             transform: scale(0.98);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 4px 10px -4px rgba(5, 150, 105, 0.42);
+            filter: brightness(0.97);
           }
 
           /* Location styles inside unified sheet */
@@ -7315,12 +7547,13 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
         }
 
         .hero-recent-viewed-avatar {
-          width: 52px;
-          height: 52px;
-          border-radius: 50%;
+          width: 56px;
+          height: 68px;
+          border-radius: 12px;
           overflow: hidden;
-          background: #F1F5F9;
-          border: 2px solid #E2E8F0;
+          background: #F8FAFC;
+          border: 1px solid #E2E8F0;
+          box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
           flex-shrink: 0;
         }
 

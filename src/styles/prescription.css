@@ -3964,3 +3964,426 @@
   border-top: none !important;
   background: transparent !important;
 }
+
+/* ===================================================================
+   MOBILE VIEW POLISH (SCREEN ONLY ≤ 640px) — Rx Workspace & Rx Paper
+   Strict `@media screen` guarantees zero impact on A4 `@media print`
+   =================================================================== */
+@media screen and (max-width: 640px) {
+  /* 1. Rx Paper Mobile Readability */
+  .rx-paper {
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: auto !important;
+    border-radius: 10px !important;
+    overflow: hidden;
+  }
+  .rx-header {
+    padding: 14px 14px 12px !important;
+    gap: 10px !important;
+    min-height: auto !important;
+  }
+  .rx-patient-bar {
+    flex-wrap: wrap !important;
+    padding: 10px 14px !important;
+    gap: 6px 12px !important;
+  }
+  .rx-patient-field {
+    font-size: 12px !important;
+    white-space: normal !important;
+  }
+  .rx-patient-field .rx-field-sep {
+    display: none !important;
+  }
+  .rx-body-left,
+  .rx-body-right {
+    padding: 14px !important;
+  }
+  .rx-clinical-section {
+    margin-bottom: 14px !important;
+  }
+  .rx-clinical-content {
+    padding-left: 12px !important;
+    font-size: 12.5px !important;
+  }
+  .rx-symbol {
+    font-size: 24px !important;
+    margin-bottom: 12px !important;
+  }
+  .rx-medicine-list {
+    padding-left: 6px !important;
+  }
+  .rx-medicine-details {
+    padding-left: 18px !important;
+  }
+  .rx-dosage-line {
+    flex-wrap: wrap !important;
+    gap: 4px 8px !important;
+  }
+  .rx-instructions {
+    display: block !important;
+    margin-left: 0 !important;
+    margin-top: 2px !important;
+  }
+  .rx-signature {
+    margin-top: 18px !important;
+  }
+  .rx-footer {
+    padding: 12px 14px !important;
+    gap: 10px !important;
+  }
+  .rx-footer-left .rx-chamber-name {
+    font-size: 17px !important;
+  }
+  .rx-footer-contact {
+    flex-wrap: wrap !important;
+    gap: 6px 10px !important;
+  }
+
+  /* 2. Rx Workspace Root & Top Header */
+  .dr-workspace-root {
+    padding: 10px 10px 136px !important;
+  }
+  .dr-top-header {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    margin-bottom: 12px !important;
+  }
+  .dr-header-left {
+    flex-wrap: wrap !important;
+    gap: 6px 8px !important;
+    width: 100% !important;
+  }
+  .dr-header-title {
+    font-size: 17px !important;
+  }
+  .dr-status-pill {
+    margin-left: 0 !important;
+    font-size: 11px !important;
+    padding: 3px 9px !important;
+  }
+  .dr-hide-mobile-kbd {
+    display: none !important;
+  }
+  .dr-header-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+  .dr-header-actions > *,
+  .dr-header-actions .dr-dropdown-container > button {
+    width: 100% !important;
+    justify-content: center !important;
+    padding: 7px 8px !important;
+    font-size: 11.5px !important;
+    white-space: nowrap !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-sizing: border-box;
+  }
+  .dr-custom-dropdown-menu {
+    width: calc(100vw - 24px) !important;
+    max-width: calc(100vw - 24px) !important;
+    left: auto !important;
+    right: 0 !important;
+  }
+
+  /* 3. Patient Demographic Banner */
+  .dr-patient-banner {
+    padding: 12px !important;
+    gap: 10px !important;
+    margin-bottom: 12px !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+  .dr-patient-avatar-box {
+    width: 38px !important;
+    height: 38px !important;
+    font-size: 14px !important;
+  }
+  .dr-patient-badges-group {
+    margin-left: 0 !important;
+    width: 100% !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+  }
+  .dr-allergy-tag,
+  .dr-interaction-tag,
+  .dr-view-profile-btn {
+    font-size: 11px !important;
+    padding: 4px 9px !important;
+  }
+
+  /* 4. 3x2 Sub-Navigation Tabs Grid (Zero Clipping) */
+  .dr-nav-tabs {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 12px !important;
+    padding: 5px !important;
+    overflow: visible !important;
+    margin-bottom: 12px !important;
+  }
+  .dr-tab-btn {
+    justify-content: center !important;
+    padding: 7px 4px !important;
+    font-size: 11px !important;
+    gap: 4px !important;
+    border-bottom: none !important;
+    border-radius: 8px !important;
+  }
+  .dr-tab-btn.active {
+    background: #eff6ff !important;
+    color: #2563eb !important;
+    border-bottom: none !important;
+  }
+  .dr-tab-badge {
+    min-width: 15px !important;
+    height: 15px !important;
+    font-size: 10px !important;
+    padding: 0 4px !important;
+  }
+
+  /* 5. Cards & Section Toolbars */
+  .dr-workspace-grid {
+    gap: 12px !important;
+  }
+  .dr-main-column {
+    gap: 12px !important;
+  }
+  .dr-card {
+    padding: 12px !important;
+    border-radius: 12px !important;
+  }
+  .dr-card-header {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    margin-bottom: 10px !important;
+  }
+  .dr-header-tool-btns {
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+  .dr-btn-blue-outline,
+  .dr-btn-amber-outline {
+    font-size: 11.5px !important;
+    padding: 5px 9px !important;
+  }
+
+  /* 6. Responsive Medicine Table -> Native Mobile Medicine Cards */
+  .dr-table-wrapper {
+    border: none !important;
+    background: transparent !important;
+    overflow: visible !important;
+  }
+  .dr-table {
+    min-width: 0 !important;
+    width: 100% !important;
+    display: block !important;
+  }
+  .dr-table thead {
+    display: none !important;
+  }
+  .dr-table tbody {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+  }
+  .dr-table tbody tr {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    padding: 11px !important;
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+    border-left: 3px solid #2563eb !important;
+    border-radius: 10px !important;
+  }
+  .dr-table tbody td {
+    display: block !important;
+    width: auto !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    border-bottom: none !important;
+  }
+  .dr-table tbody td.dr-td-num {
+    grid-column: 1 / 2 !important;
+    text-align: left !important;
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    color: #2563eb !important;
+    display: flex !important;
+    align-items: center !important;
+  }
+  .dr-table tbody td.dr-td-num::before {
+    content: "Medicine #";
+    font-weight: 700;
+    color: #64748b;
+    margin-right: 2px;
+  }
+  .dr-table tbody td.dr-td-actions {
+    grid-column: 2 / 3 !important;
+    justify-self: end !important;
+    text-align: right !important;
+  }
+  .dr-table tbody td.dr-td-med-cell {
+    grid-column: 1 / -1 !important;
+  }
+  .dr-table tbody td.dr-td-med-cell .dr-med-input-title {
+    height: 38px !important;
+    font-size: 13.5px !important;
+  }
+  .dr-table tbody td.dr-td-freq::before {
+    content: "Frequency";
+    display: block;
+    font-size: 10px;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    margin-bottom: 3px;
+  }
+  .dr-table tbody td.dr-td-dur::before {
+    content: "Duration";
+    display: block;
+    font-size: 10px;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    margin-bottom: 3px;
+  }
+  .dr-table tbody td.dr-td-meal {
+    grid-column: 1 / -1 !important;
+  }
+  .dr-table tbody td.dr-td-meal::before {
+    content: "Meal / Timing";
+    display: block;
+    font-size: 10px;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    margin-bottom: 3px;
+  }
+  .dr-table tbody td.dr-td-notes {
+    grid-column: 1 / -1 !important;
+  }
+  .dr-table tbody td.dr-td-notes::before {
+    content: "Instruction / Notes";
+    display: block;
+    font-size: 10px;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    margin-bottom: 3px;
+  }
+  .dr-table tbody .dr-select-box,
+  .dr-table tbody .dr-input-text-cell {
+    height: 36px !important;
+    font-size: 12.5px !important;
+  }
+  .dr-med-autocomplete-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    left: 0 !important;
+    right: 0 !important;
+  }
+  .dr-add-row-bar {
+    margin-top: 8px !important;
+    border: 1.5px dashed #cbd5e1 !important;
+    border-radius: 10px !important;
+    padding: 8px !important;
+  }
+
+  /* 7. Bottom Sticky Command Dock */
+  .dr-bottom-dock {
+    padding: 8px 10px !important;
+  }
+  .dr-kbd-hint,
+  .dr-kbd-hint-light {
+    display: none !important;
+  }
+  .dr-dock-container {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 6px !important;
+  }
+  .dr-dock-left {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+  .dr-dock-left button {
+    width: 100% !important;
+    justify-content: center !important;
+    padding: 6px 6px !important;
+    font-size: 11px !important;
+    white-space: nowrap !important;
+  }
+  .dr-dock-right {
+    display: flex !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+  .dr-dock-btn-primary {
+    flex: 1 1 auto !important;
+    justify-content: center !important;
+    padding: 9px 12px !important;
+    font-size: 12.5px !important;
+    white-space: nowrap !important;
+  }
+  .dr-dock-btn-green {
+    flex: 0 0 auto !important;
+    justify-content: center !important;
+    padding: 8px 10px !important;
+    font-size: 11.5px !important;
+    white-space: nowrap !important;
+  }
+
+  /* 8. Modals & Live Preview Modal Mobile Polish */
+  .dr-modal-backdrop {
+    padding: 8px !important;
+  }
+  .dr-modal-card,
+  .dr-preview-modal-card {
+    max-height: 94vh !important;
+    border-radius: 14px !important;
+    width: 100% !important;
+  }
+  .dr-modal-header {
+    padding: 12px !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+  .dr-modal-title {
+    font-size: 14px !important;
+  }
+  .dr-preview-modal-actions {
+    width: 100% !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+  }
+  .dr-preview-modal-actions > div {
+    flex: 1 1 100% !important;
+  }
+  .dr-preview-modal-actions select {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+  .dr-preview-modal-actions .dr-btn-primary {
+    flex: 1 1 auto !important;
+    justify-content: center !important;
+  }
+  .dr-modal-body {
+    padding: 12px !important;
+  }
+  .dr-preview-body {
+    padding: 10px 8px 24px !important;
+  }
+}

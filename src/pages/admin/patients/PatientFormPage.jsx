@@ -239,8 +239,8 @@ export default function PatientFormPage() {
   )
 
   return (
-    <div className="admin-container" style={{ maxWidth: 900, margin: '0 auto' }}>
-      <div className="admin-page-header">
+    <div className="admin-container pf-page-container" style={{ maxWidth: 900, margin: '0 auto' }}>
+      <div className="admin-page-header pf-page-header">
         <div>
           <h2 className="admin-page-title" style={{ color: 'var(--admin-text)' }}>{isEdit ? '👤 Edit Patient Profile' : '🆕 Register New Patient'}</h2>
           <p className="admin-page-subtitle" style={{ color: 'var(--admin-text-muted)' }}>Configure medical background, contact details, and location</p>
@@ -254,22 +254,22 @@ export default function PatientFormPage() {
               navigate('/admin/patients')
             }
           }}
-          className="admin-btn admin-btn-outline"
+          className="admin-btn admin-btn-outline pf-back-btn"
           style={{ borderRadius: 12, cursor: 'pointer' }}
         >
           ← Back
         </button>
       </div>
 
-      <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 32 }}>
+      <form onSubmit={handleSubmit} className="pf-main-form" style={{ display: 'grid', gap: 32 }}>
 
         {/* Core Identity Section */}
         <div className="admin-card" style={{ borderTop: '4px solid #EC4899' }}>
-          <div className="admin-card-body" style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 40 }}>
+          <div className="admin-card-body pf-core-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 40 }}>
             {/* Photo Section */}
-            <div style={{ textAlign: 'center' }}>
+            <div className="pf-photo-wrap" style={{ textAlign: 'center' }}>
               <label className="admin-form-label">Profile Image</label>
-              <div style={{
+              <div className="pf-photo-box" style={{
                 width: '100%', aspectRatio: '1', borderRadius: 24, border: '2px dashed var(--admin-border)',
                 overflow: 'hidden', background: 'rgba(0,0,0,0.02)', position: 'relative', cursor: 'pointer',
                 display: 'flex', alignItems: 'center', justifyContent: 'center'
@@ -281,13 +281,13 @@ export default function PatientFormPage() {
                 )}
                 <input type="file" onChange={handlePhotoChange} accept="image/*" style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }} />
               </div>
-              <p style={{ marginTop: 12, fontSize: 12, color: 'var(--admin-text-muted)' }}>
+              <p style={{ marginTop: 10, fontSize: 12, color: 'var(--admin-text-muted)' }}>
                 {photoPreview ? 'Click to change photo' : 'Click to upload photo'}
               </p>
             </div>
 
             {/* Personal Details */}
-            <div style={{ display: 'grid', gap: 20 }}>
+            <div className="pf-personal-grid" style={{ display: 'grid', gap: 20 }}>
               <div className="admin-form-group">
                 <label className="admin-form-label">Full Name *</label>
                 <input
@@ -301,7 +301,7 @@ export default function PatientFormPage() {
                 {errors.name && <div className="admin-form-error">{errors.name}</div>}
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+              <div className="pf-pair-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
                 <div className="admin-form-group">
                   <label className="admin-form-label">Gender</label>
                   <select className="admin-form-select" name="gender" value={form.gender} onChange={handleChange} style={{ height: 48 }}>
@@ -318,7 +318,7 @@ export default function PatientFormPage() {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+              <div className="pf-dob-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
                 <div className="admin-form-group">
                   <label className="admin-form-label">Date of Birth</label>
                   <input type="date" className="admin-form-input" name="date_of_birth" value={form.date_of_birth} onChange={handleChange} style={{ height: 48 }} />
@@ -340,7 +340,7 @@ export default function PatientFormPage() {
           <div className="admin-card-header" style={{ background: 'rgba(16, 185, 129, 0.05)' }}>
             <h3 className="admin-card-title" style={{ color: '#10B981' }}>📍 Residential Location</h3>
           </div>
-          <div className="admin-card-body" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, overflow: 'visible' }}>
+          <div className="admin-card-body pf-geo-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, overflow: 'visible' }}>
             <SearchableSelect label="Division" options={divisions} value={form.division_id} onChange={(v) => setForm(f => ({ ...f, division_id: v, district_id: '', upazila_id: '', union_id: '' }))} placeholder="Select Division" />
             <SearchableSelect label="District" options={districts} value={form.district_id} onChange={(v) => setForm(f => ({ ...f, district_id: v, upazila_id: '', union_id: '' }))} placeholder="Select District" disabled={!form.division_id} />
             <SearchableSelect label="Upazila" options={upazilas} value={form.upazila_id} onChange={(v) => setForm(f => ({ ...f, upazila_id: v, union_id: '' }))} placeholder="Select Upazila" disabled={!form.district_id} />
@@ -379,7 +379,7 @@ export default function PatientFormPage() {
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: 16, justifyContent: 'flex-end', marginBottom: 60 }}>
+        <div className="pf-submit-bar" style={{ display: 'flex', gap: 16, justifyContent: 'flex-end', marginBottom: 60 }}>
           <button
             type="button"
             onClick={() => {
@@ -389,12 +389,12 @@ export default function PatientFormPage() {
                 navigate('/admin/patients')
               }
             }}
-            className="admin-btn admin-btn-outline"
-            style={{ padding: '14px 32px', cursor: 'pointer' }}
+            className="admin-btn admin-btn-outline pf-submit-btn"
+            style={{ padding: '14px 32px', cursor: 'pointer', justifyContent: 'center' }}
           >
             Cancel
           </button>
-          <button type="submit" className="admin-btn admin-btn-primary" disabled={saving} style={{ padding: '14px 48px', fontSize: 16, fontWeight: 800, borderRadius: 14, boxShadow: '0 10px 15px -3px rgba(236, 72, 153, 0.2)', background: '#EC4899', borderColor: '#EC4899' }}>
+          <button type="submit" className="admin-btn admin-btn-primary pf-submit-btn" disabled={saving} style={{ padding: '14px 48px', fontSize: 16, fontWeight: 800, borderRadius: 14, boxShadow: '0 10px 15px -3px rgba(236, 72, 153, 0.2)', background: '#EC4899', borderColor: '#EC4899', justifyContent: 'center' }}>
             {saving ? 'Processing...' : isEdit ? '💾 Update Patient' : '🚀 Register Patient'}
           </button>
         </div>
@@ -405,6 +405,66 @@ export default function PatientFormPage() {
         __html: `
         .admin-container { animation: fadeIn 0.4s ease-out; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        @media (max-width: 768px) {
+          .pf-main-form {
+            gap: 16px !important;
+          }
+          .pf-core-grid {
+            gap: 18px !important;
+          }
+        }
+
+        @media (max-width: 640px) {
+          .pf-back-btn {
+            width: 100%;
+            justify-content: center;
+          }
+          .pf-main-form .admin-card {
+            border-radius: 14px !important;
+          }
+          .pf-main-form .admin-card-header {
+            padding: 12px 14px !important;
+          }
+          .pf-main-form .admin-card-body {
+            padding: 14px !important;
+          }
+          .pf-photo-box {
+            max-width: 140px !important;
+            margin: 0 auto !important;
+            border-radius: 18px !important;
+          }
+          .pf-personal-grid,
+          .pf-dob-grid {
+            gap: 12px !important;
+          }
+          .admin-content .pf-main-form .pf-pair-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 10px !important;
+          }
+          .admin-content .pf-main-form .pf-geo-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 10px !important;
+          }
+          .pf-main-form .admin-form-group {
+            margin-bottom: 0 !important;
+          }
+          .pf-main-form .admin-form-input,
+          .pf-main-form .admin-form-select {
+            height: 42px !important;
+            font-size: 13.5px !important;
+          }
+          .pf-submit-bar {
+            flex-direction: column-reverse !important;
+            gap: 10px !important;
+            margin-bottom: 24px !important;
+          }
+          .pf-submit-btn {
+            width: 100% !important;
+            padding: 12px 16px !important;
+            font-size: 14.5px !important;
+          }
+        }
       `}} />
     </div>
   )

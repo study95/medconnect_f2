@@ -101,6 +101,7 @@ export default function AppointmentStatusModal({
 
   return (
     <div
+      className="asm-overlay"
       style={{
         position: 'fixed',
         inset: 0,
@@ -116,6 +117,7 @@ export default function AppointmentStatusModal({
       onClick={onClose}
     >
       <div
+        className="asm-dialog"
         style={{
           background: 'var(--admin-card-bg, #FFFFFF)',
           borderRadius: 20,
@@ -131,6 +133,7 @@ export default function AppointmentStatusModal({
       >
         {/* Modal Header */}
         <div
+          className="asm-header"
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -140,22 +143,22 @@ export default function AppointmentStatusModal({
             background: isCancelling ? '#FEF2F2' : isPending ? '#FFFBEB' : 'var(--admin-bg, #F8FAFC)',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, minWidth: 0, flex: 1 }}>
             {isCancelling ? (
-              <div style={{ width: 32, height: 32, borderRadius: 8, background: '#FEE2E2', color: '#DC2626', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <div style={{ width: 32, height: 32, borderRadius: 8, background: '#FEE2E2', color: '#DC2626', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                 <X size={18} />
               </div>
             ) : isPending ? (
-              <div style={{ width: 32, height: 32, borderRadius: 8, background: '#FEF3C7', color: '#D97706', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <div style={{ width: 32, height: 32, borderRadius: 8, background: '#FEF3C7', color: '#D97706', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                 <RotateCcw size={18} />
               </div>
             ) : (
-              <div style={{ width: 32, height: 32, borderRadius: 8, background: 'rgba(0, 184, 117, 0.12)', color: '#00B875', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <div style={{ width: 32, height: 32, borderRadius: 8, background: 'rgba(0, 184, 117, 0.12)', color: '#00B875', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                 <CheckCircle2 size={18} />
               </div>
             )}
-            <div>
-              <h3 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: isCancelling ? '#DC2626' : isPending ? '#B45309' : 'var(--admin-text, #0F172A)' }}>
+            <div style={{ minWidth: 0 }}>
+              <h3 className="asm-title" style={{ margin: 0, fontSize: 15, fontWeight: 800, color: isCancelling ? '#DC2626' : isPending ? '#B45309' : 'var(--admin-text, #0F172A)' }}>
                 {isPending
                   ? 'অপেক্ষমানে (Pending) ফেরত নেওয়া'
                   : isCancelling
@@ -193,7 +196,7 @@ export default function AppointmentStatusModal({
         </div>
 
         {/* Modal Form */}
-        <form onSubmit={handleSubmit} style={{ overflowY: 'auto', padding: '20px', flex: 1 }}>
+        <form onSubmit={handleSubmit} className="asm-form" style={{ overflowY: 'auto', padding: '20px', flex: 1 }}>
           {/* Patient & Booking Summary Box */}
           <div
             style={{
@@ -351,7 +354,7 @@ export default function AppointmentStatusModal({
 
                 {/* Sub-selector for digital method */}
                 {paymentOption === 'digital' && (
-                  <div style={{ marginLeft: 34, padding: '6px 12px', background: 'var(--admin-bg, #F8FAFC)', borderRadius: 8, border: '1px solid var(--admin-border, #E2E8F0)', display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <div className="asm-digital-sub" style={{ marginLeft: 34, padding: '6px 12px', background: 'var(--admin-bg, #F8FAFC)', borderRadius: 8, border: '1px solid var(--admin-border, #E2E8F0)', display: 'flex', alignItems: 'center', gap: 10 }}>
                     <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--admin-text-muted)' }}>মেথড সিলেক্ট করুন:</span>
                     <select
                       value={digitalMethod}
@@ -498,7 +501,7 @@ export default function AppointmentStatusModal({
                     </div>
                   ) : (
                     /* If Super Admin is logged in: keep the 3 choice buttons for manual audit/correction */
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+                    <div className="asm-collector-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
                       <button
                         type="button"
                         onClick={() => setCollectorRole('hospital')}
@@ -608,6 +611,7 @@ export default function AppointmentStatusModal({
 
           {/* Modal Action Buttons */}
           <div
+            className="asm-footer"
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -622,7 +626,7 @@ export default function AppointmentStatusModal({
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="admin-btn admin-btn-outline"
+              className="admin-btn admin-btn-outline asm-btn-cancel"
               style={{ padding: '8px 16px', fontSize: 12.5, fontWeight: 700 }}
             >
               বন্ধ করুন
@@ -631,9 +635,11 @@ export default function AppointmentStatusModal({
             <button
               type="submit"
               disabled={loading}
+              className="asm-btn-submit"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
+                justifyContent: 'center',
                 gap: 6,
                 padding: '9px 20px',
                 borderRadius: 10,
@@ -667,6 +673,41 @@ export default function AppointmentStatusModal({
             </button>
           </div>
         </form>
+        <style>{`
+          @media (max-width: 640px) {
+            .asm-overlay { padding: 10px !important; }
+            .asm-dialog { border-radius: 16px !important; max-height: 94vh !important; }
+            .asm-header { padding: 12px 14px !important; }
+            .asm-title { font-size: 14px !important; line-height: 1.3 !important; }
+            .asm-form { padding: 14px !important; }
+            .asm-digital-sub { margin-left: 0 !important; flex-wrap: wrap !important; }
+            .asm-dialog .asm-collector-grid {
+              grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+              gap: 6px !important;
+            }
+            .asm-dialog .asm-collector-grid button {
+              padding: 7px 6px !important;
+              min-width: 0 !important;
+            }
+            .asm-footer {
+              margin-top: 14px !important;
+              padding-top: 12px !important;
+              gap: 8px !important;
+            }
+            .asm-btn-cancel {
+              flex: 0 0 auto !important;
+              padding: 9px 14px !important;
+              font-size: 12px !important;
+              white-space: nowrap !important;
+            }
+            .asm-btn-submit {
+              flex: 1 1 auto !important;
+              padding: 9px 12px !important;
+              font-size: 12px !important;
+              white-space: nowrap !important;
+            }
+          }
+        `}</style>
       </div>
     </div>
   )

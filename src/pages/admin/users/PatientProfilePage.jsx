@@ -101,8 +101,8 @@ export default function PatientProfilePage() {
   const allergies = patient.allergies || patient.patient?.allergies || null
 
   return (
-    <div className="admin-container" style={{ maxWidth: 1200, margin: '0 auto', animation: 'fadeIn 0.5s ease-out', paddingBottom: 60 }}>
-      <div className="admin-page-header">
+    <div className="admin-container pp-page-container" style={{ maxWidth: 1200, margin: '0 auto', animation: 'fadeIn 0.5s ease-out', paddingBottom: 60 }}>
+      <div className="admin-page-header pp-page-header">
         <div>
           <h2 className="admin-page-title" style={{ color: 'var(--admin-text)' }}>
             <span style={{ marginRight: 12 }}>👤</span>
@@ -112,18 +112,18 @@ export default function PatientProfilePage() {
             Registration: <span style={{ fontWeight: 800, color: 'var(--admin-text)' }}>#{regNumber}</span>
           </p>
         </div>
-        <div style={{ display: 'flex', gap: 12 }}>
-          <button onClick={() => navigate(-1)} className="admin-btn admin-btn-outline" style={{ borderRadius: 12 }}>← Back</button>
+        <div className="pp-header-actions" style={{ display: 'flex', gap: 12 }}>
+          <button onClick={() => navigate(-1)} className="admin-btn admin-btn-outline pp-back-btn" style={{ borderRadius: 12 }}>← Back</button>
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '350px 1fr', gap: 32, alignItems: 'flex-start' }}>
+      <div className="pp-main-grid" style={{ display: 'grid', gridTemplateColumns: '350px 1fr', gap: 32, alignItems: 'flex-start' }}>
 
         {/* Left: Identity Card */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 24, position: 'sticky', top: 100 }}>
+        <div className="pp-left-col" style={{ display: 'flex', flexDirection: 'column', gap: 24, position: 'sticky', top: 100 }}>
           <div className="admin-card" style={{ padding: 0, overflow: 'hidden' }}>
             <div style={{ height: 100, background: 'linear-gradient(135deg, #6366F1, #8B5CF6)' }} />
-            <div style={{ marginTop: -40, padding: '0 24px 32px', textAlign: 'center', position: 'relative', zIndex: 10 }}>
+            <div className="pp-identity-pad" style={{ marginTop: -40, padding: '0 24px 32px', textAlign: 'center', position: 'relative', zIndex: 10 }}>
               <div style={{
                 width: 80, height: 80, borderRadius: 24, background: 'var(--admin-card-bg)', margin: '0 auto',
                 boxShadow: '0 10px 25px rgba(0,0,0,0.1)', display: 'flex', alignItems: 'center',
@@ -139,7 +139,7 @@ export default function PatientProfilePage() {
               <h3 style={{ marginTop: 16, fontWeight: 800, color: 'var(--admin-text)', fontSize: 20 }}>{name}</h3>
               <p style={{ fontSize: 13, color: 'var(--admin-text-muted)', marginBottom: 24 }}>Registered Patient</p>
 
-              <div style={{ display: 'grid', gridTemplateColumns: !isManager ? '1fr 1fr' : '1fr', gap: 12, marginBottom: 24 }}>
+              <div className="pp-stats-pair" style={{ display: 'grid', gridTemplateColumns: !isManager ? '1fr 1fr' : '1fr', gap: 12, marginBottom: 24 }}>
                 <div style={{ background: 'rgba(99, 102, 241, 0.05)', padding: '16px 12px', borderRadius: 16, border: '1px solid rgba(99, 102, 241, 0.1)' }}>
                   <div style={{ fontWeight: 800, color: '#6366F1', fontSize: 20 }}>{appointments.length}</div>
                   <div style={{ fontSize: 10, fontWeight: 800, color: '#6366F1', textTransform: 'uppercase', marginTop: 2 }}>Visits</div>
@@ -166,8 +166,8 @@ export default function PatientProfilePage() {
             <div className="admin-card-header" style={{ borderBottom: '1px solid rgba(249, 115, 22, 0.1)' }}>
               <h3 className="admin-card-title" style={{ color: '#F97316' }}>🩺 Clinical Summary</h3>
             </div>
-            <div className="admin-card-body">
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+            <div className="admin-card-body pp-clinical-body">
+              <div className="pp-vitals-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
                 <VitalItem label="Blood Group" value={bloodGroup} icon="🩸" color="#EF4444" />
                 <VitalItem label="Gender" value={gender} icon="👤" color="#3B82F6" />
                 <VitalItem label="Age / DOB" value={calculatedAge} icon="🎂" color="#8B5CF6" />
@@ -184,11 +184,12 @@ export default function PatientProfilePage() {
         </div>
 
         {/* Right: History Sections */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+        <div className="pp-right-col" style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
 
           {/* Section Navigation */}
-          <div style={{ display: 'flex', gap: 12, background: 'var(--admin-card-bg)', padding: 8, borderRadius: 16, border: '1px solid var(--admin-border)' }}>
+          <div className="pp-tabs-bar" style={{ display: 'flex', gap: 12, background: 'var(--admin-card-bg)', padding: 8, borderRadius: 16, border: '1px solid var(--admin-border)' }}>
             <button
+              className="pp-tab-btn"
               onClick={() => setActiveSection('appointments')}
               style={{
                 flex: 1, padding: '12px', borderRadius: 12, border: 'none', fontWeight: 800, fontSize: 14, cursor: 'pointer',
@@ -201,6 +202,7 @@ export default function PatientProfilePage() {
             </button>
             {!isManager && (
               <button
+                className="pp-tab-btn"
                 onClick={() => setActiveSection('prescriptions')}
                 style={{
                   flex: 1, padding: '12px', borderRadius: 12, border: 'none', fontWeight: 800, fontSize: 14, cursor: 'pointer',
@@ -215,10 +217,45 @@ export default function PatientProfilePage() {
           </div>
 
           <div className="admin-card">
-            <div className="admin-card-body" style={{ padding: activeSection === 'appointments' ? 0 : 24 }}>
+            <div className={`admin-card-body ${activeSection === 'prescriptions' ? 'pp-rx-body' : ''}`} style={{ padding: activeSection === 'appointments' ? 0 : 24 }}>
 
               {activeSection === 'appointments' && (
-                <div className="admin-table-wrapper">
+                <>
+                {/* Mobile Appointment Cards (≤ 640px) */}
+                <div className="pp-appt-mobile-list">
+                  {appointments.length === 0 ? (
+                    <div style={{ textAlign: 'center', padding: 32, color: 'var(--admin-text-muted)', fontSize: 13 }}>
+                      No appointment history found for this patient.
+                    </div>
+                  ) : (
+                    appointments.map(a => (
+                      <div key={a.id} className="pp-appt-mobile-card">
+                        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <div style={{ fontWeight: 800, fontSize: 14, color: 'var(--admin-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              {a.doctor_name || a.doctor?.name || '—'}
+                            </div>
+                            <div style={{ fontSize: 12, color: 'var(--admin-text-muted)', marginTop: 2 }}>
+                              🏥 {a.hospital_name || a.hospital?.name || a.chamber?.hospital?.name || 'Clinic'}
+                            </div>
+                          </div>
+                          <StatusBadge status={a.status} />
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingTop: 8, borderTop: '1px dashed var(--admin-border)' }}>
+                          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--admin-text)' }}>
+                            📅 {a.date || a.appointment_date ? new Date(a.date || a.appointment_date).toLocaleDateString() : '—'}
+                            {(a.time || a.appointment_time) && <span style={{ fontWeight: 600, color: 'var(--admin-text-muted)', marginLeft: 6 }}>• {a.time || a.appointment_time}</span>}
+                          </div>
+                          <Link to={`/admin/appointments/view/${a.id}`} className="admin-btn admin-btn-outline admin-btn-sm" style={{ borderRadius: 8, textDecoration: 'none', padding: '5px 10px', fontSize: 12 }}>
+                            👁️ View
+                          </Link>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                <div className="admin-table-wrapper pp-appt-desktop-table">
                   <table className="admin-table">
                     <thead>
                       <tr>
@@ -255,32 +292,33 @@ export default function PatientProfilePage() {
                     </tbody>
                   </table>
                 </div>
+                </>
               )}
 
               {!isManager && activeSection === 'prescriptions' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                   {prescriptions.length === 0 ? (
                     <div style={{ padding: 40, textAlign: 'center', color: 'var(--admin-text-muted)' }}>No clinical prescriptions recorded.</div>
                   ) : (
                     prescriptions.map((rx) => (
-                      <div key={rx.id} style={{
+                      <div key={rx.id} className="pp-rx-card" style={{
                         padding: 24, background: 'rgba(0,0,0,0.02)', borderRadius: 20, border: '1px solid var(--admin-border)',
-                        display: 'flex', justifyContent: 'space-between', alignItems: 'center'
+                        display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 14
                       }}>
-                        <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-                          <div style={{ width: 48, height: 48, borderRadius: 12, background: 'var(--admin-card-bg)', border: '1px solid var(--admin-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>📄</div>
-                          <div>
-                            <div style={{ fontWeight: 800, color: 'var(--admin-text)', fontSize: 15 }}>{rx.diagnosis || 'General Prescription'}</div>
+                        <div style={{ display: 'flex', gap: 14, alignItems: 'center', minWidth: 0, flex: 1 }}>
+                          <div style={{ width: 44, height: 44, borderRadius: 12, background: 'var(--admin-card-bg)', border: '1px solid var(--admin-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flexShrink: 0 }}>📄</div>
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <div style={{ fontWeight: 800, color: 'var(--admin-text)', fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{rx.diagnosis || 'General Prescription'}</div>
                             <div style={{ fontSize: 12, color: 'var(--admin-text-muted)' }}>By {rx.doctor_name || rx.doctor?.name || 'Doctor'} • {rx.created_at ? new Date(rx.created_at).toLocaleDateString() : '—'}</div>
                           </div>
                         </div>
-                        <div style={{ display: 'flex', gap: 10 }}>
-                          <Link to={`/admin/prescriptions/view/${rx.public_id || rx.id}`} className="admin-btn admin-btn-outline admin-btn-sm" style={{ borderRadius: 8 }}>👁️ View</Link>
+                        <div className="pp-rx-actions" style={{ display: 'flex', gap: 10, flexShrink: 0 }}>
+                          <Link to={`/admin/prescriptions/view/${rx.public_id || rx.id}`} className="admin-btn admin-btn-outline admin-btn-sm" style={{ borderRadius: 8, justifyContent: 'center' }}>👁️ View</Link>
                           <button
                             onClick={() => handleDownloadPrescription(rx.public_id || rx.id)}
                             disabled={exportingId === (rx.public_id || rx.id)}
                             className="admin-btn admin-btn-primary admin-btn-sm"
-                            style={{ borderRadius: 8, background: '#6366F1' }}
+                            style={{ borderRadius: 8, background: '#6366F1', justifyContent: 'center' }}
                           >
                             {exportingId === (rx.public_id || rx.id) ? '⌛...' : '📥 PDF'}
                           </button>
@@ -301,7 +339,100 @@ export default function PatientProfilePage() {
       <div style={{ position: 'absolute', top: '-9999px', left: '-9999px', width: '210mm' }}>
         {exportingRx && <PrescriptionPaper ref={silentPaperRef} prescription={exportingRx} />}
       </div>
-      <style dangerouslySetInnerHTML={{ __html: `@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }` }} />
+      <style dangerouslySetInnerHTML={{ __html: `
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .pp-appt-mobile-list { display: none !important; }
+
+        @media (max-width: 900px) {
+          .admin-content .pp-page-container .pp-main-grid {
+            grid-template-columns: 1fr !important;
+            gap: 16px !important;
+          }
+          .pp-left-col {
+            position: static !important;
+            gap: 16px !important;
+          }
+          .pp-right-col {
+            gap: 14px !important;
+          }
+        }
+
+        @media (max-width: 640px) {
+          .pp-page-container {
+            padding-bottom: 24px !important;
+          }
+          .pp-header-actions {
+            width: 100%;
+          }
+          .pp-back-btn {
+            width: 100%;
+            justify-content: center;
+          }
+          .pp-identity-pad {
+            padding: 0 16px 20px !important;
+          }
+          .admin-content .pp-page-container .pp-stats-pair {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 10px !important;
+            margin-bottom: 16px !important;
+          }
+          .pp-clinical-body {
+            padding: 14px !important;
+          }
+          .admin-content .pp-page-container .pp-vitals-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 10px !important;
+          }
+          .pp-tabs-bar {
+            padding: 5px !important;
+            gap: 6px !important;
+            border-radius: 12px !important;
+          }
+          .pp-tab-btn {
+            padding: 9px 6px !important;
+            font-size: 12px !important;
+            border-radius: 9px !important;
+            line-height: 1.25;
+          }
+          .pp-appt-desktop-table {
+            display: none !important;
+          }
+          .pp-appt-mobile-list {
+            display: flex !important;
+            flex-direction: column;
+            gap: 10px;
+            padding: 12px;
+          }
+          .pp-appt-mobile-card {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 12px;
+            border-radius: 12px;
+            background: var(--admin-bg, #f8fafc);
+            border: 1px solid var(--admin-border, #e2e8f0);
+          }
+          .pp-rx-body {
+            padding: 12px !important;
+          }
+          .pp-rx-card {
+            padding: 12px !important;
+            border-radius: 14px !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 10px !important;
+          }
+          .pp-rx-actions {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 8px !important;
+          }
+          .pp-rx-actions > a,
+          .pp-rx-actions > button {
+            width: 100%;
+          }
+        }
+      `}} />
     </div>
   )
 }
