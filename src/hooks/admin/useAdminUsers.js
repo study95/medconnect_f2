@@ -131,7 +131,7 @@ export function useAdminUserMutations() {
     mutationFn: ({ userId, isBlocked }) => toggleBlockUser(userId, isBlocked),
     onSuccess: (res, { userId }) => {
       invalidateUsers(queryClient, { userId })
-      queryClient.invalidateQueries({ queryKey: queryKeys.users.all, refetchType: 'all' })
+      queryClient.invalidateQueries({ queryKey: queryKeys.users.all })
     },
   })
 
@@ -148,7 +148,7 @@ export function useAdminUserMutations() {
     mutationFn: (ids) => bulkDeleteUsers(ids),
     onSuccess: () => {
       invalidateUsers(queryClient)
-      queryClient.invalidateQueries({ queryKey: queryKeys.users.all, refetchType: 'all' })
+      queryClient.invalidateQueries({ queryKey: queryKeys.users.all })
     },
   })
 

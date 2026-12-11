@@ -15,7 +15,10 @@ import {
 import { useAuth } from '../context/AuthContext'
 import { getContent, fetchContentFromBackend } from '../utils/contentService'
 import { safeHttpUrl } from '../utils/sanitizeHtml'
-import axiosInstance from '../api/axiosInstance'
+import {
+  useSubmitContactMessageMutation,
+  useTrackContactMessageMutation,
+} from '../features/directories/usePublicDirectoryQueries'
 import BreadcrumbHUD from '../components/common/BreadcrumbHUD'
 import HeroBottomWave from '../components/common/HeroBottomWave'
 import TurnstileWidget, { isTurnstileEnabled } from '../components/common/TurnstileWidget'
@@ -96,7 +99,9 @@ export default function ContactPage() {
     }
     wasLoggedInRef.current = isLoggedIn
   }, [isLoggedIn, lockedName, lockedPhone, lockedEmail])
-  const [loading, setLoading] = useState(false)
+  const submitContactMutation = useSubmitContactMessageMutation()
+  const trackContactMutation = useTrackContactMessageMutation()
+  const loading = submitContactMutation.isPending
   const [submitted, setSubmitted] = useState(false)
   const [submitError, setSubmitError] = useState('')
   const [fieldErrors, setFieldErrors] = useState({})
@@ -140,7 +145,7 @@ export default function ContactPage() {
 
   // Public Tracking state
   const [trackCid, setTrackCid] = useState('')
-  const [trackLoading, setTrackLoading] = useState(false)
+  const trackLoading = trackContactMutation.isPending
   const [trackResult, setTrackResult] = useState(null)
   const [trackError, setTrackError] = useState('')
 
@@ -317,7 +322,6 @@ export default function ContactPage() {
     }
 
     setFieldErrors({})
-    setLoading(true)
     setSubmitError('')
     setSubmitted(false)
 
@@ -339,9 +343,7 @@ export default function ContactPage() {
         ...(turnstileToken ? { cf_turnstile_response: turnstileToken } : {}),
       }
 
-      const res = await axiosInstance.post('/contact-messages', payload, {
-        skipGlobalToast: true,
-      })
+      const res = await submitContactMutation.mutateAsync(payload)
       setTurnstileToken('')
       setTurnstileResetKey(k => k + 1)
       const generatedCid = res.data?.token_id || res.data?.data?.token_id || ''
@@ -394,8 +396,6 @@ export default function ContactPage() {
         setSubmitError(friendlyMsg)
         scrollToSubmitError()
       }
-    } finally {
-      setLoading(false)
     }
   }
 
@@ -405,20 +405,15 @@ export default function ContactPage() {
       setTrackError('অনুগ্রহ করে ট্র্যাকিং আইডি (CID) অথবা মোবাইল নম্বর লিখুন।')
       return
     }
-    setTrackLoading(true)
     setTrackError('')
     setTrackResult(null)
 
     try {
-      const res = await axiosInstance.get(`/contact-messages/track/${encodeURIComponent(rawInput)}`, {
-        skipGlobalToast: true,
-      })
+      const res = await trackContactMutation.mutateAsync(rawInput)
       setTrackResult(res.data)
     } catch (err) {
       const msg = err.response?.data?.message || 'এই ট্র্যাকিং আইডি (CID) বা মোবাইল নম্বর দিয়ে কোনো বার্তা খুঁজে পাওয়া যায়নি। অনুগ্রহ করে সঠিক তথ্য দিন।'
       setTrackError(msg)
-    } finally {
-      setTrackLoading(false)
     }
   }
 

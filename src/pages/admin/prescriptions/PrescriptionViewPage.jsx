@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef } from 'react'
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import { Eye, Printer, Download, ArrowLeft, Edit2 } from 'lucide-react'
 import { getPrescription } from '../../../api/adminApi'
+import { queryKeys } from '../../../lib/queryKeys'
 import PrescriptionPaper from '../../../components/common/PrescriptionPaper'
 import { DetailSkeleton } from '../../../components/common/Skeletons'
 import '../../../styles/prescription.css'
@@ -34,10 +36,18 @@ export default function PrescriptionViewPage() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const returnTo = searchParams.get('return_to') || '/admin/prescriptions'
-  const [prescription, setPrescription] = useState(null)
-  const [loading, setLoading] = useState(true)
   const [hideAll, setHideAll] = useState(false)
   const paperRef = useRef(null)
+
+  const { data: prescription = null, isLoading: loading } = useQuery({
+    queryKey: queryKeys.prescriptions.detail(id || ''),
+    queryFn: async () => {
+      const res = await getPrescription(id)
+      return res.data?.data || res.data || null
+    },
+    enabled: Boolean(id),
+    staleTime: 60 * 1000,
+  })
 
   const [selectedTemplate, setSelectedTemplate] = useState(() => {
     const urlTpl = searchParams.get('template')
@@ -48,10 +58,6 @@ export default function PrescriptionViewPage() {
       return 'classic-pad'
     }
   })
-
-  useEffect(() => { 
-    loadPrescription() 
-  }, [id])
 
   const handleSelectTemplate = (templateId) => {
     setSelectedTemplate(templateId)
@@ -363,18 +369,6 @@ export default function PrescriptionViewPage() {
       if (newTab) newTab.close();
     }
   };
-
-  const loadPrescription = async () => {
-    setLoading(true)
-    try {
-      const res = await getPrescription(id)
-      setPrescription(res.data?.data || res.data)
-    } catch (err) {
-      console.warn("Failed to load prescription:", err)
-    } finally {
-      setLoading(false)
-    }
-  }
 
   if (loading) {
     return (

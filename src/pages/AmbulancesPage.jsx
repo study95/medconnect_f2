@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Container, Row, Col, Spinner, Form, Modal } from 'react-bootstrap'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -13,11 +14,17 @@ import {
   IconChecks, IconChevronLeft, IconChevronRight, IconPlus, IconUser, IconSparkles, IconCircleCheck,
   IconLock, IconCopy
 } from '@tabler/icons-react'
-import { getAmbulances, getCommunityAmbulances } from '../api/ambulanceApi'
 import { getHospitalById } from '../api/hospitalApi'
 import { getHospitalUrl } from '../utils/identifierHelper'
-import { getDivisions, getDistricts, getUpazilas } from '../api/locationApi'
-import axiosInstance from '../api/axiosInstance'
+import {
+  usePublicDivisions,
+  usePublicDistricts,
+  usePublicUpazilas,
+  usePublicAmbulancesQuery,
+  usePublicAmbulanceCountsQuery,
+} from '../features/directories/usePublicDirectoryQueries'
+import { queryKeys } from '../lib/queryKeys'
+import useDebounce from '../hooks/useDebounce'
 
 const enToBn = { '0': '০', '1': '১', '2': '২', '3': '৩', '4': '৪', '5': '৫', '6': '৬', '7': '৭', '8': '৮', '9': '৯' }
 const toBn = (str) => str !== null && str !== undefined && str !== '' ? String(str).replace(/\d/g, d => enToBn[d] || d) : ''
@@ -76,15 +83,13 @@ function AmbulanceSkeletonGrid({ count = 6 }) {
 }
 
 export default function AmbulancesPage() {
-  const [loading, setLoading] = useState(true)
+  const queryClient = useQueryClient()
   const [sourceFilter, setSourceFilter] = useState('all') // 'all' | 'hospital' | 'community'
-  const [hospitalCount, setHospitalCount] = useState(0)
-  const [communityCount, setCommunityCount] = useState(0)
-  const [ambulances, setAmbulances] = useState([])
-  const [pagination, setPagination] = useState({ current_page: 1, last_page: 1, total: 0 })
+  const [currentPage, setCurrentPage] = useState(1)
 
   // Filters
   const [searchTerm, setSearchTerm] = useState('')
+  const debouncedSearchTerm = useDebounce(searchTerm, 300)
   const [divisionId, setDivisionId] = useState('')
   const [districtId, setDistrictId] = useState('')
   const [upazilaId, setUpazilaId] = useState('')
@@ -95,26 +100,23 @@ export default function AmbulancesPage() {
   const [hospitalProfile, setHospitalProfile] = useState(null)
   const [loadingProfile, setLoadingProfile] = useState(false)
   const [showReceptionModal, setShowReceptionModal] = useState(false)
-  const [profileCache, setProfileCache] = useState({})
 
   const openReceptionModal = async (hospital) => {
     setSelectedHospital(hospital)
     setShowReceptionModal(true)
-
-    // Check if profile already cached
-    if (profileCache[hospital.id]) {
-      setHospitalProfile(profileCache[hospital.id])
-      return
-    }
-
     setLoadingProfile(true)
     setHospitalProfile(null)
     try {
-      const res = await getHospitalById(hospital.id)
-      const data = res.data?.data || res.data
+      const data = await queryClient.fetchQuery({
+        queryKey: queryKeys.hospitals.detail(hospital.id),
+        queryFn: async () => {
+          const res = await getHospitalById(hospital.id)
+          return res.data?.data || res.data || null
+        },
+        staleTime: 5 * 60 * 1000,
+      })
       if (data) {
         setHospitalProfile(data)
-        setProfileCache(prev => ({ ...prev, [hospital.id]: data }))
       }
     } catch (err) {
       console.error('Failed to load full hospital profile:', err)
@@ -190,141 +192,59 @@ export default function AmbulancesPage() {
     return () => clearTimeout(timer)
   }, [subIndex, isDeleting, placeholderIndex])
 
-  // Locations state
-  const [divisions, setDivisions] = useState([])
-  const [districts, setDistricts] = useState([])
-  const [upazilas, setUpazilas] = useState([])
+  // Cached Locations Cascade
+  const { divisions } = usePublicDivisions()
+  const { districts } = usePublicDistricts(divisionId)
+  const { upazilas } = usePublicUpazilas(districtId)
 
-  // Load Divisions
   useEffect(() => {
-    getDivisions().then(res => setDivisions(res.data?.data || [])).catch(() => {})
-  }, [])
-
-  // Cascade Locations
-  useEffect(() => {
-    if (!divisionId) { setDistricts([]); setDistrictId(''); setUpazilaId(''); return }
-    getDistricts({ division_id: divisionId }).then(res => setDistricts(res.data?.data || [])).catch(() => {})
     setDistrictId('')
-    setUpazilas([])
     setUpazilaId('')
   }, [divisionId])
 
   useEffect(() => {
-    if (!districtId) { setUpazilas([]); setUpazilaId(''); return }
-    getUpazilas({ district_id: districtId }).then(res => setUpazilas(res.data?.data || [])).catch(() => {})
     setUpazilaId('')
   }, [districtId])
 
-  const fetchAmbulances = async (page = 1, targetSource = sourceFilter) => {
-    setLoading(true)
-    try {
-      const params = {
-        page,
-        per_page: 20,
-        search: searchTerm.trim() || undefined,
-        division_id: divisionId || undefined,
-        district_id: districtId || undefined,
-        upazila_id: upazilaId || undefined,
-      }
-
-      if (targetSource === 'all') {
-        const [hRes, cRes] = await Promise.allSettled([
-          getAmbulances(params),
-          getCommunityAmbulances(params)
-        ])
-
-        const hItems = (hRes.status === 'fulfilled' && hRes.value.data?.success)
-          ? (hRes.value.data.data || []).map(item => ({ ...item, _source: 'hospital' }))
-          : []
-        const cItems = (cRes.status === 'fulfilled' && cRes.value.data?.success)
-          ? (cRes.value.data.data || []).map(item => ({ ...item, _source: 'community' }))
-          : []
-
-        const hTotal = (hRes.status === 'fulfilled' && hRes.value.data?.success) ? (hRes.value.data.meta?.total || hItems.length) : 0
-        const cTotal = (cRes.status === 'fulfilled' && cRes.value.data?.success) ? (cRes.value.data.meta?.total || cItems.length) : 0
-
-        setHospitalCount(hTotal)
-        setCommunityCount(cTotal)
-
-        // Community verified ambulances + hospital fleet combined
-        const combined = [...cItems, ...hItems]
-        setAmbulances(combined)
-        setPagination({
-          current_page: 1,
-          last_page: 1,
-          total: hTotal + cTotal
-        })
-      } else if (targetSource === 'hospital') {
-        const res = await getAmbulances(params)
-        if (res.data?.success) {
-          const items = (res.data.data || []).map(item => ({ ...item, _source: 'hospital' }))
-          setAmbulances(items)
-          const total = res.data.meta?.total || items.length
-          setHospitalCount(total)
-          setPagination({
-            current_page: res.data.meta?.current_page || 1,
-            last_page: res.data.meta?.last_page || 1,
-            total: total
-          })
-        } else {
-          setAmbulances([])
-        }
-      } else if (targetSource === 'community') {
-        const res = await getCommunityAmbulances(params)
-        if (res.data?.success) {
-          const items = (res.data.data || []).map(item => ({ ...item, _source: 'community' }))
-          setAmbulances(items)
-          const total = res.data.meta?.total || items.length
-          setCommunityCount(total)
-          setPagination({
-            current_page: res.data.meta?.current_page || 1,
-            last_page: res.data.meta?.last_page || 1,
-            total: total
-          })
-        } else {
-          setAmbulances([])
-        }
-      }
-    } catch (err) {
-      console.error('Failed to load ambulances', err)
-      setAmbulances([])
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const fetchCounts = async () => {
-    try {
-      const countParams = {
-        page: 1,
-        per_page: 1,
-        search: searchTerm.trim() || undefined,
-        division_id: divisionId || undefined,
-        district_id: districtId || undefined,
-        upazila_id: upazilaId || undefined,
-      }
-      const [hRes, cRes] = await Promise.allSettled([
-        getAmbulances(countParams),
-        getCommunityAmbulances(countParams)
-      ])
-      if (hRes.status === 'fulfilled' && hRes.value.data?.success) {
-        setHospitalCount(hRes.value.data.meta?.total || 0)
-      }
-      if (cRes.status === 'fulfilled' && cRes.value.data?.success) {
-        setCommunityCount(cRes.value.data.meta?.total || 0)
-      }
-    } catch (err) {
-      // silent
-    }
-  }
-
   useEffect(() => {
-    const timer = setTimeout(() => {
-      fetchAmbulances(1, sourceFilter)
-      fetchCounts()
-    }, 300)
-    return () => clearTimeout(timer)
-  }, [searchTerm, divisionId, districtId, upazilaId, sourceFilter])
+    setCurrentPage(1)
+  }, [debouncedSearchTerm, divisionId, districtId, upazilaId, sourceFilter])
+
+  const filterParams = useMemo(() => ({
+    search: debouncedSearchTerm.trim() || undefined,
+    division_id: divisionId || undefined,
+    district_id: districtId || undefined,
+    upazila_id: upazilaId || undefined,
+  }), [debouncedSearchTerm, divisionId, districtId, upazilaId])
+
+  const listParams = useMemo(() => ({
+    page: currentPage,
+    per_page: 20,
+    ...filterParams,
+  }), [currentPage, filterParams])
+
+  const {
+    ambulances,
+    pagination,
+    hospitalCount: listHospitalCount,
+    communityCount: listCommunityCount,
+    isLoading: loading,
+  } = usePublicAmbulancesQuery(sourceFilter, listParams)
+
+  const {
+    hospitalCount: countsHospital,
+    communityCount: countsCommunity,
+  } = usePublicAmbulanceCountsQuery(filterParams)
+
+  const hospitalCount = listHospitalCount ?? countsHospital
+  const communityCount = listCommunityCount ?? countsCommunity
+
+  const fetchAmbulances = (page = 1, nextSource = null) => {
+    if (nextSource && nextSource !== sourceFilter) {
+      setSourceFilter(nextSource)
+    }
+    setCurrentPage(page)
+  }
 
   const resetFilters = () => {
     setSearchTerm('')

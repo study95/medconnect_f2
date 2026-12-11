@@ -54,72 +54,76 @@ function MetricTooltip({ active, payload, label }) {
 // Executive KPI Metric Card (Stripe-Style)
 function ExecutiveMetricCard({ title, value, subtext, icon: Icon, badge, trendPositive, to }) {
   const card = (
-    <div style={{
-      background: 'var(--admin-card-bg)',
-      border: '1px solid var(--admin-border)',
-      borderRadius: 14,
-      padding: '18px 20px',
-      display: 'flex',
-      flexDirection: 'column',
-      justifyContent: 'space-between',
-      transition: 'all 0.2s ease',
-      cursor: to ? 'pointer' : 'default',
-      position: 'relative',
-      width: '100%',
-      height: '100%',
-      minHeight: 160,
-      boxSizing: 'border-box'
-    }}
-    onMouseEnter={e => { if (to) e.currentTarget.style.borderColor = 'var(--admin-primary)' }}
-    onMouseLeave={e => { if (to) e.currentTarget.style.borderColor = 'var(--admin-border)' }}
+    <div
+      className="exec-kpi-card"
+      style={{
+        background: 'var(--admin-card-bg)',
+        border: '1px solid var(--admin-border)',
+        borderRadius: 14,
+        padding: '18px 20px',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+        transition: 'all 0.2s ease',
+        cursor: to ? 'pointer' : 'default',
+        position: 'relative',
+        width: '100%',
+        height: '100%',
+        minHeight: 160,
+        boxSizing: 'border-box'
+      }}
+      onMouseEnter={e => { if (to) e.currentTarget.style.borderColor = 'var(--admin-primary)' }}
+      onMouseLeave={e => { if (to) e.currentTarget.style.borderColor = 'var(--admin-border)' }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-        <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--admin-text-muted)', letterSpacing: '0.2px' }}>
+      <div className="exec-kpi-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 12 }}>
+        <span className="exec-kpi-title" style={{ fontSize: 13, fontWeight: 600, color: 'var(--admin-text-muted)', letterSpacing: '0.2px', minWidth: 0 }}>
           {title}
         </span>
-        <div style={{
+        <div className="exec-kpi-icon" style={{
           width: 32, height: 32, borderRadius: 8,
           background: 'var(--admin-bg)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          color: 'var(--admin-text-muted)'
+          color: 'var(--admin-text-muted)',
+          flexShrink: 0
         }}>
           <Icon size={16} />
         </div>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, margin: 'auto 0' }}>
-        <div style={{
+      <div className="exec-kpi-val-row" style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, margin: 'auto 0', flexWrap: 'wrap' }}>
+        <div className="exec-kpi-val" style={{
           fontSize: 26, fontWeight: 800, color: 'var(--admin-text)',
           fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.5px', lineHeight: 1.1
         }}>
           {value}
         </div>
         {badge && (
-          <span style={{
+          <span className="exec-kpi-badge" style={{
             display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
             fontSize: 11, fontWeight: 700, height: 22, padding: '0 8px', borderRadius: 6,
             background: trendPositive ? 'rgba(0, 184, 117, 0.1)' : 'rgba(245, 158, 11, 0.1)',
             color: trendPositive ? '#00B875' : '#D97706',
             lineHeight: 1,
-            fontVariantNumeric: 'tabular-nums'
+            fontVariantNumeric: 'tabular-nums',
+            whiteSpace: 'nowrap'
           }}>
             {badge}
           </span>
         )}
       </div>
 
-      <div style={{
+      <div className="exec-kpi-foot" style={{
         marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--admin-border)',
         fontSize: 12, color: 'var(--admin-text-muted)', fontWeight: 500,
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between'
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6
       }}>
-        <span>{subtext}</span>
-        {to && <ArrowUpRight size={13} color="var(--admin-text-muted)" />}
+        <span className="exec-kpi-sub" style={{ minWidth: 0 }}>{subtext}</span>
+        {to && <ArrowUpRight size={13} color="var(--admin-text-muted)" style={{ flexShrink: 0 }} />}
       </div>
     </div>
   )
 
-  return to ? <Link to={to} style={{ textDecoration: 'none', display: 'flex', width: '100%', height: '100%' }}>{card}</Link> : card
+  return to ? <Link to={to} style={{ textDecoration: 'none', display: 'flex', width: '100%', height: '100%', minWidth: 0 }}>{card}</Link> : card
 }
 
 // Executive Subscription Cycle Tracker Card
@@ -673,21 +677,21 @@ export default function DashboardPage() {
             </div>
 
             {isAdmin && (
-              <div style={{
-                display: 'flex', alignItems: 'center', gap: 6, marginTop: 5,
+              <div className="dashboard-coverage-strip" style={{
+                display: 'flex', alignItems: 'center', gap: 6, marginTop: 6,
                 fontSize: 11, color: 'var(--admin-text-muted)', fontWeight: 600, flexWrap: 'wrap'
               }}>
                 <span style={{
                   display: 'inline-flex', alignItems: 'center', gap: 4,
-                  padding: '1px 6px', borderRadius: 4, background: 'rgba(0, 184, 117, 0.08)',
-                  color: 'var(--admin-primary)', fontWeight: 700
+                  padding: '2px 7px', borderRadius: 5, background: 'rgba(0, 184, 117, 0.08)',
+                  color: 'var(--admin-primary)', fontWeight: 700, whiteSpace: 'nowrap'
                 }}>
                   জাতীয় কভারেজ:
                 </span>
-                <span style={{ color: 'var(--admin-text)' }}>{stats?.total_districts || 64} জেলা</span> · 
-                <span style={{ color: 'var(--admin-text)' }}>{stats?.total_divisions || 8} বিভাগ</span> · 
-                <span style={{ color: 'var(--admin-text)' }}>{stats?.total_upazilas || 0} উপজেলা</span> · 
-                <span style={{ color: 'var(--admin-text)' }}>{stats?.total_specialties || 0} স্পেশালিটি</span>
+                <span style={{ color: 'var(--admin-text)', whiteSpace: 'nowrap' }}>{stats?.total_districts || 64} জেলা</span> · 
+                <span style={{ color: 'var(--admin-text)', whiteSpace: 'nowrap' }}>{stats?.total_divisions || 8} বিভাগ</span> · 
+                <span style={{ color: 'var(--admin-text)', whiteSpace: 'nowrap' }}>{stats?.total_upazilas || 0} উপজেলা</span> · 
+                <span style={{ color: 'var(--admin-text)', whiteSpace: 'nowrap' }}>{stats?.total_specialties || 0} স্পেশালিটি</span>
               </div>
             )}
           </div>
@@ -695,13 +699,14 @@ export default function DashboardPage() {
 
         {/* Minimal Time-Horizon Controls */}
         <div className="dashboard-header-actions" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div style={{
+          <div className="dashboard-range-group" style={{
             display: 'flex', padding: 2, background: 'var(--admin-bg)',
             borderRadius: 8, border: '1px solid var(--admin-border)'
           }}>
             {RANGE_OPTIONS.map(opt => (
               <button
                 key={opt.key}
+                className="dashboard-range-btn"
                 onClick={() => setRange(opt.key)}
                 style={{
                   padding: '6px 12px', borderRadius: 6, border: 'none',
@@ -718,11 +723,12 @@ export default function DashboardPage() {
           </div>
 
           <button
+            className="dashboard-refresh-btn"
             onClick={handleRefresh}
             disabled={isRefreshing}
             title={isRefreshing ? 'রিফ্রেশ হচ্ছে...' : 'রিফ্রেশ করুন'}
             style={{
-              width: 32, height: 32, borderRadius: 8,
+              width: 34, height: 34, borderRadius: 8, flexShrink: 0,
               border: isRefreshing ? '1px solid #00B875' : '1px solid var(--admin-border)',
               background: isRefreshing ? 'rgba(0, 184, 117, 0.08)' : 'var(--admin-card-bg)',
               color: isRefreshing ? '#00B875' : 'var(--admin-text-muted)',
@@ -1056,12 +1062,13 @@ export default function DashboardPage() {
         }}
       >
         {/* Left: Primary Operational Trend Chart */}
-        <div style={{
+        <div className="dashboard-chart-card" style={{
           background: 'var(--admin-card-bg)',
           border: '1px solid var(--admin-border)',
           borderRadius: 14,
           padding: '20px',
-          display: 'flex', flexDirection: 'column'
+          display: 'flex', flexDirection: 'column',
+          minWidth: 0
         }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
             <div>
@@ -1094,7 +1101,7 @@ export default function DashboardPage() {
               </div>
 
               {/* Month & Year Selectors */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <div className="dashboard-chart-filters" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <select
                   value={isCustomTrend ? trendMonth : 'default'}
                   onChange={(e) => {
@@ -1188,7 +1195,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div style={{ height: 260, width: '100%' }}>
+          <div className="dashboard-chart-canvas" style={{ height: 260, width: '100%' }}>
             {(analyticsLoading && !analytics) ? (
               <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, color: 'var(--admin-text-muted)', fontSize: 12 }}>
                 <div style={{ width: 40, height: 40, borderRadius: '50%', border: '3px solid rgba(0,184,117,0.15)', borderTopColor: '#00B875', animation: 'spin 0.8s linear infinite' }} />
@@ -1290,15 +1297,16 @@ export default function DashboardPage() {
             : (inbound[inboundTab] || [])
 
           return (
-            <div style={{
+            <div className="dashboard-inbound-card" style={{
               background: 'var(--admin-card-bg)',
               border: '1px solid var(--admin-border)',
               borderRadius: 14,
               padding: '18px 20px',
-              display: 'flex', flexDirection: 'column'
+              display: 'flex', flexDirection: 'column',
+              minWidth: 0
             }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div className="dashboard-inbound-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--admin-text)' }}>
                     আগত আবেদন ও টিকিট কিউ
                   </span>
@@ -1306,7 +1314,7 @@ export default function DashboardPage() {
                     <span style={{
                       display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                       fontSize: 11, fontWeight: 800, height: 22, padding: '0 8px', borderRadius: 10,
-                      background: '#EF4444', color: '#FFFFFF', lineHeight: 1
+                      background: '#EF4444', color: '#FFFFFF', lineHeight: 1, whiteSpace: 'nowrap'
                     }}>
                       {inbound.counts.total}টি অপেক্ষমান
                     </span>
@@ -1314,7 +1322,7 @@ export default function DashboardPage() {
                     <span style={{
                       display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                       fontSize: 11, fontWeight: 700, height: 22, padding: '0 8px', borderRadius: 10,
-                      background: 'rgba(0, 184, 117, 0.1)', color: '#00B875', lineHeight: 1
+                      background: 'rgba(0, 184, 117, 0.1)', color: '#00B875', lineHeight: 1, whiteSpace: 'nowrap'
                     }}>
                       সব সম্পন্ন ✓
                     </span>
@@ -1322,14 +1330,14 @@ export default function DashboardPage() {
                 </div>
                 <Link
                   to={inboundTabs.find(t => t.key === inboundTab)?.viewAll || '/admin'}
-                  style={{ fontSize: 11, fontWeight: 700, color: 'var(--admin-primary)', textDecoration: 'none' }}
+                  style={{ fontSize: 11, fontWeight: 700, color: 'var(--admin-primary)', textDecoration: 'none', whiteSpace: 'nowrap' }}
                 >
                   সবগুলো দেখুন →
                 </Link>
               </div>
 
               {/* Pipeline Category Sub-tabs */}
-              <div style={{
+              <div className="dashboard-inbound-tabs" style={{
                 display: 'flex', gap: 4, background: 'var(--admin-bg)', padding: 3,
                 borderRadius: 8, border: '1px solid var(--admin-border)', marginBottom: 12,
                 overflowX: 'auto', WebkitOverflowScrolling: 'touch'
@@ -1337,14 +1345,16 @@ export default function DashboardPage() {
                 {inboundTabs.map(tab => (
                   <button
                     key={tab.key}
+                    className="dashboard-inbound-tab"
                     onClick={() => setInboundTab(tab.key)}
                     style={{
-                      flex: 1, border: 'none', padding: '6px 4px', borderRadius: 6,
+                      flex: 1, border: 'none', padding: '6px 8px', borderRadius: 6,
                       fontSize: 11, fontWeight: 700, cursor: 'pointer', transition: '0.15s',
                       background: inboundTab === tab.key ? 'var(--admin-card-bg)' : 'transparent',
                       color: inboundTab === tab.key ? 'var(--admin-text)' : 'var(--admin-text-muted)',
                       boxShadow: inboundTab === tab.key ? '0 1px 3px rgba(0,0,0,0.06)' : 'none',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4,
+                      whiteSpace: 'nowrap'
                     }}
                   >
                     <span>{tab.label}</span>
@@ -1437,14 +1447,14 @@ export default function DashboardPage() {
 
       {/* 4. LIVE TRANSACTION & RECENT ACTIVITY LEDGER (DUAL-TAB: BOOKINGS VS AUDIT) */}
       {isAdmin && (
-        <div style={{
+        <div className="dashboard-ledger-card" style={{
           background: 'var(--admin-card-bg)',
           border: '1px solid var(--admin-border)',
           borderRadius: 14,
           overflow: 'hidden',
           marginBottom: 20
         }}>
-          <div style={{
+          <div className="dashboard-ledger-head" style={{
             padding: '14px 20px',
             borderBottom: '1px solid var(--admin-border)',
             display: 'flex', alignItems: 'center', justifyContent: 'space-between',
@@ -1452,9 +1462,10 @@ export default function DashboardPage() {
             background: 'var(--admin-card-bg)'
           }}>
             {/* Dual Tabs for Ledger */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'var(--admin-bg)', padding: 3, borderRadius: 8, border: '1px solid var(--admin-border)' }}>
+            <div className="dashboard-ledger-tabs" style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'var(--admin-bg)', padding: 3, borderRadius: 8, border: '1px solid var(--admin-border)' }}>
               <button
                 type="button"
+                className="dashboard-ledger-tab"
                 onClick={() => setLedgerTab('bookings')}
                 style={{
                   border: 'none', padding: '6px 12px', borderRadius: 6,
@@ -1462,10 +1473,11 @@ export default function DashboardPage() {
                   background: ledgerTab === 'bookings' ? 'var(--admin-card-bg)' : 'transparent',
                   color: ledgerTab === 'bookings' ? 'var(--admin-text)' : 'var(--admin-text-muted)',
                   boxShadow: ledgerTab === 'bookings' ? '0 1px 3px rgba(0,0,0,0.06)' : 'none',
-                  display: 'inline-flex', alignItems: 'center', gap: 6
+                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                  whiteSpace: 'nowrap'
                 }}
               >
-                <span>চলমান বুকিং লেজার (Bookings)</span>
+                <span>চলমান বুকিং <span className="dash-hide-sm">লেজার (Bookings)</span></span>
                 <span style={{
                   display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                   fontSize: 10, fontWeight: 700, height: 18, padding: '0 6px', borderRadius: 8,
@@ -1478,6 +1490,7 @@ export default function DashboardPage() {
 
               <button
                 type="button"
+                className="dashboard-ledger-tab"
                 onClick={() => setLedgerTab('audit')}
                 style={{
                   border: 'none', padding: '6px 12px', borderRadius: 6,
@@ -1485,11 +1498,12 @@ export default function DashboardPage() {
                   background: ledgerTab === 'audit' ? 'var(--admin-card-bg)' : 'transparent',
                   color: ledgerTab === 'audit' ? 'var(--admin-text)' : 'var(--admin-text-muted)',
                   boxShadow: ledgerTab === 'audit' ? '0 1px 3px rgba(0,0,0,0.06)' : 'none',
-                  display: 'inline-flex', alignItems: 'center', gap: 6
+                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                  whiteSpace: 'nowrap'
                 }}
               >
                 <Shield size={13} color={ledgerTab === 'audit' ? 'var(--admin-primary)' : 'currentColor'} />
-                <span>প্রশাসনিক অডিট স্ট্রিম (Audit Log)</span>
+                <span>অডিট স্ট্রিম <span className="dash-hide-sm">(Audit Log)</span></span>
               </button>
             </div>
 
@@ -1497,7 +1511,7 @@ export default function DashboardPage() {
               to={ledgerTab === 'bookings' ? '/admin/appointments' : '/admin/audit-logs'}
               style={{
                 fontSize: 12, fontWeight: 700, color: 'var(--admin-primary)',
-                textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 4
+                textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap'
               }}
             >
               <span>{ledgerTab === 'bookings' ? 'সকল অ্যাপয়েন্টমেন্ট দেখুন' : 'পূর্ণাঙ্গ অডিট হিস্ট্রি দেখুন'}</span>
@@ -1505,7 +1519,121 @@ export default function DashboardPage() {
             </Link>
           </div>
 
-          <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+          {/* Mobile Card List View (<= 640px) — Zero Horizontal Table Scroll */}
+          <div className="dashboard-ledger-mobile">
+            {ledgerTab === 'bookings' ? (
+              stats?.recent_activities && stats.recent_activities.length > 0 ? (
+                stats.recent_activities.map((act) => (
+                  <Link
+                    key={act.id}
+                    to={`/admin/appointments/view/${act.id}`}
+                    style={{
+                      display: 'flex', flexDirection: 'column', gap: 8,
+                      padding: '12px 13px', borderRadius: 11,
+                      background: 'var(--admin-bg)', border: '1px solid var(--admin-border)',
+                      textDecoration: 'none'
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ fontSize: 13, fontWeight: 800, color: 'var(--admin-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {act.patient_name}
+                        </div>
+                        <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--admin-text-muted)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {act.doctor_name}{act.hospital_name ? ` · ${act.hospital_name}` : ''}
+                        </div>
+                      </div>
+                      <div style={{ fontSize: 14, fontWeight: 800, color: 'var(--admin-text)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                        ৳{act.amount}
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingTop: 7, borderTop: '1px dashed var(--admin-border)' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                        <span style={{
+                          fontSize: 10, fontWeight: 800, padding: '2px 7px', borderRadius: 5,
+                          background: act.payment_status === 'Paid' ? 'rgba(0, 184, 117, 0.12)' : 'rgba(245, 158, 11, 0.12)',
+                          color: act.payment_status === 'Paid' ? '#00B875' : '#D97706', textTransform: 'uppercase'
+                        }}>
+                          {act.payment_status}
+                        </span>
+                        <span style={{
+                          fontSize: 10, fontWeight: 700, padding: '2px 7px', borderRadius: 5,
+                          background: 'var(--admin-card-bg)', color: 'var(--admin-text)',
+                          border: '1px solid var(--admin-border)', textTransform: 'capitalize'
+                        }}>
+                          {act.status}
+                        </span>
+                      </div>
+                      <span style={{ fontSize: 11, color: 'var(--admin-text-muted)', display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}>
+                        {act.time} <ArrowUpRight size={12} color="var(--admin-primary)" />
+                      </span>
+                    </div>
+                  </Link>
+                ))
+              ) : (
+                <div style={{ padding: 24, textAlign: 'center', color: 'var(--admin-text-muted)', fontSize: 12 }}>
+                  কোনো সাম্প্রতিক ট্রানজ্যাকশন নেই
+                </div>
+              )
+            ) : (
+              auditLoading ? (
+                <div style={{ padding: 24, textAlign: 'center', color: 'var(--admin-text-muted)', fontSize: 12 }}>
+                  লোড হচ্ছে অডিট স্ট্রিম...
+                </div>
+              ) : auditLogs && auditLogs.length > 0 ? (
+                auditLogs.map((log) => {
+                  const isHighRisk = log.risk_level === 'high' || log.risk_level === 'critical'
+                  return (
+                    <Link
+                      key={log.id}
+                      to="/admin/audit-logs"
+                      style={{
+                        display: 'flex', flexDirection: 'column', gap: 6,
+                        padding: '12px 13px', borderRadius: 11,
+                        background: 'var(--admin-bg)', border: '1px solid var(--admin-border)',
+                        textDecoration: 'none'
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                        <div style={{ fontSize: 12.5, fontWeight: 800, color: 'var(--admin-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {log.user_name || log.user?.name || 'System / Staff'}
+                        </div>
+                        <span style={{
+                          fontSize: 10, fontWeight: 800, padding: '2px 7px', borderRadius: 5,
+                          background: isHighRisk ? 'rgba(239, 68, 68, 0.14)' : 'rgba(0, 184, 117, 0.1)',
+                          color: isHighRisk ? '#DC2626' : '#00B875', textTransform: 'uppercase', flexShrink: 0
+                        }}>
+                          {log.risk_level || 'low'}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: 11.5, color: 'var(--admin-text-muted)', lineHeight: 1.4 }}>
+                        {log.description || `${log.action} on ${log.model_type || log.module}`}
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, paddingTop: 6, borderTop: '1px dashed var(--admin-border)' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                          <span style={{ fontSize: 10, fontWeight: 800, padding: '2px 6px', borderRadius: 4, background: 'var(--admin-card-bg)', border: '1px solid var(--admin-border)', color: 'var(--admin-text)', textTransform: 'uppercase' }}>
+                            {log.module}
+                          </span>
+                          <span style={{ fontSize: 10, fontWeight: 700, padding: '2px 6px', borderRadius: 4, background: 'rgba(16, 185, 129, 0.1)', color: '#059669', textTransform: 'capitalize' }}>
+                            {log.action}
+                          </span>
+                        </div>
+                        <span style={{ fontSize: 10.5, color: 'var(--admin-text-muted)', whiteSpace: 'nowrap' }}>
+                          {log.created_at ? new Date(log.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Recently'}
+                        </span>
+                      </div>
+                    </Link>
+                  )
+                })
+              ) : (
+                <div style={{ padding: 24, textAlign: 'center', color: 'var(--admin-text-muted)', fontSize: 12 }}>
+                  কোনো সাম্প্রতিক অডিট রেকর্ড নেই
+                </div>
+              )
+            )}
+          </div>
+
+          <div className="dashboard-ledger-desktop" style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
             {ledgerTab === 'bookings' ? (
               <table style={{ width: '100%', minWidth: 680, borderCollapse: 'collapse', fontSize: 13 }}>
                 <thead>
@@ -1694,7 +1822,7 @@ export default function DashboardPage() {
         const palette = ['#00B875', '#3B82F6', '#8B5CF6', '#F59E0B', '#EC4899', '#06B6D4']
 
         return (
-          <div style={{
+          <div className="dashboard-specialty-card" style={{
             background: 'var(--admin-card-bg)',
             border: '1px solid var(--admin-border)',
             borderRadius: 14,
@@ -1774,32 +1902,162 @@ export default function DashboardPage() {
         @keyframes dashSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
         @keyframes dashPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.85); } }
 
+        .dashboard-ledger-mobile {
+          display: none;
+        }
+
+        .dashboard-inbound-tabs::-webkit-scrollbar,
+        .dashboard-coverage-strip::-webkit-scrollbar {
+          display: none;
+        }
+
         @media (max-width: 992px) {
           .dashboard-dual-grid {
             grid-template-columns: 1fr !important;
           }
           .dashboard-kpi-grid {
-            grid-template-columns: repeat(2, 1fr) !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
             gap: 12px !important;
           }
         }
 
         @media (max-width: 640px) {
-          .dashboard-kpi-grid {
-            grid-template-columns: 1fr !important;
-            gap: 10px !important;
-          }
-          .dashboard-specialty-grid {
-            grid-template-columns: 1fr !important;
-          }
           .dashboard-header-bar {
             flex-direction: column !important;
-            align-items: flex-start !important;
-            gap: 12px !important;
+            align-items: stretch !important;
+            gap: 10px !important;
+            margin-bottom: 14px !important;
+            padding-bottom: 12px !important;
+          }
+          .dashboard-header-bar h1 {
+            font-size: 18px !important;
+          }
+          .dashboard-coverage-strip {
+            flex-wrap: nowrap !important;
+            overflow-x: auto !important;
+            scrollbar-width: none;
+            -webkit-overflow-scrolling: touch;
+            padding-bottom: 2px;
           }
           .dashboard-header-actions {
             width: 100% !important;
             justify-content: space-between !important;
+          }
+          .dashboard-range-group {
+            flex: 1 !important;
+            display: grid !important;
+            grid-template-columns: repeat(3, 1fr) !important;
+          }
+          .dashboard-range-btn {
+            padding: 7px 6px !important;
+            text-align: center !important;
+          }
+          .dashboard-kpi-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 9px !important;
+            margin-bottom: 14px !important;
+          }
+          .exec-kpi-card {
+            padding: 12px 11px !important;
+            min-height: 118px !important;
+            border-radius: 13px !important;
+          }
+          .exec-kpi-head {
+            margin-bottom: 8px !important;
+            align-items: flex-start !important;
+          }
+          .exec-kpi-title {
+            font-size: 11px !important;
+            line-height: 1.3 !important;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+          }
+          .exec-kpi-icon {
+            width: 26px !important;
+            height: 26px !important;
+            border-radius: 7px !important;
+          }
+          .exec-kpi-icon svg {
+            width: 13px !important;
+            height: 13px !important;
+          }
+          .exec-kpi-val-row {
+            flex-direction: column !important;
+            align-items: flex-start !important;
+            gap: 4px !important;
+          }
+          .exec-kpi-val {
+            font-size: 19px !important;
+            letter-spacing: -0.4px !important;
+          }
+          .exec-kpi-badge {
+            font-size: 10px !important;
+            height: 19px !important;
+            padding: 0 6px !important;
+          }
+          .exec-kpi-foot {
+            margin-top: 8px !important;
+            padding-top: 7px !important;
+            font-size: 10.5px !important;
+          }
+          .exec-kpi-sub {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+          .dashboard-chart-card,
+          .dashboard-inbound-card,
+          .dashboard-specialty-card {
+            padding: 14px 12px !important;
+            border-radius: 13px !important;
+          }
+          .dashboard-chart-canvas {
+            height: 210px !important;
+          }
+          .dashboard-chart-filters {
+            width: 100% !important;
+          }
+          .dashboard-chart-filters select {
+            flex: 1 !important;
+            min-width: 0 !important;
+          }
+          .dashboard-inbound-tabs {
+            scrollbar-width: none;
+          }
+          .dashboard-inbound-tab {
+            flex: 0 0 auto !important;
+            padding: 6px 10px !important;
+          }
+          .dashboard-ledger-head {
+            padding: 12px !important;
+            gap: 10px !important;
+          }
+          .dashboard-ledger-tabs {
+            width: 100% !important;
+            display: grid !important;
+            grid-template-columns: 1fr 1fr !important;
+          }
+          .dashboard-ledger-tab {
+            padding: 7px 8px !important;
+            font-size: 11.5px !important;
+          }
+          .dash-hide-sm {
+            display: none !important;
+          }
+          .dashboard-ledger-desktop {
+            display: none !important;
+          }
+          .dashboard-ledger-mobile {
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 9px !important;
+            padding: 12px !important;
+          }
+          .dashboard-specialty-grid {
+            grid-template-columns: 1fr !important;
+            gap: 8px !important;
           }
           .dashboard-alert-ribbon {
             flex-direction: column !important;

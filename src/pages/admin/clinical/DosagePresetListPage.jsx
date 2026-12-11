@@ -236,34 +236,34 @@ export default function DosagePresetListPage() {
         </div>
         <button
           type="button"
-          className="admin-btn admin-btn-primary"
+          className="admin-btn admin-btn-primary dp-add-btn"
           onClick={handleOpenCreate}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+          style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
         >
           <Plus size={16} /> {activeTab === 'frequencies' ? 'Add Frequency' : 'Add Timing'}
         </button>
       </div>
 
       {/* ── Tab Switcher ── */}
-      <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1.25rem', borderBottom: '1px solid var(--admin-border)', paddingBottom: '0.5rem' }}>
+      <div className="dp-tabs-bar" style={{ display: 'flex', gap: '0.75rem', marginBottom: '1.25rem', borderBottom: '1px solid var(--admin-border)', paddingBottom: '0.5rem' }}>
         <button
           type="button"
           onClick={() => handleTabSwitch('frequencies')}
-          className={`admin-btn ${activeTab === 'frequencies' ? 'admin-btn-primary' : 'admin-btn-secondary'}`}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
+          className={`admin-btn dp-tab-btn ${activeTab === 'frequencies' ? 'admin-btn-primary' : 'admin-btn-secondary'}`}
+          style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.45rem' }}
         >
-          <Clock size={16} />
-          <span>Frequencies (১+০+১) ({frequenciesQuery.pagination?.total || 0})</span>
+          <Clock size={15} style={{ flexShrink: 0 }} />
+          <span>Frequencies ({frequenciesQuery.pagination?.total || 0})</span>
         </button>
 
         <button
           type="button"
           onClick={() => handleTabSwitch('timings')}
-          className={`admin-btn ${activeTab === 'timings' ? 'admin-btn-primary' : 'admin-btn-secondary'}`}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
+          className={`admin-btn dp-tab-btn ${activeTab === 'timings' ? 'admin-btn-primary' : 'admin-btn-secondary'}`}
+          style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.45rem' }}
         >
-          <Calendar size={16} />
-          <span>Meal & Duration Timings ({timingsQuery.pagination?.total || 0})</span>
+          <Calendar size={15} style={{ flexShrink: 0 }} />
+          <span>Timings ({timingsQuery.pagination?.total || 0})</span>
         </button>
       </div>
 
@@ -347,7 +347,7 @@ export default function DosagePresetListPage() {
       </ListToolbar>
 
       {/* ── Main Table Card ── */}
-      <div className="admin-card">
+      <div className="admin-card dp-list-card">
         {isLoading ? (
           <TableSkeleton rows={8} cols={activeTab === 'frequencies' ? 6 : 6} />
         ) : items.length === 0 ? (
@@ -359,149 +359,252 @@ export default function DosagePresetListPage() {
             onAction={handleOpenCreate}
           />
         ) : (
-          <div className="admin-table-container">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th style={{ width: '80px' }}>ID</th>
+          <>
+            {/* Mobile Card List View (<= 640px) */}
+            <div className="dp-mobile-list">
+              {items.map((item) => (
+                <div key={item.id} className="dp-mobile-item">
                   {activeTab === 'frequencies' ? (
                     <>
-                      <th>English Format</th>
-                      <th>Bengali Format</th>
-                      <th>Times/Day</th>
-                      <th>Description</th>
+                      <div className="dp-mobile-top">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap', minWidth: 0 }}>
+                          <span className="dp-freq-en">{item.frequency_en}</span>
+                          <span className="dp-freq-bn">{item.frequency_bn}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleActive(item)}
+                          className="dp-status-pill"
+                          style={{
+                            background: item.is_active ? '#ECFDF5' : '#F1F5F9',
+                            color: item.is_active ? '#059669' : '#64748B',
+                            borderColor: item.is_active ? '#A7F3D0' : '#CBD5E1',
+                          }}
+                        >
+                          {item.is_active ? <Check size={11} strokeWidth={3} /> : <X size={11} />}
+                          <span>{item.is_active ? 'Active' : 'Inactive'}</span>
+                        </button>
+                      </div>
+
+                      {item.description && (
+                        <div className="dp-mobile-desc">{item.description}</div>
+                      )}
+
+                      <div className="dp-mobile-chips">
+                        <span className="dp-chip">🕒 {item.times_per_day || 1} time(s)/day</span>
+                        <span className="dp-chip">Order: {item.sort_order ?? 0}</span>
+                      </div>
                     </>
                   ) : (
                     <>
-                      <th>Type</th>
-                      <th>Bengali Title</th>
-                      <th>English Title</th>
-                      <th>Code</th>
+                      <div className="dp-mobile-top">
+                        <span
+                          className="dp-type-pill"
+                          style={{
+                            background: item.timing_type === 'meal' ? 'rgba(59, 130, 246, 0.12)' : 'rgba(168, 85, 247, 0.12)',
+                            color: item.timing_type === 'meal' ? '#2563EB' : '#9333EA',
+                            borderColor: item.timing_type === 'meal' ? 'rgba(59, 130, 246, 0.25)' : 'rgba(168, 85, 247, 0.25)',
+                          }}
+                        >
+                          {item.timing_type === 'meal' ? 'Meal Timing' : 'Duration'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleActive(item)}
+                          className="dp-status-pill"
+                          style={{
+                            background: item.is_active ? '#ECFDF5' : '#F1F5F9',
+                            color: item.is_active ? '#059669' : '#64748B',
+                            borderColor: item.is_active ? '#A7F3D0' : '#CBD5E1',
+                          }}
+                        >
+                          {item.is_active ? <Check size={11} strokeWidth={3} /> : <X size={11} />}
+                          <span>{item.is_active ? 'Active' : 'Inactive'}</span>
+                        </button>
+                      </div>
+
+                      <div>
+                        <div className="dp-timing-bn">{item.bangla}</div>
+                        {item.english && <div className="dp-timing-en">{item.english}</div>}
+                      </div>
+
+                      <div className="dp-mobile-chips">
+                        {item.code && <code className="dp-code-chip">{item.code}</code>}
+                        <span className="dp-chip">Order: {item.sort_order ?? 0}</span>
+                      </div>
                     </>
                   )}
-                  <th style={{ width: '90px' }}>Order</th>
-                  <th style={{ width: '110px' }}>Status</th>
-                  <th style={{ width: '120px', textAlign: 'right' }}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item) => (
-                  <tr key={item.id}>
-                    <td>
-                      <CompactUlid id={item.id} />
-                    </td>
+
+                  <div className="dp-mobile-footer">
+                    <CompactUlid value={item.public_id || item.id} />
+                    <div className="dp-mobile-actions">
+                      <button
+                        type="button"
+                        className="admin-btn admin-btn-sm admin-btn-outline dp-icon-btn"
+                        onClick={() => handleOpenEdit(item)}
+                        title="Edit"
+                      >
+                        <Edit2 size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        className="admin-btn admin-btn-sm admin-btn-danger dp-icon-btn"
+                        onClick={() => setDeleteTarget(item)}
+                        title="Delete"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table View (> 640px) */}
+            <div className="admin-table-container dp-desktop-table">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th style={{ width: '80px' }}>ID</th>
                     {activeTab === 'frequencies' ? (
                       <>
-                        <td>
-                          <span style={{ fontWeight: 700, fontFamily: 'monospace', color: 'var(--admin-text)' }}>
-                            {item.frequency_en}
-                          </span>
-                        </td>
-                        <td>
-                          <span style={{ fontWeight: 700, color: '#10b981' }}>
-                            {item.frequency_bn}
-                          </span>
-                        </td>
-                        <td>
-                          <span style={{ fontSize: '0.85rem', color: 'var(--admin-text)' }}>
-                            {item.times_per_day || 1} time(s)
-                          </span>
-                        </td>
-                        <td>
-                          <span style={{ fontSize: '0.85rem', color: 'var(--admin-text-secondary)' }}>
-                            {item.description || '—'}
-                          </span>
-                        </td>
+                        <th>English Format</th>
+                        <th>Bengali Format</th>
+                        <th>Times/Day</th>
+                        <th>Description</th>
                       </>
                     ) : (
                       <>
-                        <td>
-                          <span
-                            style={{
-                              padding: '0.15rem 0.5rem',
-                              borderRadius: '4px',
-                              fontSize: '0.75rem',
-                              fontWeight: 600,
-                              textTransform: 'uppercase',
-                              background: item.timing_type === 'meal' ? 'rgba(59, 130, 246, 0.12)' : 'rgba(168, 85, 247, 0.12)',
-                              color: item.timing_type === 'meal' ? '#3b82f6' : '#a855f7',
-                            }}
-                          >
-                            {item.timing_type === 'meal' ? 'Meal Timing' : 'Duration'}
-                          </span>
-                        </td>
-                        <td>
-                          <span style={{ fontWeight: 600, color: 'var(--admin-text)' }}>
-                            {item.bangla}
-                          </span>
-                        </td>
-                        <td>
-                          <span style={{ color: 'var(--admin-text-secondary)' }}>
-                            {item.english || '—'}
-                          </span>
-                        </td>
-                        <td>
-                          <span style={{ fontSize: '0.8rem', fontFamily: 'monospace', color: 'var(--admin-text-muted)' }}>
-                            {item.code || '—'}
-                          </span>
-                        </td>
+                        <th>Type</th>
+                        <th>Bengali Title</th>
+                        <th>English Title</th>
+                        <th>Code</th>
                       </>
                     )}
-                    <td>
-                      <span style={{ fontSize: '0.85rem', color: 'var(--admin-text-secondary)' }}>
-                        {item.sort_order ?? 0}
-                      </span>
-                    </td>
-                    <td>
-                      <button
-                        type="button"
-                        onClick={() => handleToggleActive(item)}
-                        title="Click to toggle status"
-                        style={{
-                          border: 'none',
-                          background: item.is_active ? 'rgba(16, 185, 129, 0.1)' : 'rgba(100, 116, 139, 0.1)',
-                          color: item.is_active ? '#059669' : '#64748B',
-                          padding: '4px 10px',
-                          borderRadius: 20,
-                          fontSize: 12,
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 4,
-                        }}
-                      >
-                        {item.is_active ? <Check size={12} strokeWidth={3} /> : <X size={12} />}
-                        {item.is_active ? 'Active' : 'Inactive'}
-                      </button>
-                    </td>
-                    <td style={{ textAlign: 'right', paddingRight: 20 }}>
-                      <div style={{ display: 'inline-flex', gap: 6 }}>
-                        <button
-                          type="button"
-                          className="admin-btn admin-btn-sm admin-btn-outline"
-                          onClick={() => handleOpenEdit(item)}
-                          title="Edit"
-                          style={{ padding: '6px 10px' }}
-                        >
-                          <Edit2 size={14} />
-                        </button>
-                        <button
-                          type="button"
-                          className="admin-btn admin-btn-sm admin-btn-danger"
-                          onClick={() => setDeleteTarget(item)}
-                          title="Delete"
-                          style={{ padding: '6px 10px' }}
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                    </td>
+                    <th style={{ width: '90px' }}>Order</th>
+                    <th style={{ width: '110px' }}>Status</th>
+                    <th style={{ width: '120px', textAlign: 'right' }}>Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {items.map((item) => (
+                    <tr key={item.id}>
+                      <td>
+                        <CompactUlid id={item.id} />
+                      </td>
+                      {activeTab === 'frequencies' ? (
+                        <>
+                          <td>
+                            <span style={{ fontWeight: 700, fontFamily: 'monospace', color: 'var(--admin-text)' }}>
+                              {item.frequency_en}
+                            </span>
+                          </td>
+                          <td>
+                            <span style={{ fontWeight: 700, color: '#10b981' }}>
+                              {item.frequency_bn}
+                            </span>
+                          </td>
+                          <td>
+                            <span style={{ fontSize: '0.85rem', color: 'var(--admin-text)' }}>
+                              {item.times_per_day || 1} time(s)
+                            </span>
+                          </td>
+                          <td>
+                            <span style={{ fontSize: '0.85rem', color: 'var(--admin-text-secondary)' }}>
+                              {item.description || '—'}
+                            </span>
+                          </td>
+                        </>
+                      ) : (
+                        <>
+                          <td>
+                            <span
+                              style={{
+                                padding: '0.15rem 0.5rem',
+                                borderRadius: '4px',
+                                fontSize: '0.75rem',
+                                fontWeight: 600,
+                                textTransform: 'uppercase',
+                                background: item.timing_type === 'meal' ? 'rgba(59, 130, 246, 0.12)' : 'rgba(168, 85, 247, 0.12)',
+                                color: item.timing_type === 'meal' ? '#3b82f6' : '#a855f7',
+                              }}
+                            >
+                              {item.timing_type === 'meal' ? 'Meal Timing' : 'Duration'}
+                            </span>
+                          </td>
+                          <td>
+                            <span style={{ fontWeight: 600, color: 'var(--admin-text)' }}>
+                              {item.bangla}
+                            </span>
+                          </td>
+                          <td>
+                            <span style={{ color: 'var(--admin-text-secondary)' }}>
+                              {item.english || '—'}
+                            </span>
+                          </td>
+                          <td>
+                            <span style={{ fontSize: '0.8rem', fontFamily: 'monospace', color: 'var(--admin-text-muted)' }}>
+                              {item.code || '—'}
+                            </span>
+                          </td>
+                        </>
+                      )}
+                      <td>
+                        <span style={{ fontSize: '0.85rem', color: 'var(--admin-text-secondary)' }}>
+                          {item.sort_order ?? 0}
+                        </span>
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleActive(item)}
+                          title="Click to toggle status"
+                          style={{
+                            border: 'none',
+                            background: item.is_active ? 'rgba(16, 185, 129, 0.1)' : 'rgba(100, 116, 139, 0.1)',
+                            color: item.is_active ? '#059669' : '#64748B',
+                            padding: '4px 10px',
+                            borderRadius: 20,
+                            fontSize: 12,
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                          }}
+                        >
+                          {item.is_active ? <Check size={12} strokeWidth={3} /> : <X size={12} />}
+                          {item.is_active ? 'Active' : 'Inactive'}
+                        </button>
+                      </td>
+                      <td style={{ textAlign: 'right', paddingRight: 20 }}>
+                        <div style={{ display: 'inline-flex', gap: 6 }}>
+                          <button
+                            type="button"
+                            className="admin-btn admin-btn-sm admin-btn-outline"
+                            onClick={() => handleOpenEdit(item)}
+                            title="Edit"
+                            style={{ padding: '6px 10px' }}
+                          >
+                            <Edit2 size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            className="admin-btn admin-btn-sm admin-btn-danger"
+                            onClick={() => setDeleteTarget(item)}
+                            title="Delete"
+                            style={{ padding: '6px 10px' }}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
 
         {/* ── Table Footer ── */}
@@ -729,6 +832,162 @@ export default function DosagePresetListPage() {
           isDeleting={deleteFrequencyMutation.isPending || deleteTimingMutation.isPending}
         />
       )}
+
+      <style dangerouslySetInnerHTML={{ __html: `
+        .dp-mobile-list {
+          display: none;
+        }
+
+        @media (max-width: 640px) {
+          .dp-add-btn {
+            width: 100%;
+          }
+          .dp-tabs-bar {
+            display: grid !important;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px !important;
+            border-bottom: none !important;
+            padding-bottom: 0 !important;
+            margin-bottom: 12px !important;
+          }
+          .dp-tab-btn {
+            width: 100%;
+            padding: 9px 8px !important;
+            font-size: 12.5px !important;
+            white-space: nowrap;
+          }
+          .dp-list-card {
+            border-radius: 14px !important;
+            overflow: hidden;
+          }
+          .dp-desktop-table {
+            display: none !important;
+          }
+          .dp-mobile-list {
+            display: flex !important;
+            flex-direction: column;
+            gap: 10px;
+            padding: 12px;
+            background: var(--admin-card-bg, #ffffff);
+          }
+          .dp-mobile-item {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            padding: 12px;
+            border-radius: 12px;
+            background: var(--admin-bg, #f8fafc);
+            border: 1px solid var(--admin-border, #e2e8f0);
+          }
+          .dp-mobile-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+          }
+          .dp-freq-en {
+            font-family: monospace;
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--admin-text, #0f172a);
+            background: var(--admin-card-bg, #ffffff);
+            border: 1px solid var(--admin-border, #e2e8f0);
+            padding: 3px 9px;
+            border-radius: 8px;
+          }
+          .dp-freq-bn {
+            font-size: 14.5px;
+            font-weight: 800;
+            color: #059669;
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(16, 185, 129, 0.25);
+            padding: 3px 10px;
+            border-radius: 8px;
+          }
+          .dp-type-pill {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            padding: 3px 9px;
+            border-radius: 999px;
+            border: 1px solid transparent;
+          }
+          .dp-timing-bn {
+            font-size: 14.5px;
+            font-weight: 800;
+            color: var(--admin-text, #0f172a);
+            line-height: 1.3;
+          }
+          .dp-timing-en {
+            font-size: 12px;
+            color: var(--admin-text-muted, #64748b);
+            margin-top: 2px;
+          }
+          .dp-mobile-desc {
+            font-size: 12px;
+            color: var(--admin-text-muted, #64748b);
+            line-height: 1.4;
+          }
+          .dp-status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 999px;
+            border: 1px solid transparent;
+            cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+          }
+          .dp-mobile-chips {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+          }
+          .dp-chip {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--admin-text, #334155);
+            background: var(--admin-card-bg, #ffffff);
+            border: 1px solid var(--admin-border, #e2e8f0);
+            padding: 2px 8px;
+            border-radius: 999px;
+          }
+          .dp-code-chip {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--admin-text-muted, #475569);
+            background: rgba(15, 23, 42, 0.06);
+            padding: 2px 8px;
+            border-radius: 6px;
+          }
+          .dp-mobile-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-top: 8px;
+            border-top: 1px dashed var(--admin-border, #e2e8f0);
+          }
+          .dp-mobile-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+          }
+          .dp-icon-btn {
+            width: 34px !important;
+            height: 34px !important;
+            padding: 0 !important;
+            border-radius: 9px !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+          }
+        }
+      `}} />
     </div>
   )
 }

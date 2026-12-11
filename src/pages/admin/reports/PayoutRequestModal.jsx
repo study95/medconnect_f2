@@ -1,7 +1,9 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { X, ArrowDownRight, Smartphone, Building2, ShieldCheck, Wallet } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { doctorRequestPayout, hospitalRequestPayout } from '../../../api/adminApi'
+import { queryKeys } from '../../../lib/queryKeys'
 
 export default function PayoutRequestModal({
   show,
@@ -10,13 +12,41 @@ export default function PayoutRequestModal({
   onSuccess,
   isHospital = false,
 }) {
+  const queryClient = useQueryClient()
   const [amount, setAmount] = useState(availableBalance > 0 ? String(availableBalance) : '')
   const [method, setMethod] = useState('bkash')
   const [accountNumber, setAccountNumber] = useState('')
   const [bankName, setBankName] = useState('')
   const [branchName, setBranchName] = useState('')
   const [accountHolder, setAccountHolder] = useState('')
-  const [submitting, setSubmitting] = useState(false)
+
+  useEffect(() => {
+    if (show) {
+      setAmount(availableBalance > 0 ? String(availableBalance) : '')
+    }
+  }, [show, availableBalance])
+
+  const payoutMutation = useMutation({
+    mutationFn: (payload) =>
+      isHospital ? hospitalRequestPayout(payload) : doctorRequestPayout(payload),
+    onSuccess: (res) => {
+      toast.success(res.data?.message || 'উত্তোলন অনুরোধ সফলভাবে জমা দেওয়া হয়েছে!')
+      queryClient.invalidateQueries({ queryKey: queryKeys.commissions.all })
+      queryClient.invalidateQueries({
+        queryKey: [isHospital ? 'hospital-commission-requests' : 'doctor-commission-requests'],
+      })
+      onSuccess?.()
+      onClose()
+    },
+    onError: (err) => {
+      const status = err?.response?.status
+      // axiosInstance already displays a global toast for non-422/non-401 HTTP errors
+      if (!status || status === 422 || status === 401) {
+        toast.error(err.response?.data?.message || 'উত্তোলন অনুরোধ ব্যর্থ হয়েছে।')
+      }
+    },
+  })
+  const submitting = payoutMutation.isPending
 
   if (!show) return null
 
@@ -36,37 +66,24 @@ export default function PayoutRequestModal({
       return
     }
 
-    setSubmitting(true)
-    try {
-      const accountDetails = {
-        account_number: accountNumber.trim(),
-        method: method,
-      }
-
-      if (method === 'bank') {
-        accountDetails.bank_name = bankName.trim()
-        accountDetails.branch_name = branchName.trim()
-        accountDetails.account_holder_name = accountHolder.trim()
-      }
-
-      const payload = {
-        amount: numAmount,
-        payout_method: method,
-        account_details: accountDetails,
-      }
-
-      const res = isHospital
-        ? await hospitalRequestPayout(payload)
-        : await doctorRequestPayout(payload)
-
-      toast.success(res.data?.message || 'উত্তোলন অনুরোধ সফলভাবে জমা দেওয়া হয়েছে!')
-      onSuccess?.()
-      onClose()
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'উত্তোলন অনুরোধ ব্যর্থ হয়েছে।')
-    } finally {
-      setSubmitting(false)
+    const accountDetails = {
+      account_number: accountNumber.trim(),
+      method: method,
     }
+
+    if (method === 'bank') {
+      accountDetails.bank_name = bankName.trim()
+      accountDetails.branch_name = branchName.trim()
+      accountDetails.account_holder_name = accountHolder.trim()
+    }
+
+    const payload = {
+      amount: numAmount,
+      payout_method: method,
+      account_details: accountDetails,
+    }
+
+    payoutMutation.mutate(payload)
   }
 
   return (

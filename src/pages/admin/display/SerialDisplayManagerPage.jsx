@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { toast } from 'react-hot-toast'
 import { useAuth } from '../../../context/AuthContext'
 import { useDialog } from '../../../hooks/useDialog'
@@ -300,9 +301,9 @@ export default function SerialDisplayManagerPage() {
 
   // Data states
   const [hospitalQueueData, setHospitalQueueData] = useState(null)
-  const [loading, setLoading] = useState(true)
   const [actionLoading, setActionLoading] = useState(false)
   const [isManualRefreshing, setIsManualRefreshing] = useState(false)
+  const hasInitializedSelectionRef = useRef(false)
 
   // Settings
   const [autoRefresh, setAutoRefresh] = useState(true)
@@ -369,80 +370,96 @@ export default function SerialDisplayManagerPage() {
     }
   }, [])
 
-  // 1. Initial Data Fetch: Load Hospitals & Chambers scoped to Role
-  useEffect(() => {
-    const initData = async () => {
-      try {
-        setLoading(true)
+  // 1. Initial Data Fetch via TanStack Query: Hospitals & Chambers scoped to Role
+  const roleScope = isDoctorOnly
+    ? 'doctor'
+    : (isManager || (!isAdmin && user?.registration_type === 'hospital'))
+      ? 'hospital'
+      : 'admin'
 
-        if (isDoctorOnly) {
-          // Doctor role: fetch strictly this doctor's chambers (backend scopes automatically)
-          const chamberRes = await getChambers()
-          const chambers = chamberRes.data?.data?.data || chamberRes.data?.data || chamberRes.data || []
-          setDoctorChambersList(chambers)
-
-          // Extract unique hospitals from doctor's chambers
-          const hospMap = new Map()
-          chambers.forEach(ch => {
-            if (ch.hospital && ch.hospital.id) {
-              hospMap.set(ch.hospital.id.toString(), ch.hospital)
-            } else if (ch.hospital_id) {
-              hospMap.set(ch.hospital_id.toString(), { id: ch.hospital_id, name: ch.hospital_name || 'হাসপাতাল চেম্বার' })
-            } else {
-              const pName = ch.chamber_name || ch.name || 'নিজস্ব চেম্বার'
-              hospMap.set('personal', { id: 'personal', name: `${pName} (Personal Clinic)`, name_bn: pName })
-            }
-          })
-          const doctorHospitals = Array.from(hospMap.values())
-          setHospitals(doctorHospitals)
-
-          // Determine current selected day of week
-          const currentDayOfWeek = new Date(selectedDate + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long' })
-          const todayChamber = chambers.find(ch => (ch.day || '').toLowerCase() === currentDayOfWeek.toLowerCase() && ch.is_active)
-
-          // For Doctor: Default to 'all' locations so that ALL active chambers across all hospitals are visible right away!
-          setSelectedHospitalId('all')
-
-          if (todayChamber) {
-            setSelectedChamberId(todayChamber.id.toString())
-          } else if (chambers[0]) {
-            setSelectedChamberId(chambers[0].id.toString())
+  const initLookupQuery = useQuery({
+    queryKey: queryKeys.serialDisplay.list({ scope: 'init', role: roleScope, userId: user?.id || 'anon' }),
+    queryFn: async () => {
+      if (roleScope === 'doctor') {
+        const chamberRes = await getChambers()
+        const chambers = chamberRes.data?.data?.data || chamberRes.data?.data || chamberRes.data || []
+        const hospMap = new Map()
+        chambers.forEach(ch => {
+          if (ch.hospital && ch.hospital.id) {
+            hospMap.set(ch.hospital.id.toString(), ch.hospital)
+          } else if (ch.hospital_id) {
+            hospMap.set(ch.hospital_id.toString(), { id: ch.hospital_id, name: ch.hospital_name || 'হাসপাতাল চেম্বার' })
+          } else {
+            const pName = ch.chamber_name || ch.name || 'নিজস্ব চেম্বার'
+            hospMap.set('personal', { id: 'personal', name: `${pName} (Personal Clinic)`, name_bn: pName })
           }
-        } else if (isManager || (!isAdmin && user?.registration_type === 'hospital')) {
-          // Hospital Manager: fetch strictly own facility (/hospital/me — zero directory over-fetching)
-          const myHospRes = await getMyHospitalProfile()
-          const myHosp = myHospRes.data?.data ?? null
-          const list = myHosp ? [myHosp] : []
-          setHospitals(list)
-          if (myHosp) {
-            setSelectedHospitalId(myHosp.id.toString())
-          }
-        } else {
-          // Admin: fetch lightweight hospital lookup options
-          const hospRes = await getHospitalLookup({ limit: 200 })
-          const list = hospRes.data?.data || hospRes.data || []
-          setHospitals(list)
-          if (list.length > 0 && !selectedHospitalId) {
-            setSelectedHospitalId(list[0].id.toString())
-          }
+        })
+        return {
+          hospitals: Array.from(hospMap.values()),
+          chambers,
         }
-      } catch (err) {
-        console.error('Failed to load initial data', err)
-      } finally {
-        setLoading(false)
       }
+
+      if (roleScope === 'hospital') {
+        const myHospRes = await getMyHospitalProfile()
+        const myHosp = myHospRes.data?.data ?? null
+        return {
+          hospitals: myHosp ? [myHosp] : [],
+          chambers: [],
+        }
+      }
+
+      const hospRes = await getHospitalLookup({ limit: 200 })
+      const list = hospRes.data?.data || hospRes.data || []
+      return {
+        hospitals: Array.isArray(list) ? list : [],
+        chambers: [],
+      }
+    },
+    enabled: Boolean(user),
+    staleTime: 2 * 60 * 1000,
+  })
+
+  useEffect(() => {
+    const initPayload = initLookupQuery.data
+    if (!initPayload) return
+
+    setHospitals(initPayload.hospitals)
+    if (roleScope === 'doctor') {
+      setDoctorChambersList(initPayload.chambers)
     }
 
-    initData()
-  }, [isAdmin, isManager, isDoctor, user])
+    if (!hasInitializedSelectionRef.current) {
+      hasInitializedSelectionRef.current = true
+      if (roleScope === 'doctor') {
+        const chambers = initPayload.chambers
+        const currentDayOfWeek = new Date(selectedDate + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long' })
+        const todayChamber = chambers.find(ch => (ch.day || '').toLowerCase() === currentDayOfWeek.toLowerCase() && ch.is_active)
+        setSelectedHospitalId('all')
+        if (todayChamber) {
+          setSelectedChamberId(todayChamber.id.toString())
+        } else if (chambers[0]) {
+          setSelectedChamberId(chambers[0].id.toString())
+        }
+      } else if (initPayload.hospitals.length > 0 && !selectedHospitalId) {
+        setSelectedHospitalId(initPayload.hospitals[0].id.toString())
+      }
+    }
+  }, [initLookupQuery.data, roleScope])
 
-  // 2. Fetch Live Queue Data (Runs whenever hospital or date changes)
-  const fetchHospitalData = async (silent = false) => {
-    if (!selectedHospitalId) return
-    try {
-      if (!silent) setLoading(true)
+  // 2. Live Queue Query via TanStack Query (staleTime: 0 for real-time queue accuracy)
+  const queueQuery = useQuery({
+    queryKey: queryKeys.serialDisplay.list({
+      scope: 'queue',
+      hospitalId: selectedHospitalId,
+      date: selectedDate,
+      role: roleScope,
+      hospitalCount: hospitals.length,
+      chamberCount: doctorChambersList.length,
+    }),
+    queryFn: async () => {
+      if (!selectedHospitalId) return null
 
-      let data = null
       if (selectedHospitalId === 'all') {
         const targetHospitals = hospitals.filter(h => h.id && h.id !== 'all' && h.id !== 'personal')
         let allDoctorQueues = []
@@ -472,7 +489,6 @@ export default function SerialDisplayManagerPage() {
           })
         }
 
-        // Also fetch personal chambers without a hospital if doctorOnly
         if (isDoctorOnly) {
           const personalChambers = doctorChambersList.filter(ch => !ch.hospital_id && ch.is_active)
           const docId = user?.doctor?.id || (doctorChambersList[0]?.doctor_id)
@@ -496,7 +512,7 @@ export default function SerialDisplayManagerPage() {
           }
         }
 
-        data = {
+        return {
           hospital: {
             id: 'all',
             name: 'All Hospitals & Locations',
@@ -511,7 +527,9 @@ export default function SerialDisplayManagerPage() {
           },
           doctor_queues: allDoctorQueues
         }
-      } else if (selectedHospitalId === 'personal') {
+      }
+
+      if (selectedHospitalId === 'personal') {
         const personalChambers = doctorChambersList.filter(ch => !ch.hospital_id && ch.is_active)
         const docId = user?.doctor?.id || (doctorChambersList[0]?.doctor_id)
         let allDoctorQueues = []
@@ -527,7 +545,7 @@ export default function SerialDisplayManagerPage() {
           })
         }
         const personalName = personalChambers[0]?.chamber_name || personalChambers[0]?.name || 'নিজস্ব চেম্বার'
-        data = {
+        return {
           hospital: {
             id: 'personal',
             name: `${personalName} (Personal Clinic)`,
@@ -542,57 +560,62 @@ export default function SerialDisplayManagerPage() {
           },
           doctor_queues: allDoctorQueues
         }
-      } else {
-        const res = await getHospitalLiveQueue(selectedHospitalId, selectedDate)
-        data = res.data?.data || res.data
       }
 
-      if (isMountedRef.current && data) {
-        const shieldedData = {
-          ...data,
-          doctor_queues: applyOptimisticShield(data.doctor_queues || [])
-        }
-        setHospitalQueueData(shieldedData)
-        
-        let doctorQueues = shieldedData.doctor_queues || []
+      const res = await getHospitalLiveQueue(selectedHospitalId, selectedDate)
+      return res.data?.data || res.data || null
+    },
+    enabled: Boolean(selectedHospitalId),
+    staleTime: 0,
+    placeholderData: keepPreviousData,
+  })
 
-        // If doctor only, guarantee strictly own profile filter
-        if (isDoctorOnly) {
-          doctorQueues = doctorQueues.filter(dq => 
-            String(dq.doctor?.user_id) === String(user?.id) ||
-            dq.doctor?.email?.toLowerCase() === user?.email?.toLowerCase() ||
-            (user?.doctor?.id && String(dq.doctor?.id) === String(user.doctor.id)) ||
-            (user?.name && dq.doctor?.name?.toLowerCase().includes(user.name.toLowerCase()))
-          )
-        }
+  const loading = initLookupQuery.isLoading || (Boolean(selectedHospitalId) && queueQuery.isLoading && !hospitalQueueData)
 
-        if (doctorQueues.length > 0) {
-          // Prioritize chamber that is scheduled on the selected date or has active serving
-          const currentDayOfWeek = new Date(selectedDate + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long' })
-          const activeScheduled = doctorQueues.find(dq => 
-            (dq.chamber?.day || '').toLowerCase() === currentDayOfWeek.toLowerCase() ||
-            dq.is_scheduled_today ||
-            dq.currently_serving
-          )
+  // Sync TanStack queue payload through optimistic break shield
+  useEffect(() => {
+    const data = queueQuery.data
+    if (!data || !isMountedRef.current) return
 
-          const currentMatchesDay = doctorQueues.some(
-            dq => dq.chamber?.id?.toString() === selectedChamberId &&
-                  (dq.chamber?.day || '').toLowerCase() === currentDayOfWeek.toLowerCase()
-          )
-
-          const currentExists = doctorQueues.some(dq => dq.chamber?.id?.toString() === selectedChamberId)
-          if (!selectedChamberId || !currentExists || (!currentMatchesDay && activeScheduled)) {
-            setSelectedChamberId(activeScheduled ? activeScheduled.chamber?.id?.toString() : doctorQueues[0].chamber?.id?.toString())
-          }
-        }
-      }
-    } catch (err) {
-      if (!silent) {
-        console.error('Failed to fetch queue data', err)
-      }
-    } finally {
-      if (!silent && isMountedRef.current) setLoading(false)
+    const shieldedData = {
+      ...data,
+      doctor_queues: applyOptimisticShield(data.doctor_queues || [])
     }
+    setHospitalQueueData(shieldedData)
+
+    let doctorQueues = shieldedData.doctor_queues || []
+    if (isDoctorOnly) {
+      doctorQueues = doctorQueues.filter(dq =>
+        String(dq.doctor?.user_id) === String(user?.id) ||
+        dq.doctor?.email?.toLowerCase() === user?.email?.toLowerCase() ||
+        (user?.doctor?.id && String(dq.doctor?.id) === String(user.doctor.id)) ||
+        (user?.name && dq.doctor?.name?.toLowerCase().includes(user.name.toLowerCase()))
+      )
+    }
+
+    if (doctorQueues.length > 0) {
+      const currentDayOfWeek = new Date(selectedDate + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long' })
+      const activeScheduled = doctorQueues.find(dq =>
+        (dq.chamber?.day || '').toLowerCase() === currentDayOfWeek.toLowerCase() ||
+        dq.is_scheduled_today ||
+        dq.currently_serving
+      )
+
+      const currentMatchesDay = doctorQueues.some(
+        dq => dq.chamber?.id?.toString() === selectedChamberIdRef.current &&
+              (dq.chamber?.day || '').toLowerCase() === currentDayOfWeek.toLowerCase()
+      )
+
+      const currentExists = doctorQueues.some(dq => dq.chamber?.id?.toString() === selectedChamberIdRef.current)
+      if (!selectedChamberIdRef.current || !currentExists || (!currentMatchesDay && activeScheduled)) {
+        setSelectedChamberId(activeScheduled ? activeScheduled.chamber?.id?.toString() : doctorQueues[0].chamber?.id?.toString())
+      }
+    }
+  }, [queueQuery.data, queueQuery.dataUpdatedAt, selectedDate, isDoctorOnly, user])
+
+  const fetchHospitalData = async () => {
+    if (!selectedHospitalId) return
+    await queueQuery.refetch()
   }
 
   // 2b. Ultra-Fast Single Chamber Refresh (Scales to 10,000+ doctors, zero N+1 database pressure)
@@ -667,12 +690,6 @@ export default function SerialDisplayManagerPage() {
       }, remaining)
     }
   }
-
-  useEffect(() => {
-    if (selectedHospitalId) {
-      fetchHospitalData(false)
-    }
-  }, [selectedHospitalId, selectedDate])
 
   // 3. Fallback Auto Refresh / Heartbeat (Adaptive: 30s when WebSocket connected, 8s when disconnected)
   useEffect(() => {

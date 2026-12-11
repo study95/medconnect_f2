@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect } from 'react'
 import {
   Briefcase,
   Search,
@@ -22,6 +22,13 @@ import {
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import agentRecruitmentApi from '../../../api/agentRecruitmentApi'
+import {
+  useAdminAgentApplications,
+  useUpdateAgentApplicationStatus,
+  useApproveAgentApplication,
+  useBulkAgentApplicationsAction,
+} from '../../../features/adminAgent/useAdminAgentQueries'
+import useDebounce from '../../../hooks/useDebounce'
 import TableFooter from '../../../components/admin/TableFooter'
 
 const STATUS_BADGE = {
@@ -33,23 +40,18 @@ const STATUS_BADGE = {
 }
 
 export default function AgentApplicationsPage() {
-  const [items, setItems] = useState([])
-  const [counts, setCounts] = useState({ all: 0, submitted: 0, under_review: 0, shortlisted: 0, approved: 0, rejected: 0 })
   const [statusFilter, setStatusFilter] = useState('all')
   const [search, setSearch] = useState('')
+  const debouncedSearch = useDebounce(search, 250)
   const [currentPage, setCurrentPage] = useState(1)
   const [perPage, setPerPage] = useState(10)
-  const [total, setTotal] = useState(0)
   const [selectedIds, setSelectedIds] = useState([])
-  const [bulkBusy, setBulkBusy] = useState(false)
-  const [loading, setLoading] = useState(true)
 
   // Detail modal
   const [selected, setSelected] = useState(null)
   const [adminNotes, setAdminNotes] = useState('')
   const [rejectionReason, setRejectionReason] = useState('')
   const [showRejectBox, setShowRejectBox] = useState(false)
-  const [busy, setBusy] = useState(false)
   const [approvedCreds, setApprovedCreds] = useState(null)
   const [copiedPwd, setCopiedPwd] = useState(false)
 
@@ -57,34 +59,43 @@ export default function AgentApplicationsPage() {
   const [docUrls, setDocUrls] = useState({})
   const [docsLoading, setDocsLoading] = useState(false)
 
-  const loadList = useCallback(async () => {
-    setLoading(true)
-    try {
-      const res = await agentRecruitmentApi.getApplications({
-        status: statusFilter,
-        search: search.trim() || undefined,
-        page: currentPage,
-        per_page: perPage,
+  const {
+    items,
+    total,
+    counts,
+    isLoading: loading,
+    isFetching,
+    isError,
+    error,
+    refetch: loadList,
+  } = useAdminAgentApplications({
+    status: statusFilter,
+    search: debouncedSearch.trim() || undefined,
+    page: currentPage,
+    per_page: perPage,
+  })
+
+  const statusMutation = useUpdateAgentApplicationStatus()
+  const approveMutation = useApproveAgentApplication()
+  const bulkMutation = useBulkAgentApplicationsAction()
+  const busy = statusMutation.isPending || approveMutation.isPending
+  const bulkBusy = bulkMutation.isPending
+
+  useEffect(() => {
+    if (isError) {
+      toast.error(error?.response?.data?.message || 'Failed to load agent applications', {
+        id: 'agent-apps-load-error',
       })
-      setItems(res?.data || [])
-      setTotal(res?.pagination?.total ?? (res?.data?.length || 0))
-      if (res?.counts) setCounts(res.counts)
-      setSelectedIds([])
-    } catch (err) {
-      toast.error(err?.response?.data?.message || 'Failed to load agent applications')
-    } finally {
-      setLoading(false)
     }
-  }, [statusFilter, search, currentPage, perPage])
+  }, [isError, error])
 
   useEffect(() => {
     setCurrentPage(1)
-  }, [statusFilter, search, perPage])
+  }, [statusFilter, debouncedSearch, perPage])
 
   useEffect(() => {
-    const t = setTimeout(() => loadList(), 200)
-    return () => clearTimeout(t)
-  }, [loadList])
+    setSelectedIds([])
+  }, [statusFilter, debouncedSearch, currentPage, perPage])
 
   const allOnPageSelected = items.length > 0 && items.every((it) => selectedIds.includes(it.id))
 
@@ -107,16 +118,12 @@ export default function AgentApplicationsPage() {
     if (action === 'delete' && !window.confirm(`Delete ${selectedIds.length} selected application(s)? (Approved applications will be kept safe.)`)) {
       return
     }
-    setBulkBusy(true)
     try {
-      const res = await agentRecruitmentApi.bulkAction(selectedIds, action)
+      const res = await bulkMutation.mutateAsync({ ids: selectedIds, action })
       toast.success(res?.message || 'Bulk action completed')
       setSelectedIds([])
-      loadList()
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Bulk action failed')
-    } finally {
-      setBulkBusy(false)
     }
   }
 
@@ -178,21 +185,20 @@ export default function AgentApplicationsPage() {
       toast.error('Please enter a rejection reason.')
       return
     }
-    setBusy(true)
     try {
-      const res = await agentRecruitmentApi.updateApplicationStatus(selected.id, {
-        status: targetStatus,
-        admin_notes: adminNotes,
-        rejection_reason: targetStatus === 'rejected' ? rejectionReason.trim() : undefined,
+      const res = await statusMutation.mutateAsync({
+        id: selected.id,
+        payload: {
+          status: targetStatus,
+          admin_notes: adminNotes,
+          rejection_reason: targetStatus === 'rejected' ? rejectionReason.trim() : undefined,
+        },
       })
       toast.success(res.message || 'Status updated')
       setSelected(res.data)
       setShowRejectBox(false)
-      loadList()
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Status update failed')
-    } finally {
-      setBusy(false)
     }
   }
 
@@ -201,10 +207,12 @@ export default function AgentApplicationsPage() {
     if (!window.confirm(`Approve ${selected.full_name} and automatically create an active Field Agent account + Wallet?`)) {
       return
     }
-    setBusy(true)
     try {
-      const res = await agentRecruitmentApi.approveApplication(selected.id, {
-        admin_notes: adminNotes,
+      const res = await approveMutation.mutateAsync({
+        id: selected.id,
+        payload: {
+          admin_notes: adminNotes,
+        },
       })
       toast.success('Agent account created successfully!')
       setSelected(res.data.application)
@@ -215,11 +223,8 @@ export default function AgentApplicationsPage() {
         temporary_password: res.data.temporary_password,
         existing_user_reused: res.data.existing_user_reused,
       })
-      loadList()
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Approval failed')
-    } finally {
-      setBusy(false)
     }
   }
 
@@ -232,18 +237,18 @@ export default function AgentApplicationsPage() {
   }
 
   return (
-    <div style={{ padding: '20px 24px 48px', maxWidth: 1220, margin: '0 auto' }}>
+    <div className="aa-page-container" style={{ padding: '20px 24px 48px', maxWidth: 1220, margin: '0 auto' }}>
       {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14, marginBottom: 20 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ width: 44, height: 44, borderRadius: 12, background: 'linear-gradient(135deg, #0284C7, #059669)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div className="aa-page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14, marginBottom: 20 }}>
+        <div className="aa-header-left" style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: '1 1 240px' }}>
+          <div className="aa-header-icon" style={{ width: 44, height: 44, borderRadius: 12, flexShrink: 0, background: 'linear-gradient(135deg, #0284C7, #059669)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <Briefcase size={22} />
           </div>
-          <div>
-            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 900, color: 'var(--admin-text, #0F172A)' }}>
+          <div style={{ minWidth: 0 }}>
+            <h1 className="aa-header-title" style={{ margin: 0, fontSize: 22, fontWeight: 900, color: 'var(--admin-text, #0F172A)', lineHeight: 1.25 }}>
               Agent Applications (Recruitment Desk)
             </h1>
-            <p style={{ margin: '2px 0 0', fontSize: 13, color: '#64748B' }}>
+            <p className="aa-header-sub" style={{ margin: '2px 0 0', fontSize: 13, color: '#64748B' }}>
               Review public career applications, verify private NID/CV documents, shortlist, and provision Field Agents
             </p>
           </div>
@@ -251,18 +256,19 @@ export default function AgentApplicationsPage() {
 
         <button
           type="button"
-          onClick={loadList}
-          disabled={loading}
-          style={{ height: 38, padding: '0 14px', borderRadius: 10, border: '1px solid var(--admin-border, #CBD5E1)', background: 'var(--admin-card-bg, #FFFFFF)', color: 'var(--admin-text, #0F172A)', fontWeight: 700, fontSize: 13, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+          className="aa-refresh-desktop"
+          onClick={() => loadList()}
+          disabled={isFetching}
+          style={{ height: 38, padding: '0 14px', borderRadius: 10, border: '1px solid var(--admin-border, #CBD5E1)', background: 'var(--admin-card-bg, #FFFFFF)', color: 'var(--admin-text, #0F172A)', fontWeight: 700, fontSize: 13, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}
         >
-          <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
+          <RefreshCw size={15} className={isFetching ? 'animate-spin' : ''} />
           Refresh
         </button>
       </div>
 
       {/* ATS Pipeline Status Tabs + Search */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 18 }}>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+      <div className="aa-controls-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 18 }}>
+        <div className="aa-status-tabs" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           {[
             { key: 'all', label: 'All' },
             { key: 'submitted', label: 'New' },
@@ -276,6 +282,7 @@ export default function AgentApplicationsPage() {
               <button
                 key={t.key}
                 type="button"
+                className="aa-status-tab"
                 onClick={() => setStatusFilter(t.key)}
                 style={{
                   padding: '7px 13px',
@@ -289,6 +296,8 @@ export default function AgentApplicationsPage() {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 6,
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
                 }}
               >
                 {t.label}
@@ -300,35 +309,47 @@ export default function AgentApplicationsPage() {
           })}
         </div>
 
-        <div style={{ position: 'relative', minWidth: 260 }}>
-          <Search size={15} style={{ position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search code, name, phone, NID..."
-            style={{ width: '100%', height: 38, padding: '0 12px 0 34px', borderRadius: 10, border: '1px solid var(--admin-border, #CBD5E1)', background: 'var(--admin-card-bg, #FFFFFF)', color: 'var(--admin-text, #0F172A)', fontSize: 13 }}
-          />
+        <div className="aa-search-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div className="aa-search-wrap" style={{ position: 'relative', minWidth: 260, flex: 1 }}>
+            <Search size={15} style={{ position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search code, name, phone, NID..."
+              style={{ width: '100%', height: 38, padding: '0 12px 0 34px', borderRadius: 10, border: '1px solid var(--admin-border, #CBD5E1)', background: 'var(--admin-card-bg, #FFFFFF)', color: 'var(--admin-text, #0F172A)', fontSize: 13, boxSizing: 'border-box' }}
+            />
+          </div>
+          <button
+            type="button"
+            className="aa-refresh-mobile"
+            onClick={() => loadList()}
+            disabled={isFetching}
+            title="Refresh"
+            style={{ display: 'none', width: 38, height: 38, borderRadius: 10, border: '1px solid var(--admin-border, #CBD5E1)', background: 'var(--admin-card-bg, #FFFFFF)', color: 'var(--admin-text, #0F172A)', cursor: 'pointer', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
+          >
+            <RefreshCw size={15} className={isFetching ? 'animate-spin' : ''} />
+          </button>
         </div>
       </div>
 
       {/* Bulk Selection Action Bar */}
       {selectedIds.length > 0 && (
-        <div style={{ marginBottom: 14, padding: '10px 16px', borderRadius: 12, background: '#ECFDF5', border: '1px solid #A7F3D0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+        <div className="aa-bulk-bar" style={{ marginBottom: 14, padding: '10px 16px', borderRadius: 12, background: '#ECFDF5', border: '1px solid #A7F3D0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
           <div style={{ fontSize: 13, fontWeight: 800, color: '#065F46' }}>
             {selectedIds.length} টি আবেদন সিলেক্ট করা হয়েছে
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <button type="button" disabled={bulkBusy} onClick={() => handleBulkAction('under_review')} style={{ height: 32, padding: '0 11px', borderRadius: 8, border: '1px solid #F59E0B', background: '#FFFBEB', color: '#B45309', fontWeight: 700, fontSize: 12, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+          <div className="aa-bulk-actions" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <button type="button" disabled={bulkBusy} onClick={() => handleBulkAction('under_review')} style={{ height: 32, padding: '0 11px', borderRadius: 8, border: '1px solid #F59E0B', background: '#FFFBEB', color: '#B45309', fontWeight: 700, fontSize: 12, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
               <Clock size={13} /> Under Review
             </button>
-            <button type="button" disabled={bulkBusy} onClick={() => handleBulkAction('shortlisted')} style={{ height: 32, padding: '0 11px', borderRadius: 8, border: '1px solid #7C3AED', background: '#F5F3FF', color: '#6D28D9', fontWeight: 700, fontSize: 12, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+            <button type="button" disabled={bulkBusy} onClick={() => handleBulkAction('shortlisted')} style={{ height: 32, padding: '0 11px', borderRadius: 8, border: '1px solid #7C3AED', background: '#F5F3FF', color: '#6D28D9', fontWeight: 700, fontSize: 12, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
               <Star size={13} /> Shortlist
             </button>
-            <button type="button" disabled={bulkBusy} onClick={() => handleBulkAction('delete')} style={{ height: 32, padding: '0 11px', borderRadius: 8, border: '1px solid #EF4444', background: '#FEF2F2', color: '#DC2626', fontWeight: 700, fontSize: 12, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+            <button type="button" disabled={bulkBusy} onClick={() => handleBulkAction('delete')} style={{ height: 32, padding: '0 11px', borderRadius: 8, border: '1px solid #EF4444', background: '#FEF2F2', color: '#DC2626', fontWeight: 700, fontSize: 12, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
               <Trash2 size={13} /> Delete
             </button>
-            <button type="button" onClick={() => setSelectedIds([])} style={{ height: 32, padding: '0 10px', borderRadius: 8, border: '1px solid #CBD5E1', background: '#FFFFFF', color: '#475569', fontWeight: 600, fontSize: 12, cursor: 'pointer' }}>
+            <button type="button" onClick={() => setSelectedIds([])} style={{ height: 32, padding: '0 10px', borderRadius: 8, border: '1px solid #CBD5E1', background: '#FFFFFF', color: '#475569', fontWeight: 600, fontSize: 12, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
               Clear
             </button>
           </div>
@@ -336,13 +357,105 @@ export default function AgentApplicationsPage() {
       )}
 
       {/* Table */}
-      <div style={{ background: 'var(--admin-card-bg, #FFFFFF)', borderRadius: 14, border: '1px solid var(--admin-border, #E2E8F0)', overflow: 'hidden' }}>
+      <div className="aa-list-card" style={{ background: 'var(--admin-card-bg, #FFFFFF)', borderRadius: 14, border: '1px solid var(--admin-border, #E2E8F0)', overflow: 'hidden' }}>
         {loading ? (
           <div style={{ padding: 48, textAlign: 'center', color: '#64748B' }}>Loading applications...</div>
         ) : items.length === 0 ? (
           <div style={{ padding: 48, textAlign: 'center', color: '#64748B' }}>No agent applications found.</div>
         ) : (
-          <div style={{ overflowX: 'auto' }}>
+          <>
+          {/* Mobile Application Cards (≤ 640px) */}
+          <div className="aa-mobile-list">
+            <div className="aa-mobile-selectbar">
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', margin: 0 }}>
+                <input
+                  type="checkbox"
+                  checked={allOnPageSelected}
+                  onChange={toggleSelectAll}
+                  style={{ width: 16, height: 16, accentColor: '#059669', cursor: 'pointer' }}
+                />
+                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--admin-text-muted, #64748B)' }}>
+                  Select all on page
+                </span>
+              </label>
+              <span className="aa-count-pill">{total} Applications</span>
+            </div>
+
+            {items.map((app) => {
+              const badge = STATUS_BADGE[app.status] || STATUS_BADGE.submitted
+              const isChecked = selectedIds.includes(app.id)
+              const territory = [app.upazila?.name, app.district?.name].filter(Boolean).join(', ')
+
+              return (
+                <div
+                  key={app.id}
+                  className="aa-mobile-item"
+                  style={{
+                    borderLeft: `3.5px solid ${badge.color}`,
+                    background: isChecked ? 'rgba(16, 185, 129, 0.06)' : undefined,
+                  }}
+                >
+                  <div className="aa-mobile-top">
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 9, minWidth: 0, flex: 1 }}>
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={() => toggleSelectOne(app.id)}
+                        aria-label={`Select ${app.application_code}`}
+                        style={{ width: 16, height: 16, accentColor: '#059669', cursor: 'pointer', marginTop: 3, flexShrink: 0 }}
+                      />
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div className="aa-mobile-name" onClick={() => setSelected(app)}>
+                          {app.full_name}
+                        </div>
+                        <div className="aa-mobile-code">{app.application_code}</div>
+                      </div>
+                    </div>
+
+                    <span className="aa-status-pill" style={{ background: badge.bg, color: badge.color }}>
+                      {badge.label}
+                    </span>
+                  </div>
+
+                  <div className="aa-mobile-chips">
+                    {app.phone && (
+                      <a href={`tel:${app.phone}`} className="aa-chip">
+                        <Phone size={11} color="#059669" /> {app.phone}
+                      </a>
+                    )}
+                    {territory && (
+                      <span className="aa-chip">
+                        <MapPin size={11} color="#0284C7" /> {territory}
+                      </span>
+                    )}
+                    <span className="aa-chip">
+                      💼 {app.experience_years} yrs exp
+                    </span>
+                    {app.email && (
+                      <span className="aa-chip">
+                        <Mail size={11} /> {app.email}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="aa-mobile-footer">
+                    <span style={{ fontSize: 11.5, color: 'var(--admin-text-muted, #64748B)', fontWeight: 600 }}>
+                      Applied: {app.created_at ? new Date(app.created_at).toLocaleDateString() : '—'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSelected(app)}
+                      className="aa-review-btn"
+                    >
+                      <Eye size={13} /> Review
+                    </button>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+
+          <div className="aa-desktop-table" style={{ overflowX: 'auto' }}>
             <table className="admin-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ background: 'var(--admin-bg, #F8FAFC)', fontSize: 11.5, textTransform: 'uppercase', color: '#64748B' }}>
@@ -415,6 +528,7 @@ export default function AgentApplicationsPage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
 
         {/* Unified Enterprise Pagination Footer (same as Appointment page) */}
@@ -436,26 +550,27 @@ export default function AgentApplicationsPage() {
           onClick={() => setSelected(null)}
         >
           <div
+            className="aa-modal-box"
             onClick={(e) => e.stopPropagation()}
             style={{ width: '100%', maxWidth: 820, maxHeight: '90vh', display: 'flex', flexDirection: 'column', borderRadius: 16, background: 'var(--admin-card-bg, #FFFFFF)', border: '1px solid var(--admin-border, #E2E8F0)', overflow: 'hidden' }}
           >
             {/* Modal Header */}
-            <div style={{ padding: '16px 22px', borderBottom: '1px solid var(--admin-border, #E2E8F0)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
-              <div>
-                <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: 'var(--admin-text, #0F172A)' }}>
+            <div className="aa-modal-header" style={{ padding: '16px 22px', borderBottom: '1px solid var(--admin-border, #E2E8F0)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <h3 className="aa-modal-title" style={{ margin: 0, fontSize: 17, fontWeight: 800, color: 'var(--admin-text, #0F172A)', lineHeight: 1.3 }}>
                   {selected.full_name} — <span style={{ fontFamily: 'monospace', color: '#0284C7' }}>{selected.application_code}</span>
                 </h3>
                 <div style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
                   NID: <strong>{selected.nid_number}</strong> • Payout: <strong style={{ textTransform: 'uppercase' }}>{selected.payout_method || 'N/A'}</strong> ({selected.payout_account_number || '—'})
                 </div>
               </div>
-              <button type="button" onClick={() => setSelected(null)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: '#64748B' }}>
+              <button type="button" onClick={() => setSelected(null)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: '#64748B', flexShrink: 0, padding: 4 }}>
                 <X size={20} />
               </button>
             </div>
 
             {/* Modal Body */}
-            <div style={{ padding: 20, overflowY: 'auto', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div className="aa-modal-body" style={{ padding: 20, overflowY: 'auto', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
               {/* One-Time Approved Credentials Banner */}
               {approvedCreds && (
                 <div style={{ padding: 16, borderRadius: 12, background: '#ECFDF5', border: '1.5px solid #10B981', flexShrink: 0 }}>
@@ -572,24 +687,25 @@ export default function AgentApplicationsPage() {
 
             {/* Footer ATS Actions */}
             {selected.status !== 'approved' && (
-              <div style={{ padding: '14px 22px', borderTop: '1px solid var(--admin-border, #E2E8F0)', background: 'var(--admin-bg, #F8FAFC)', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, flexShrink: 0 }}>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <button type="button" disabled={busy} onClick={() => handleStatusChange('under_review')} style={{ height: 36, padding: '0 12px', borderRadius: 8, border: '1px solid #F59E0B', background: '#FFFBEB', color: '#B45309', fontWeight: 700, fontSize: 12.5, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+              <div className="aa-modal-footer" style={{ padding: '14px 22px', borderTop: '1px solid var(--admin-border, #E2E8F0)', background: 'var(--admin-bg, #F8FAFC)', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, flexShrink: 0 }}>
+                <div className="aa-modal-status-btns" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <button type="button" disabled={busy} onClick={() => handleStatusChange('under_review')} style={{ height: 36, padding: '0 12px', borderRadius: 8, border: '1px solid #F59E0B', background: '#FFFBEB', color: '#B45309', fontWeight: 700, fontSize: 12.5, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5, whiteSpace: 'nowrap' }}>
                     <Clock size={14} /> Under Review
                   </button>
-                  <button type="button" disabled={busy} onClick={() => handleStatusChange('shortlisted')} style={{ height: 36, padding: '0 12px', borderRadius: 8, border: '1px solid #7C3AED', background: '#F5F3FF', color: '#6D28D9', fontWeight: 700, fontSize: 12.5, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                  <button type="button" disabled={busy} onClick={() => handleStatusChange('shortlisted')} style={{ height: 36, padding: '0 12px', borderRadius: 8, border: '1px solid #7C3AED', background: '#F5F3FF', color: '#6D28D9', fontWeight: 700, fontSize: 12.5, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5, whiteSpace: 'nowrap' }}>
                     <Star size={14} /> Shortlist
                   </button>
-                  <button type="button" disabled={busy} onClick={() => setShowRejectBox(true)} style={{ height: 36, padding: '0 12px', borderRadius: 8, border: '1px solid #EF4444', background: '#FEF2F2', color: '#DC2626', fontWeight: 700, fontSize: 12.5, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                  <button type="button" disabled={busy} onClick={() => setShowRejectBox(true)} style={{ height: 36, padding: '0 12px', borderRadius: 8, border: '1px solid #EF4444', background: '#FEF2F2', color: '#DC2626', fontWeight: 700, fontSize: 12.5, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5, whiteSpace: 'nowrap' }}>
                     <XCircle size={14} /> Reject
                   </button>
                 </div>
 
                 <button
                   type="button"
+                  className="aa-modal-approve-btn"
                   disabled={busy || selected.status === 'rejected'}
                   onClick={handleApprove}
-                  style={{ height: 38, padding: '0 18px', borderRadius: 9, border: 'none', background: selected.status === 'rejected' ? '#94A3B8' : '#059669', color: '#FFFFFF', fontWeight: 800, fontSize: 13, cursor: busy || selected.status === 'rejected' ? 'not-allowed' : 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                  style={{ height: 38, padding: '0 18px', borderRadius: 9, border: 'none', background: selected.status === 'rejected' ? '#94A3B8' : '#059669', color: '#FFFFFF', fontWeight: 800, fontSize: 13, cursor: busy || selected.status === 'rejected' ? 'not-allowed' : 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, whiteSpace: 'nowrap' }}
                 >
                   <CheckCircle2 size={15} /> Approve &amp; Create Agent
                 </button>
@@ -598,6 +714,246 @@ export default function AgentApplicationsPage() {
           </div>
         </div>
       )}
+
+      <style dangerouslySetInnerHTML={{ __html: `
+        .aa-mobile-list {
+          display: none !important;
+        }
+        .aa-status-tabs::-webkit-scrollbar {
+          display: none;
+        }
+
+        @media (max-width: 768px) {
+          .aa-page-container {
+            padding: 0 0 28px !important;
+          }
+        }
+
+        @media (max-width: 640px) {
+          .aa-page-header {
+            margin-bottom: 14px !important;
+            gap: 10px !important;
+          }
+          .aa-header-left {
+            align-items: flex-start !important;
+          }
+          .aa-header-icon {
+            width: 38px !important;
+            height: 38px !important;
+            border-radius: 10px !important;
+            margin-top: 2px;
+          }
+          .aa-header-title {
+            font-size: 17.5px !important;
+          }
+          .aa-header-sub {
+            font-size: 12px !important;
+          }
+          .aa-refresh-desktop {
+            display: none !important;
+          }
+          .aa-refresh-mobile {
+            display: inline-flex !important;
+          }
+          .aa-controls-bar {
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 10px !important;
+            margin-bottom: 14px !important;
+          }
+          .aa-status-tabs {
+            display: grid !important;
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            gap: 6px !important;
+            padding: 6px;
+            border-radius: 12px;
+            background: var(--admin-card-bg, #ffffff);
+            border: 1px solid var(--admin-border, #e2e8f0);
+          }
+          .aa-status-tab {
+            width: 100%;
+            justify-content: center !important;
+            padding: 7px 4px !important;
+            font-size: 11px !important;
+            gap: 4px !important;
+            border-radius: 8px !important;
+            overflow: hidden;
+          }
+          .aa-status-tab > span {
+            font-size: 10px !important;
+            padding: 1px 5px !important;
+            flex-shrink: 0;
+          }
+          .aa-search-row {
+            width: 100%;
+          }
+          .aa-search-wrap {
+            min-width: 0 !important;
+          }
+          .aa-bulk-bar {
+            padding: 10px 12px !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+          }
+          .aa-bulk-actions {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 6px !important;
+          }
+          .aa-bulk-actions > button {
+            width: 100%;
+          }
+          .aa-desktop-table {
+            display: none !important;
+          }
+          .aa-mobile-list {
+            display: flex !important;
+            flex-direction: column;
+            gap: 10px;
+            padding: 12px;
+            background: var(--admin-card-bg, #ffffff);
+          }
+          .aa-mobile-selectbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 7px 10px;
+            border-radius: 10px;
+            background: var(--admin-bg, #f8fafc);
+            border: 1px solid var(--admin-border, #e2e8f0);
+          }
+          .aa-count-pill {
+            font-size: 11px;
+            font-weight: 700;
+            color: #059669;
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(16, 185, 129, 0.25);
+            padding: 2px 9px;
+            border-radius: 999px;
+            white-space: nowrap;
+          }
+          .aa-mobile-item {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            padding: 12px;
+            border-radius: 12px;
+            background: var(--admin-bg, #f8fafc);
+            border: 1px solid var(--admin-border, #e2e8f0);
+          }
+          .aa-mobile-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+          }
+          .aa-mobile-name {
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--admin-text, #0f172a);
+            line-height: 1.25;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            cursor: pointer;
+          }
+          .aa-mobile-code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 11.5px;
+            font-weight: 800;
+            color: #0284C7;
+            margin-top: 2px;
+          }
+          .aa-status-pill {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 8px;
+            border-radius: 999px;
+            font-size: 10.5px;
+            font-weight: 700;
+            white-space: nowrap;
+            flex-shrink: 0;
+          }
+          .aa-mobile-chips {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 5px;
+          }
+          .aa-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--admin-text, #334155);
+            background: var(--admin-card-bg, #ffffff);
+            border: 1px solid var(--admin-border, #e2e8f0);
+            padding: 2px 8px;
+            border-radius: 999px;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            text-decoration: none;
+          }
+          .aa-mobile-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-top: 8px;
+            border-top: 1px dashed var(--admin-border, #e2e8f0);
+          }
+          .aa-review-btn {
+            height: 32px;
+            padding: 0 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(2, 132, 199, 0.3);
+            background: rgba(2, 132, 199, 0.08);
+            color: #0284C7;
+            font-weight: 700;
+            font-size: 12px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+          }
+          /* Review Modal Mobile Polish */
+          .aa-modal-header {
+            padding: 14px 16px !important;
+            align-items: flex-start !important;
+          }
+          .aa-modal-title {
+            font-size: 15px !important;
+          }
+          .aa-modal-body {
+            padding: 14px 16px !important;
+            gap: 12px !important;
+          }
+          .aa-modal-footer {
+            padding: 12px 14px !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 8px !important;
+          }
+          .aa-modal-status-btns {
+            display: grid !important;
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            gap: 6px !important;
+          }
+          .aa-modal-status-btns > button {
+            padding: 0 6px !important;
+            font-size: 11px !important;
+            gap: 3px !important;
+            width: 100%;
+          }
+          .aa-modal-approve-btn {
+            width: 100% !important;
+            height: 40px !important;
+          }
+        }
+      `}} />
     </div>
   )
 }

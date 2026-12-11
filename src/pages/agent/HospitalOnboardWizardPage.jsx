@@ -31,8 +31,15 @@ import {
 } from 'lucide-react'
 import { toast } from 'react-hot-toast'
 import { useAuth } from '../../context/AuthContext'
-import agentApi from '../../api/agentApi'
-import axiosInstance from '../../api/axiosInstance'
+import {
+  useAgentOnboardingRequest,
+  useDivisionOptions,
+  useDistrictOptions,
+  useUpazilaOptions,
+  useUnionOptions,
+  useSubmitHospitalOnboarding,
+  useResubmitOnboardingRequest,
+} from '../../features/agent/useAgentQueries'
 import PresignedDropzone from '../../features/agent/components/PresignedDropzone'
 import { getMediaUrl } from '../../utils/mediaUtils'
 
@@ -70,7 +77,17 @@ export default function HospitalOnboardWizardPage() {
   const editCode = searchParams.get('edit_code')
   const [isEditingRevision, setIsEditingRevision] = useState(false)
   const [revisionOriginalRequest, setRevisionOriginalRequest] = useState(null)
-  const [loadingEditData, setLoadingEditData] = useState(false)
+  const hydratedEditCodeRef = useRef(null)
+
+  const {
+    request: fetchedEditRequest,
+    isLoading: loadingEditData,
+    isError: editLoadFailed,
+  } = useAgentOnboardingRequest(editCode)
+
+  const submitHospitalMutation = useSubmitHospitalOnboarding()
+  const resubmitMutation = useResubmitOnboardingRequest()
+  const submitting = submitHospitalMutation.isPending || resubmitMutation.isPending
 
   // Auto-Save Draft states
   const draftKey = `hospital_onboard_draft_${user?.id || 'session'}`
@@ -78,22 +95,18 @@ export default function HospitalOnboardWizardPage() {
   const isInitializedRef = useRef(false)
 
   const [currentStep, setCurrentStep] = useState(1)
-  const [submitting, setSubmitting] = useState(false)
   const [locatingGps, setLocatingGps] = useState(false)
   const [errorMessage, setErrorMessage] = useState(null)
   const [errorList, setErrorList] = useState([])
   const [fieldErrors, setFieldErrors] = useState({})
 
-  // Geographical hierarchy lookups
-  const [divisions, setDivisions] = useState([])
-  const [districts, setDistricts] = useState([])
-  const [upazilas, setUpazilas] = useState([])
-  const [unions, setUnions] = useState([])
-  const [loadingDistricts, setLoadingDistricts] = useState(false)
-  const [loadingUpazilas, setLoadingUpazilas] = useState(false)
-  const [loadingUnions, setLoadingUnions] = useState(false)
-
   const [formData, setFormData] = useState(INITIAL_HOSPITAL_FORM)
+
+  // Geographical hierarchy lookups (TanStack cached)
+  const { divisions } = useDivisionOptions()
+  const { districts, isLoading: loadingDistricts } = useDistrictOptions(formData.division_id)
+  const { upazilas, isLoading: loadingUpazilas } = useUpazilaOptions(formData.district_id)
+  const { unions, isLoading: loadingUnions } = useUnionOptions(formData.upazila_id)
 
   // 1. Auto-Restore Draft on Mount (when !editCode)
   useEffect(() => {
@@ -180,118 +193,60 @@ export default function HospitalOnboardWizardPage() {
     setErrorMessage(null)
   }
 
-  // Load divisions on mount
+  // Hydrate form once when editing an application under revision
   useEffect(() => {
-    axiosInstance.get('/divisions')
-      .then((res) => {
-        const list = res.data?.data || res.data || []
-        setDivisions(Array.isArray(list) ? list : [])
-      })
-      .catch((err) => console.error('Failed to load divisions:', err))
-  }, [])
-
-  // Load cascading districts when division_id changes
-  useEffect(() => {
-    if (!formData.division_id) {
-      setDistricts([])
+    if (!editCode) {
+      hydratedEditCodeRef.current = null
       return
     }
-    setLoadingDistricts(true)
-    axiosInstance.get('/districts', { params: { division_id: formData.division_id } })
-      .then((res) => {
-        const list = res.data?.data || res.data || []
-        setDistricts(Array.isArray(list) ? list : [])
-      })
-      .catch((err) => console.error('Failed to load districts:', err))
-      .finally(() => setLoadingDistricts(false))
-  }, [formData.division_id])
+    if (fetchedEditRequest && hydratedEditCodeRef.current !== editCode) {
+      hydratedEditCodeRef.current = editCode
+      const req = fetchedEditRequest
+      setRevisionOriginalRequest(req)
+      setIsEditingRevision(true)
+      const p = req.payload || {}
 
-  // Load cascading upazilas when district_id changes
-  useEffect(() => {
-    if (!formData.district_id) {
-      setUpazilas([])
-      return
-    }
-    setLoadingUpazilas(true)
-    axiosInstance.get('/upazilas', { params: { district_id: formData.district_id } })
-      .then((res) => {
-        const list = res.data?.data || res.data || []
-        setUpazilas(Array.isArray(list) ? list : [])
-      })
-      .catch((err) => console.error('Failed to load upazilas:', err))
-      .finally(() => setLoadingUpazilas(false))
-  }, [formData.district_id])
-
-  // Load cascading unions when upazila_id changes
-  useEffect(() => {
-    if (!formData.upazila_id) {
-      setUnions([])
-      return
-    }
-    setLoadingUnions(true)
-    axiosInstance.get('/unions', { params: { upazila_id: formData.upazila_id } })
-      .then((res) => {
-        const list = res.data?.data || res.data || []
-        setUnions(Array.isArray(list) ? list : [])
-      })
-      .catch((err) => console.error('Failed to load unions:', err))
-      .finally(() => setLoadingUnions(false))
-  }, [formData.upazila_id])
-
-  // Load existing data if editing an application under revision
-  useEffect(() => {
-    if (editCode) {
-      setLoadingEditData(true)
-      agentApi.getOnboardingRequestByCode(editCode)
-        .then((res) => {
-          const req = res.data
-          if (req) {
-            setRevisionOriginalRequest(req)
-            setIsEditingRevision(true)
-            const p = req.payload || {}
-            
-            const docsObj = {}
-            if (Array.isArray(req.documents)) {
-              req.documents.forEach((key, idx) => {
-                const fieldKey = idx === 0 ? 'hospital_license_doc' : (idx === 1 ? 'hospital_trade_license_doc' : `doc_${idx}`)
-                docsObj[fieldKey] = {
-                  file_key: key,
-                  name: key.split('/').pop() || `Document #${idx + 1}`,
-                  preview_url: getMediaUrl(key)
-                }
-              })
-            }
-
-            setFormData({
-              name: p.name || '',
-              name_bn: p.name_bn || '',
-              hospital_type: p.hospital_type || 'private',
-              phone: p.phone || '',
-              hotline: p.hotline || '',
-              email: p.email || '',
-              license_number: p.license_number || '',
-              division_id: p.division_id ? String(p.division_id) : '',
-              district_id: p.district_id ? String(p.district_id) : '',
-              upazila_id: p.upazila_id ? String(p.upazila_id) : '',
-              union_id: p.union_id ? String(p.union_id) : '',
-              address: p.address || '',
-              latitude: p.latitude !== undefined && p.latitude !== null ? String(p.latitude) : '',
-              longitude: p.longitude !== undefined && p.longitude !== null ? String(p.longitude) : '',
-              google_map_url: p.google_map_url || '',
-              documents: docsObj,
-            })
-            toast.success(`আবেদন #${editCode}-এর তথ্য সফলভাবে লোড হয়েছে। সংশোধন করে সাবমিট করুন।`, {
-              id: 'edit-hospital-loaded'
-            })
+      const docsObj = {}
+      if (Array.isArray(req.documents)) {
+        req.documents.forEach((key, idx) => {
+          const fieldKey = idx === 0 ? 'hospital_license_doc' : (idx === 1 ? 'hospital_trade_license_doc' : `doc_${idx}`)
+          docsObj[fieldKey] = {
+            file_key: key,
+            name: key.split('/').pop() || `Document #${idx + 1}`,
+            preview_url: getMediaUrl(key)
           }
         })
-        .catch((err) => {
-          console.error('Failed to load hospital request for editing:', err)
-          toast.error('অনবোর্ডিং আবেদনটির তথ্য লোড করা যায়নি।')
-        })
-        .finally(() => setLoadingEditData(false))
+      }
+
+      setFormData({
+        name: p.name || '',
+        name_bn: p.name_bn || '',
+        hospital_type: p.hospital_type || 'private',
+        phone: p.phone || '',
+        hotline: p.hotline || '',
+        email: p.email || '',
+        license_number: p.license_number || '',
+        division_id: p.division_id ? String(p.division_id) : '',
+        district_id: p.district_id ? String(p.district_id) : '',
+        upazila_id: p.upazila_id ? String(p.upazila_id) : '',
+        union_id: p.union_id ? String(p.union_id) : '',
+        address: p.address || '',
+        latitude: p.latitude !== undefined && p.latitude !== null ? String(p.latitude) : '',
+        longitude: p.longitude !== undefined && p.longitude !== null ? String(p.longitude) : '',
+        google_map_url: p.google_map_url || '',
+        documents: docsObj,
+      })
+      toast.success(`আবেদন #${editCode}-এর তথ্য সফলভাবে লোড হয়েছে। সংশোধন করে সাবমিট করুন।`, {
+        id: 'edit-hospital-loaded'
+      })
     }
-  }, [editCode])
+  }, [editCode, fetchedEditRequest])
+
+  useEffect(() => {
+    if (editCode && editLoadFailed) {
+      toast.error('অনবোর্ডিং আবেদনটির তথ্য লোড করা যায়নি।', { id: 'edit-hospital-error' })
+    }
+  }, [editCode, editLoadFailed])
 
   const activeDocumentKeys = Object.values(formData.documents || {})
     .filter(Boolean)
@@ -474,7 +429,6 @@ export default function HospitalOnboardWizardPage() {
       return
     }
 
-    setSubmitting(true)
     setErrorMessage(null)
     setErrorList([])
     setFieldErrors({})
@@ -500,11 +454,11 @@ export default function HospitalOnboardWizardPage() {
       }
 
       if (isEditingRevision && editCode) {
-        await agentApi.resubmitOnboardingRequest(editCode, payload)
+        await resubmitMutation.mutateAsync({ requestCode: editCode, payload })
         toast.success('সংশোধিত আবেদনটি সফলভাবে পুনরায় সাবমিট করা হয়েছে! ভেরিফিকেশনের জন্য পাঠানো হয়েছে।')
         navigate('/agent/tracker')
       } else {
-        await agentApi.submitHospitalOnboarding(payload)
+        await submitHospitalMutation.mutateAsync(payload)
         try {
           localStorage.removeItem(draftKey)
         } catch (e) {
@@ -576,8 +530,6 @@ export default function HospitalOnboardWizardPage() {
         setCurrentStep(3)
       }
       window.scrollTo({ top: 0, behavior: 'smooth' })
-    } finally {
-      setSubmitting(false)
     }
   }
 

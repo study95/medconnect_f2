@@ -231,10 +231,10 @@ export default function UnionListPage() {
         <SearchableSelect label="Upazila" placeholder="All Upazilas" options={upazilas} value={upazilaFilter} onChange={setUpazilaFilter} disabled={!districtFilter} />
       </ListToolbar>
 
-      <div className="admin-card">
-        <div className="admin-card-header" style={{ background: '#F8FAFC' }}>
-          <h3 className="admin-card-title">Geographic Data Table</h3>
-          <span style={{ fontSize: 12, fontWeight: 600, color: '#64748B', background: '#E2E8F0', padding: '4px 10px', borderRadius: 20 }}>
+      <div className="admin-card uni-list-card">
+        <div className="admin-card-header uni-card-header" style={{ background: 'var(--admin-bg-alt, #F8FAFC)' }}>
+          <h3 className="admin-card-title" style={{ margin: 0 }}>Geographic Data Table</h3>
+          <span className="uni-count-badge">
             {filtered.length} Entries
           </span>
         </div>
@@ -244,73 +244,118 @@ export default function UnionListPage() {
         ) : filtered.length === 0 ? (
           <EmptyState hasFilters={Boolean(divisionFilter || districtFilter || upazilaFilter || search)} searchQuery={search} onClearFilters={() => { setDivisionFilter(''); setDistrictFilter(''); setUpazilaFilter('') }} onClearSearch={() => setSearch('')} icon="🏡" title="No unions found" description="Try adjusting your filters or add a new union." primaryAction={{ label: '+ Add Union', to: '/admin/unions/create' }} />
         ) : (
-          <div className="admin-table-wrapper">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th style={{ width: 80, paddingLeft: 24 }}>ID</th>
-                  <th>Union Name</th>
-                  <th>Parent Hierarchy</th>
-                  <th style={{ textAlign: 'right', paddingRight: 24 }}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {paginatedData.map(item => (
-                  <tr key={item.id}>
-                    <td style={{ paddingLeft: 24 }}>
-                      <CompactUlid value={item.public_id || item.id} />
-                    </td>
-                    <td>
-                      <div style={{ fontWeight: 700, color: '#0F172A' }}>{item.name}</div>
-                    </td>
-                    <td>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                        <span style={{ fontSize: 11, color: '#4F46E5', background: '#EEF2FF', padding: '2px 8px', borderRadius: 6, fontWeight: 700 }}>
-                          {item.upazila?.district?.division?.name || '—'}
-                        </span>
-                        <span style={{ color: '#CBD5E1' }}>›</span>
-                        <span style={{ fontSize: 11, color: '#00A88C', background: '#F0FDFA', padding: '2px 8px', borderRadius: 6, fontWeight: 700 }}>
-                          {item.upazila?.district?.name || '—'}
-                        </span>
-                        <span style={{ color: '#CBD5E1' }}>›</span>
-                        <span style={{ fontSize: 11, color: '#1E293B', background: '#F1F5F9', padding: '2px 8px', borderRadius: 6, fontWeight: 700 }}>
-                          {item.upazila?.name || '—'}
-                        </span>
+          <>
+            {/* Mobile Card List View (<= 640px) */}
+            <div className="uni-mobile-list">
+              {paginatedData.map((item, idx) => (
+                <div key={item.id} className="uni-mobile-item">
+                  <div className="uni-mobile-left">
+                    <div className="uni-mobile-index">
+                      {(currentPage - 1) * perPage + idx + 1}
+                    </div>
+                    <div className="uni-mobile-info">
+                      <div className="uni-mobile-name">{item.name}</div>
+                      <div className="uni-mobile-hierarchy">
+                        <span className="uni-div-pill">{item.upazila?.district?.division?.name || '—'}</span>
+                        <span style={{ color: '#94A3B8', fontSize: 11 }}>›</span>
+                        <span className="uni-dist-pill">{item.upazila?.district?.name || '—'}</span>
+                        <span style={{ color: '#94A3B8', fontSize: 11 }}>›</span>
+                        <span className="uni-upz-pill">{item.upazila?.name || '—'}</span>
                       </div>
-                    </td>
-                    <td style={{ textAlign: 'right', paddingRight: 24 }}>
-                      <div className="admin-actions" style={{ justifyContent: 'flex-end' }}>
-                        <button 
-                          className="admin-action-btn admin-action-btn-edit" 
-                          onClick={() => navigate(`/admin/unions/edit/${item.id}`)}
-                          title="Edit Union"
-                        >
-                          <img src="/icons/edit.png" alt="Edit" />
-                        </button>
-                        <button 
-                          className="admin-action-btn admin-action-btn-delete" 
-                          onClick={() => setDeleteTarget(item)}
-                          title="Delete Union"
-                        >
-                          <img src="/icons/delete.png" alt="Delete" />
-                        </button>
+                      <div className="uni-mobile-id">
+                        <CompactUlid value={item.public_id || item.id} />
                       </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+                    </div>
+                  </div>
+                  <div className="admin-actions uni-mobile-actions">
+                    <button
+                      className="admin-action-btn admin-action-btn-edit"
+                      onClick={() => navigate(`/admin/unions/edit/${item.id}`)}
+                      title="Edit Union"
+                    >
+                      <img src="/icons/edit.png" alt="Edit" />
+                    </button>
+                    <button
+                      className="admin-action-btn admin-action-btn-delete"
+                      onClick={() => setDeleteTarget(item)}
+                      title="Delete Union"
+                    >
+                      <img src="/icons/delete.png" alt="Delete" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
 
-      <TableFooter
-        total={filtered.length}
-        currentPage={currentPage}
-        setCurrentPage={setCurrentPage}
-        perPage={perPage}
-        setPerPage={setPerPage}
-      />
+            {/* Desktop Table View (> 640px) */}
+            <div className="admin-table-wrapper uni-desktop-table">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th style={{ width: 80, paddingLeft: 24 }}>ID</th>
+                    <th>Union Name</th>
+                    <th>Parent Hierarchy</th>
+                    <th style={{ textAlign: 'right', paddingRight: 24 }}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {paginatedData.map(item => (
+                    <tr key={item.id}>
+                      <td style={{ paddingLeft: 24 }}>
+                        <CompactUlid value={item.public_id || item.id} />
+                      </td>
+                      <td>
+                        <div style={{ fontWeight: 700, color: 'var(--admin-text, #0F172A)' }}>{item.name}</div>
+                      </td>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                          <span style={{ fontSize: 11, color: '#4F46E5', background: '#EEF2FF', padding: '2px 8px', borderRadius: 6, fontWeight: 700 }}>
+                            {item.upazila?.district?.division?.name || '—'}
+                          </span>
+                          <span style={{ color: '#CBD5E1' }}>›</span>
+                          <span style={{ fontSize: 11, color: '#00A88C', background: '#F0FDFA', padding: '2px 8px', borderRadius: 6, fontWeight: 700 }}>
+                            {item.upazila?.district?.name || '—'}
+                          </span>
+                          <span style={{ color: '#CBD5E1' }}>›</span>
+                          <span style={{ fontSize: 11, color: '#1E293B', background: '#F1F5F9', padding: '2px 8px', borderRadius: 6, fontWeight: 700 }}>
+                            {item.upazila?.name || '—'}
+                          </span>
+                        </div>
+                      </td>
+                      <td style={{ textAlign: 'right', paddingRight: 24 }}>
+                        <div className="admin-actions" style={{ justifyContent: 'flex-end' }}>
+                          <button 
+                            className="admin-action-btn admin-action-btn-edit" 
+                            onClick={() => navigate(`/admin/unions/edit/${item.id}`)}
+                            title="Edit Union"
+                          >
+                            <img src="/icons/edit.png" alt="Edit" />
+                          </button>
+                          <button 
+                            className="admin-action-btn admin-action-btn-delete" 
+                            onClick={() => setDeleteTarget(item)}
+                            title="Delete Union"
+                          >
+                            <img src="/icons/delete.png" alt="Delete" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+
+        <TableFooter
+          total={filtered.length}
+          currentPage={currentPage}
+          setCurrentPage={setCurrentPage}
+          perPage={perPage}
+          setPerPage={setPerPage}
+        />
+      </div>
 
       <DeleteModal 
         show={!!deleteTarget} 
@@ -324,6 +369,147 @@ export default function UnionListPage() {
       <style dangerouslySetInnerHTML={{ __html: `
         .admin-container { animation: fadeIn 0.4s ease-out; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .uni-count-badge {
+          font-size: 12px;
+          font-weight: 700;
+          color: #059669;
+          background: rgba(16, 185, 129, 0.12);
+          border: 1px solid rgba(16, 185, 129, 0.25);
+          padding: 4px 12px;
+          border-radius: 999px;
+          white-space: nowrap;
+        }
+
+        .uni-mobile-list {
+          display: none;
+        }
+
+        @media (max-width: 640px) {
+          .uni-list-card {
+            border-radius: 14px !important;
+            overflow: hidden;
+          }
+          .uni-card-header {
+            flex-direction: row !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            gap: 8px !important;
+            padding: 12px 14px !important;
+          }
+          .uni-card-header .admin-card-title {
+            font-size: 14px !important;
+          }
+          .uni-count-badge {
+            font-size: 11px;
+            padding: 3px 10px;
+          }
+          .uni-desktop-table {
+            display: none !important;
+          }
+          .uni-mobile-list {
+            display: flex !important;
+            flex-direction: column;
+            gap: 9px;
+            padding: 12px;
+            background: var(--admin-card-bg, #ffffff);
+          }
+          .uni-mobile-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 11px 12px;
+            border-radius: 12px;
+            background: var(--admin-bg, #f8fafc);
+            border: 1px solid var(--admin-border, #e2e8f0);
+          }
+          .uni-mobile-left {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            min-width: 0;
+            flex: 1;
+          }
+          .uni-mobile-index {
+            width: 30px;
+            height: 30px;
+            border-radius: 9px;
+            background: rgba(0, 184, 117, 0.12);
+            color: #059669;
+            font-size: 12.5px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-top: 2px;
+          }
+          .uni-mobile-info {
+            min-width: 0;
+            flex: 1;
+          }
+          .uni-mobile-name {
+            font-size: 14.5px;
+            font-weight: 800;
+            color: var(--admin-text, #0f172a);
+            line-height: 1.25;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+          .uni-mobile-hierarchy {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin-top: 4px;
+          }
+          .uni-div-pill {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #4F46E5;
+            background: #EEF2FF;
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            padding: 1px 7px;
+            border-radius: 999px;
+            white-space: nowrap;
+          }
+          .uni-dist-pill {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #0F766E;
+            background: #F0FDFA;
+            border: 1px solid rgba(20, 184, 166, 0.25);
+            padding: 1px 7px;
+            border-radius: 999px;
+            white-space: nowrap;
+          }
+          .uni-upz-pill {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #334155;
+            background: #E2E8F0;
+            padding: 1px 7px;
+            border-radius: 999px;
+            white-space: nowrap;
+          }
+          .uni-mobile-id {
+            margin-top: 4px;
+            font-size: 11px;
+          }
+          .uni-mobile-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+          }
+          .uni-mobile-actions .admin-action-btn {
+            width: 34px !important;
+            height: 34px !important;
+            border-radius: 9px !important;
+          }
+        }
       `}} />
     </div>
   )

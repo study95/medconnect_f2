@@ -1,31 +1,15 @@
 import { CardSkeleton } from '../../../components/common/Skeletons'
 // SubscriptionPage.jsx — Marketing page with package selection
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getSubscriptionPackages } from '../../../api/subscriptionApi'
+import { useSubscriptionPackages } from '../../../features/subscription/useSubscriptionQueries'
 import { useSubscription } from '../../../context/SubscriptionContext'
 
 export default function SubscriptionPage() {
   const navigate = useNavigate()
   const { hasActiveSubscription, subscription, isTrial, daysRemaining, expiryDate } = useSubscription()
-  const [packages, setPackages] = useState([])
-  const [loading, setLoading] = useState(true)
+  const { packages, isLoading: loading } = useSubscriptionPackages()
   const [activeWarningModal, setActiveWarningModal] = useState(null)
-
-  useEffect(() => {
-    loadPackages()
-  }, [])
-
-  const loadPackages = async () => {
-    try {
-      const res = await getSubscriptionPackages()
-      setPackages(res.data?.data || [])
-    } catch (err) {
-      
-    } finally {
-      setLoading(false)
-    }
-  }
 
   const getMonthlyPrice = (pkg) => {
     const effective = pkg.effective_price || pkg.price

@@ -254,9 +254,21 @@ export const queryKeys = {
     unreadCount: () => [...queryKeys.subscription.all, 'unread-count', getActorCacheScope()],
     popups: () => [...queryKeys.subscription.all, 'popups', getActorCacheScope()],
     packages: () => [...queryKeys.subscription.all, 'packages'],
+    adminPackages: () => [...queryKeys.subscription.all, 'admin-packages', getActorCacheScope()],
     promoCodes: () => [...queryKeys.subscription.all, 'promo-codes', getActorCacheScope()],
+    trialDays: () => [...queryKeys.subscription.all, 'trial-days', getActorCacheScope()],
     history: () => [...queryKeys.subscription.all, 'history', getActorCacheScope()],
     adminList: (filters = {}) => [...queryKeys.subscription.all, 'admin-list', getActorCacheScope(), filters],
+    doctorBillingOverview: () => [...queryKeys.subscription.all, 'doctor', 'billing', 'overview', getActorCacheScope()],
+    doctorPlans: () => [...queryKeys.subscription.all, 'doctor', 'plans'],
+    checkoutSummary: (planId, cycle, coupon = '') => [
+      ...queryKeys.subscription.all,
+      'checkout-summary',
+      getActorCacheScope(),
+      String(planId || ''),
+      String(cycle || 'monthly'),
+      String(coupon || ''),
+    ],
   },
 
   // ===== DASHBOARD & ANALYTICS =====
@@ -302,6 +314,8 @@ export const queryKeys = {
   audit: {
     all: ['audit'],
     logs: (params = {}) => [...queryKeys.audit.all, 'logs', getActorCacheScope(), params],
+    stats: () => [...queryKeys.audit.all, 'stats', getActorCacheScope()],
+    alerts: () => [...queryKeys.audit.all, 'security-alerts', getActorCacheScope()],
   },
 
   // ===== CMS CONTENT =====
@@ -351,6 +365,74 @@ export const queryKeys = {
   smsSettings: {
     all: ['sms-settings'],
     settings: () => [...queryKeys.smsSettings.all, 'settings', getActorCacheScope()],
+    balance: (provider = '') => [...queryKeys.smsSettings.all, 'balance', getActorCacheScope(), String(provider || '')],
+    logs: (params = {}) => [...queryKeys.smsSettings.all, 'logs', getActorCacheScope(), params],
+  },
+
+  // ===== SYSTEM SETTINGS & TELEMETRY =====
+  system: {
+    all: ['system'],
+    settings: () => [...queryKeys.system.all, 'settings', getActorCacheScope()],
+    telemetry: () => [...queryKeys.system.all, 'telemetry', getActorCacheScope()],
+  },
+
+  // ===== AGENT PORTAL =====
+  agent: {
+    all: ['agent'],
+    wallet: () => [...queryKeys.agent.all, 'wallet'],
+    walletStatement: (params = {}) => [...queryKeys.agent.wallet(), getActorCacheScope(), params],
+    onboarding: () => [...queryKeys.agent.all, 'onboarding'],
+    onboardingRequests: (params = {}) => [...queryKeys.agent.onboarding(), 'requests', getActorCacheScope(), params],
+    onboardingRequest: (code) => [...queryKeys.agent.onboarding(), 'request', String(code), getActorCacheScope()],
+  },
+
+  // ===== ADMIN AGENT MANAGEMENT =====
+  adminAgent: {
+    all: ['admin-agent'],
+    applications: () => [...queryKeys.adminAgent.all, 'applications'],
+    applicationsList: (params = {}) => [...queryKeys.adminAgent.applications(), getActorCacheScope(), params],
+    agents: () => [...queryKeys.adminAgent.all, 'agents'],
+    agentsList: (params = {}) => [...queryKeys.adminAgent.agents(), getActorCacheScope(), params],
+    onboardingQueue: () => [...queryKeys.adminAgent.all, 'onboarding-queue'],
+    onboardingQueueList: (params = {}) => [...queryKeys.adminAgent.onboardingQueue(), getActorCacheScope(), params],
+    payouts: () => [...queryKeys.adminAgent.all, 'payouts'],
+    payoutsList: (params = {}) => [...queryKeys.adminAgent.payouts(), getActorCacheScope(), params],
+    commissionConfig: () => [...queryKeys.adminAgent.all, 'commission-config', getActorCacheScope()],
+    agentCommissionOverrides: (agentId) => [
+      ...queryKeys.adminAgent.all,
+      'commission-overrides',
+      String(agentId),
+      getActorCacheScope(),
+    ],
+  },
+
+  // ===== AMBULANCES DIRECTORY =====
+  ambulances: {
+    all: ['ambulances'],
+    lists: () => [...queryKeys.ambulances.all, 'list'],
+    list: (params = {}) => [...queryKeys.ambulances.lists(), params],
+    adminLists: () => [...queryKeys.ambulances.all, 'admin-list'],
+    adminList: (params = {}) => [...queryKeys.ambulances.adminLists(), getActorCacheScope(), params],
+  },
+
+  // ===== BLOOD DONORS DIRECTORY =====
+  bloodDonors: {
+    all: ['blood-donors'],
+    lists: () => [...queryKeys.bloodDonors.all, 'list'],
+    list: (params = {}) => [...queryKeys.bloodDonors.lists(), params],
+    adminLists: () => [...queryKeys.bloodDonors.all, 'admin-list'],
+    adminList: (params = {}) => [...queryKeys.bloodDonors.adminLists(), getActorCacheScope(), params],
+    adminStats: () => [...queryKeys.bloodDonors.all, 'admin-stats', getActorCacheScope()],
+  },
+
+  // ===== PHARMACIES DIRECTORY =====
+  pharmacies: {
+    all: ['pharmacies'],
+    lists: () => [...queryKeys.pharmacies.all, 'list'],
+    list: (params = {}) => [...queryKeys.pharmacies.lists(), params],
+    adminLists: () => [...queryKeys.pharmacies.all, 'admin-list'],
+    adminList: (params = {}) => [...queryKeys.pharmacies.adminLists(), getActorCacheScope(), params],
+    adminStats: () => [...queryKeys.pharmacies.all, 'admin-stats', getActorCacheScope()],
   },
 }
 

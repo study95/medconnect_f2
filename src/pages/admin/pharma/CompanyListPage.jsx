@@ -159,9 +159,9 @@ export default function CompanyListPage() {
         </div>
         <button
           type="button"
-          className="admin-btn admin-btn-primary"
+          className="admin-btn admin-btn-primary comp-add-btn"
           onClick={handleOpenCreate}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+          style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
         >
           <Plus size={16} /> Add Company
         </button>
@@ -228,30 +228,33 @@ export default function CompanyListPage() {
       </ListToolbar>
 
       {/* Main Table Card */}
-      <div className="admin-card">
+      <div className="admin-card comp-list-card">
         <div
-          className="admin-card-header"
+          className="admin-card-header comp-card-header"
           style={{
-            background: 'rgba(0,0,0,0.02)',
+            background: 'var(--admin-bg-alt, #F8FAFC)',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
           }}
         >
           <h3 className="admin-card-title" style={{ color: 'var(--admin-text)', margin: 0 }}>
-            Pharmaceutical Manufacturers Directory
+            Manufacturers Directory
           </h3>
           <span
+            className="comp-count-badge"
             style={{
               fontSize: 12,
               fontWeight: 700,
-              color: 'var(--admin-primary)',
-              background: 'rgba(0, 168, 140, 0.1)',
+              color: '#059669',
+              background: 'rgba(16, 185, 129, 0.12)',
+              border: '1px solid rgba(16, 185, 129, 0.25)',
               padding: '4px 12px',
-              borderRadius: 20,
+              borderRadius: 999,
+              whiteSpace: 'nowrap',
             }}
           >
-            {pagination.total} Companies Total
+            {pagination.total} Companies
           </span>
         </div>
 
@@ -271,156 +274,242 @@ export default function CompanyListPage() {
             primaryAction={{ label: '+ Add Company', onClick: handleOpenCreate }}
           />
         ) : (
-          <div className="admin-table-wrapper">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th style={{ width: 80, paddingLeft: 20, color: 'var(--admin-text-muted)' }}>ID</th>
-                  <th style={{ color: 'var(--admin-text-muted)' }}>কোম্পানির নাম (Company Name)</th>
-                  <th style={{ color: 'var(--admin-text-muted)' }}>উৎস / দেশ (Origin)</th>
-                  <th style={{ color: 'var(--admin-text-muted)' }}>যোগাযোগ (Contact)</th>
-                  <th style={{ textAlign: 'center', color: 'var(--admin-text-muted)' }}>স্ট্যাটাস</th>
-                  <th style={{ textAlign: 'right', paddingRight: 20, color: 'var(--admin-text-muted)' }}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {companies.map((c) => (
-                  <tr key={c.id}>
-                    <td style={{ paddingLeft: 20 }}>
-                      <CompactUlid value={c.id} />
-                    </td>
-                    <td>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <div
-                          style={{
-                            width: 36,
-                            height: 36,
-                            borderRadius: 8,
-                            background: 'rgba(0, 168, 140, 0.1)',
-                            color: 'var(--admin-primary, #00A88C)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontWeight: 800,
-                            fontSize: 14,
-                            flexShrink: 0,
-                          }}
-                        >
-                          {c.name.charAt(0)}
-                        </div>
-                        <div>
-                          <div style={{ fontWeight: 700, color: 'var(--admin-text)', fontSize: 14 }}>
-                            {c.name}
-                          </div>
-                          {c.name_bn && (
-                            <div style={{ fontSize: 12, color: 'var(--admin-text-muted)' }}>
-                              {c.name_bn}
-                            </div>
-                          )}
-                        </div>
+          <>
+            {/* Mobile Card List View (<= 640px) */}
+            <div className="comp-mobile-list">
+              {companies.map((c) => (
+                <div key={c.id} className="comp-mobile-item">
+                  <div className="comp-mobile-top">
+                    <div className="comp-mobile-title-wrap">
+                      <div className="comp-mobile-avatar">
+                        {(c.name || '?').charAt(0).toUpperCase()}
                       </div>
-                    </td>
-                    <td>
-                      <span
-                        style={{
-                          fontSize: 12,
-                          fontWeight: 600,
-                          background: 'rgba(0,0,0,0.04)',
-                          color: 'var(--admin-text)',
-                          padding: '3px 8px',
-                          borderRadius: 6,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 4,
-                        }}
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div className="comp-mobile-name">{c.name}</div>
+                        {c.name_bn && (
+                          <div className="comp-mobile-bn">{c.name_bn}</div>
+                        )}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleToggle(c)}
+                      title="Click to toggle status"
+                      className="comp-status-pill"
+                      style={{
+                        background: c.is_active ? '#ECFDF5' : '#F1F5F9',
+                        color: c.is_active ? '#059669' : '#64748B',
+                        borderColor: c.is_active ? '#A7F3D0' : '#CBD5E1',
+                      }}
+                    >
+                      {c.is_active ? <Check size={11} strokeWidth={3} /> : <X size={11} />}
+                      <span>{c.is_active ? 'Active' : 'Inactive'}</span>
+                    </button>
+                  </div>
+
+                  <div className="comp-mobile-chips">
+                    <span className="comp-chip">
+                      <MapPin size={11} color="#64748B" /> {c.origin || 'Bangladesh'}
+                    </span>
+                    {safeHttpUrl(c.website) && (
+                      <a
+                        href={safeHttpUrl(c.website)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="comp-chip comp-chip-link"
                       >
-                        <MapPin size={12} color="#64748B" /> {c.origin || 'Bangladesh'}
+                        <Globe size={11} /> Website <ExternalLink size={10} />
+                      </a>
+                    )}
+                    {c.phone && (
+                      <span className="comp-chip">
+                        <Phone size={11} color="#64748B" /> {c.phone}
                       </span>
-                    </td>
-                    <td>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: 12 }}>
-                        {safeHttpUrl(c.website) && (
-                          <a
-                            href={safeHttpUrl(c.website)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            style={{
-                              color: 'var(--admin-primary, #00A88C)',
-                              textDecoration: 'none',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                              fontWeight: 600,
-                            }}
-                          >
-                            <Globe size={12} /> Website <ExternalLink size={10} />
-                          </a>
-                        )}
-                        {c.phone && (
-                          <span style={{ color: 'var(--admin-text-muted)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                            <Phone size={12} /> {c.phone}
-                          </span>
-                        )}
-                        {c.email && (
-                          <span style={{ color: 'var(--admin-text-muted)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                            <Mail size={12} /> {c.email}
-                          </span>
-                        )}
-                        {!c.website && !c.phone && !c.email && (
-                          <span style={{ color: 'var(--admin-text-muted)', fontStyle: 'italic' }}>—</span>
-                        )}
-                      </div>
-                    </td>
-                    <td style={{ textAlign: 'center' }}>
+                    )}
+                    {c.email && (
+                      <span className="comp-chip">
+                        <Mail size={11} color="#64748B" /> {c.email}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="comp-mobile-footer">
+                    <CompactUlid value={c.id} />
+                    <div className="comp-mobile-actions">
                       <button
                         type="button"
-                        onClick={() => handleToggle(c)}
-                        title="Click to toggle status"
-                        style={{
-                          border: 'none',
-                          background: c.is_active ? 'rgba(16, 185, 129, 0.1)' : 'rgba(100, 116, 139, 0.1)',
-                          color: c.is_active ? '#059669' : '#64748B',
-                          padding: '4px 10px',
-                          borderRadius: 20,
-                          fontSize: 12,
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 4,
-                        }}
+                        className="admin-btn admin-btn-sm admin-btn-outline comp-icon-btn"
+                        onClick={() => handleOpenEdit(c)}
+                        title="Edit Company"
                       >
-                        {c.is_active ? <Check size={12} strokeWidth={3} /> : <X size={12} />}
-                        {c.is_active ? 'Active' : 'Inactive'}
+                        <Edit2 size={14} />
                       </button>
-                    </td>
-                    <td style={{ textAlign: 'right', paddingRight: 20 }}>
-                      <div style={{ display: 'inline-flex', gap: 6 }}>
-                        <button
-                          type="button"
-                          className="admin-btn admin-btn-sm admin-btn-outline"
-                          onClick={() => handleOpenEdit(c)}
-                          title="Edit Company"
-                          style={{ padding: '6px 10px' }}
-                        >
-                          <Edit2 size={14} />
-                        </button>
-                        <button
-                          type="button"
-                          className="admin-btn admin-btn-sm admin-btn-danger"
-                          onClick={() => setDeleteTarget(c)}
-                          title="Delete Company"
-                          style={{ padding: '6px 10px' }}
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                    </td>
+                      <button
+                        type="button"
+                        className="admin-btn admin-btn-sm admin-btn-danger comp-icon-btn"
+                        onClick={() => setDeleteTarget(c)}
+                        title="Delete Company"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table View (> 640px) */}
+            <div className="admin-table-wrapper comp-desktop-table">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th style={{ width: 80, paddingLeft: 20, color: 'var(--admin-text-muted)' }}>ID</th>
+                    <th style={{ color: 'var(--admin-text-muted)' }}>কোম্পানির নাম (Company Name)</th>
+                    <th style={{ color: 'var(--admin-text-muted)' }}>উৎস / দেশ (Origin)</th>
+                    <th style={{ color: 'var(--admin-text-muted)' }}>যোগাযোগ (Contact)</th>
+                    <th style={{ textAlign: 'center', color: 'var(--admin-text-muted)' }}>স্ট্যাটাস</th>
+                    <th style={{ textAlign: 'right', paddingRight: 20, color: 'var(--admin-text-muted)' }}>Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {companies.map((c) => (
+                    <tr key={c.id}>
+                      <td style={{ paddingLeft: 20 }}>
+                        <CompactUlid value={c.id} />
+                      </td>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          <div
+                            style={{
+                              width: 36,
+                              height: 36,
+                              borderRadius: 8,
+                              background: 'rgba(0, 168, 140, 0.1)',
+                              color: 'var(--admin-primary, #00A88C)',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              fontWeight: 800,
+                              fontSize: 14,
+                              flexShrink: 0,
+                            }}
+                          >
+                            {c.name.charAt(0)}
+                          </div>
+                          <div>
+                            <div style={{ fontWeight: 700, color: 'var(--admin-text)', fontSize: 14 }}>
+                              {c.name}
+                            </div>
+                            {c.name_bn && (
+                              <div style={{ fontSize: 12, color: 'var(--admin-text-muted)' }}>
+                                {c.name_bn}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <span
+                          style={{
+                            fontSize: 12,
+                            fontWeight: 600,
+                            background: 'rgba(0,0,0,0.04)',
+                            color: 'var(--admin-text)',
+                            padding: '3px 8px',
+                            borderRadius: 6,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                          }}
+                        >
+                          <MapPin size={12} color="#64748B" /> {c.origin || 'Bangladesh'}
+                        </span>
+                      </td>
+                      <td>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: 12 }}>
+                          {safeHttpUrl(c.website) && (
+                            <a
+                              href={safeHttpUrl(c.website)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{
+                                color: 'var(--admin-primary, #00A88C)',
+                                textDecoration: 'none',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 4,
+                                fontWeight: 600,
+                              }}
+                            >
+                              <Globe size={12} /> Website <ExternalLink size={10} />
+                            </a>
+                          )}
+                          {c.phone && (
+                            <span style={{ color: 'var(--admin-text-muted)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                              <Phone size={12} /> {c.phone}
+                            </span>
+                          )}
+                          {c.email && (
+                            <span style={{ color: 'var(--admin-text-muted)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                              <Mail size={12} /> {c.email}
+                            </span>
+                          )}
+                          {!c.website && !c.phone && !c.email && (
+                            <span style={{ color: 'var(--admin-text-muted)', fontStyle: 'italic' }}>—</span>
+                          )}
+                        </div>
+                      </td>
+                      <td style={{ textAlign: 'center' }}>
+                        <button
+                          type="button"
+                          onClick={() => handleToggle(c)}
+                          title="Click to toggle status"
+                          style={{
+                            border: 'none',
+                            background: c.is_active ? 'rgba(16, 185, 129, 0.1)' : 'rgba(100, 116, 139, 0.1)',
+                            color: c.is_active ? '#059669' : '#64748B',
+                            padding: '4px 10px',
+                            borderRadius: 20,
+                            fontSize: 12,
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                          }}
+                        >
+                          {c.is_active ? <Check size={12} strokeWidth={3} /> : <X size={12} />}
+                          {c.is_active ? 'Active' : 'Inactive'}
+                        </button>
+                      </td>
+                      <td style={{ textAlign: 'right', paddingRight: 20 }}>
+                        <div style={{ display: 'inline-flex', gap: 6 }}>
+                          <button
+                            type="button"
+                            className="admin-btn admin-btn-sm admin-btn-outline"
+                            onClick={() => handleOpenEdit(c)}
+                            title="Edit Company"
+                            style={{ padding: '6px 10px' }}
+                          >
+                            <Edit2 size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            className="admin-btn admin-btn-sm admin-btn-danger"
+                            onClick={() => setDeleteTarget(c)}
+                            title="Delete Company"
+                            style={{ padding: '6px 10px' }}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
 
         {/* Pagination Footer */}
@@ -619,6 +708,157 @@ export default function CompanyListPage() {
         title="Delete Pharmaceutical Company"
         message={`Are you sure you want to delete "${deleteTarget?.name}"? Existing medicines manufactured by this company will remain intact.`}
       />
+
+      <style dangerouslySetInnerHTML={{ __html: `
+        .comp-mobile-list {
+          display: none;
+        }
+
+        @media (max-width: 640px) {
+          .comp-add-btn {
+            width: 100%;
+          }
+          .comp-list-card {
+            border-radius: 14px !important;
+            overflow: hidden;
+          }
+          .comp-card-header {
+            flex-direction: row !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            gap: 8px !important;
+            padding: 12px 14px !important;
+          }
+          .comp-card-header .admin-card-title {
+            font-size: 14px !important;
+          }
+          .comp-count-badge {
+            font-size: 11px !important;
+            padding: 3px 10px !important;
+          }
+          .comp-desktop-table {
+            display: none !important;
+          }
+          .comp-mobile-list {
+            display: flex !important;
+            flex-direction: column;
+            gap: 10px;
+            padding: 12px;
+            background: var(--admin-card-bg, #ffffff);
+          }
+          .comp-mobile-item {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            padding: 12px;
+            border-radius: 12px;
+            background: var(--admin-bg, #f8fafc);
+            border: 1px solid var(--admin-border, #e2e8f0);
+          }
+          .comp-mobile-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+          }
+          .comp-mobile-title-wrap {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            min-width: 0;
+            flex: 1;
+          }
+          .comp-mobile-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: rgba(0, 168, 140, 0.12);
+            color: #059669;
+            font-size: 14px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+          }
+          .comp-mobile-name {
+            font-size: 14.5px;
+            font-weight: 800;
+            color: var(--admin-text, #0f172a);
+            line-height: 1.25;
+            word-break: break-word;
+          }
+          .comp-mobile-bn {
+            font-size: 12px;
+            color: var(--admin-text-muted, #64748b);
+            margin-top: 2px;
+          }
+          .comp-status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 999px;
+            border: 1px solid transparent;
+            cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+          }
+          .comp-mobile-chips {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+          }
+          .comp-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--admin-text, #334155);
+            background: var(--admin-card-bg, #ffffff);
+            border: 1px solid var(--admin-border, #e2e8f0);
+            padding: 2px 8px;
+            border-radius: 999px;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+          .comp-chip-link {
+            color: #059669;
+            border-color: rgba(16, 185, 129, 0.3);
+            background: rgba(16, 185, 129, 0.08);
+            text-decoration: none;
+          }
+          .comp-mobile-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-top: 8px;
+            border-top: 1px dashed var(--admin-border, #e2e8f0);
+          }
+          .comp-mobile-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+          }
+          .comp-icon-btn {
+            width: 34px !important;
+            height: 34px !important;
+            padding: 0 !important;
+            border-radius: 9px !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+          }
+        }
+      `}} />
     </div>
   )
 }

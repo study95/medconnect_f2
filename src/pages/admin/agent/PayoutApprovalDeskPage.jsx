@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import { 
   CreditCard, 
   CheckCircle2, 
@@ -20,7 +20,7 @@ import {
   FileCheck
 } from 'lucide-react'
 import { toast } from 'react-hot-toast'
-import adminAgentApi from '../../../api/adminAgentApi'
+import { useAdminPayoutsQueue, useSettleAgentPayout } from '../../../features/adminAgent/useAdminAgentQueries'
 import ListToolbar from '../../../components/admin/ListToolbar'
 import TableFooter from '../../../components/admin/TableFooter'
 import EmptyState from '../../../components/common/EmptyState'
@@ -30,16 +30,12 @@ import useTableUrlFilters from '../../../hooks/useTableUrlFilters'
 import { PulseLight } from '../../../components/common/NewItemPulseLight'
 
 export default function PayoutApprovalDeskPage() {
-  const [payouts, setPayouts] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
   const [showFilters, setShowFilters] = useState(false)
 
   // Settlement Modal State
   const [settlingPayout, setSettlingPayout] = useState(null)
   const [trxRef, setTrxRef] = useState('')
   const [adminNotes, setAdminNotes] = useState('')
-  const [submitting, setSubmitting] = useState(false)
   const [modalError, setModalError] = useState(null)
 
   // Enterprise URL & session-synchronized filters
@@ -72,54 +68,48 @@ export default function PayoutApprovalDeskPage() {
   const setStatusFilter = (val) => setFilter('statusFilter', val)
   const setMethodFilter = (val) => setFilter('methodFilter', val)
 
-  // Pagination
-  const [total, setTotal] = useState(0)
+  const queryParams = useMemo(() => {
+    const params = { page: currentPage, per_page: perPage }
+    if (statusFilter) params.status = statusFilter
+    if (methodFilter) params.payout_method = methodFilter
+    return params
+  }, [currentPage, perPage, statusFilter, methodFilter])
 
-  const fetchPayouts = useCallback(async (isRefresh = false) => {
-    if (isRefresh) setRefreshing(true)
-    else setLoading(true)
+  const {
+    payouts: rawPayouts,
+    total: serverTotal,
+    isLoading: loading,
+    isFetching: refreshing,
+    isError,
+    error,
+    refetch: fetchPayouts,
+  } = useAdminPayoutsQueue(queryParams)
 
-    try {
-      const params = {
-        page: currentPage,
-        per_page: perPage,
-      }
-      if (statusFilter) params.status = statusFilter
-      if (methodFilter) params.payout_method = methodFilter
-
-      const res = await adminAgentApi.getPayoutsQueue(params)
-      let list = res.data || []
-
-      // Client-side search filtering if backend search is not wired
-      if (debouncedSearch && debouncedSearch.trim()) {
-        const q = debouncedSearch.toLowerCase().trim()
-        list = list.filter(p => 
-          (p.payout_no && p.payout_no.toLowerCase().includes(q)) ||
-          (p.agent?.user?.name && p.agent.user.name.toLowerCase().includes(q)) ||
-          (p.agent?.agent_code && p.agent.agent_code.toLowerCase().includes(q)) ||
-          (p.agent?.user?.phone && p.agent.user.phone.toLowerCase().includes(q)) ||
-          (p.account_details?.account_number && String(p.account_details.account_number).toLowerCase().includes(q))
-        )
-      }
-
-      setPayouts(list)
-      if (res.pagination) {
-        setTotal(res.pagination.total || 0)
-      } else {
-        setTotal(list.length)
-      }
-    } catch (err) {
-      console.error('Failed to load payouts queue:', err)
-      toast.error(err?.response?.data?.message || 'Failed to fetch payout requests queue.')
-    } finally {
-      setLoading(false)
-      setRefreshing(false)
-    }
-  }, [currentPage, perPage, statusFilter, methodFilter, debouncedSearch])
+  const settleMutation = useSettleAgentPayout()
+  const submitting = settleMutation.isPending
 
   useEffect(() => {
-    fetchPayouts()
-  }, [fetchPayouts])
+    if (isError) {
+      console.error('Failed to load payouts queue:', error)
+      toast.error(error?.response?.data?.message || 'Failed to fetch payout requests queue.', {
+        id: 'admin-payouts-error',
+      })
+    }
+  }, [isError, error])
+
+  const payouts = useMemo(() => {
+    if (!debouncedSearch || !debouncedSearch.trim()) return rawPayouts
+    const q = debouncedSearch.toLowerCase().trim()
+    return rawPayouts.filter(p =>
+      (p.payout_no && p.payout_no.toLowerCase().includes(q)) ||
+      (p.agent?.user?.name && p.agent.user.name.toLowerCase().includes(q)) ||
+      (p.agent?.agent_code && p.agent.agent_code.toLowerCase().includes(q)) ||
+      (p.agent?.user?.phone && p.agent.user.phone.toLowerCase().includes(q)) ||
+      (p.account_details?.account_number && String(p.account_details.account_number).toLowerCase().includes(q))
+    )
+  }, [rawPayouts, debouncedSearch])
+
+  const total = debouncedSearch && debouncedSearch.trim() ? payouts.length : serverTotal
 
   const clearFilters = () => {
     resetFilters()
@@ -154,26 +144,25 @@ export default function PayoutApprovalDeskPage() {
       return
     }
 
-    setSubmitting(true)
     setModalError(null)
     try {
-      await adminAgentApi.settlePayout(settlingPayout.id, {
-        transaction_reference: trxRef,
-        admin_notes: adminNotes,
+      await settleMutation.mutateAsync({
+        id: settlingPayout.id,
+        payload: {
+          transaction_reference: trxRef,
+          admin_notes: adminNotes,
+        },
       })
       toast.success(`Payout ${settlingPayout.payout_no} settled and 3-leg ledger posted successfully!`)
       window.dispatchEvent(new Event('unread-count-sync'))
       setSettlingPayout(null)
       setTrxRef('')
       setAdminNotes('')
-      await fetchPayouts(true)
     } catch (err) {
       console.error('Failed to settle payout:', err)
       const msg = err?.response?.data?.error?.message || err?.response?.data?.message || 'Settlement failed.'
       setModalError(msg)
       toast.error(msg)
-    } finally {
-      setSubmitting(false)
     }
   }
 

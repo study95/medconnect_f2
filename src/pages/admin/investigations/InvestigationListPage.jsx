@@ -180,20 +180,20 @@ export default function InvestigationListPage() {
             {pagination.total} clinical test(s) available for dynamic prescription lookup
           </p>
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div className="inv-header-actions" style={{ display: 'flex', gap: 8 }}>
           <button
             type="button"
-            className="admin-btn admin-btn-secondary"
+            className="admin-btn admin-btn-secondary inv-header-btn"
             onClick={() => setShowCategoryModal(true)}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
           >
             <FolderPlus size={16} /> Categories ({categories.length})
           </button>
           <button
             type="button"
-            className="admin-btn admin-btn-primary"
+            className="admin-btn admin-btn-primary inv-header-btn"
             onClick={handleOpenCreate}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
           >
             <Plus size={16} /> Add Investigation
           </button>
@@ -245,7 +245,7 @@ export default function InvestigationListPage() {
       </ListToolbar>
 
       {/* Content Table */}
-      <div className="admin-card" style={{ marginTop: 16 }}>
+      <div className="admin-card inv-list-card" style={{ marginTop: 16 }}>
         {isLoading ? (
           <TableSkeleton rowCount={8} headers={['SL', 'Test Name', 'Category', 'Specimen', 'Instructions', 'Status', 'Actions']} />
         ) : items.length === 0 ? (
@@ -256,105 +256,182 @@ export default function InvestigationListPage() {
             primaryAction={{ label: '+ Add Investigation', onClick: handleOpenCreate }}
           />
         ) : (
-          <div className="admin-table-wrapper">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th style={{ width: 60, textAlign: 'center' }}>SL</th>
-                  <th>Test Name</th>
-                  <th>Category</th>
-                  <th>Specimen</th>
-                  <th>Instructions</th>
-                  <th style={{ width: 100, textAlign: 'center' }}>Status</th>
-                  <th style={{ width: 120, textAlign: 'right' }}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item, idx) => (
-                  <tr key={item.id}>
-                    <td style={{ textAlign: 'center', color: 'var(--admin-text-muted)' }}>
-                      {(pagination.current_page - 1) * perPage + idx + 1}
-                    </td>
-                    <td>
-                      <div style={{ fontWeight: 600, color: 'var(--admin-text)' }}>{item.name}</div>
-                      {item.name_bn && (
-                        <div style={{ fontSize: 12, color: 'var(--admin-text-muted)', marginTop: 2 }}>{item.name_bn}</div>
-                      )}
-                    </td>
-                    <td>
-                      <span
-                        style={{
-                          display: 'inline-block',
-                          padding: '3px 8px',
-                          borderRadius: 6,
-                          fontSize: 12,
-                          fontWeight: 600,
-                          background: '#EFF6FF',
-                          color: '#2563EB',
-                        }}
-                      >
-                        {item.category?.name || 'Uncategorized'}
-                      </span>
-                    </td>
-                    <td style={{ fontSize: 13, color: 'var(--admin-text)' }}>
-                      {item.specimen || '—'}
-                    </td>
-                    <td style={{ fontSize: 12, color: 'var(--admin-text-muted)', maxWidth: 220 }}>
-                      {item.instructions || '—'}
-                    </td>
-                    <td style={{ textAlign: 'center' }}>
+          <>
+            {/* Mobile Card List View (<= 640px) */}
+            <div className="inv-mobile-list">
+              {items.map((item, idx) => (
+                <div key={item.id} className="inv-mobile-item">
+                  <div className="inv-mobile-top">
+                    <div className="inv-mobile-title-wrap">
+                      <div className="inv-mobile-index">
+                        {(pagination.current_page - 1) * perPage + idx + 1}
+                      </div>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div className="inv-mobile-name">{item.name}</div>
+                        {item.name_bn && (
+                          <div className="inv-mobile-bn">{item.name_bn}</div>
+                        )}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleToggle(item)}
+                      className="inv-status-pill"
+                      style={{
+                        color: item.is_active ? '#15803D' : '#64748B',
+                        background: item.is_active ? '#ECFDF5' : '#F1F5F9',
+                        borderColor: item.is_active ? '#A7F3D0' : '#CBD5E1',
+                      }}
+                    >
+                      {item.is_active ? <CheckCircle size={12} /> : <XCircle size={12} />}
+                      <span>{item.is_active ? 'Active' : 'Inactive'}</span>
+                    </button>
+                  </div>
+
+                  <div className="inv-mobile-chips">
+                    <span className="inv-cat-pill">
+                      {item.category?.name || 'Uncategorized'}
+                    </span>
+                    {item.specimen && (
+                      <span className="inv-spec-chip">🧪 {item.specimen}</span>
+                    )}
+                  </div>
+
+                  {item.instructions && (
+                    <div className="inv-mobile-instructions">
+                      📋 {item.instructions}
+                    </div>
+                  )}
+
+                  <div className="inv-mobile-footer">
+                    <span style={{ fontSize: 11, color: 'var(--admin-text-muted)', fontWeight: 600 }}>
+                      Tap status to toggle
+                    </span>
+                    <div className="inv-mobile-actions">
                       <button
                         type="button"
-                        onClick={() => handleToggle(item)}
-                        style={{
-                          border: 'none',
-                          background: 'transparent',
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 4,
-                          padding: '4px 8px',
-                          borderRadius: 6,
-                          fontSize: 12,
-                          fontWeight: 600,
-                          color: item.is_active ? '#16A34A' : '#94A3B8',
-                        }}
+                        className="admin-btn admin-btn-secondary inv-icon-btn"
+                        onClick={() => handleOpenEdit(item)}
+                        title="Edit"
                       >
-                        {item.is_active ? <CheckCircle size={16} /> : <XCircle size={16} />}
-                        <span>{item.is_active ? 'Active' : 'Inactive'}</span>
+                        <Edit2 size={14} />
                       </button>
-                    </td>
-                    <td style={{ textAlign: 'right' }}>
-                      <div style={{ display: 'inline-flex', gap: 6 }}>
-                        <button
-                          type="button"
-                          className="admin-btn admin-btn-secondary"
-                          onClick={() => handleOpenEdit(item)}
-                          style={{ padding: '5px 10px', fontSize: 12 }}
-                          title="Edit"
-                        >
-                          <Edit2 size={13} />
-                        </button>
-                        <button
-                          type="button"
-                          className="admin-btn admin-btn-danger"
-                          onClick={() => setDeleteTarget(item)}
-                          style={{ padding: '5px 10px', fontSize: 12 }}
-                          title="Delete"
-                        >
-                          <Trash2 size={13} />
-                        </button>
-                      </div>
-                    </td>
+                      <button
+                        type="button"
+                        className="admin-btn admin-btn-danger inv-icon-btn"
+                        onClick={() => setDeleteTarget(item)}
+                        title="Delete"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table View (> 640px) */}
+            <div className="admin-table-wrapper inv-desktop-table">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th style={{ width: 60, textAlign: 'center' }}>SL</th>
+                    <th>Test Name</th>
+                    <th>Category</th>
+                    <th>Specimen</th>
+                    <th>Instructions</th>
+                    <th style={{ width: 100, textAlign: 'center' }}>Status</th>
+                    <th style={{ width: 120, textAlign: 'right' }}>Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {items.map((item, idx) => (
+                    <tr key={item.id}>
+                      <td style={{ textAlign: 'center', color: 'var(--admin-text-muted)' }}>
+                        {(pagination.current_page - 1) * perPage + idx + 1}
+                      </td>
+                      <td>
+                        <div style={{ fontWeight: 600, color: 'var(--admin-text)' }}>{item.name}</div>
+                        {item.name_bn && (
+                          <div style={{ fontSize: 12, color: 'var(--admin-text-muted)', marginTop: 2 }}>{item.name_bn}</div>
+                        )}
+                      </td>
+                      <td>
+                        <span
+                          style={{
+                            display: 'inline-block',
+                            padding: '3px 8px',
+                            borderRadius: 6,
+                            fontSize: 12,
+                            fontWeight: 600,
+                            background: '#EFF6FF',
+                            color: '#2563EB',
+                          }}
+                        >
+                          {item.category?.name || 'Uncategorized'}
+                        </span>
+                      </td>
+                      <td style={{ fontSize: 13, color: 'var(--admin-text)' }}>
+                        {item.specimen || '—'}
+                      </td>
+                      <td style={{ fontSize: 12, color: 'var(--admin-text-muted)', maxWidth: 220 }}>
+                        {item.instructions || '—'}
+                      </td>
+                      <td style={{ textAlign: 'center' }}>
+                        <button
+                          type="button"
+                          onClick={() => handleToggle(item)}
+                          style={{
+                            border: 'none',
+                            background: 'transparent',
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                            padding: '4px 8px',
+                            borderRadius: 6,
+                            fontSize: 12,
+                            fontWeight: 600,
+                            color: item.is_active ? '#16A34A' : '#94A3B8',
+                          }}
+                        >
+                          {item.is_active ? <CheckCircle size={16} /> : <XCircle size={16} />}
+                          <span>{item.is_active ? 'Active' : 'Inactive'}</span>
+                        </button>
+                      </td>
+                      <td style={{ textAlign: 'right' }}>
+                        <div style={{ display: 'inline-flex', gap: 6 }}>
+                          <button
+                            type="button"
+                            className="admin-btn admin-btn-secondary"
+                            onClick={() => handleOpenEdit(item)}
+                            style={{ padding: '5px 10px', fontSize: 12 }}
+                            title="Edit"
+                          >
+                            <Edit2 size={13} />
+                          </button>
+                          <button
+                            type="button"
+                            className="admin-btn admin-btn-danger"
+                            onClick={() => setDeleteTarget(item)}
+                            style={{ padding: '5px 10px', fontSize: 12 }}
+                            title="Delete"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
 
         <TableFooter
-          pagination={pagination}
+          total={pagination.total || 0}
+          currentPage={pagination.current_page || currentPage}
           perPage={perPage}
           onPerPageChange={(v) => { setPerPage(v); setCurrentPage(1); }}
           onPageChange={setCurrentPage}
@@ -593,6 +670,162 @@ export default function InvestigationListPage() {
         onCancel={() => setDeleteTarget(null)}
         loading={isDeleting}
       />
+
+      <style dangerouslySetInnerHTML={{ __html: `
+        .inv-mobile-list {
+          display: none;
+        }
+
+        @media (max-width: 640px) {
+          .inv-header-actions {
+            width: 100%;
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px !important;
+          }
+          .inv-header-btn {
+            width: 100%;
+            padding: 9px 10px !important;
+            font-size: 12.5px !important;
+            white-space: nowrap;
+          }
+          .inv-list-card {
+            border-radius: 14px !important;
+            overflow: hidden;
+          }
+          .inv-desktop-table {
+            display: none !important;
+          }
+          .inv-mobile-list {
+            display: flex !important;
+            flex-direction: column;
+            gap: 10px;
+            padding: 12px;
+            background: var(--admin-card-bg, #ffffff);
+          }
+          .inv-mobile-item {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 12px;
+            border-radius: 12px;
+            background: var(--admin-bg, #f8fafc);
+            border: 1px solid var(--admin-border, #e2e8f0);
+          }
+          .inv-mobile-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+          }
+          .inv-mobile-title-wrap {
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+            min-width: 0;
+            flex: 1;
+          }
+          .inv-mobile-index {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: rgba(37, 99, 235, 0.1);
+            color: #2563EB;
+            font-size: 12px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-top: 1px;
+          }
+          .inv-mobile-name {
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--admin-text, #0f172a);
+            line-height: 1.3;
+            word-break: break-word;
+          }
+          .inv-mobile-bn {
+            font-size: 12px;
+            color: var(--admin-text-muted, #64748b);
+            margin-top: 2px;
+          }
+          .inv-status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 999px;
+            border: 1px solid transparent;
+            cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+          }
+          .inv-mobile-chips {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+          }
+          .inv-cat-pill {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            background: #EFF6FF;
+            color: #2563EB;
+            border: 1px solid #BFDBFE;
+          }
+          .inv-spec-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--admin-text, #334155);
+            background: var(--admin-card-bg, #ffffff);
+            border: 1px solid var(--admin-border, #e2e8f0);
+          }
+          .inv-mobile-instructions {
+            font-size: 11.5px;
+            color: var(--admin-text-muted, #64748b);
+            background: var(--admin-card-bg, #ffffff);
+            border: 1px solid var(--admin-border, #e2e8f0);
+            border-radius: 8px;
+            padding: 6px 9px;
+            line-height: 1.4;
+          }
+          .inv-mobile-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-top: 8px;
+            border-top: 1px dashed var(--admin-border, #e2e8f0);
+          }
+          .inv-mobile-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+          }
+          .inv-icon-btn {
+            width: 34px !important;
+            height: 34px !important;
+            padding: 0 !important;
+            border-radius: 9px !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+          }
+        }
+      `}} />
     </div>
   )
 }

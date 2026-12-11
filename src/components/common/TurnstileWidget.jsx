@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { getRuntimeConfig, useRuntimeConfig } from '../../utils/runtimeConfig'
 
 const TURNSTILE_SCRIPT_ID = 'cf-turnstile-script'
@@ -17,13 +17,12 @@ export function isTurnstileEnabled(runtime = null) {
 
 /**
  * Reusable Cloudflare Turnstile anti-bot widget.
- * 
- * Screen-wise adjustment:
- * - Desktop (window >= 768px): Uses 'flexible' mode (width: 100%) so the widget
- *   expands edge-to-edge to match the email, password, and login button perfectly.
- * - Mobile (window < 768px): Uses 'normal' mode (300px horizontal bar), centered
- *   neatly in the card, with zero clipping on any screen.
- * - Beautiful, clearly visible 10px border-radius on all 4 corners with clean border.
+ *
+ * Official Cloudflare-compliant responsive behavior (NO CSS transform: scale):
+ * - Container >= 300px: Uses official 'flexible' mode (100% width, 65px height).
+ * - Container < 300px (e.g. 320px mini screens or narrow modals): Uses official
+ *   'compact' mode (150px x 140px, centered) so Cloudflare's clickjacking /
+ *   coordinate-integrity check is never triggered and verification always works.
  */
 export default function TurnstileWidget({
   onVerify,
@@ -38,16 +37,46 @@ export default function TurnstileWidget({
     ? Boolean(runtime.turnstile?.enabled && runtime.turnstile?.site_key)
     : Boolean(import.meta.env.VITE_TURNSTILE_SITE_KEY)
   const siteKey = enabled ? (runtime?.turnstile?.site_key || import.meta.env.VITE_TURNSTILE_SITE_KEY || '') : ''
+  const outerRef = useRef(null)
   const containerRef = useRef(null)
   const widgetIdRef = useRef(null)
   const callbacksRef = useRef({ onVerify, onExpire, onError })
+  const [widgetSize, setWidgetSize] = useState(null)
 
   useEffect(() => {
     callbacksRef.current = { onVerify, onExpire, onError }
   }, [onVerify, onExpire, onError])
 
+  // Measure container width before rendering so Turnstile mounts directly in the
+  // right official size ('flexible' vs 'compact') with zero CSS transform scaling.
+  useLayoutEffect(() => {
+    const el = outerRef.current
+    if (!el || !siteKey) return
+
+    const updateSize = () => {
+      const width = el.clientWidth
+      if (!width) return
+      const nextSize = width < 300 ? 'compact' : 'flexible'
+      setWidgetSize((prev) => (prev === nextSize ? prev : nextSize))
+    }
+
+    updateSize()
+
+    let ro = null
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(updateSize)
+      ro.observe(el)
+    }
+    window.addEventListener('resize', updateSize)
+
+    return () => {
+      if (ro) ro.disconnect()
+      window.removeEventListener('resize', updateSize)
+    }
+  }, [siteKey])
+
   useEffect(() => {
-    if (!siteKey || !containerRef.current) return
+    if (!siteKey || !widgetSize || !containerRef.current) return
 
     let cancelled = false
 
@@ -69,7 +98,7 @@ export default function TurnstileWidget({
         widgetIdRef.current = window.turnstile.render(containerRef.current, {
           sitekey: siteKey,
           theme,
-          size: 'flexible',
+          size: widgetSize,
           callback: (token) => {
             callbacksRef.current.onVerify?.(token)
           },
@@ -136,50 +165,41 @@ export default function TurnstileWidget({
         containerRef.current.innerHTML = ''
       }
     }
-  }, [siteKey, theme, resetKey])
+  }, [siteKey, theme, resetKey, widgetSize])
 
   if (!siteKey) return null
 
+  const isCompact = widgetSize === 'compact'
+
   return (
     <div
-      className={`turnstile-widget-outer ${className}`}
+      ref={outerRef}
+      className={`turnstile-widget-outer ${isCompact ? 'turnstile-size-compact' : 'turnstile-size-flexible'} ${className}`}
       style={{
         width: '100%',
+        maxWidth: '100%',
         margin: '12px 0 8px',
-        display: 'block',
+        display: isCompact ? 'flex' : 'block',
+        justifyContent: isCompact ? 'center' : undefined,
         boxSizing: 'border-box',
       }}
     >
       <div
-        className="turnstile-responsive-wrapper"
+        ref={containerRef}
         style={{
-          width: '100%',
-          maxWidth: '100%',
+          width: isCompact ? 'auto' : '100%',
+          minHeight: isCompact ? '140px' : '65px',
           display: 'block',
-          boxSizing: 'border-box',
         }}
-      >
-        <div
-          ref={containerRef}
-          style={{
-            width: '100%',
-            minHeight: '65px',
-            display: 'block',
-          }}
-        />
-      </div>
+      />
       <style>{`
         .turnstile-widget-outer iframe {
           border: none !important;
           display: block !important;
+        }
+        .turnstile-size-flexible iframe {
           width: 100% !important;
           min-height: 65px !important;
-        }
-        @media (max-width: 330px) {
-          .turnstile-responsive-wrapper {
-            transform: scale(0.92);
-            transform-origin: center center;
-          }
         }
       `}</style>
     </div>

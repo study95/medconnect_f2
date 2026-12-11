@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { updatePasswordApi } from '../../api/authApi'
+import { useUpdatePasswordMutation } from '../../features/system/useAdminSystemQueries'
 import { useAuth } from '../../context/AuthContext'
 import { Lock, Save, Eye, EyeOff, ShieldCheck, X, Loader2, ArrowRight } from 'lucide-react'
 import { useDialog } from '../../hooks/useDialog'
@@ -12,8 +12,9 @@ export default function AdminPasswordPage() {
   const navigate = useNavigate()
 
   const portalBase = isDoctor ? '/doctor' : (isManager ? '/hospital' : '/admin')
+  const updatePasswordMutation = useUpdatePasswordMutation()
 
-  const [loading, setLoading] = useState(false)
+  const loading = updatePasswordMutation.isPending
   const [form, setForm] = useState({
     current_password: '',
     new_password: '',
@@ -28,7 +29,7 @@ export default function AdminPasswordPage() {
   // 2FA Verification Modal State (Google Authenticator / Backup Code)
   const [show2FaModal, setShow2FaModal] = useState(false)
   const [code, setCode] = useState('')
-  const [codeLoading, setCodeLoading] = useState(false)
+  const codeLoading = updatePasswordMutation.isPending
   const [codeError, setCodeError] = useState('')
   const [useBackupMode, setUseBackupMode] = useState(false)
 
@@ -81,11 +82,10 @@ export default function AdminPasswordPage() {
       return
     }
 
-    setCodeLoading(true)
     setCodeError('')
 
     try {
-      await updatePasswordApi({
+      await updatePasswordMutation.mutateAsync({
         current_password: form.current_password,
         new_password: form.new_password,
         new_password_confirmation: form.new_password_confirmation,
@@ -110,8 +110,6 @@ export default function AdminPasswordPage() {
       } else {
         setCodeError(msg)
       }
-    } finally {
-      setCodeLoading(false)
     }
   }
 

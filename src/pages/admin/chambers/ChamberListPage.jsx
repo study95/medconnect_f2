@@ -16,7 +16,7 @@ import CompactUlid from '../../../components/common/CompactUlid'
 import useTableUrlFilters from '../../../hooks/useTableUrlFilters'
 
 // Premium Searchable Select for Filters
-function SearchableSelect({ label, options, value, onChange, placeholder, disabled = false }) {
+function SearchableSelect({ label, options, value, onChange, placeholder, disabled = false, className = '' }) {
   const [isOpen, setIsOpen] = useState(false)
   const [search, setSearch] = useState('')
   const dropdownRef = useRef(null)
@@ -35,26 +35,26 @@ function SearchableSelect({ label, options, value, onChange, placeholder, disabl
     .sort((a, b) => (a.name || '').localeCompare(b.name || ''))
 
   return (
-    <div className="searchable-select-container" ref={dropdownRef} style={{ position: 'relative', flex: '1 1 200px', opacity: disabled ? 0.6 : 1 }}>
+    <div className={`searchable-select-container ${className}`} ref={dropdownRef} style={{ position: 'relative', flex: '1 1 200px', opacity: disabled ? 0.6 : 1 }}>
       <label style={{ fontSize: 11, fontWeight: 700, color: 'var(--admin-text-muted)', display: 'block', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.05em' }}>{label}</label>
       <div 
         className="status-select" 
         style={{ 
-          display: 'flex', justifyContent: 'space-between', alignItems: 'center', 
+          display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6,
           cursor: disabled ? 'not-allowed' : 'pointer', background: 'var(--admin-card-bg)', 
           height: 42, padding: '0 14px', border: '1px solid var(--admin-border)', borderRadius: 10, 
           fontSize: 13, fontWeight: 500, boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)', color: 'var(--admin-text)'
         }}
         onClick={() => !disabled && setIsOpen(!isOpen)}
       >
-        <span style={{ color: selectedOption ? 'var(--admin-text)' : 'var(--admin-text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <span style={{ color: selectedOption ? 'var(--admin-text)' : 'var(--admin-text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
           {selectedOption ? selectedOption.name : placeholder}
         </span>
-        <span style={{ fontSize: 10, color: 'var(--admin-text-muted)' }}>{isOpen ? '▲' : '▼'}</span>
+        <span style={{ fontSize: 10, color: 'var(--admin-text-muted)', flexShrink: 0 }}>{isOpen ? '▲' : '▼'}</span>
       </div>
 
       {isOpen && (
-        <div style={{ 
+        <div className="searchable-select-dropdown" style={{ 
           position: 'absolute', top: '100%', left: 0, right: 0,
           background: 'var(--admin-card-bg)', border: '1px solid var(--admin-border)', borderRadius: 12, marginTop: 6,
           boxShadow: 'var(--admin-shadow-lg)', overflow: 'hidden', zIndex: 1000
@@ -146,6 +146,7 @@ function ChamberDetailModal({ chamber, onClose, onEdit, canEdit }) {
       }}
     >
       <div 
+        className="chm-modal-box"
         onClick={e => e.stopPropagation()}
         style={{
           background: 'var(--admin-card-bg, #ffffff)',
@@ -159,42 +160,52 @@ function ChamberDetailModal({ chamber, onClose, onEdit, canEdit }) {
         }}
       >
         {/* Header */}
-        <div style={{
+        <div className="chm-modal-header" style={{
           padding: '18px 24px',
           borderBottom: '1px solid var(--admin-border, #e2e8f0)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
+          gap: 10,
           background: 'var(--admin-bg, #f8fafc)'
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div style={{
-              width: 36, height: 36, borderRadius: 10,
+          <div className="chm-modal-header-left" style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
+            <div className="chm-modal-icon" style={{
+              width: 36, height: 36, borderRadius: 10, flexShrink: 0,
               background: 'linear-gradient(135deg, #00A88C, #008f77)',
               color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center',
               fontWeight: 800, fontSize: 16
             }}>
               🏥
             </div>
-            <div>
-              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: 'var(--admin-text, #0f172a)' }}>
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <h3 className="chm-modal-title" style={{ margin: 0, fontSize: 16, fontWeight: 800, color: 'var(--admin-text, #0f172a)', lineHeight: 1.25 }}>
                 Chamber Routine Details
               </h3>
-              <div style={{ fontSize: 12, color: 'var(--admin-text-muted, #64748b)', marginTop: 3, display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span>Routine #{chamber.id}</span>
+              <div className="chm-modal-sub" style={{ fontSize: 12, color: 'var(--admin-text-muted, #64748b)', marginTop: 3, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+                <span style={{ whiteSpace: 'nowrap' }}>Routine #{chamber.id}</span>
                 {chamber.public_id && (
                   <>
                     <span>•</span>
                     <CompactUlid value={chamber.public_id} />
                   </>
                 )}
+                <span className="chm-modal-status-mobile" style={{
+                  display: 'none',
+                  fontSize: 10, fontWeight: 800, padding: '2px 7px', borderRadius: 999, whiteSpace: 'nowrap',
+                  background: chamber.is_active ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.12)',
+                  color: chamber.is_active ? '#059669' : '#DC2626',
+                  border: `1px solid ${chamber.is_active ? 'rgba(16, 185, 129, 0.25)' : 'rgba(239, 68, 68, 0.25)'}`
+                }}>
+                  {chamber.is_active ? '● ACTIVE' : '○ INACTIVE'}
+                </span>
               </div>
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{
-              fontSize: 11, fontWeight: 800, padding: '3px 10px', borderRadius: 20,
+          <div className="chm-modal-header-right" style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+            <span className="chm-modal-status-desktop" style={{
+              fontSize: 11, fontWeight: 800, padding: '3px 10px', borderRadius: 20, whiteSpace: 'nowrap',
               background: chamber.is_active ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.12)',
               color: chamber.is_active ? '#10B981' : '#EF4444',
               border: `1px solid ${chamber.is_active ? 'rgba(16, 185, 129, 0.25)' : 'rgba(239, 68, 68, 0.25)'}`
@@ -204,7 +215,7 @@ function ChamberDetailModal({ chamber, onClose, onEdit, canEdit }) {
             <button
               onClick={onClose}
               style={{
-                width: 30, height: 30, borderRadius: 8, border: 'none',
+                width: 30, height: 30, borderRadius: 8, border: 'none', flexShrink: 0,
                 background: 'transparent', cursor: 'pointer', color: 'var(--admin-text-muted, #64748b)',
                 fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'center'
               }}
@@ -215,7 +226,7 @@ function ChamberDetailModal({ chamber, onClose, onEdit, canEdit }) {
         </div>
 
         {/* Content Body */}
-        <div style={{ padding: '22px 24px', maxHeight: 'calc(85vh - 130px)', overflowY: 'auto' }}>
+        <div className="chm-modal-body" style={{ padding: '22px 24px', maxHeight: 'calc(85vh - 130px)', overflowY: 'auto' }}>
           
           {/* Doctor Profile Box */}
           <div style={{
@@ -253,10 +264,10 @@ function ChamberDetailModal({ chamber, onClose, onEdit, canEdit }) {
           </div>
 
           {/* Details Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
+          <div className="chm-modal-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
             
             {/* Hospital / Facility */}
-            <div style={{ padding: '12px 14px', borderRadius: 12, background: 'var(--admin-bg, #f8fafc)', border: '1px solid var(--admin-border, #e2e8f0)' }}>
+            <div className="chm-modal-span-full" style={{ padding: '12px 14px', borderRadius: 12, background: 'var(--admin-bg, #f8fafc)', border: '1px solid var(--admin-border, #e2e8f0)' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4, flexWrap: 'wrap', gap: 4 }}>
                 <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--admin-text-muted, #64748b)', textTransform: 'uppercase' }}>
                   {(!chamber.hospital_id || !chamber.hospital) ? '🏠 Private Facility' : '🏥 Hospital & Facility'}
@@ -347,7 +358,7 @@ function ChamberDetailModal({ chamber, onClose, onEdit, canEdit }) {
         </div>
 
         {/* Modal Actions Footer */}
-        <div style={{
+        <div className="chm-modal-footer" style={{
           padding: '16px 24px',
           borderTop: '1px solid var(--admin-border, #e2e8f0)',
           background: 'var(--admin-bg, #f8fafc)',
@@ -624,6 +635,7 @@ export default function ChamberListPage() {
       </div>
 
       <ListToolbar
+        className="chm-list-toolbar"
         search={search}
         onSearchChange={setSearch}
         searchPlaceholder="Search chamber by doctor, hospital, day, room..."
@@ -648,7 +660,7 @@ export default function ChamberListPage() {
           canCreateChamber && (
             <Link
               to="/admin/chambers/create"
-              className="admin-btn admin-btn-primary"
+              className="admin-btn admin-btn-primary chm-add-btn"
               style={{
                 height: 38,
                 padding: '0 16px',
@@ -667,12 +679,13 @@ export default function ChamberListPage() {
         }
       >
         {!isDoctorOnly && (
-          <SearchableSelect label="Doctor" placeholder="All Doctors" options={doctors} value={doctorId} onChange={setDoctorId} />
+          <SearchableSelect className="chm-filter-full" label="Doctor" placeholder="All Doctors" options={doctors} value={doctorId} onChange={setDoctorId} />
         )}
-        <SearchableSelect label="Hospital" placeholder="All Hospitals" options={hospitals} value={hospitalId} onChange={setHospitalId} />
-        <div style={{ minWidth: 140 }}>
+        <SearchableSelect className="chm-filter-full" label="Hospital" placeholder="All Hospitals" options={hospitals} value={hospitalId} onChange={setHospitalId} />
+        <div className="chm-filter-field" style={{ minWidth: 140 }}>
           <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--admin-text-muted)', marginBottom: 4, textTransform: 'uppercase' }}>Venue Type</label>
           <select 
+            className="status-select"
             value={venueTypeFilter} 
             onChange={e => setVenueTypeFilter(e.target.value)} 
             style={{ width: '100%', height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid var(--admin-border)', background: 'var(--admin-card-bg)', color: 'var(--admin-text)' }}
@@ -683,18 +696,19 @@ export default function ChamberListPage() {
             <option value="private">🏠 Private Only</option>
           </select>
         </div>
-        <div style={{ minWidth: 140 }}>
+        <div className="chm-filter-field" style={{ minWidth: 140 }}>
           <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--admin-text-muted)', marginBottom: 4, textTransform: 'uppercase' }}>Day</label>
-          <select value={dayFilter} onChange={e => setDayFilter(e.target.value)} style={{ width: '100%', height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid var(--admin-border)', background: 'var(--admin-card-bg)', color: 'var(--admin-text)' }}>
+          <select className="status-select" value={dayFilter} onChange={e => setDayFilter(e.target.value)} style={{ width: '100%', height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid var(--admin-border)', background: 'var(--admin-card-bg)', color: 'var(--admin-text)' }}>
             <option value="">All Days</option>
             {['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].map(d => (
               <option key={d} value={d}>{d}</option>
             ))}
           </select>
         </div>
-        <div style={{ minWidth: 140 }}>
+        <div className="chm-filter-field chm-filter-full" style={{ minWidth: 140 }}>
           <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--admin-text-muted)', marginBottom: 4, textTransform: 'uppercase' }}>Status</label>
           <select 
+            className="status-select"
             value={statusFilter} 
             onChange={e => handleStatusChange(e.target.value)} 
             style={{ width: '100%', height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid var(--admin-border)', background: 'var(--admin-card-bg)', color: 'var(--admin-text)' }}
@@ -706,10 +720,10 @@ export default function ChamberListPage() {
         </div>
       </ListToolbar>
 
-      <div className="admin-card">
-        <div className="admin-card-header">
-          <h3 className="admin-card-title">Active Chamber Routines</h3>
-          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--admin-text-muted)', background: 'var(--admin-bg)', padding: '4px 12px', borderRadius: 20 }}>
+      <div className="admin-card chm-list-card">
+        <div className="admin-card-header chm-card-header">
+          <h3 className="admin-card-title" style={{ margin: 0 }}>Active Chamber Routines</h3>
+          <span className="chm-count-pill" style={{ fontSize: 12, fontWeight: 600, color: 'var(--admin-text-muted)', background: 'var(--admin-bg)', padding: '4px 12px', borderRadius: 20, whiteSpace: 'nowrap' }}>
             {filtered.length} Routines
           </span>
         </div>
@@ -745,7 +759,143 @@ export default function ChamberListPage() {
             }
           />
         ) : (
-          <div className="admin-table-wrapper">
+          <>
+          {/* Mobile Chamber Cards (≤ 640px) */}
+          <div className="chm-mobile-list">
+            {paginatedData.map((chamber) => {
+              const isPrivate = !chamber.hospital_id || chamber.consultation_type === 'physical' || !chamber.hospital
+              const isPrimary = Boolean(chamber.is_primary)
+              const venueName = isPrivate
+                ? (chamber.chamber_name || 'ডক্টরস ব্যক্তিগত চেম্বার')
+                : (chamber.chamber_name || chamber.hospital?.name || 'Hospital Chamber')
+
+              return (
+                <div
+                  key={chamber.id}
+                  className="chm-mobile-item"
+                  style={{
+                    borderLeft: isPrimary
+                      ? '3.5px solid #00A88C'
+                      : (isPrivate ? '3.5px solid #6366F1' : '1px solid var(--admin-border, #e2e8f0)')
+                  }}
+                >
+                  <div className="chm-mobile-top">
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div className="chm-mobile-doc" onClick={() => setViewTarget(chamber)}>
+                        {chamber.doctor?.name || 'Unknown Doctor'}
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginTop: 2 }}>
+                        <span style={{ fontSize: 11, fontWeight: 700, color: '#00A88C' }}>
+                          BMDC: {chamber.doctor?.bmdc || '—'}
+                        </span>
+                        <CompactUlid value={chamber.public_id || chamber.id} />
+                      </div>
+                    </div>
+                    <span className="chm-fee-pill">৳{chamber.fee || 0}</span>
+                  </div>
+
+                  <div className="chm-mobile-venue">
+                    <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--admin-text)' }}>
+                      {isPrivate ? '🏠' : '🏥'} {venueName}
+                    </span>
+                    {chamber.room_number && (
+                      <span style={{ fontSize: 11, color: 'var(--admin-text-muted)', fontWeight: 600 }}>
+                        • Room: {chamber.room_number}
+                      </span>
+                    )}
+                    {isPrivate && chamber.address && (
+                      <div style={{ fontSize: 11, color: 'var(--admin-text-muted)', marginTop: 2 }}>
+                        📍 {chamber.address}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="chm-mobile-chips">
+                    <span className="chm-chip chm-chip-teal">🗓️ {chamber.day || 'Daily'}</span>
+                    <span className="chm-chip">⏰ {format12Hour(chamber.start_time)} – {format12Hour(chamber.end_time)}</span>
+                    {isPrimary && <span className="chm-chip chm-chip-teal">⭐ Primary</span>}
+                    {isPrivate && <span className="chm-chip chm-chip-indigo">🏠 Private</span>}
+                    {chamber.slot_duration_minutes && (
+                      <span className="chm-chip">{chamber.slot_duration_minutes}m slot</span>
+                    )}
+                  </div>
+
+                  <div className="chm-mobile-footer">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      {canToggleChamber(chamber) ? (
+                        <>
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={Boolean(chamber.is_active)}
+                            disabled={togglingIds.has(chamber.id)}
+                            onClick={() => handleToggle(chamber)}
+                            className="chamber-toggle-btn"
+                            style={{
+                              width: 38, height: 20, borderRadius: 10, padding: '2px',
+                              cursor: togglingIds.has(chamber.id) ? 'wait' : 'pointer',
+                              background: chamber.is_active ? '#10B981' : '#94A3B8',
+                              display: 'flex', alignItems: 'center', border: 'none',
+                              justifyContent: chamber.is_active ? 'flex-end' : 'flex-start',
+                              opacity: togglingIds.has(chamber.id) ? 0.65 : 1,
+                              transition: 'all 0.2s ease'
+                            }}
+                          >
+                            <div style={{ width: 16, height: 16, borderRadius: '50%', background: 'white', boxShadow: '0 1px 2px rgba(0,0,0,0.2)' }} />
+                          </button>
+                          <span style={{
+                            fontSize: 10.5, fontWeight: 800, padding: '2px 7px', borderRadius: 5,
+                            background: chamber.is_active ? 'rgba(16, 185, 129, 0.12)' : 'rgba(148, 163, 184, 0.15)',
+                            color: chamber.is_active ? '#059669' : '#64748b'
+                          }}>
+                            {chamber.is_active ? 'ON' : 'OFF'}
+                          </span>
+                        </>
+                      ) : (
+                        <span style={{
+                          fontSize: 10.5, fontWeight: 700, padding: '2px 8px', borderRadius: 6,
+                          background: chamber.is_active ? 'rgba(16, 185, 129, 0.12)' : 'rgba(100, 116, 139, 0.12)',
+                          color: chamber.is_active ? '#059669' : '#64748b'
+                        }}>
+                          {chamber.is_active ? '● ACTIVE' : '○ INACTIVE'}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="chm-mobile-actions">
+                      <button
+                        onClick={() => setViewTarget(chamber)}
+                        className="admin-action-btn admin-action-btn-view"
+                        title="View details"
+                      >
+                        <img src="/icons/view.png" alt="View" />
+                      </button>
+                      {(!isManager || isAdmin) && (
+                        <button
+                          onClick={() => navigate(`/admin/chambers/edit/${chamber.public_id || chamber.id}`)}
+                          className="admin-action-btn admin-action-btn-edit"
+                          title="Edit chamber"
+                        >
+                          <img src="/icons/edit.png" alt="Edit" />
+                        </button>
+                      )}
+                      {(isAdmin || hasPermission('chamber.delete')) && (
+                        <button
+                          onClick={() => setDeleteTarget(chamber)}
+                          className="admin-action-btn admin-action-btn-delete"
+                          title="Delete chamber"
+                        >
+                          <img src="/icons/delete.png" alt="Delete" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+
+          <div className="admin-table-wrapper chm-desktop-table">
             <table className="admin-table">
               <thead>
                 <tr>
@@ -990,6 +1140,7 @@ export default function ChamberListPage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 
@@ -1034,6 +1185,283 @@ export default function ChamberListPage() {
         @keyframes fadeInSlide {
           from { opacity: 0; transform: scale(0.96) translateY(8px); }
           to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .chm-mobile-list {
+          display: none !important;
+        }
+
+        @media (max-width: 640px) {
+          .chm-list-toolbar .list-toolbar-primary {
+            gap: 8px !important;
+          }
+          .chm-list-toolbar .list-toolbar-actions {
+            width: 100% !important;
+            margin-left: 0 !important;
+            flex-wrap: nowrap !important;
+            gap: 6px !important;
+          }
+          .chm-list-toolbar .list-toolbar-filter-btn {
+            height: 36px !important;
+            padding: 0 10px !important;
+            font-size: 12.5px !important;
+            gap: 5px !important;
+            flex-shrink: 0 !important;
+            white-space: nowrap !important;
+          }
+          .chm-list-toolbar .list-toolbar-refresh-btn {
+            width: 36px !important;
+            height: 36px !important;
+            padding: 0 !important;
+            justify-content: center !important;
+            flex-shrink: 0 !important;
+          }
+          .chm-list-toolbar .chm-add-btn {
+            flex: 1 1 auto !important;
+            min-width: 0 !important;
+            height: 36px !important;
+            padding: 0 10px !important;
+            font-size: 12.5px !important;
+            justify-content: center !important;
+            white-space: nowrap !important;
+            border-radius: 9px !important;
+          }
+          .chm-list-toolbar .list-toolbar-filters-panel {
+            margin-top: 10px !important;
+            padding: 10px !important;
+            border-top: none !important;
+            background: var(--admin-bg, #f8fafc);
+            border: 1px solid var(--admin-border, #e2e8f0);
+            border-radius: 10px;
+          }
+          .chm-list-toolbar .list-toolbar-filters-grid {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 9px 8px !important;
+            align-items: end !important;
+          }
+          .chm-list-toolbar .searchable-select-container,
+          .chm-list-toolbar .chm-filter-field {
+            min-width: 0 !important;
+            width: 100% !important;
+            flex: none !important;
+          }
+          .chm-list-toolbar .chm-filter-full {
+            grid-column: 1 / -1 !important;
+          }
+          .chm-list-toolbar .searchable-select-container label,
+          .chm-list-toolbar .chm-filter-field label {
+            font-size: 10px !important;
+            font-weight: 700 !important;
+            letter-spacing: 0.04em !important;
+            margin-bottom: 4px !important;
+          }
+          .chm-list-toolbar .searchable-select-container .status-select,
+          .chm-list-toolbar .chm-filter-field .status-select {
+            height: 36px !important;
+            padding: 0 9px !important;
+            border-radius: 8px !important;
+            font-size: 12px !important;
+            box-sizing: border-box !important;
+            width: 100% !important;
+          }
+          .chm-list-toolbar .list-toolbar-active-chips {
+            gap: 5px !important;
+          }
+          .chm-list-toolbar .list-toolbar-active-chips > span:first-child {
+            width: 100%;
+            margin-bottom: 2px;
+          }
+          .chm-list-card {
+            border-radius: 14px !important;
+            overflow: hidden;
+          }
+          .chm-card-header {
+            padding: 12px 14px !important;
+            flex-direction: row !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            gap: 8px !important;
+          }
+          .chm-count-pill {
+            font-size: 11px !important;
+            font-weight: 700 !important;
+            color: #059669 !important;
+            background: rgba(16, 185, 129, 0.12) !important;
+            border: 1px solid rgba(16, 185, 129, 0.25);
+            padding: 3px 10px !important;
+          }
+          .chm-desktop-table {
+            display: none !important;
+          }
+          .chm-mobile-list {
+            display: flex !important;
+            flex-direction: column;
+            gap: 10px;
+            padding: 12px;
+            background: var(--admin-card-bg, #ffffff);
+          }
+          .chm-mobile-item {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 12px;
+            border-radius: 12px;
+            background: var(--admin-bg, #f8fafc);
+            border: 1px solid var(--admin-border, #e2e8f0);
+          }
+          .chm-mobile-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+          }
+          .chm-mobile-doc {
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--admin-text, #0f172a);
+            line-height: 1.25;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            cursor: pointer;
+          }
+          .chm-fee-pill {
+            display: inline-flex;
+            align-items: center;
+            font-size: 12px;
+            font-weight: 800;
+            color: #059669;
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(16, 185, 129, 0.25);
+            padding: 2px 9px;
+            border-radius: 999px;
+            white-space: nowrap;
+            flex-shrink: 0;
+          }
+          .chm-mobile-venue {
+            font-size: 12px;
+            line-height: 1.35;
+          }
+          .chm-mobile-chips {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 5px;
+          }
+          .chm-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--admin-text, #334155);
+            background: var(--admin-card-bg, #ffffff);
+            border: 1px solid var(--admin-border, #e2e8f0);
+            padding: 2px 8px;
+            border-radius: 999px;
+            white-space: nowrap;
+          }
+          .chm-chip-teal {
+            background: rgba(0, 168, 140, 0.1);
+            color: #00A88C;
+            border-color: rgba(0, 168, 140, 0.25);
+            font-weight: 700;
+          }
+          .chm-chip-indigo {
+            background: rgba(99, 102, 241, 0.1);
+            color: #4F46E5;
+            border-color: rgba(99, 102, 241, 0.25);
+            font-weight: 700;
+          }
+          .chm-mobile-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-top: 8px;
+            border-top: 1px dashed var(--admin-border, #e2e8f0);
+          }
+          .chm-mobile-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+          }
+          .chm-mobile-actions .admin-action-btn {
+            width: 34px !important;
+            height: 34px !important;
+            border-radius: 9px !important;
+          }
+          /* View Modal Mobile Polish */
+          .chm-modal-box {
+            border-radius: 16px !important;
+          }
+          .chm-modal-header {
+            padding: 13px 14px !important;
+            align-items: flex-start !important;
+          }
+          .chm-modal-icon {
+            width: 34px !important;
+            height: 34px !important;
+            font-size: 15px !important;
+          }
+          .chm-modal-title {
+            font-size: 14.5px !important;
+          }
+          .chm-modal-sub {
+            font-size: 11.5px !important;
+            gap: 5px !important;
+            margin-top: 4px !important;
+          }
+          .chm-modal-status-desktop {
+            display: none !important;
+          }
+          .chm-modal-status-mobile {
+            display: inline-flex !important;
+            align-items: center;
+          }
+          .chm-modal-body {
+            padding: 12px 14px !important;
+          }
+          .admin-content .chm-modal-box .chm-modal-grid,
+          .db-dialog-overlay .chm-modal-box .chm-modal-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 8px !important;
+          }
+          .admin-content .chm-modal-box .chm-modal-grid > div,
+          .db-dialog-overlay .chm-modal-box .chm-modal-grid > div {
+            padding: 10px 11px !important;
+          }
+          .chm-modal-span-full {
+            grid-column: 1 / -1 !important;
+          }
+          .chm-modal-footer {
+            padding: 12px 14px !important;
+            display: grid !important;
+            grid-template-columns: 1fr 1.45fr !important;
+            gap: 8px !important;
+          }
+          .chm-modal-footer > button {
+            width: 100% !important;
+            height: 40px !important;
+            padding: 0 12px !important;
+            font-size: 12.5px !important;
+            white-space: nowrap !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 5px !important;
+          }
+        }
+        @media (max-width: 380px) {
+          .chm-list-toolbar .list-toolbar-filter-btn {
+            padding: 0 8px !important;
+            font-size: 12px !important;
+            gap: 4px !important;
+          }
+          .chm-list-toolbar .chm-add-btn {
+            padding: 0 8px !important;
+            font-size: 12px !important;
+          }
         }
       `}} />
     </div>

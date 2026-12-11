@@ -25,11 +25,14 @@ import {
 } from 'lucide-react'
 import { toast } from 'react-hot-toast'
 import { safeHttpUrl } from '../../../utils/sanitizeHtml'
-import adminAgentApi from '../../../api/adminAgentApi'
+import { useProcessOnboardingDecision, useRevokeOnboarding } from '../useAdminAgentQueries'
 import { getMediaUrl } from '../../../utils/mediaUtils'
 import CustomCheckbox from '../../../components/common/CustomCheckbox'
 
 export default function OnboardingSplitViewer({ request, onClose, onDecisionComplete }) {
+  const decisionMutation = useProcessOnboardingDecision()
+  const revokeMutation = useRevokeOnboarding()
+
   const [isBmdcVerified, setIsBmdcVerified] = useState(false)
   const [adminNotes, setAdminNotes] = useState('')
   const [rejectReason, setRejectReason] = useState('')
@@ -41,7 +44,7 @@ export default function OnboardingSplitViewer({ request, onClose, onDecisionComp
   const [decisionSuccess, setDecisionSuccess] = useState(null)
   const [showRevokePrompt, setShowRevokePrompt] = useState(false)
   const [revokeReason, setRevokeReason] = useState('')
-  const [revoking, setRevoking] = useState(false)
+  const revoking = revokeMutation.isPending
 
   // Reopen prompt state (for rejected or revoked applications)
   const [showReopenPrompt, setShowReopenPrompt] = useState(false)
@@ -115,12 +118,15 @@ export default function OnboardingSplitViewer({ request, onClose, onDecisionComp
 
     setLoading(true)
     try {
-      const res = await adminAgentApi.processDecision(request.id, {
-        action: actionType,
-        is_bmdc_verified: isBmdcVerified,
-        admin_notes: adminNotes,
-        rejection_reason: rejectReason,
-        revision_notes: revisionNotes || adminNotes,
+      const res = await decisionMutation.mutateAsync({
+        id: request.id,
+        payload: {
+          action: actionType,
+          is_bmdc_verified: isBmdcVerified,
+          admin_notes: adminNotes,
+          rejection_reason: rejectReason,
+          revision_notes: revisionNotes || adminNotes,
+        },
       })
 
       const isHospital = request.entity_type === 'hospital'
@@ -167,9 +173,11 @@ export default function OnboardingSplitViewer({ request, onClose, onDecisionComp
       return
     }
 
-    setRevoking(true)
     try {
-      const res = await adminAgentApi.revokeOnboarding(request.id, revokeReason.trim())
+      const res = await revokeMutation.mutateAsync({
+        id: request.id,
+        reason: revokeReason.trim(),
+      })
       toast.success('অনবোর্ডিং সফলভাবে প্রত্যাহার (Revoked) করা হয়েছে এবং কমিশন রিভার্স করা হয়েছে।')
       setShowRevokePrompt(false)
       if (onDecisionComplete) {
@@ -178,17 +186,18 @@ export default function OnboardingSplitViewer({ request, onClose, onDecisionComp
     } catch (err) {
       console.error('Revoke failed:', err)
       toast.error(err?.response?.data?.message || 'Revocation failed.')
-    } finally {
-      setRevoking(false)
     }
   }
 
   const handleReopen = async () => {
     setReopening(true)
     try {
-      const res = await adminAgentApi.processDecision(request.id, {
-        action: 'reopen',
-        admin_notes: reopenNotes.trim() || 'Reopened by admin for re-audit',
+      const res = await decisionMutation.mutateAsync({
+        id: request.id,
+        payload: {
+          action: 'reopen',
+          admin_notes: reopenNotes.trim() || 'Reopened by admin for re-audit',
+        },
       })
       toast.success('আবেদনটি সফলভাবে পুনরায় যাচাই তালিকায় (Under Review) ফেরত নেওয়া হয়েছে।')
       setShowReopenPrompt(false)
@@ -222,6 +231,7 @@ export default function OnboardingSplitViewer({ request, onClose, onDecisionComp
       }}
     >
       <div 
+        className="osv-modal-box"
         style={{
           background: 'var(--admin-card-bg, #FFFFFF)',
           border: '1px solid var(--admin-border, #E2E8F0)',
@@ -279,7 +289,7 @@ export default function OnboardingSplitViewer({ request, onClose, onDecisionComp
         )}
 
         {/* Header */}
-        <div style={{
+        <div className="osv-modal-header" style={{
           padding: '18px 24px',
           borderBottom: '1px solid var(--admin-border, #E2E8F0)',
           background: 'var(--admin-bg, #F8FAFC)',
@@ -289,11 +299,12 @@ export default function OnboardingSplitViewer({ request, onClose, onDecisionComp
           flexWrap: 'wrap',
           gap: 12
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{
+          <div className="osv-header-left" style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: 1 }}>
+            <div className="osv-header-icon" style={{
               width: 44,
               height: 44,
               borderRadius: 12,
+              flexShrink: 0,
               background: request.entity_type === 'hospital' ? 'linear-gradient(135deg, #10B981 0%, #059669 100%)' : 'linear-gradient(135deg, #00B875 0%, #0284c7 100%)',
               color: '#ffffff',
               display: 'flex',
@@ -303,7 +314,7 @@ export default function OnboardingSplitViewer({ request, onClose, onDecisionComp
             }}>
               {request.entity_type === 'hospital' ? <Building2 size={22} /> : <Stethoscope size={22} />}
             </div>
-            <div>
+            <div style={{ minWidth: 0, flex: 1 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: 'var(--admin-text, #0F172A)' }}>
                   {payload.name || 'Candidate Verification'}
@@ -361,16 +372,16 @@ export default function OnboardingSplitViewer({ request, onClose, onDecisionComp
         </div>
 
         {/* Split Content Area */}
-        <div style={{
+        <div className="osv-modal-body" style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))',
           gap: 20,
           padding: '24px',
           overflowY: 'auto',
           flex: 1
         }}>
           {/* Left Column: Clinical Credentials & Decision Engine */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div className="osv-left-col" style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
             {error && (
               <div style={{
                 padding: '12px 14px',
@@ -399,7 +410,7 @@ export default function OnboardingSplitViewer({ request, onClose, onDecisionComp
                 {request.entity_type === 'hospital' ? 'Hospital Candidate Details' : 'Doctor Candidate Details'}
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12 }}>
+              <div className="osv-meta-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12 }}>
                 {request.entity_type === 'hospital' ? (
                   <>
                     <div>
@@ -430,14 +441,14 @@ export default function OnboardingSplitViewer({ request, onClose, onDecisionComp
                       </span>
                     </div>
 
-                    <div style={{ gridColumn: 'span 2' }}>
+                    <div className="osv-span-full" style={{ gridColumn: 'span 2' }}>
                       <span style={{ fontSize: 11, color: 'var(--admin-text-muted, #64748B)', display: 'block' }}>Official Email</span>
                       <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--admin-text, #0F172A)', wordBreak: 'break-all' }}>
                         {payload.email || 'N/A'}
                       </span>
                     </div>
 
-                    <div style={{ gridColumn: 'span 2' }}>
+                    <div className="osv-span-full" style={{ gridColumn: 'span 2' }}>
                       <span style={{ fontSize: 11, color: 'var(--admin-text-muted, #64748B)', display: 'block' }}>Physical Address & Location</span>
                       <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--admin-text, #0F172A)' }}>
                         {payload.address || 'Address not specified'}
@@ -445,7 +456,7 @@ export default function OnboardingSplitViewer({ request, onClose, onDecisionComp
                     </div>
 
                     {(payload.latitude || payload.longitude) && (
-                      <div style={{ gridColumn: 'span 2', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'rgba(16, 185, 129, 0.08)', padding: '7px 10px', borderRadius: 8, border: '1px solid rgba(16, 185, 129, 0.25)' }}>
+                      <div className="osv-span-full" style={{ gridColumn: 'span 2', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, background: 'rgba(16, 185, 129, 0.08)', padding: '7px 10px', borderRadius: 8, border: '1px solid rgba(16, 185, 129, 0.25)' }}>
                         <span style={{ fontSize: 11.5, fontWeight: 700, color: '#065F46' }}>
                           📍 GPS: {payload.latitude}, {payload.longitude}
                         </span>
@@ -1007,7 +1018,7 @@ export default function OnboardingSplitViewer({ request, onClose, onDecisionComp
                         color="#10B981"
                         style={{ marginTop: 2 }}
                       />
-                      <span style={{ fontSize: 12.5, color: 'var(--admin-text, #0F172A)', lineHeight: 1.4 }}>
+                      <span style={{ fontSize: 12.5, color: 'var(--admin-text, #0F172A)', lineHeight: 1.4, minWidth: 0, flex: 1, overflowWrap: 'anywhere' }}>
                         I confirm that I have cross-checked <strong>{payload.bmdc}</strong> in the official BMDC database and verified this physician holds an active registration.
                       </span>
                     </label>
@@ -1051,7 +1062,7 @@ export default function OnboardingSplitViewer({ request, onClose, onDecisionComp
                     Select Decision Action
                   </label>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+                  <div className="osv-decision-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
                     <button
                       type="button"
                       onClick={() => setActionType('approve')}
@@ -1201,14 +1212,15 @@ export default function OnboardingSplitViewer({ request, onClose, onDecisionComp
           </div>
 
           {/* Right Column: Uploaded Documents Inspector */}
-          <div style={{
+          <div className="osv-right-col" style={{
             background: 'var(--admin-bg, #F8FAFC)',
             border: '1px solid var(--admin-border, #E2E8F0)',
             borderRadius: 16,
             padding: 18,
             display: 'flex',
             flexDirection: 'column',
-            justifyContent: 'space-between'
+            justifyContent: 'space-between',
+            minWidth: 0
           }}>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
@@ -1352,7 +1364,7 @@ export default function OnboardingSplitViewer({ request, onClose, onDecisionComp
         </div>
 
         {/* Modal Footer */}
-        <div style={{
+        <div className="osv-modal-footer" style={{
           padding: '16px 24px',
           borderTop: '1px solid var(--admin-border, #E2E8F0)',
           background: 'var(--admin-bg, #F8FAFC)',
@@ -1364,7 +1376,7 @@ export default function OnboardingSplitViewer({ request, onClose, onDecisionComp
         }}>
           {isAudited ? (
             <>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div className="osv-audited-left" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 {isApproved && !showRevokePrompt && (
                   <button
                     type="button"
@@ -1381,6 +1393,7 @@ export default function OnboardingSplitViewer({ request, onClose, onDecisionComp
                       cursor: 'pointer',
                       display: 'inline-flex',
                       alignItems: 'center',
+                      justifyContent: 'center',
                       gap: 6
                     }}
                   >
@@ -1405,6 +1418,7 @@ export default function OnboardingSplitViewer({ request, onClose, onDecisionComp
                       cursor: 'pointer',
                       display: 'inline-flex',
                       alignItems: 'center',
+                      justifyContent: 'center',
                       gap: 6
                     }}
                   >
@@ -1416,14 +1430,17 @@ export default function OnboardingSplitViewer({ request, onClose, onDecisionComp
               <button
                 type="button"
                 onClick={onClose}
-                className="admin-btn admin-btn-secondary"
+                className="admin-btn admin-btn-secondary osv-audited-close"
                 style={{
                   padding: '0 24px',
                   height: 38,
                   borderRadius: 10,
                   fontSize: 13,
                   fontWeight: 600,
-                  cursor: 'pointer'
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
                 }}
               >
                 বন্ধ করুন (Close)
@@ -1457,9 +1474,10 @@ export default function OnboardingSplitViewer({ request, onClose, onDecisionComp
                 </button>
               )}
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginLeft: isRevisionRequested ? 'auto' : 0 }}>
+              <div className="osv-footer-actions" style={{ display: 'flex', alignItems: 'center', gap: 10, marginLeft: isRevisionRequested ? 'auto' : 0 }}>
                 <button
                   type="button"
+                  className="osv-btn-cancel"
                   onClick={onClose}
                   disabled={loading || reopening || Boolean(decisionSuccess)}
                   style={{
@@ -1471,7 +1489,8 @@ export default function OnboardingSplitViewer({ request, onClose, onDecisionComp
                     color: 'var(--admin-text, #475569)',
                     fontSize: 13,
                     fontWeight: 600,
-                    cursor: loading ? 'not-allowed' : 'pointer'
+                    cursor: loading ? 'not-allowed' : 'pointer',
+                    whiteSpace: 'nowrap'
                   }}
                 >
                   Cancel
@@ -1479,9 +1498,9 @@ export default function OnboardingSplitViewer({ request, onClose, onDecisionComp
 
                 <button
                   type="button"
+                  className="admin-btn admin-btn-primary osv-btn-submit"
                   onClick={handleDecision}
                   disabled={loading || reopening || Boolean(decisionSuccess)}
-                  className="admin-btn admin-btn-primary"
                   style={{
                     height: 40,
                     padding: '0 24px',
@@ -1490,7 +1509,9 @@ export default function OnboardingSplitViewer({ request, onClose, onDecisionComp
                     fontSize: 13,
                     display: 'inline-flex',
                     alignItems: 'center',
+                    justifyContent: 'center',
                     gap: 8,
+                    whiteSpace: 'nowrap',
                     cursor: loading || reopening || Boolean(decisionSuccess) ? 'not-allowed' : 'pointer',
                     background: actionType === 'approve' 
                       ? 'linear-gradient(135deg, #00B875, #009E64)' 
@@ -1520,6 +1541,109 @@ export default function OnboardingSplitViewer({ request, onClose, onDecisionComp
           )}
         </div>
       </div>
+
+      <style dangerouslySetInnerHTML={{ __html: `
+        @media (max-width: 640px) {
+          .osv-modal-box {
+            border-radius: 16px !important;
+          }
+          .osv-modal-header {
+            padding: 13px 14px !important;
+            flex-wrap: nowrap !important;
+            align-items: flex-start !important;
+          }
+          .osv-header-left {
+            align-items: flex-start !important;
+          }
+          .osv-header-icon {
+            width: 36px !important;
+            height: 36px !important;
+            border-radius: 10px !important;
+            margin-top: 2px;
+          }
+          .osv-modal-body {
+            display: flex !important;
+            flex-direction: column !important;
+            overflow-x: hidden !important;
+            overflow-y: auto !important;
+            padding: 12px 14px !important;
+            gap: 12px !important;
+          }
+          .osv-left-col,
+          .osv-right-col {
+            width: 100% !important;
+            min-width: 0 !important;
+            max-width: 100% !important;
+            box-sizing: border-box !important;
+          }
+          .osv-right-col {
+            padding: 14px !important;
+          }
+          .admin-content .osv-modal-box .osv-meta-grid,
+          .osv-modal-box .osv-meta-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 10px 8px !important;
+          }
+          .osv-meta-grid > div {
+            min-width: 0;
+            overflow-wrap: anywhere;
+          }
+          .osv-span-full {
+            grid-column: 1 / -1 !important;
+          }
+          .admin-content .osv-modal-box .osv-decision-grid,
+          .osv-modal-box .osv-decision-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            gap: 6px !important;
+          }
+          .osv-decision-grid > button {
+            padding: 9px 4px !important;
+            font-size: 10.5px !important;
+            line-height: 1.25 !important;
+            text-align: center !important;
+            min-width: 0 !important;
+          }
+          .osv-modal-body input,
+          .osv-modal-body textarea {
+            box-sizing: border-box !important;
+            max-width: 100% !important;
+          }
+          .osv-modal-footer {
+            padding: 11px 14px !important;
+            gap: 8px !important;
+          }
+          .osv-audited-left {
+            width: 100% !important;
+            justify-content: center !important;
+          }
+          .osv-audited-left > button,
+          .osv-audited-close {
+            width: 100% !important;
+            justify-content: center !important;
+          }
+          .osv-footer-actions {
+            width: 100% !important;
+            display: flex !important;
+            flex-wrap: nowrap !important;
+            gap: 8px !important;
+            margin-left: 0 !important;
+          }
+          .osv-btn-cancel {
+            height: 38px !important;
+            padding: 0 14px !important;
+            font-size: 12.5px !important;
+            flex-shrink: 0 !important;
+          }
+          .osv-btn-submit {
+            flex: 1 1 auto !important;
+            min-width: 0 !important;
+            height: 38px !important;
+            padding: 0 10px !important;
+            font-size: 12px !important;
+            gap: 5px !important;
+          }
+        }
+      `}} />
     </div>
   )
 }

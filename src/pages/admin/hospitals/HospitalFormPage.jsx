@@ -549,7 +549,7 @@ export default function HospitalFormPage() {
         </button>
       </div>
 
-      <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 32 }}>
+      <form onSubmit={handleSubmit} className="hf-main-form" style={{ display: 'grid', gap: 32 }}>
 
         {/* Basic Info & Media */}
         <div className="admin-card">
@@ -626,7 +626,7 @@ export default function HospitalFormPage() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 24 }}>
               {/* Profile Photo Dropzone */}
               <div id="field-photo">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 }}>
+                <div className="hf-media-label-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 6, marginBottom: 6 }}>
                   <label className="admin-form-label" style={{ margin: 0 }}>
                     Profile Photo <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--admin-text-muted)' }}>(Max 2 MB)</span>
                   </label>
@@ -719,7 +719,7 @@ export default function HospitalFormPage() {
 
               {/* Hospital Logo Dropzone */}
               <div id="field-hospital_logo">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 }}>
+                <div className="hf-media-label-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 6, marginBottom: 6 }}>
                   <label className="admin-form-label" style={{ margin: 0 }}>
                     Hospital Logo <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--admin-text-muted)' }}>(Max 2 MB)</span>
                   </label>
@@ -812,7 +812,7 @@ export default function HospitalFormPage() {
 
               {/* Banner Image Dropzone */}
               <div id="field-hospital_banner">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 }}>
+                <div className="hf-media-label-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 6, marginBottom: 6 }}>
                   <label className="admin-form-label" style={{ margin: 0 }}>
                     Banner Image <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--admin-text-muted)' }}>(Max 5 MB)</span>
                   </label>
@@ -911,13 +911,13 @@ export default function HospitalFormPage() {
           <div className="admin-card-header" style={{ background: 'rgba(16, 185, 129, 0.05)' }}>
             <h3 className="admin-card-title" style={{ color: '#10B981' }}>Geographical Location & Address</h3>
           </div>
-          <div className="admin-card-body" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, overflow: 'visible' }}>
+          <div className="admin-card-body hf-geo-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, overflow: 'visible' }}>
             <SearchableSelect id="field-division_id" label="Division *" options={divisions} value={form.division_id} onChange={(val) => { setForm(f => ({ ...f, division_id: val, district_id: '', upazila_id: '', union_id: '' })); if (errors.division_id) setErrors(e => ({ ...e, division_id: '' })) }} placeholder="Select Division" error={errors.division_id} />
             <SearchableSelect id="field-district_id" label="District *" options={districts} value={form.district_id} onChange={(val) => { setForm(f => ({ ...f, district_id: val, upazila_id: '', union_id: '' })); if (errors.district_id) setErrors(e => ({ ...e, district_id: '' })) }} placeholder="Select District" disabled={!form.division_id} error={errors.district_id} />
             <SearchableSelect label="Upazila" options={upazilas} value={form.upazila_id} onChange={(val) => setForm(f => ({ ...f, upazila_id: val, union_id: '' }))} placeholder="Select Upazila" disabled={!form.district_id} />
             <SearchableSelect label="Union" options={unions} value={form.union_id} onChange={(val) => setForm(f => ({ ...f, union_id: val }))} placeholder="Select Union" disabled={!form.upazila_id} />
 
-            <div className="admin-form-group" style={{ gridColumn: 'span 2' }}>
+            <div className="admin-form-group hf-span-full" style={{ gridColumn: 'span 2' }}>
               <label className="admin-form-label">Full Hospital Address *</label>
               <textarea
                 className={`admin-form-input ${errors.address ? 'has-error' : ''}`}
@@ -931,7 +931,7 @@ export default function HospitalFormPage() {
             </div>
 
             {/* GPS Auto-pin Helper Banner (Spans 2 columns) */}
-            <div style={{
+            <div className="hf-span-full hf-gps-banner" style={{
               gridColumn: 'span 2',
               background: form.latitude && form.longitude ? '#F8FAFC' : '#F0FDF4',
               border: `1.5px dashed ${form.latitude && form.longitude ? '#94A3B8' : '#00B875'}`,
@@ -974,7 +974,7 @@ export default function HospitalFormPage() {
                 </div>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <div className="hf-gps-actions" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 {form.latitude && form.longitude ? (
                   <>
                     <a
@@ -1097,7 +1097,7 @@ export default function HospitalFormPage() {
         </div>
 
         {/* Contact & Hot Numbers */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 32 }}>
+        <div className="hf-two-col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 32 }}>
           <div className="admin-card">
             <div className="admin-card-header">
               <h3 className="admin-card-title">Contact & Communication</h3>
@@ -1243,8 +1243,8 @@ export default function HospitalFormPage() {
           <div className="admin-card-header" style={{ background: 'rgba(59, 130, 246, 0.05)' }}>
             <h3 className="admin-card-title" style={{ color: '#3B82F6' }}>Facility Capacity & Statistics</h3>
           </div>
-          <div className="admin-card-body" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 24 }}>
-            <div className="admin-form-group" id="field-ambulance_number">
+          <div className="admin-card-body hf-capacity-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 24 }}>
+            <div className="admin-form-group hf-span-full" id="field-ambulance_number">
               <label className="admin-form-label">🚑 Ambulance Contact</label>
               <input
                 type="text"
@@ -1292,29 +1292,28 @@ export default function HospitalFormPage() {
 
         {/* Global Settings — Only visible to and controllable by Administrators */}
         {isAdmin && (
-          <div className="admin-card" style={{ border: '1px solid rgba(245, 158, 11, 0.2)', background: 'rgba(245, 158, 11, 0.03)' }}>
-            <div className="admin-card-body" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ flex: 1 }}>
-                <h3 style={{ fontSize: 16, fontWeight: 800, color: '#D97706' }}>⭐ Visibility & Status</h3>
+          <div className="admin-card hf-promo-card" style={{ border: '1px solid rgba(245, 158, 11, 0.25)', background: 'rgba(245, 158, 11, 0.03)' }}>
+            <div className="admin-card-body hf-promo-body" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
+              <div className="hf-promo-header" style={{ flex: 1 }}>
+                <h3 style={{ fontSize: 16, fontWeight: 800, color: '#D97706', margin: 0 }}>⭐ Visibility & Status</h3>
                 <p style={{ fontSize: 13, color: 'var(--admin-text-muted)', margin: '4px 0 0' }}>Configure how this hospital appears to the public</p>
               </div>
-              <div style={{ display: 'flex', gap: 40 }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
+              <div className="hf-promo-controls" style={{ display: 'flex', gap: 40, alignItems: 'center' }}>
+                <label className="hf-promo-item" style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', margin: 0 }}>
                   <span style={{ fontSize: 13, fontWeight: 700, color: '#D97706' }}>Top 10 Hospital</span>
-                  <input type="checkbox" style={{ width: 20, height: 20 }} checked={form.top_10_hospital === 'yes'} onChange={(e) => setForm(f => ({ ...f, top_10_hospital: e.target.checked ? 'yes' : 'no' }))} />
+                  <input type="checkbox" style={{ width: 20, height: 20, accentColor: '#D97706', cursor: 'pointer' }} checked={form.top_10_hospital === 'yes'} onChange={(e) => setForm(f => ({ ...f, top_10_hospital: e.target.checked ? 'yes' : 'no' }))} />
                 </label>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <div className="hf-promo-item" onClick={() => setForm(f => ({ ...f, is_active: !f.is_active }))} style={{ display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer' }}>
                   <span style={{ fontSize: 13, fontWeight: 700, color: '#10B981' }}>Active Status</span>
                   <div
-                    onClick={() => setForm(f => ({ ...f, is_active: !f.is_active }))}
                     style={{
                       width: 48, height: 26, borderRadius: 14, padding: 3, cursor: 'pointer',
                       background: form.is_active ? '#10B981' : '#CBD5E1',
-                      display: 'flex', transition: '0.3s',
+                      display: 'flex', transition: '0.3s', flexShrink: 0,
                       justifyContent: form.is_active ? 'flex-end' : 'flex-start'
                     }}
                   >
-                    <div style={{ width: 20, height: 20, borderRadius: '50%', background: 'white' }} />
+                    <div style={{ width: 20, height: 20, borderRadius: '50%', background: 'white', boxShadow: '0 1px 2px rgba(0,0,0,0.15)' }} />
                   </div>
                 </div>
               </div>
@@ -1322,7 +1321,7 @@ export default function HospitalFormPage() {
           </div>
         )}
 
-        <div style={{ display: 'flex', gap: 16, justifyContent: 'flex-end', marginBottom: 60 }}>
+        <div className="hf-submit-bar" style={{ display: 'flex', gap: 16, justifyContent: 'flex-end', marginBottom: 60 }}>
           <button
             type="button"
             onClick={() => {
@@ -1332,12 +1331,12 @@ export default function HospitalFormPage() {
                 navigate(isManager ? '/hospital/my-hospital' : '/admin/hospitals')
               }
             }}
-            className="admin-btn admin-btn-outline"
-            style={{ padding: '14px 32px', cursor: 'pointer' }}
+            className="admin-btn admin-btn-outline hf-submit-btn"
+            style={{ padding: '14px 32px', cursor: 'pointer', justifyContent: 'center' }}
           >
             Discard Changes
           </button>
-          <button type="submit" className="admin-btn admin-btn-primary" disabled={saving} style={{ padding: '14px 48px', fontSize: 16, fontWeight: 800, borderRadius: 14, boxShadow: '0 10px 15px -3px rgba(16, 185, 129, 0.2)' }}>
+          <button type="submit" className="admin-btn admin-btn-primary hf-submit-btn" disabled={saving} style={{ padding: '14px 48px', fontSize: 16, fontWeight: 800, borderRadius: 14, boxShadow: '0 10px 15px -3px rgba(16, 185, 129, 0.2)', justifyContent: 'center' }}>
             {saving ? 'Processing...' : isEdit ? '💾 Update Hospital Profile' : '🚀 Register Hospital'}
           </button>
         </div>
@@ -1368,6 +1367,79 @@ export default function HospitalFormPage() {
         .media-remove-btn:hover {
           background: #DC2626 !important;
           transform: scale(1.2) !important;
+        }
+
+        @media (max-width: 768px) {
+          .hf-main-form {
+            gap: 16px !important;
+          }
+          .hf-two-col {
+            gap: 16px !important;
+          }
+          .hf-geo-grid {
+            gap: 14px !important;
+          }
+          .hf-span-full {
+            grid-column: 1 / -1 !important;
+          }
+          .hf-promo-body {
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 14px !important;
+          }
+          .hf-promo-header {
+            padding-bottom: 10px;
+            border-bottom: 1px dashed rgba(217, 119, 6, 0.22);
+          }
+          .hf-promo-controls {
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 8px !important;
+            width: 100%;
+          }
+          .hf-promo-item {
+            width: 100%;
+            justify-content: space-between !important;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: var(--admin-card-bg, #ffffff);
+            border: 1px solid var(--admin-border, #e2e8f0);
+            box-sizing: border-box;
+          }
+        }
+
+        @media (max-width: 640px) {
+          .hf-main-form .admin-card {
+            border-radius: 14px !important;
+          }
+          .hf-main-form .admin-card-header {
+            padding: 12px 14px !important;
+          }
+          .hf-main-form .admin-card-body {
+            padding: 14px !important;
+          }
+          .hf-gps-actions {
+            width: 100%;
+          }
+          .hf-gps-actions > a,
+          .hf-gps-actions > button {
+            width: 100%;
+            justify-content: center !important;
+          }
+          .hf-capacity-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 12px 10px !important;
+          }
+          .hf-submit-bar {
+            flex-direction: column-reverse !important;
+            gap: 10px !important;
+            margin-bottom: 24px !important;
+          }
+          .hf-submit-btn {
+            width: 100% !important;
+            padding: 12px 16px !important;
+            font-size: 14.5px !important;
+          }
         }
       `}} />
     </div>

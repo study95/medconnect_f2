@@ -176,27 +176,45 @@ export default function AdminSecureLoginPage() {
   const isSetupMode = twoFactorData?.is_initial_setup === true;
 
   return (
-    <div style={{
-      minHeight: '100vh',
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      background: 'radial-gradient(ellipse at 50% 0%, rgba(0, 184, 117, 0.08) 0%, #F8FAFC 55%, #EEF2F6 100%)',
-      padding: '32px 16px',
-      fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-    }}>
+    <div
+      className="admin-secure-login-page"
+      style={{
+        minHeight: '100vh',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: 'radial-gradient(ellipse at 50% 0%, rgba(0, 184, 117, 0.08) 0%, #F8FAFC 55%, #EEF2F6 100%)',
+        padding: '32px 16px',
+        fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+      }}
+    >
+      <style>{`
+        @media (max-width: 480px) {
+          .admin-secure-login-page {
+            padding: 20px 10px !important;
+          }
+          .admin-secure-login-card {
+            padding: 26px 16px !important;
+            border-radius: 20px !important;
+          }
+        }
+      `}</style>
       {/* Central Google-Style Material Card */}
-      <div style={{
-        background: '#FFFFFF',
-        border: '1px solid rgba(226, 232, 240, 0.9)',
-        borderRadius: '24px',
-        padding: isSetupMode ? '36px 32px' : '44px 38px',
-        width: '100%',
-        maxWidth: isSetupMode ? '540px' : '480px',
-        boxShadow: '0 20px 45px -12px rgba(15, 23, 42, 0.08), 0 8px 16px -6px rgba(15, 23, 42, 0.03)',
-        transition: 'all 0.3s ease'
-      }}>
+      <div
+        className="admin-secure-login-card"
+        style={{
+          background: '#FFFFFF',
+          border: '1px solid rgba(226, 232, 240, 0.9)',
+          borderRadius: '24px',
+          padding: isSetupMode ? '36px 32px' : '44px 38px',
+          width: '100%',
+          maxWidth: isSetupMode ? '540px' : '480px',
+          boxShadow: '0 20px 45px -12px rgba(15, 23, 42, 0.08), 0 8px 16px -6px rgba(15, 23, 42, 0.03)',
+          transition: 'all 0.3s ease',
+          overflow: 'hidden'
+        }}
+      >
 
         {/* Top Logo */}
         <div style={{ textAlign: 'center', marginBottom: '20px' }}>

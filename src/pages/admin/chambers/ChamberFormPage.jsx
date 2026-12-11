@@ -619,22 +619,22 @@ export default function ChamberFormPage() {
   return (
     <div style={{ maxWidth: 940, margin: '0 auto', paddingBottom: 60 }}>
       {/* ── Page Header ── */}
-      <div style={{ 
+      <div className="cf-page-header" style={{ 
         display: 'flex', alignItems: 'center', justifyContent: 'space-between', 
         marginBottom: 24, flexWrap: 'wrap', gap: 16 
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <div style={{ 
-            width: 48, height: 48, borderRadius: 16, 
+          <div className="cf-header-icon" style={{ 
+            width: 48, height: 48, borderRadius: 16, flexShrink: 0,
             background: 'linear-gradient(135deg, #00A88C, #00B875)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             color: '#ffffff', boxShadow: '0 8px 20px rgba(0, 168, 140, 0.25)'
           }}>
             <Calendar size={24} />
           </div>
-          <div>
+          <div style={{ minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <h1 style={{ 
+              <h1 className="cf-header-title" style={{ 
                 fontSize: 21, fontWeight: 800, color: '#0f172a', 
                 letterSpacing: '-0.4px', margin: 0 
               }}>
@@ -665,16 +665,16 @@ export default function ChamberFormPage() {
           </div>
         </div>
 
-        <button type="button" onClick={() => { if (window.history.state && window.history.state.idx > 0) { navigate(-1); } else { navigate('/admin/chambers'); } }} 
+        <button type="button" className="cf-back-btn" onClick={() => { if (window.history.state && window.history.state.idx > 0) { navigate(-1); } else { navigate('/admin/chambers'); } }} 
           style={{ 
-            display: 'inline-flex', alignItems: 'center', gap: 6,
+            display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
             padding: '9px 16px', borderRadius: 10,
             border: '1.5px solid var(--admin-border, #e2e8f0)',
             background: '#ffffff',
             color: '#334155',
             fontSize: 13, fontWeight: 700, textDecoration: 'none',
             boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
-            transition: 'all 0.15s'
+            transition: 'all 0.15s', cursor: 'pointer'
           }}
         >
           <ArrowLeft size={15} /> Back to Chambers
@@ -707,10 +707,10 @@ export default function ChamberFormPage() {
       )}
 
       {/* ── Main Form ── */}
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <form onSubmit={handleSubmit} className="cf-main-form" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
 
         {/* ════ CARD 1: Practitioner & Venue Setup ════ */}
-        <div style={{ 
+        <div className="cf-card" style={{ 
           background: '#ffffff', 
           border: '1.5px solid #e2e8f0',
           borderRadius: 20, 
@@ -719,7 +719,7 @@ export default function ChamberFormPage() {
           zIndex: 30
         }}>
           {/* Section Header */}
-          <div style={{ 
+          <div className="cf-card-header" style={{ 
             padding: '18px 24px', 
             background: 'linear-gradient(to right, #f8fafc, #ffffff)',
             borderBottom: '1px solid #f1f5f9',
@@ -728,7 +728,7 @@ export default function ChamberFormPage() {
             display: 'flex', alignItems: 'center', gap: 10
           }}>
             <div style={{ 
-              width: 30, height: 30, borderRadius: 10, 
+              width: 30, height: 30, borderRadius: 10, flexShrink: 0,
               background: '#E6F7F4', color: '#00A88C',
               display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 13 
             }}>
@@ -744,7 +744,7 @@ export default function ChamberFormPage() {
             </div>
           </div>
 
-          <div style={{ padding: '22px 24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
+          <div className="cf-card-body" style={{ padding: '22px 24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
             {/* Doctor Selection */}
             <div style={{ position: 'relative', zIndex: 25 }}>
               {isDoctorOnly ? (
@@ -799,7 +799,7 @@ export default function ChamberFormPage() {
                 <Stethoscope size={14} color="#00A88C" /> Practice Venue Type *
               </label>
 
-              <div style={{ 
+              <div className="cf-venue-toggle" style={{ 
                 display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12,
                 background: '#f8fafc', padding: 4, borderRadius: 14, border: '1px solid #e2e8f0'
               }}>
@@ -1048,7 +1048,7 @@ export default function ChamberFormPage() {
                     </div>
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <div className="cf-gps-actions" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     {form.latitude && form.longitude ? (
                       <>
                         <a
@@ -1240,7 +1240,7 @@ export default function ChamberFormPage() {
         </div>
 
         {/* ════ CARD 2: Visiting Days Schedule ════ */}
-        <div style={{ 
+        <div className="cf-card" style={{ 
           background: '#ffffff', 
           border: '1.5px solid #e2e8f0',
           borderRadius: 20, 
@@ -1249,7 +1249,7 @@ export default function ChamberFormPage() {
           zIndex: 20
         }}>
           {/* Section Header */}
-          <div style={{ 
+          <div className="cf-card-header" style={{ 
             padding: '18px 24px', 
             background: 'linear-gradient(to right, #f8fafc, #ffffff)',
             borderBottom: '1px solid #f1f5f9',
@@ -1338,9 +1338,9 @@ export default function ChamberFormPage() {
             )}
           </div>
 
-          <div style={{ padding: '22px 24px' }}>
+          <div className="cf-card-body" style={{ padding: '22px 24px' }}>
             {/* Interactive Day Pills */}
-            <div style={{ 
+            <div className="cf-days-grid" style={{ 
               display: 'grid', 
               gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', 
               gap: 12 
@@ -1351,6 +1351,7 @@ export default function ChamberFormPage() {
                   <button
                     key={d.id}
                     type="button"
+                    className="cf-day-pill"
                     onClick={() => toggleDay(d.id)}
                     style={{
                       padding: '14px 10px', borderRadius: 14,
@@ -1416,7 +1417,7 @@ export default function ChamberFormPage() {
         </div>
 
         {/* ════ CARD 3: Shift Timing & Financial Configuration ════ */}
-        <div style={{ 
+        <div className="cf-card" style={{ 
           background: '#ffffff', 
           border: '1.5px solid #e2e8f0',
           borderRadius: 20, 
@@ -1425,7 +1426,7 @@ export default function ChamberFormPage() {
           zIndex: 10
         }}>
           {/* Section Header */}
-          <div style={{ 
+          <div className="cf-card-header" style={{ 
             padding: '18px 24px', 
             background: 'linear-gradient(to right, #f8fafc, #ffffff)',
             borderBottom: '1px solid #f1f5f9',
@@ -1434,7 +1435,7 @@ export default function ChamberFormPage() {
             display: 'flex', alignItems: 'center', gap: 10
           }}>
             <div style={{ 
-              width: 30, height: 30, borderRadius: 10, 
+              width: 30, height: 30, borderRadius: 10, flexShrink: 0,
               background: '#E6F7F4', color: '#00A88C',
               display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 13 
             }}>
@@ -1450,8 +1451,8 @@ export default function ChamberFormPage() {
             </div>
           </div>
 
-          <div style={{ padding: '22px 24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 18 }}>
+          <div className="cf-card-body" style={{ padding: '22px 24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
+            <div className="cf-timing-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 18 }}>
               
               {/* Start Time */}
               <div>
@@ -1589,7 +1590,7 @@ export default function ChamberFormPage() {
             </div>
 
             {/* ── Real-Time Clinical Chamber Preview Card ── */}
-            <div style={{ 
+            <div className="cf-preview-card" style={{ 
               marginTop: 10, 
               background: 'linear-gradient(135deg, #F8FAFC 0%, #F0FDF4 100%)', 
               border: '1.5px solid #B2E5DC', 
@@ -1673,20 +1674,21 @@ export default function ChamberFormPage() {
         </div>
 
         {/* ── Form Actions Footer ── */}
-        <div style={{ 
+        <div className="cf-submit-bar" style={{ 
           padding: '16px 24px', background: '#ffffff', 
           border: '1.5px solid #e2e8f0', borderRadius: 16,
           boxShadow: '0 4px 14px rgba(0, 0, 0, 0.03)',
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           flexWrap: 'wrap', gap: 12
         }}>
-          <button type="button" onClick={() => { if (window.history.state && window.history.state.idx > 0) { navigate(-1); } else { navigate('/admin/chambers'); } }}
+          <button type="button" className="cf-submit-btn" onClick={() => { if (window.history.state && window.history.state.idx > 0) { navigate(-1); } else { navigate('/admin/chambers'); } }}
             style={{ 
               padding: '11px 22px', borderRadius: 10,
               border: '1.5px solid #cbd5e1',
               background: '#ffffff', color: '#475569',
               fontWeight: 700, fontSize: 13.5, textDecoration: 'none',
-              transition: 'all 0.15s'
+              transition: 'all 0.15s', cursor: 'pointer',
+              display: 'inline-flex', alignItems: 'center', justifyContent: 'center'
             }}
           >
             Cancel
@@ -1694,6 +1696,7 @@ export default function ChamberFormPage() {
 
           <button 
             type="submit" 
+            className="cf-submit-btn"
             disabled={saving}
             style={{ 
               padding: '12px 32px', borderRadius: 10,
@@ -1703,7 +1706,7 @@ export default function ChamberFormPage() {
               cursor: saving ? 'not-allowed' : 'pointer',
               opacity: saving ? 0.7 : 1,
               boxShadow: '0 4px 14px rgba(0, 168, 140, 0.35)',
-              display: 'inline-flex', alignItems: 'center', gap: 8,
+              display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8,
               transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)'
             }}
           >
@@ -1731,6 +1734,94 @@ export default function ChamberFormPage() {
         @keyframes fadeInSlide {
           from { opacity: 0; transform: translateY(-4px); }
           to { opacity: 1; transform: translateY(0); }
+        }
+        @media (max-width: 640px) {
+          .cf-page-header {
+            margin-bottom: 16px !important;
+            gap: 12px !important;
+          }
+          .cf-header-icon {
+            width: 40px !important;
+            height: 40px !important;
+            border-radius: 12px !important;
+          }
+          .cf-header-title {
+            font-size: 17.5px !important;
+          }
+          .cf-back-btn {
+            width: 100%;
+          }
+          .cf-main-form {
+            gap: 14px !important;
+          }
+          .cf-card {
+            border-radius: 14px !important;
+          }
+          .cf-card-header {
+            padding: 14px !important;
+            border-top-left-radius: 12px !important;
+            border-top-right-radius: 12px !important;
+          }
+          .cf-card-body {
+            padding: 14px !important;
+            gap: 14px !important;
+          }
+          .cf-venue-toggle {
+            gap: 6px !important;
+          }
+          .cf-venue-toggle > button {
+            padding: 10px 12px !important;
+            font-size: 13px !important;
+          }
+          .cf-gps-actions {
+            width: 100%;
+          }
+          .cf-gps-actions > a,
+          .cf-gps-actions > button {
+            width: 100%;
+            justify-content: center !important;
+          }
+          .admin-content .cf-card .cf-days-grid {
+            grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+            gap: 7px !important;
+          }
+          .cf-day-pill {
+            padding: 10px 4px !important;
+            border-radius: 11px !important;
+            gap: 2px !important;
+          }
+          .cf-day-pill > span:nth-of-type(1) {
+            font-size: 13.5px !important;
+          }
+          .cf-day-pill > span:nth-of-type(2) {
+            display: none !important;
+          }
+          .cf-day-pill > span:nth-of-type(3) {
+            font-size: 10.5px !important;
+          }
+          .admin-content .cf-card .cf-timing-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 12px 10px !important;
+          }
+          .cf-timing-grid input,
+          .cf-timing-grid select {
+            height: 42px !important;
+            font-size: 13px !important;
+          }
+          .cf-preview-card {
+            padding: 14px !important;
+            border-radius: 12px !important;
+          }
+          .cf-submit-bar {
+            padding: 14px !important;
+            border-radius: 14px !important;
+            flex-direction: column-reverse !important;
+            align-items: stretch !important;
+            gap: 10px !important;
+          }
+          .cf-submit-btn {
+            width: 100% !important;
+          }
         }
       `}} />
     </div>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useMemo } from 'react'
 import {
   Truck, Search, Phone, MapPin, 
   CheckCircle2, AlertTriangle, Trash2, 
@@ -7,14 +7,15 @@ import {
   Eye, Calendar, Clock, User, FileText, Globe, Mail
 } from 'lucide-react'
 import {
-  getAdminAmbulances,
-  approveAdminAmbulance,
-  rejectAdminAmbulance,
-  deleteAdminAmbulance,
-  bulkApproveAdminAmbulances,
-  bulkDeleteAdminAmbulances
-} from '../../api/ambulanceApi'
-import { getDistricts } from '../../api/locationApi'
+  useAdminAmbulances,
+  useAllDistrictsFilterOptions,
+  useApproveAdminAmbulance,
+  useRejectAdminAmbulance,
+  useDeleteAdminAmbulance,
+  useBulkApproveAdminAmbulances,
+  useBulkDeleteAdminAmbulances,
+} from '../../features/directories/useAdminDirectoryQueries'
+import useDebounce from '../../hooks/useDebounce'
 import { Modal, Spinner, Form } from 'react-bootstrap'
 import ListToolbar from '../../components/admin/ListToolbar'
 import TableFooter from '../../components/admin/TableFooter'
@@ -136,72 +137,63 @@ function TableCheckbox({ checked, indeterminate, onChange, title }) {
 }
 
 export default function AdminAmbulancesPage() {
-  const [ambulances, setAmbulances] = useState([])
-  const [stats, setStats] = useState({ total: 0, pending: 0, approved: 0, rejected: 0 })
-  const [loading, setLoading] = useState(true)
-  const [districts, setDistricts] = useState([])
-
   // Filters & Pagination
   const [search, setSearch] = useState('')
+  const debouncedSearch = useDebounce(search, 250)
   const [statusFilter, setStatusFilter] = useState('')
   const [districtFilter, setDistrictFilter] = useState('')
   const [typeFilter, setTypeFilter] = useState('')
   const [showFilters, setShowFilters] = useState(false)
   const [page, setPage] = useState(1)
   const [perPage, setPerPage] = useState(15)
-  const [totalCount, setTotalCount] = useState(0)
 
   // Action & View Modals State
   const [viewTarget, setViewTarget] = useState(null)
-
   const [approveTarget, setApproveTarget] = useState(null)
-  const [approving, setApproving] = useState(false)
 
   const [rejectTarget, setRejectTarget] = useState(null)
   const [rejectionReason, setRejectionReason] = useState('')
-  const [rejecting, setRejecting] = useState(false)
   const [rejectError, setRejectError] = useState('')
 
   const [deleteTarget, setDeleteTarget] = useState(null)
-  const [deleting, setDeleting] = useState(false)
 
   // Row Selection & Bulk Actions (Matching AppointmentListPage pattern)
   const [selectedIds, setSelectedIds] = useState([])
   const [showBulkApproveModal, setShowBulkApproveModal] = useState(false)
-  const [bulkApproving, setBulkApproving] = useState(false)
   const [showBulkDeleteModal, setShowBulkDeleteModal] = useState(false)
-  const [bulkDeleting, setBulkDeleting] = useState(false)
 
-  // Load districts for filter
-  useEffect(() => {
-    getDistricts().then(res => setDistricts(res.data?.data || [])).catch(() => {})
-  }, [])
+  // Cached districts filter options
+  const { districts } = useAllDistrictsFilterOptions()
 
-  const fetchAmbulances = useCallback(async (targetPage = page) => {
-    setLoading(true)
-    try {
-      const params = {
-        page: targetPage,
-        per_page: perPage,
-        search: search.trim() || undefined,
-        district_id: districtFilter || undefined,
-        ambulance_type: typeFilter || undefined,
-        status: statusFilter && statusFilter !== 'all' ? statusFilter : undefined
-      }
-      const res = await getAdminAmbulances(params)
-      if (res.data?.success) {
-        setAmbulances(res.data.data || [])
-        if (res.data.stats) setStats(res.data.stats)
-        if (res.data.meta) {
-          setTotalCount(res.data.meta.total || 0)
-        }
-      }
-    } catch (err) {
-      console.error('Failed to load admin ambulances:', err)
-    } finally {
-      setLoading(false)
-    }
-  }, [page, perPage, search, statusFilter, districtFilter, typeFilter])
+  const queryParams = useMemo(() => ({
+    page,
+    per_page: perPage,
+    search: debouncedSearch.trim() || undefined,
+    district_id: districtFilter || undefined,
+    ambulance_type: typeFilter || undefined,
+    status: statusFilter && statusFilter !== 'all' ? statusFilter : undefined,
+  }), [page, perPage, debouncedSearch, districtFilter, typeFilter, statusFilter])
+
+  const {
+    ambulances,
+    stats,
+    totalCount,
+    isLoading: loading,
+    isFetching,
+    refetch: fetchAmbulances,
+  } = useAdminAmbulances(queryParams)
+
+  const approveMutation = useApproveAdminAmbulance()
+  const rejectMutation = useRejectAdminAmbulance()
+  const deleteMutation = useDeleteAdminAmbulance()
+  const bulkApproveMutation = useBulkApproveAdminAmbulances()
+  const bulkDeleteMutation = useBulkDeleteAdminAmbulances()
+
+  const approving = approveMutation.isPending
+  const rejecting = rejectMutation.isPending
+  const deleting = deleteMutation.isPending
+  const bulkApproving = bulkApproveMutation.isPending
+  const bulkDeleting = bulkDeleteMutation.isPending
 
   // Reset to page 1 whenever filters change
   const handleSearchChange = (val) => {
@@ -232,23 +224,15 @@ export default function AdminAmbulancesPage() {
     setPage(1)
   }
 
-  useEffect(() => {
-    fetchAmbulances(page)
-  }, [fetchAmbulances, page])
-
   const handleApprove = async () => {
     if (!approveTarget) return
-    setApproving(true)
     try {
-      const res = await approveAdminAmbulance(approveTarget.id)
+      const res = await approveMutation.mutateAsync(approveTarget.id)
       if (res.data?.success) {
         setApproveTarget(null)
-        fetchAmbulances(page)
       }
     } catch (err) {
       console.error('Failed to approve ambulance:', err)
-    } finally {
-      setApproving(false)
     }
   }
 
@@ -258,36 +242,31 @@ export default function AdminAmbulancesPage() {
       setRejectError('অনুগ্রহ করে বাতিলের সুনির্দিষ্ট কারণ উল্লেখ করুন।')
       return
     }
-    setRejecting(true)
     setRejectError('')
     try {
-      const res = await rejectAdminAmbulance(rejectTarget.id, rejectionReason.trim())
+      const res = await rejectMutation.mutateAsync({
+        id: rejectTarget.id,
+        reason: rejectionReason.trim(),
+      })
       if (res.data?.success) {
         setRejectTarget(null)
         setRejectionReason('')
-        fetchAmbulances(page)
       }
     } catch (err) {
       setRejectError(err.response?.data?.message || 'বাতিল করতে সমস্যা হয়েছে।')
-    } finally {
-      setRejecting(false)
     }
   }
 
   const handleDelete = async () => {
     if (!deleteTarget) return
-    setDeleting(true)
     try {
-      const res = await deleteAdminAmbulance(deleteTarget.id)
+      const res = await deleteMutation.mutateAsync(deleteTarget.id)
       if (res.data?.success) {
         setSelectedIds(prev => prev.filter(id => id !== deleteTarget.id))
         setDeleteTarget(null)
-        fetchAmbulances(page)
       }
     } catch (err) {
       console.error('Failed to delete ambulance:', err)
-    } finally {
-      setDeleting(false)
     }
   }
 
@@ -311,35 +290,27 @@ export default function AdminAmbulancesPage() {
 
   const handleBulkApprove = async () => {
     if (selectedIds.length === 0) return
-    setBulkApproving(true)
     try {
-      const res = await bulkApproveAdminAmbulances(selectedIds)
+      const res = await bulkApproveMutation.mutateAsync(selectedIds)
       if (res.data?.success) {
         setSelectedIds([])
         setShowBulkApproveModal(false)
-        fetchAmbulances(page)
       }
     } catch (err) {
       console.error('Failed to bulk approve ambulances:', err)
-    } finally {
-      setBulkApproving(false)
     }
   }
 
   const handleBulkDelete = async () => {
     if (selectedIds.length === 0) return
-    setBulkDeleting(true)
     try {
-      const res = await bulkDeleteAdminAmbulances(selectedIds)
+      const res = await bulkDeleteMutation.mutateAsync(selectedIds)
       if (res.data?.success) {
         setSelectedIds([])
         setShowBulkDeleteModal(false)
-        fetchAmbulances(page)
       }
     } catch (err) {
       console.error('Failed to bulk delete ambulances:', err)
-    } finally {
-      setBulkDeleting(false)
     }
   }
 
@@ -428,8 +399,8 @@ export default function AdminAmbulancesPage() {
         <button
           type="button"
           className="admin-btn admin-btn-sm admin-btn-outline d-inline-flex align-items-center gap-2"
-          onClick={() => fetchAmbulances(page)}
-          disabled={loading}
+          onClick={() => fetchAmbulances()}
+          disabled={isFetching}
           style={{
             padding: '8px 16px',
             borderRadius: 10,
@@ -440,7 +411,7 @@ export default function AdminAmbulancesPage() {
             fontSize: 13
           }}
         >
-          <RefreshCw size={14} className={loading ? 'spin' : ''} />
+          <RefreshCw size={14} className={isFetching ? 'spin' : ''} />
           <span>রিফ্রেশ</span>
         </button>
       </div>
@@ -479,8 +450,8 @@ export default function AdminAmbulancesPage() {
         search={search}
         onSearchChange={handleSearchChange}
         searchPlaceholder="অ্যাম্বুলেন্সের নাম, ফোন, চালক বা লোকেশন খুঁজুন..."
-        onRefresh={() => fetchAmbulances(page)}
-        refreshing={loading}
+        onRefresh={() => fetchAmbulances()}
+        refreshing={isFetching}
         showFilters={showFilters}
         onToggleFilters={() => setShowFilters(prev => !prev)}
         hasActiveFilters={hasActiveFilters}

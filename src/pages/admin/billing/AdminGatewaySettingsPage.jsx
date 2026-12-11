@@ -422,6 +422,7 @@ function GatewayCard({ gateway, onRefresh }) {
 
 // ── Main Page ─────────────────────────────────────────────────────────────────
 export default function AdminGatewaySettingsPage() {
+  const queryClient = useQueryClient()
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['admin', 'billing', 'gateways'],
     queryFn: getAdminGateways,
@@ -430,13 +431,15 @@ export default function AdminGatewaySettingsPage() {
   })
 
   const { data: settingsRes, refetch: refetchSettings } = useQuery({
-    queryKey: ['adminBillingSettings'],
+    queryKey: ['admin', 'billing', 'settings'],
     queryFn: getBillingSettings,
   })
 
   const masterOnlineMut = useMutation({
     mutationFn: (enabled) => updateBillingSettings({ online_payment_enabled: enabled }),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'billing', 'settings'] })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'billing', 'gateways'] })
       refetchSettings()
       refetch()
     },

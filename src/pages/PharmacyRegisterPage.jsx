@@ -13,8 +13,14 @@ import {
   IconCurrentLocation, IconLoader2, IconMap2, IconWorld
 } from '@tabler/icons-react'
 import { useAuth } from '../context/AuthContext'
-import { getMyPharmacy, savePharmacy } from '../api/pharmacyApi'
-import { getDivisions, getDistricts, getUpazilas, getUnions } from '../api/locationApi'
+import {
+  usePublicDivisions,
+  usePublicDistricts,
+  usePublicUpazilas,
+  usePublicUnions,
+  useMyPharmacyQuery,
+  useSavePharmacyMutation,
+} from '../features/directories/usePublicDirectoryQueries'
 
 const enToBn = { '0': '০', '1': '১', '2': '২', '3': '৩', '4': '৪', '5': '৫', '6': '৬', '7': '৭', '8': '৮', '9': '৯' }
 const toBn = (str) => str !== null && str !== undefined && str !== '' ? String(str).replace(/\d/g, d => enToBn[d] || d) : ''
@@ -51,8 +57,6 @@ export default function PharmacyRegisterPage() {
   const location = useLocation()
   const { user, isLoggedIn, loading: authLoading } = useAuth()
 
-  const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
   const [isExisting, setIsExisting] = useState(false)
   const [isEditMode, setIsEditMode] = useState(true)
   const [pharmacyData, setPharmacyData] = useState(null)
@@ -129,15 +133,28 @@ export default function PharmacyRegisterPage() {
   const [showSuccessModal, setShowSuccessModal] = useState(false)
   const [successMessage, setSuccessMessage] = useState('')
 
-  // Dropdown list arrays
-  const [divisions, setDivisions] = useState([])
-  const [districts, setDistricts] = useState([])
-  const [upazilas, setUpazilas] = useState([])
-  const [unions, setUnions] = useState([])
+  // Dropdown list arrays via cached TanStack Query hooks
+  const { divisions } = usePublicDivisions()
+  const { districts } = usePublicDistricts(divisionId)
+  const { upazilas } = usePublicUpazilas(districtId)
+  const { unions } = usePublicUnions(upazilaId)
+
+  const myPharmacyQuery = useMyPharmacyQuery(!authLoading && isLoggedIn)
+  const savePharmacyMutation = useSavePharmacyMutation()
+  const saving = savePharmacyMutation.isPending
 
   const altContactRef = useRef(null)
   const [showAltPhoneHint, setShowAltPhoneHint] = useState(false)
   const initialLoadedRef = useRef(false)
+  const lastUserIdRef = useRef(user?.id ?? null)
+
+  useEffect(() => {
+    const nextUserId = user?.id ?? null
+    if (lastUserIdRef.current !== nextUserId) {
+      lastUserIdRef.current = nextUserId
+      initialLoadedRef.current = false
+    }
+  }, [user?.id])
 
   const clearError = (field) => {
     setFieldErrors(prev => {
@@ -175,37 +192,6 @@ export default function PharmacyRegisterPage() {
       }
     }, 120)
   }
-
-  // Load Divisions on mount
-  useEffect(() => {
-    getDivisions()
-      .then(res => setDivisions(res.data?.data || []))
-      .catch(() => {})
-  }, [])
-
-  // Cascade: Load Districts
-  useEffect(() => {
-    if (!divisionId) { setDistricts([]); return }
-    getDistricts({ division_id: divisionId })
-      .then(res => setDistricts(res.data?.data || []))
-      .catch(() => {})
-  }, [divisionId])
-
-  // Cascade: Load Upazilas
-  useEffect(() => {
-    if (!districtId) { setUpazilas([]); return }
-    getUpazilas({ district_id: districtId })
-      .then(res => setUpazilas(res.data?.data || []))
-      .catch(() => {})
-  }, [districtId])
-
-  // Cascade: Load Unions
-  useEffect(() => {
-    if (!upazilaId) { setUnions([]); return }
-    getUnions({ upazila_id: upazilaId })
-      .then(res => setUnions(res.data?.data || []))
-      .catch(() => {})
-  }, [upazilaId])
 
   const populateFormFromPharmacy = (p) => {
     if (!p) return
@@ -271,36 +257,29 @@ export default function PharmacyRegisterPage() {
     setRemoveImage(false)
   }
 
-  // Load current pharmacy profile
+  // Hydrate current pharmacy profile once from TanStack Query
   useEffect(() => {
-    if (authLoading) return
-    if (!isLoggedIn) {
-      setLoading(false)
-      return
-    }
-
-    if (initialLoadedRef.current) return
+    if (authLoading || !isLoggedIn) return
+    if (myPharmacyQuery.isLoading || initialLoadedRef.current) return
     initialLoadedRef.current = true
 
-    getMyPharmacy()
-      .then(res => {
-        if (res.data?.success && res.data?.registered && res.data?.data) {
-          populateFormFromPharmacy(res.data.data)
-          setIsEditMode(false)
-        } else {
-          setIsEditMode(true)
-          // Pre-fill proprietor name from user name if new
-          if (user?.name) {
-            setProprietorName(user.name)
-          }
-          if (user?.phone) {
-            setContactNumber(user.phone)
-          }
-        }
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false))
-  }, [authLoading, isLoggedIn, user])
+    const data = myPharmacyQuery.data
+    if (data?.success && data?.registered && data?.data) {
+      populateFormFromPharmacy(data.data)
+      setIsEditMode(false)
+    } else {
+      setIsEditMode(true)
+      // Pre-fill proprietor name from user name if new
+      if (user?.name) {
+        setProprietorName(user.name)
+      }
+      if (user?.phone) {
+        setContactNumber(user.phone)
+      }
+    }
+  }, [authLoading, isLoggedIn, myPharmacyQuery.isLoading, myPharmacyQuery.data, user])
+
+  const loading = !authLoading && isLoggedIn && myPharmacyQuery.isLoading && !initialLoadedRef.current
 
   // Extract lat/lng from common Google Maps URL formats (fallback when pasted manually)
   const extractCoordsFromMapsUrl = (url = '') => {
@@ -524,7 +503,6 @@ export default function PharmacyRegisterPage() {
   // Execute actual API submission
   const executeSavePharmacy = async () => {
     setShowConfirmModal(false)
-    setSaving(true)
     const formData = new FormData()
     formData.append('name', name.trim())
     formData.append('proprietor_name', proprietorName.trim())
@@ -581,7 +559,7 @@ export default function PharmacyRegisterPage() {
     }
 
     try {
-      const res = await savePharmacy(formData)
+      const res = await savePharmacyMutation.mutateAsync(formData)
       if (res.data?.success) {
         setIsExisting(true)
         setPharmacyData(res.data.data)
@@ -603,8 +581,6 @@ export default function PharmacyRegisterPage() {
       } else {
         setGeneralError(err.response?.data?.message || 'সংরক্ষণ ব্যর্থ হয়েছে। অনুগ্রহ করে ইন্টারনেট সংযোগ পরীক্ষা করুন।')
       }
-    } finally {
-      setSaving(false)
     }
   }
 

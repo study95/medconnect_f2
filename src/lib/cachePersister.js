@@ -95,7 +95,7 @@ export function initQueryPersistence() {
             return false
           }
 
-          // 3. User/Actor Identity Guard: Never persist queries with any actor/auth-scoped identifiers
+          // 3. User/Actor Identity & Private Sub-Scope Guard: Never persist authenticated/portal queries
           const isUserScoped = query.queryKey.some((k) => {
             if (typeof k !== 'string') return false
             const lower = k.toLowerCase()
@@ -109,6 +109,12 @@ export function initQueryPersistence() {
               lower.startsWith('agent_') ||
               lower.startsWith('admin_') ||
               lower === 'admin' ||
+              lower === 'subscription' ||
+              lower === 'billing' ||
+              lower === 'dashboard' ||
+              lower === 'my-profile' ||
+              lower === 'overview' ||
+              lower.startsWith('seat-') ||
               lower.includes('token')
             )
           })
@@ -130,8 +136,9 @@ export function initQueryPersistence() {
  */
 export async function clearPersistedCache() {
   try {
-    await idbPersister.removeClient()
+    // Clear in-memory cache synchronously first so a fast logout->login never races with async IDB deletion
     queryClient.clear()
+    await idbPersister.removeClient()
   } catch (err) {
     console.warn('[CachePersister] clearPersistedCache error:', err)
   }

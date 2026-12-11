@@ -2,14 +2,14 @@ import { CardSkeleton } from '../../../components/common/Skeletons'
 // NotificationsPage.jsx — Doctor notification inbox
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom'
-import { 
-  getNotifications, 
-  markNotificationRead, 
-  markAllNotificationsRead,
-  getDoctorSeatInvitations,
-  acceptDoctorSeatInvitation,
-  rejectDoctorSeatInvitation
-} from '../../../api/subscriptionApi'
+import {
+  useNotificationsList,
+  useDoctorSeatInvitationsList,
+  useMarkNotificationRead,
+  useMarkAllNotificationsRead,
+  useAcceptDoctorSeatInvitation,
+  useRejectDoctorSeatInvitation,
+} from '../../../features/subscription/useSubscriptionQueries'
 import { useSubscription } from '../../../context/SubscriptionContext'
 import { useAuth } from '../../../context/AuthContext'
 import { sanitizeHtml, safeRelativeRedirect } from '../../../utils/sanitizeHtml'
@@ -76,10 +76,21 @@ export default function NotificationsPage() {
   const isHospital = Boolean(isManager)
   const isPatientPortal = !isAdmin && !isDoctor && !isHospital && !isAgent
   const { refreshUnreadCount } = useSubscription()
-  const [notifications, setNotifications] = useState([])
-  const [loading, setLoading] = useState(true)
+  const {
+    notifications,
+    isLoading: loading,
+    refetch: load,
+  } = useNotificationsList()
+  const {
+    seatInvitations,
+    refetch: loadInvitations,
+  } = useDoctorSeatInvitationsList(Boolean(isDoctor))
+  const markReadMutation = useMarkNotificationRead()
+  const markAllReadMutation = useMarkAllNotificationsRead()
+  const acceptInviteMutation = useAcceptDoctorSeatInvitation()
+  const rejectInviteMutation = useRejectDoctorSeatInvitation()
+
   const [selectedNotification, setSelectedNotification] = useState(null)
-  const [seatInvitations, setSeatInvitations] = useState([])
   const [respondingInviteId, setRespondingInviteId] = useState(null)
   const [showFacilities, setShowFacilities] = useState(true)
   const [filterTab, setFilterTab] = useState(() => searchParams.get('tab') || 'all') // 'all' | 'unread' | 'invitations' | 'system'
@@ -124,7 +135,7 @@ export default function NotificationsPage() {
   const [rejectModalOpen, setRejectModalOpen] = useState(false)
   const [rejectingInvitation, setRejectingInvitation] = useState(null)
   const [rejectReason, setRejectReason] = useState('')
-  const [submittingReject, setSubmittingReject] = useState(false)
+  const submittingReject = rejectInviteMutation.isPending
 
   const REJECT_PRESETS = [
     'বর্তমানে চেম্বার শিডিউল সম্পূর্ণ ব্যস্ত।',
@@ -151,30 +162,21 @@ export default function NotificationsPage() {
   const submitRejection = async () => {
     if (!rejectingInvitation) return
     try {
-      setSubmittingReject(true)
-      const res = await rejectDoctorSeatInvitation(rejectingInvitation.id, rejectReason)
+      const res = await rejectInviteMutation.mutateAsync({
+        id: rejectingInvitation.id,
+        reason: rejectReason,
+      })
       toast.success(res.message || 'আমন্ত্রণটি সফলভাবে প্রত্যাখ্যান করা হয়েছে।')
       setRejectModalOpen(false)
       handleCloseModal()
-      await load()
-      await loadInvitations()
       refreshUnreadCount()
       window.dispatchEvent(new Event('notification-read-updated'))
     } catch (err) {
       toast.error(err.response?.data?.message || 'আমন্ত্রণ প্রত্যাখ্যান করতে ব্যর্থ হয়েছে।')
-    } finally {
-      setSubmittingReject(false)
     }
   }
 
-  useEffect(() => { 
-    load()
-    if (isDoctor) {
-      loadInvitations()
-    }
-  }, [isDoctor])
-
-  // Real-time refresh when Reverb pushes a new notification or another tab updates read state
+  // Real-time cross-tab sync when another tab updates read state (Reverb push auto-invalidates ['notifications'])
   useEffect(() => {
     const onLiveUpdate = () => load()
     const onStorage = (e) => {
@@ -186,7 +188,7 @@ export default function NotificationsPage() {
       window.removeEventListener('notification-received', onLiveUpdate)
       window.removeEventListener('storage', onStorage)
     }
-  }, [])
+  }, [load])
 
   // Auto-open notification if navigated from bell dropdown with state
   useEffect(() => {
@@ -205,29 +207,9 @@ export default function NotificationsPage() {
     }
   }, [notifications, location, navigate])
 
-  const loadInvitations = async () => {
-    try {
-      const res = await getDoctorSeatInvitations()
-      const list = res.data || []
-      setSeatInvitations(Array.isArray(list) ? list : [])
-    } catch {
-      // Non-doctor user or invitations unavailable
-    }
-  }
-
-  const load = async () => {
-    try {
-      const res = await getNotifications()
-      const data = res.data?.data
-      setNotifications(data?.data || data || [])
-    } catch {  }
-    finally { setLoading(false) }
-  }
-
   const handleMarkRead = async (id) => {
     try {
-      await markNotificationRead(id)
-      setNotifications(prev => prev.map(n => n.id === id ? { ...n, is_read: true } : n))
+      await markReadMutation.mutateAsync(id)
       refreshUnreadCount()
       window.dispatchEvent(new Event('notification-read-updated'))
       try { localStorage.setItem('notif-sync-broadcast', String(Date.now())) } catch {}
@@ -244,8 +226,7 @@ export default function NotificationsPage() {
 
   const handleMarkAllRead = async () => {
     try {
-      await markAllNotificationsRead()
-      setNotifications(prev => prev.map(n => ({ ...n, is_read: true })))
+      await markAllReadMutation.mutateAsync()
       refreshUnreadCount()
       window.dispatchEvent(new Event('notification-read-updated'))
       try { localStorage.setItem('notif-sync-broadcast', String(Date.now())) } catch {}
@@ -255,11 +236,9 @@ export default function NotificationsPage() {
   const handleAcceptInvitation = async (invitation) => {
     try {
       setRespondingInviteId(invitation.id)
-      const res = await acceptDoctorSeatInvitation(invitation.id)
+      const res = await acceptInviteMutation.mutateAsync(invitation.id)
       toast.success(res.message || 'আমন্ত্রণটি সফলভাবে গৃহীত হয়েছে!')
       handleCloseModal()
-      await load()
-      await loadInvitations()
       refreshUnreadCount()
       window.dispatchEvent(new Event('notification-read-updated'))
     } catch (err) {
@@ -276,11 +255,9 @@ export default function NotificationsPage() {
     }
     try {
       setRespondingInviteId(invitation.id)
-      const res = await rejectDoctorSeatInvitation(invitation.id)
+      const res = await rejectInviteMutation.mutateAsync({ id: invitation.id })
       toast.success(res.message || 'আমন্ত্রণটি প্রত্যাখ্যান করা হয়েছে।')
       handleCloseModal()
-      await load()
-      await loadInvitations()
       refreshUnreadCount()
       window.dispatchEvent(new Event('notification-read-updated'))
     } catch (err) {

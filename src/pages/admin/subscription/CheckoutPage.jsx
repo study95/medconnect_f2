@@ -2,19 +2,23 @@
 import React, { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import {
   getSubscriptionPackages,
-  purchaseSubscription,
   getCheckoutSummary,
   applyCheckoutCoupon,
-  createCheckoutSession,
-  cancelCheckoutSession,
   getCheckoutInvoicePreview,
-  submitManualPayment,
   getDoctorAvailablePlans,
   getHospitalAvailablePlans,
 } from '../../../api/subscriptionApi'
+import {
+  useCreateCheckoutSession,
+  useCancelCheckoutSession,
+  useSubmitManualPayment,
+  usePurchaseLegacySubscription,
+} from '../../../features/subscription/useSubscriptionQueries'
+import { queryKeys } from '../../../lib/queryKeys'
 import { useSubscription } from '../../../context/SubscriptionContext'
 import { useAuth } from '../../../context/AuthContext'
 import {
@@ -140,8 +144,6 @@ export default function CheckoutPage() {
   const cycleParam = searchParams.get('cycle') || 'monthly'
 
   const [isEnterprise, setIsEnterprise] = useState(false)
-  const [loading, setLoading] = useState(true)
-  const [submitting, setSubmitting] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
 
   // Enterprise state
@@ -151,6 +153,15 @@ export default function CheckoutPage() {
   const [appliedCoupon, setAppliedCoupon] = useState('')
   const [couponError, setCouponError] = useState('')
   const [couponLoading, setCouponLoading] = useState(false)
+
+  // TanStack Checkout Mutations
+  const createSessionMutation = useCreateCheckoutSession()
+  const cancelSessionMutation = useCancelCheckoutSession()
+  const submitManualMutation = useSubmitManualPayment()
+  const purchaseLegacyMutation = usePurchaseLegacySubscription()
+  const submitting = createSessionMutation.isPending || purchaseLegacyMutation.isPending
+  const cancellingSession = cancelSessionMutation.isPending
+  const manualSubmitting = submitManualMutation.isPending
   // Two-Pillar payment architecture state:
   // 'online' = Instant gateway checkout (SSLCommerz, bKash Checkout, Nagad Checkout)
   // 'manual' = Corporate / Bank & Mobile deposit settlement with slip & TrxID
@@ -190,7 +201,6 @@ export default function CheckoutPage() {
   const [manualNotes, setManualNotes] = useState('')
   const [slipFile, setSlipFile] = useState(null)
   const [slipPreviewUrl, setSlipPreviewUrl] = useState(null)
-  const [manualSubmitting, setManualSubmitting] = useState(false)
   const [manualSuccessData, setManualSuccessData] = useState(null)
   const [manualErrorMsg, setManualErrorMsg] = useState('')
 
@@ -210,7 +220,6 @@ export default function CheckoutPage() {
   const [invoicePreviewData, setInvoicePreviewData] = useState(null)
   const [invoiceLoading, setInvoiceLoading] = useState(false)
   const [sessionSuccessData, setSessionSuccessData] = useState(null)
-  const [cancellingSession, setCancellingSession] = useState(false)
   const [legalModal, setLegalModal] = useState({ open: false, type: 'subscription' })
 
   // Prevent background scroll when any modal is open
@@ -314,93 +323,102 @@ export default function CheckoutPage() {
     }, 2000)
   }
 
+  const checkoutQuery = useQuery({
+    queryKey: queryKeys.subscription.checkoutSummary(planIdParam || 'auto', billingCycle, appliedCoupon),
+    queryFn: async () => {
+      let targetPlanId = planIdParam
+
+      if (!targetPlanId) {
+        try {
+          const defaultPlanRes = isManager
+            ? await getHospitalAvailablePlans().catch(() => null)
+            : await getDoctorAvailablePlans().catch(() => null)
+          const defaultPlanList = defaultPlanRes?.data || defaultPlanRes || []
+          const defaultTarget = defaultPlanList.find(p => p.tier === 'starter' || Number(p.price_monthly) > 0) || defaultPlanList[0]
+          if (defaultTarget?.id) {
+            targetPlanId = String(defaultTarget.id)
+          }
+        } catch (autoErr) {
+          console.warn('Auto-plan detection note:', autoErr)
+        }
+      }
+
+      if (targetPlanId) {
+        try {
+          const res = await getCheckoutSummary(targetPlanId, billingCycle, appliedCoupon)
+          if (res?.success && res?.data) {
+            return { mode: 'enterprise', summary: res.data, errorMsg: '' }
+          }
+        } catch (err) {
+          const validationMsg = err.response?.data?.errors?.plan_id?.[0] || err.response?.data?.message
+          if (validationMsg) {
+            return { mode: 'error', summary: null, legacyPkg: null, errorMsg: validationMsg }
+          }
+          console.warn('Enterprise summary check note:', err.response?.data?.message || err.message)
+        }
+      }
+
+      // Fallback: Legacy package lookup
+      try {
+        const res = await getSubscriptionPackages()
+        const packages = res.data?.data || []
+        const found = packages.find(p => String(p.id) === String(targetPlanId))
+        if (found) {
+          return { mode: 'legacy', legacyPkg: found, summary: null, errorMsg: '' }
+        }
+        return { mode: 'error', summary: null, legacyPkg: null, errorMsg: 'অনুরোধকৃত সাবস্ক্রিপশন প্যাকেজটি খুঁজে পাওয়া যায়নি।' }
+      } catch {
+        return { mode: 'error', summary: null, legacyPkg: null, errorMsg: 'সাবস্ক্রিপশন প্যাকেজের বিবরণ লোড করা যায়নি। অনুগ্রহ করে পুনরায় চেষ্টা করুন।' }
+      }
+    },
+    staleTime: 15 * 1000,
+    refetchOnWindowFocus: false,
+  })
+
+  const loading = checkoutQuery.isLoading
+  const initCheckout = () => checkoutQuery.refetch()
+
   useEffect(() => {
-    initCheckout()
-  }, [planIdParam, billingCycle])
-
-  const initCheckout = async () => {
-    setLoading(true)
-    setErrorMsg('')
+    const result = checkoutQuery.data
+    if (!result) return
     setCouponError('')
-
-    let targetPlanId = planIdParam
-
-    if (!targetPlanId) {
-      try {
-        const defaultPlanRes = isManager
-          ? await getHospitalAvailablePlans().catch(() => null)
-          : await getDoctorAvailablePlans().catch(() => null)
-        const defaultPlanList = defaultPlanRes?.data || defaultPlanRes || []
-        const defaultTarget = defaultPlanList.find(p => p.tier === 'starter' || Number(p.price_monthly) > 0) || defaultPlanList[0]
-        if (defaultTarget?.id) {
-          targetPlanId = String(defaultTarget.id)
-        }
-      } catch (autoErr) {
-        console.warn('Auto-plan detection note:', autoErr)
+    if (result.mode === 'enterprise' && result.summary) {
+      const data = result.summary
+      setErrorMsg('')
+      setIsEnterprise(true)
+      setSummaryData(data)
+      const isFreeTarget = (data.target_plan?.tier === 'free') || (Number(data.pricing?.total_amount || 0) <= 0)
+      if (isFreeTarget && billingCycle !== 'monthly') {
+        setBillingCycle('monthly')
       }
-    }
-
-    if (targetPlanId) {
-      try {
-        const res = await getCheckoutSummary(targetPlanId, billingCycle, appliedCoupon)
-        if (res?.success && res?.data) {
-          setIsEnterprise(true)
-          setSummaryData(res.data)
-          const isFreeTarget = (res.data.target_plan?.tier === 'free') || (Number(res.data.pricing?.total_amount || 0) <= 0)
-          if (isFreeTarget && billingCycle !== 'monthly') {
-            setBillingCycle('monthly')
-          }
-          if (res.data.entity) {
-            const ent = res.data.entity
-            setBillingAddress(prev => ({
-              ...prev,
-              name: prev.name || ent.name || user?.name || '',
-              company: prev.company || (ent.hospital_type ? ent.name : '') || '',
-              email: prev.email || ent.email || ent.official_email || user?.email || '',
-              phone: prev.phone || ent.phone || ent.hotline || user?.phone || '',
-              address: prev.address || ent.address || '',
-              city: prev.city || ent.city || 'ঢাকা',
-              country: 'বাংলাদেশ',
-            }))
-          }
-          const hasOnline = (res.data.online_payment_enabled !== false) && (!res.data.enabled_gateways || res.data.enabled_gateways.some(g => ['sslcommerz', 'bkash_checkout', 'nagad_pg', 'bkash', 'nagad'].includes(g)))
-          const hasManual = res.data.manual_payment_settings?.enabled !== false
-          if (!hasOnline && hasManual) {
-            setPaymentMode('manual')
-          } else if (hasOnline) {
-            setPaymentMode('online')
-          }
-          setLoading(false)
-          return
-        }
-      } catch (err) {
-        const validationMsg = err.response?.data?.errors?.plan_id?.[0] || err.response?.data?.message
-        if (validationMsg) {
-          setErrorMsg(validationMsg)
-          setLoading(false)
-          return
-        }
-        console.warn('Enterprise summary check note:', err.response?.data?.message || err.message)
+      if (data.entity) {
+        const ent = data.entity
+        setBillingAddress(prev => ({
+          ...prev,
+          name: prev.name || ent.name || user?.name || '',
+          company: prev.company || (ent.hospital_type ? ent.name : '') || '',
+          email: prev.email || ent.email || ent.official_email || user?.email || '',
+          phone: prev.phone || ent.phone || ent.hotline || user?.phone || '',
+          address: prev.address || ent.address || '',
+          city: prev.city || ent.city || 'ঢাকা',
+          country: 'বাংলাদেশ',
+        }))
       }
-    }
-
-    // Fallback: Legacy package lookup
-    try {
-      const res = await getSubscriptionPackages()
-      const packages = res.data?.data || []
-      const found = packages.find(p => String(p.id) === String(targetPlanId))
-      if (found) {
-        setIsEnterprise(false)
-        setLegacyPkg(found)
-      } else {
-        setErrorMsg('অনুরোধকৃত সাবস্ক্রিপশন প্যাকেজটি খুঁজে পাওয়া যায়নি।')
+      const hasOnline = (data.online_payment_enabled !== false) && (!data.enabled_gateways || data.enabled_gateways.some(g => ['sslcommerz', 'bkash_checkout', 'nagad_pg', 'bkash', 'nagad'].includes(g)))
+      const hasManual = data.manual_payment_settings?.enabled !== false
+      if (!hasOnline && hasManual) {
+        setPaymentMode('manual')
+      } else if (hasOnline) {
+        setPaymentMode('online')
       }
-    } catch (legacyErr) {
-      setErrorMsg('সাবস্ক্রিপশন প্যাকেজের বিবরণ লোড করা যায়নি। অনুগ্রহ করে পুনরায় চেষ্টা করুন।')
-    } finally {
-      setLoading(false)
+    } else if (result.mode === 'legacy' && result.legacyPkg) {
+      setErrorMsg('')
+      setIsEnterprise(false)
+      setLegacyPkg(result.legacyPkg)
+    } else if (result.errorMsg) {
+      setErrorMsg(result.errorMsg)
     }
-  }
+  }, [checkoutQuery.data])
 
   // Handle Enterprise Coupon
   const handleApplyCoupon = async (e) => {
@@ -480,14 +498,12 @@ export default function CheckoutPage() {
       return
     }
 
-    setSubmitting(true)
     setErrorMsg('')
 
     try {
       const selectedPlanId = parseInt(planIdParam, 10) || summaryData?.target_plan?.id || summaryData?.plan?.id
       if (!selectedPlanId) {
         setErrorMsg('কোন সাবস্ক্রিপশন প্ল্যান নির্বাচিত হয়নি। অনুগ্রহ করে পুনরায় প্যাকেজ নির্বাচন করুন।')
-        setSubmitting(false)
         return
       }
 
@@ -504,7 +520,7 @@ export default function CheckoutPage() {
         },
       }
 
-      const res = await createCheckoutSession(payload)
+      const res = await createSessionMutation.mutateAsync(payload)
       if (res?.success && res?.data) {
         const redirectUrl = res.data.redirect_url || res.data.bkashURL || res.data.gateway_result?.bkashURL || res.data.gateway_result?.redirect_url
         if (redirectUrl) {
@@ -555,8 +571,6 @@ export default function CheckoutPage() {
 
       setErrorMsg(msg)
       window.scrollTo({ top: 0, behavior: 'smooth' })
-    } finally {
-      setSubmitting(false)
     }
   }
 
@@ -565,9 +579,8 @@ export default function CheckoutPage() {
     if (!sessionSuccessData?.session_id) return
     if (!window.confirm('আপনি কি নিশ্চিত যে অপেক্ষমাণ চেকআউট সেশনটি বাতিল করতে চান?')) return
 
-    setCancellingSession(true)
     try {
-      const res = await cancelCheckoutSession(sessionSuccessData.session_id)
+      const res = await cancelSessionMutation.mutateAsync(sessionSuccessData.session_id)
       if (res?.success) {
         alert('চেকআউট সেশন বাতিল করা হয়েছে।')
         setSessionSuccessData(null)
@@ -575,8 +588,6 @@ export default function CheckoutPage() {
       }
     } catch (err) {
       alert('সেশন বাতিল করা ব্যর্থ হয়েছে: ' + (err.response?.data?.message || 'ত্রুটি'))
-    } finally {
-      setCancellingSession(false)
     }
   }
 
@@ -617,14 +628,12 @@ export default function CheckoutPage() {
       return
     }
 
-    setManualSubmitting(true)
     setManualErrorMsg('')
 
     try {
       const selectedPlanId = parseInt(planIdParam, 10) || summaryData?.target_plan?.id || summaryData?.plan?.id
       if (!selectedPlanId) {
         setManualErrorMsg('কোন সাবস্ক্রিপশন প্ল্যান পাওয়া যায়নি। অনুগ্রহ করে পুনরায় প্যাকেজ নির্বাচন করুন।')
-        setManualSubmitting(false)
         return
       }
 
@@ -655,7 +664,7 @@ export default function CheckoutPage() {
       }
       formData.append('slip_image', slipFile)
 
-      const res = await submitManualPayment(formData)
+      const res = await submitManualMutation.mutateAsync(formData)
       if (res?.success) {
         setManualSuccessData(res.data)
         initCheckout()
@@ -694,8 +703,6 @@ export default function CheckoutPage() {
       setManualErrorMsg(msg)
       toast.error(msg, { id: 'manual-pay-error', duration: 5000 })
       window.scrollTo({ top: 0, behavior: 'smooth' })
-    } finally {
-      setManualSubmitting(false)
     }
   }
 
@@ -711,9 +718,8 @@ export default function CheckoutPage() {
       return
     }
 
-    setSubmitting(true)
     try {
-      await purchaseSubscription({
+      await purchaseLegacyMutation.mutateAsync({
         package_id: legacyPkg.id,
         payment_method: paymentMethod,
         payment_reference: legacyPaymentRef.trim(),
@@ -723,8 +729,6 @@ export default function CheckoutPage() {
       setLegacyShowSuccess(true)
     } catch (err) {
       alert(err.response?.data?.message || 'সাবস্ক্রিপশন সম্পন্ন করতে ব্যর্থ হয়েছে।')
-    } finally {
-      setSubmitting(false)
     }
   }
 

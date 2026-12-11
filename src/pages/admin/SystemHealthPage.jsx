@@ -1,5 +1,9 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react'
-import { getSystemTelemetry, getMonitoringSsoTicket } from '../../api/adminApi'
+import React, { useState, useEffect } from 'react'
+import {
+  useSystemTelemetryQuery,
+  useProbeSystemTelemetryMutation,
+  useMonitoringSsoTicketMutation,
+} from '../../features/system/useAdminSystemQueries'
 import { AdminContentSkeleton } from '../../components/common/Skeletons'
 import {
   Activity,
@@ -31,14 +35,9 @@ import toast from 'react-hot-toast'
 import { safeHttpUrl } from '../../utils/sanitizeHtml'
 
 export default function SystemHealthPage() {
-  const [telemetry, setTelemetry] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
-  const [openingPulse, setOpeningPulse] = useState(false)
-  const [openingHorizon, setOpeningHorizon] = useState(false)
   const [pollInterval, setPollInterval] = useState(10) // seconds (10s default)
   const [isTabVisible, setIsTabVisible] = useState(true)
-  const [lastFetchTime, setLastFetchTime] = useState(null)
+  const [openingService, setOpeningService] = useState(null)
 
   // Smart Tab-Visibility tracking to prevent idle background CPU consumption
   useEffect(() => {
@@ -49,46 +48,50 @@ export default function SystemHealthPage() {
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange)
   }, [])
 
-  // Fetch telemetry
-  const fetchTelemetry = useCallback(async (forceRefresh = false) => {
+  const {
+    telemetry,
+    dataUpdatedAt,
+    isLoading: loading,
+    isFetching,
+    isError,
+    refetch: refetchTelemetry,
+  } = useSystemTelemetryQuery(pollInterval, isTabVisible)
+
+  const probeMutation = useProbeSystemTelemetryMutation()
+  const ssoMutation = useMonitoringSsoTicketMutation()
+
+  const refreshing = probeMutation.isPending || isFetching
+  const openingPulse = openingService === 'pulse' && ssoMutation.isPending
+  const openingHorizon = openingService === 'horizon' && ssoMutation.isPending
+  const lastFetchTime = dataUpdatedAt ? new Date(dataUpdatedAt) : null
+
+  useEffect(() => {
+    if (isError) {
+      toast.error('Could not retrieve telemetry data. Check server connection.', {
+        id: 'telemetry-error',
+      })
+    }
+  }, [isError])
+
+  const fetchTelemetry = async (forceRefresh = false) => {
     try {
-      if (forceRefresh) setRefreshing(true)
-      const res = await getSystemTelemetry(forceRefresh ? { force_refresh: 1 } : {})
-      if (res.data?.success && res.data?.data) {
-        setTelemetry(res.data.data)
-        setLastFetchTime(new Date())
+      if (forceRefresh) {
+        await probeMutation.mutateAsync()
+      } else {
+        await refetchTelemetry()
       }
     } catch (err) {
       console.error('Failed to fetch telemetry:', err)
       toast.error('Could not retrieve telemetry data. Check server connection.')
-    } finally {
-      setLoading(false)
-      setRefreshing(false)
     }
-  }, [])
-
-  // Initial fetch
-  useEffect(() => {
-    fetchTelemetry(false)
-  }, [fetchTelemetry])
-
-  // Smart Polling Timer (respects pollInterval & tab visibility)
-  useEffect(() => {
-    if (pollInterval <= 0 || !isTabVisible) return
-
-    const timer = setInterval(() => {
-      fetchTelemetry(false)
-    }, pollInterval * 1000)
-
-    return () => clearInterval(timer)
-  }, [pollInterval, isTabVisible, fetchTelemetry])
+  }
 
   // Open external Laravel Pulse via Cryptographic SSO Ticket
   const handleOpenPulse = async () => {
     if (openingPulse) return
-    setOpeningPulse(true)
+    setOpeningService('pulse')
     try {
-      const res = await getMonitoringSsoTicket('pulse')
+      const res = await ssoMutation.mutateAsync('pulse')
       const safeSsoUrl = safeHttpUrl(res.data?.sso_url)
       if (safeSsoUrl) {
         window.open(safeSsoUrl, '_blank', 'noopener,noreferrer')
@@ -99,16 +102,16 @@ export default function SystemHealthPage() {
     } catch (err) {
       toast.error(err.response?.data?.message || 'Access restricted to super administrators.')
     } finally {
-      setOpeningPulse(false)
+      setOpeningService(null)
     }
   }
 
   // Open external Laravel Horizon via Cryptographic SSO Ticket
   const handleOpenHorizon = async () => {
     if (openingHorizon) return
-    setOpeningHorizon(true)
+    setOpeningService('horizon')
     try {
-      const res = await getMonitoringSsoTicket('horizon')
+      const res = await ssoMutation.mutateAsync('horizon')
       const safeSsoUrl = safeHttpUrl(res.data?.sso_url)
       if (safeSsoUrl) {
         window.open(safeSsoUrl, '_blank', 'noopener,noreferrer')
@@ -119,7 +122,7 @@ export default function SystemHealthPage() {
     } catch (err) {
       toast.error(err.response?.data?.message || 'Access restricted to super administrators.')
     } finally {
-      setOpeningHorizon(false)
+      setOpeningService(null)
     }
   }
 

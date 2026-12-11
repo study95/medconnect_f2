@@ -1,20 +1,20 @@
-import { useState, useRef, useEffect, useCallback } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import {
   Building2, Search, Filter, Phone, MapPin, 
   Clock, ShieldAlert, CheckCircle2, AlertTriangle, Trash2, 
   RefreshCw, ChevronLeft, ChevronRight, ExternalLink,
   Store, ShieldCheck, X, FileText, Eye, CheckCircle, AlertCircle
 } from 'lucide-react'
+import { getAdminPharmacyDocumentBlob } from '../../api/pharmacyApi'
 import {
-  getAdminPharmacies,
-  getAdminPharmacyStats,
-  verifyAdminPharmacy,
-  rejectAdminPharmacy,
-  updateAdminPharmacyStatus,
-  deleteAdminPharmacy,
-  getAdminPharmacyDocumentBlob
-} from '../../api/pharmacyApi'
-import { getDistricts } from '../../api/locationApi'
+  useAdminPharmacies,
+  useAdminPharmacyStats,
+  useAllDistrictsFilterOptions,
+  useVerifyAdminPharmacy,
+  useRejectAdminPharmacy,
+  useDeleteAdminPharmacy,
+} from '../../features/directories/useAdminDirectoryQueries'
+import useDebounce from '../../hooks/useDebounce'
 import { useAuth } from '../../context/AuthContext'
 import ListToolbar from '../../components/admin/ListToolbar'
 import TableFooter from '../../components/admin/TableFooter'
@@ -29,38 +29,61 @@ const toBn = (str) => str !== null && str !== undefined && str !== '' ? String(s
 export default function AdminPharmaciesPage() {
   const { user } = useAuth()
 
-  // Data States
-  const [pharmacies, setPharmacies] = useState([])
-  const [stats, setStats] = useState({ total: 0, pending: 0, active: 0, rejected: 0, verified: 0, open_24h: 0 })
-  const [loading, setLoading] = useState(true)
-  const [statsLoading, setStatsLoading] = useState(true)
-  const [districts, setDistricts] = useState([])
-
   // Filters & Pagination
   const [search, setSearch] = useState('')
+  const debouncedSearch = useDebounce(search, 250)
   const [statusFilter, setStatusFilter] = useState('all') // 'all', 'pending', 'active', 'rejected'
   const [districtFilter, setDistrictFilter] = useState('')
   const [page, setPage] = useState(1)
   const [perPage, setPerPage] = useState(15)
-  const [pagination, setPagination] = useState({ total: 0, from: 0, to: 0, lastPage: 1 })
 
   // Action Modals State
   const [verifyTarget, setVerifyTarget] = useState(null)
-  const [verifying, setVerifying] = useState(false)
 
   const [rejectTarget, setRejectTarget] = useState(null)
   const [rejectionReason, setRejectionReason] = useState('')
-  const [rejecting, setRejecting] = useState(false)
   const [rejectError, setRejectError] = useState('')
 
   const [deleteTarget, setDeleteTarget] = useState(null)
-  const [deleting, setDeleting] = useState(false)
 
   // Document Inspection Viewer Modal
   const [docViewer, setDocViewer] = useState(null) // { pharmacyId, pharmacyName, docType, title }
   const [docBlob, setDocBlob] = useState(null) // { url, type }
   const [docLoading, setDocLoading] = useState(false)
   const [docError, setDocError] = useState(null)
+
+  // Cached Districts filter options
+  const { districts } = useAllDistrictsFilterOptions()
+
+  const queryParams = useMemo(() => ({
+    page,
+    per_page: perPage,
+    search: debouncedSearch.trim() || undefined,
+    status: statusFilter !== 'all' ? statusFilter : undefined,
+    district_id: districtFilter || undefined,
+  }), [page, perPage, debouncedSearch, statusFilter, districtFilter])
+
+  const {
+    pharmacies,
+    pagination,
+    isLoading: loading,
+    isFetching,
+    refetch: fetchPharmacies,
+  } = useAdminPharmacies(queryParams)
+
+  const {
+    stats,
+    isLoading: statsLoading,
+    refetch: fetchStats,
+  } = useAdminPharmacyStats()
+
+  const verifyMutation = useVerifyAdminPharmacy()
+  const rejectMutation = useRejectAdminPharmacy()
+  const deleteMutation = useDeleteAdminPharmacy()
+
+  const verifying = verifyMutation.isPending
+  const rejecting = rejectMutation.isPending
+  const deleting = deleteMutation.isPending
 
   // Fetch private document safely as authenticated Blob
   useEffect(() => {
@@ -110,72 +133,15 @@ export default function AdminPharmaciesPage() {
     setDocError(null)
   }
 
-  // Load Districts on mount
-  useEffect(() => {
-    getDistricts().then(res => setDistricts(res.data?.data || [])).catch(() => {})
-  }, [])
-
-  // Fetch Stats
-  const fetchStats = useCallback(async () => {
-    setStatsLoading(true)
-    try {
-      const res = await getAdminPharmacyStats()
-      if (res.data?.success) {
-        setStats(res.data.data)
-      }
-    } catch {} finally {
-      setStatsLoading(false)
-    }
-  }, [])
-
-  // Fetch Pharmacies
-  const fetchPharmacies = useCallback(async () => {
-    setLoading(true)
-    try {
-      const params = {
-        page,
-        per_page: perPage,
-        search: search.trim() || undefined,
-        status: statusFilter !== 'all' ? statusFilter : undefined,
-        district_id: districtFilter || undefined,
-      }
-      const res = await getAdminPharmacies(params)
-      if (res.data?.success) {
-        setPharmacies(res.data.data.data || [])
-        setPagination({
-          total: res.data.data.total,
-          from: res.data.data.from,
-          to: res.data.data.to,
-          lastPage: res.data.data.last_page,
-        })
-      }
-    } catch {} finally {
-      setLoading(false)
-    }
-  }, [page, perPage, search, statusFilter, districtFilter])
-
-  useEffect(() => {
-    fetchStats()
-  }, [fetchStats])
-
-  useEffect(() => {
-    fetchPharmacies()
-  }, [fetchPharmacies])
-
   // Handle Verify Pharmacy
   const confirmVerify = async () => {
     if (!verifyTarget) return
-    setVerifying(true)
     try {
-      const res = await verifyAdminPharmacy(verifyTarget.id)
+      const res = await verifyMutation.mutateAsync(verifyTarget.id)
       if (res.data?.success) {
         setVerifyTarget(null)
-        fetchPharmacies()
-        fetchStats()
       }
-    } catch {} finally {
-      setVerifying(false)
-    }
+    } catch {}
   }
 
   // Handle Reject Pharmacy
@@ -185,37 +151,30 @@ export default function AdminPharmaciesPage() {
       setRejectError('বাতিল বা সংশোধনের কারণ উল্লেখ করুন।')
       return
     }
-    setRejecting(true)
     setRejectError('')
     try {
-      const res = await rejectAdminPharmacy(rejectTarget.id, { reason: rejectionReason.trim() })
+      const res = await rejectMutation.mutateAsync({
+        id: rejectTarget.id,
+        data: { reason: rejectionReason.trim() },
+      })
       if (res.data?.success) {
         setRejectTarget(null)
         setRejectionReason('')
-        fetchPharmacies()
-        fetchStats()
       }
     } catch (err) {
       setRejectError(err.response?.data?.message || 'বাতিলকরণ ব্যর্থ হয়েছে।')
-    } finally {
-      setRejecting(false)
     }
   }
 
   // Handle Delete Pharmacy
   const confirmDelete = async () => {
     if (!deleteTarget) return
-    setDeleting(true)
     try {
-      const res = await deleteAdminPharmacy(deleteTarget.id)
+      const res = await deleteMutation.mutateAsync(deleteTarget.id)
       if (res.data?.success) {
         setDeleteTarget(null)
-        fetchPharmacies()
-        fetchStats()
       }
-    } catch {} finally {
-      setDeleting(false)
-    }
+    } catch {}
   }
 
   return (
@@ -320,11 +279,12 @@ export default function AdminPharmaciesPage() {
             <button
               type="button"
               onClick={() => { fetchPharmacies(); fetchStats() }}
+              disabled={isFetching}
               className="btn btn-outline-secondary"
               title="রিফ্রেশ করুন"
               style={{ height: 40, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
             >
-              <RefreshCw size={16} />
+              <RefreshCw size={16} className={isFetching ? 'animate-spin' : ''} />
             </button>
           </div>
         </div>

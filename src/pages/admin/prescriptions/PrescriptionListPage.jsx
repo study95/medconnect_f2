@@ -102,7 +102,7 @@ export default function PrescriptionListPage() {
     isFetching,
     refetch,
   } = useQuery({
-    queryKey: ['admin', 'prescriptions', { doctorScopeId, doctorFilter, sourceTypeFilter, dateFrom, dateTo }],
+    queryKey: queryKeys.prescriptions.list({ doctorScopeId, doctorFilter, sourceTypeFilter, dateFrom, dateTo }),
     queryFn: async () => {
       const params = { per_page: 200 }
       if (doctorFilter) params.doctor_id = doctorFilter

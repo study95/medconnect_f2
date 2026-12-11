@@ -22,8 +22,14 @@ import {
   XCircle,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
-import axiosInstance from '../../api/axiosInstance'
 import agentRecruitmentApi from '../../api/agentRecruitmentApi'
+import {
+  useAgentCareerInfoQuery,
+  usePublicDivisions,
+  usePublicDistricts,
+  usePublicUpazilas,
+  useSubmitAgentApplicationMutation,
+} from '../../features/directories/usePublicDirectoryQueries'
 import TurnstileWidget, { isTurnstileEnabled } from '../../components/common/TurnstileWidget'
 import HeroBottomWave from '../../components/common/HeroBottomWave'
 
@@ -46,16 +52,12 @@ export default function AgentCareerPortalPage({ defaultTab = 'apply' }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const activeTab = searchParams.get('tab') || defaultTab
 
-  const [careerInfo, setCareerInfo] = useState(null)
+  const { careerInfo } = useAgentCareerInfoQuery()
+  const submitAppMutation = useSubmitAgentApplicationMutation()
+  const submitting = submitAppMutation.isPending
   const [step, setStep] = useState(1)
-  const [submitting, setSubmitting] = useState(false)
   const [submittedResult, setSubmittedResult] = useState(null)
   const [copiedCode, setCopiedCode] = useState(false)
-
-  // Location cascades
-  const [divisions, setDivisions] = useState([])
-  const [districts, setDistricts] = useState([])
-  const [upazilas, setUpazilas] = useState([])
 
   // Mobile OTP Gate State (Step 0 before unlocking 4-step application form)
   const [otpVerified, setOtpVerified] = useState(false)
@@ -140,36 +142,10 @@ export default function AgentCareerPortalPage({ defaultTab = 'apply' }) {
   const [trackResult, setTrackResult] = useState(null)
   const [trackError, setTrackError] = useState(null)
 
-  useEffect(() => {
-    agentRecruitmentApi.getCareerInfo().then((r) => setCareerInfo(r?.data || null)).catch(() => {})
-    axiosInstance.get('/v1/divisions').then((r) => {
-      const list = r.data?.data || r.data || []
-      setDivisions(Array.isArray(list) ? list : [])
-    }).catch(() => {})
-  }, [])
-
-  useEffect(() => {
-    if (!form.division_id) {
-      setDistricts([])
-      setUpazilas([])
-      return
-    }
-    axiosInstance.get('/v1/districts', { params: { division_id: form.division_id } }).then((r) => {
-      const list = r.data?.data || r.data || []
-      setDistricts(Array.isArray(list) ? list : [])
-    }).catch(() => {})
-  }, [form.division_id])
-
-  useEffect(() => {
-    if (!form.district_id) {
-      setUpazilas([])
-      return
-    }
-    axiosInstance.get('/v1/upazilas', { params: { district_id: form.district_id } }).then((r) => {
-      const list = r.data?.data || r.data || []
-      setUpazilas(Array.isArray(list) ? list : [])
-    }).catch(() => {})
-  }, [form.district_id])
+  // Cached Location Cascades (shared across public pages)
+  const { divisions } = usePublicDivisions()
+  const { districts } = usePublicDistricts(form.division_id)
+  const { upazilas } = usePublicUpazilas(form.district_id)
 
   useEffect(() => {
     if (otpCooldown <= 0) return
@@ -359,9 +335,8 @@ export default function AgentCareerPortalPage({ defaultTab = 'apply' }) {
     if (files.cv) fd.append('cv', files.cv)
     if (turnstileToken) fd.append('cf_turnstile_response', turnstileToken)
 
-    setSubmitting(true)
     try {
-      const res = await agentRecruitmentApi.submitApplication(fd)
+      const res = await submitAppMutation.mutateAsync(fd)
       setSubmittedResult(res.data)
       toast.success(res.message || 'আবেদন সফলভাবে জমা হয়েছে!')
     } catch (err) {
@@ -375,7 +350,6 @@ export default function AgentCareerPortalPage({ defaultTab = 'apply' }) {
       const msg = errData?.message || Object.values(errData?.errors || {})?.[0]?.[0] || 'আবেদন জমা দেওয়া সম্ভব হয়নি।'
       toast.error(msg)
     } finally {
-      setSubmitting(false)
       setTurnstileToken('')
       setTurnstileResetKey((k) => k + 1)
     }

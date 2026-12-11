@@ -3,23 +3,22 @@ import React, { useState, useEffect, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  getHospitalBillingOverview,
-  getHospitalAvailablePlans,
-  previewHospitalPlanChange,
-  cancelHospitalBillingSubscription,
-  allocateHospitalDoctorSeat,
-  revokeHospitalDoctorSeat,
-  emailHospitalInvoice,
-  getHospitalSeatSummary,
-  getHospitalAllocatedDoctors,
   getHospitalEligibleDoctors,
-  getHospitalSeatInvitations,
-  sendHospitalDoctorInvitation,
-  cancelHospitalDoctorInvitation,
-  revokeHospitalDoctorSeatRecord,
-  getHospitalSeatHistory
 } from '../../../api/subscriptionApi'
-import { getDoctors } from '../../../api/doctorApi'
+import {
+  useHospitalBillingOverview,
+  useHospitalAvailablePlans,
+  useHospitalSeatSummary,
+  useHospitalSeatInvitations,
+  useHospitalAllocatedDoctors,
+  useHospitalSeatHistory,
+  useAllocateHospitalDoctorSeat,
+  useSendHospitalDoctorInvitation,
+  useCancelHospitalDoctorInvitation,
+  useRevokeHospitalDoctorSeatRecord,
+  useCancelHospitalBillingSubscription,
+  useEmailHospitalInvoice,
+} from '../../../features/subscription/useSubscriptionQueries'
 import {
   Building2, Users, Check, AlertTriangle, Clock, Zap, Shield,
   RefreshCw, Lock, FileText, Calendar, Info, AlertCircle,
@@ -33,9 +32,6 @@ import '../../../styles/hospital-subscription.css'
 
 export default function HospitalSubscriptionExperiencePage() {
   const navigate = useNavigate()
-  const [overview, setOverview] = useState(null)
-  const [plans, setPlans] = useState([])
-  const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [billingCycle, setBillingCycle] = useState('monthly') // 'monthly' | 'annual'
 
@@ -46,10 +42,40 @@ export default function HospitalSubscriptionExperiencePage() {
 
   // Doctor Seat Management states (Phase 6)
   const [searchParams, setSearchParams] = useSearchParams()
-  const [seatSummary, setSeatSummary] = useState(null)
   const [seatTab, setSeatTab] = useState(() => searchParams.get('tab') || 'roster') // 'roster' | 'invitations' | 'history'
-  const [invitations, setInvitations] = useState([])
   const [invitationsFilter, setInvitationsFilter] = useState(() => searchParams.get('inv_filter') || 'all')
+
+  // TanStack Query hooks (keys match AuthContext.jsx WebSocket invalidations)
+  const {
+    overview,
+    isLoading: overviewLoading,
+    isError: overviewError,
+    error: overviewErrObj,
+    refetch: refetchOverview,
+  } = useHospitalBillingOverview()
+
+  const {
+    plans,
+    isLoading: plansLoading,
+    refetch: refetchPlans,
+  } = useHospitalAvailablePlans()
+
+  const { seatSummary, refetch: refetchSeatSummary } = useHospitalSeatSummary()
+  const { invitations, refetch: refetchInvitations } = useHospitalSeatInvitations()
+  const { liveAllocatedDoctors, refetch: refetchAllocatedDoctors } = useHospitalAllocatedDoctors()
+  const { seatHistory, isLoading: loadingHistory, refetch: refetchSeatHistory } = useHospitalSeatHistory(seatTab === 'history')
+
+  const allocateSeatMutation = useAllocateHospitalDoctorSeat()
+  const sendInviteMutation = useSendHospitalDoctorInvitation()
+  const cancelInviteMutation = useCancelHospitalDoctorInvitation()
+  const revokeSeatMutation = useRevokeHospitalDoctorSeatRecord()
+  const cancelSubMutation = useCancelHospitalBillingSubscription()
+  const emailInvoiceMutation = useEmailHospitalInvoice()
+
+  const loading = overviewLoading || plansLoading
+  const allocatingSeat = allocateSeatMutation.isPending || sendInviteMutation.isPending
+  const revokingSeat = revokeSeatMutation.isPending
+  const cancellingSub = cancelSubMutation.isPending
 
   const isSyncingFromUrlRef = useRef(false)
   const prevParamsRef = useRef(searchParams.toString())
@@ -92,10 +118,7 @@ export default function HospitalSubscriptionExperiencePage() {
   }, [invitationNotes])
   const isInvitationOverLimit = invitationWordCount > 250
   const [cancellingInvitationId, setCancellingInvitationId] = useState(null)
-  const [seatHistory, setSeatHistory] = useState([])
-  const [loadingHistory, setLoadingHistory] = useState(false)
   const [revokeReason, setRevokeReason] = useState('')
-  const [liveAllocatedDoctors, setLiveAllocatedDoctors] = useState(null)
 
   const [showAllocateModal, setShowAllocateModal] = useState(false)
   const [selectedDoctor, setSelectedDoctor] = useState(null)
@@ -108,45 +131,36 @@ export default function HospitalSubscriptionExperiencePage() {
   const [searchingDoctors, setSearchingDoctors] = useState(false)
   const [hasSearchedDoctorId, setHasSearchedDoctorId] = useState(false)
   const [doctorSearchFeedback, setDoctorSearchFeedback] = useState(null)
-  const [allocatingSeat, setAllocatingSeat] = useState(false)
   const [doctorToRevoke, setDoctorToRevoke] = useState(null)
-  const [revokingSeat, setRevokingSeat] = useState(false)
 
   // Subscription Cancellation Modal
   const [showCancelModal, setShowCancelModal] = useState(false)
-  const [cancellingSub, setCancellingSub] = useState(false)
 
   // Invoices actions
   const [emailingInvoiceId, setEmailingInvoiceId] = useState(null)
+
+  useEffect(() => {
+    if (overviewError) {
+      setActionFeedback({
+        type: 'error',
+        text: overviewErrObj?.response?.data?.message || 'Failed to load institutional billing details. Please try again.'
+      })
+    }
+  }, [overviewError, overviewErrObj])
 
   const loadData = async (isRefresh = false) => {
     const startTime = Date.now()
     try {
       if (isRefresh) setRefreshing(true)
-      else setLoading(true)
-
-      const [overviewRes, plansRes, summaryRes, invitationsRes, allocatedDocsRes] = await Promise.all([
-        getHospitalBillingOverview(),
-        getHospitalAvailablePlans(),
-        getHospitalSeatSummary().catch(() => null),
-        getHospitalSeatInvitations().catch(() => null),
-        getHospitalAllocatedDoctors().catch(() => null)
-      ])
-      setOverview(overviewRes.data)
-      setPlans(plansRes.data || [])
-
-      if (summaryRes?.data?.summary) {
-        setSeatSummary(summaryRes.data.summary)
-      }
-      if (invitationsRes?.data) {
-        const invList = Array.isArray(invitationsRes.data?.data)
-          ? invitationsRes.data.data
-          : (Array.isArray(invitationsRes.data) ? invitationsRes.data : [])
-        setInvitations(invList)
-      }
-      if (allocatedDocsRes?.data) {
-        setLiveAllocatedDoctors(Array.isArray(allocatedDocsRes.data) ? allocatedDocsRes.data : null)
-      }
+      const tasks = [
+        refetchOverview(),
+        refetchPlans(),
+        refetchSeatSummary(),
+        refetchInvitations(),
+        refetchAllocatedDoctors(),
+      ]
+      if (seatTab === 'history') tasks.push(refetchSeatHistory())
+      await Promise.all(tasks)
       if (isRefresh) {
         setActionFeedback({
           type: 'success',
@@ -157,42 +171,16 @@ export default function HospitalSubscriptionExperiencePage() {
       console.error('Failed to load hospital billing data:', err)
       setActionFeedback({
         type: 'error',
-        text: err.response?.data?.message || 'Failed to load institutional billing details. Please try again.'
+        text: err?.response?.data?.message || 'Failed to load institutional billing details. Please try again.'
       })
     } finally {
       const elapsed = Date.now() - startTime
       const remaining = isRefresh ? Math.max(0, 600 - elapsed) : 0
       setTimeout(() => {
-        setLoading(false)
         setRefreshing(false)
       }, remaining)
     }
   }
-
-  const loadSeatHistory = async () => {
-    try {
-      setLoadingHistory(true)
-      const res = await getHospitalSeatHistory({ per_page: 30 })
-      const historyList = Array.isArray(res?.data?.data)
-        ? res.data.data
-        : (Array.isArray(res?.data) ? res.data : [])
-      setSeatHistory(historyList)
-    } catch (err) {
-      console.error('Failed to load seat history:', err)
-    } finally {
-      setLoadingHistory(false)
-    }
-  }
-
-  useEffect(() => {
-    loadData()
-  }, [])
-
-  useEffect(() => {
-    if (seatTab === 'history') {
-      loadSeatHistory()
-    }
-  }, [seatTab])
 
   // Auto-dismiss feedback after 6 seconds
   useEffect(() => {
@@ -288,9 +276,8 @@ export default function HospitalSubscriptionExperiencePage() {
     }
 
     try {
-      setAllocatingSeat(true)
       if (allocationMode === 'direct') {
-        const res = await allocateHospitalDoctorSeat(selectedDoctor.id)
+        const res = await allocateSeatMutation.mutateAsync(selectedDoctor.id)
         setActionFeedback({
           type: 'success',
           text: res.message || `ডাঃ ${selectedDoctor.name}-কে সরাসরি হাসপাতালের সক্রিয় রোস্টারে সিট বরাদ্দ দেওয়া হয়েছে!`
@@ -306,7 +293,7 @@ export default function HospitalSubscriptionExperiencePage() {
           return
         }
 
-        const res = await sendHospitalDoctorInvitation({
+        const res = await sendInviteMutation.mutateAsync({
           doctor_id: selectedDoctor.id,
           notes: invitationNotes.trim() || undefined
         })
@@ -318,14 +305,11 @@ export default function HospitalSubscriptionExperiencePage() {
       }
       setShowAllocateModal(false)
       setSelectedDoctor(null)
-      loadData(true)
     } catch (err) {
       setActionFeedback({
         type: 'error',
         text: err.response?.data?.message || 'ডাক্তার সিট বরাদ্দ/আমন্ত্রণ পাঠাতে ব্যর্থ হয়েছে। অনুগ্রহ করে পুনরায় চেষ্টা করুন।'
       })
-    } finally {
-      setAllocatingSeat(false)
     }
   }
 
@@ -333,12 +317,11 @@ export default function HospitalSubscriptionExperiencePage() {
   const handleCancelInvitation = async (invitationId) => {
     try {
       setCancellingInvitationId(invitationId)
-      await cancelHospitalDoctorInvitation(invitationId)
+      await cancelInviteMutation.mutateAsync(invitationId)
       setActionFeedback({
         type: 'info',
         text: 'Doctor seat invitation cancelled successfully. Reserved quota restored.'
       })
-      loadData(true)
     } catch (err) {
       setActionFeedback({
         type: 'error',
@@ -360,8 +343,7 @@ export default function HospitalSubscriptionExperiencePage() {
       return
     }
     try {
-      setRevokingSeat(true)
-      await revokeHospitalDoctorSeatRecord({
+      await revokeSeatMutation.mutateAsync({
         doctor_id: doctorToRevoke.id,
         reason: revokeReason.trim()
       })
@@ -371,41 +353,34 @@ export default function HospitalSubscriptionExperiencePage() {
       })
       setDoctorToRevoke(null)
       setRevokeReason('')
-      loadData(true)
     } catch (err) {
       setActionFeedback({
         type: 'error',
         text: err.response?.data?.message || 'Failed to revoke doctor seat.'
       })
-    } finally {
-      setRevokingSeat(false)
     }
   }
 
   const handleConfirmCancelSub = async () => {
     try {
-      setCancellingSub(true)
-      await cancelHospitalBillingSubscription(false)
+      await cancelSubMutation.mutateAsync(false)
       setActionFeedback({
         type: 'info',
         text: 'Institutional subscription cancellation scheduled for the end of the billing cycle.'
       })
       setShowCancelModal(false)
-      loadData(true)
     } catch (err) {
       setActionFeedback({
         type: 'error',
         text: err.response?.data?.message || 'Error cancelling institutional subscription.'
       })
-    } finally {
-      setCancellingSub(false)
     }
   }
 
   const handleEmailInvoice = async (invoiceId, invoiceNumber) => {
     try {
       setEmailingInvoiceId(invoiceId)
-      await emailHospitalInvoice(invoiceId)
+      await emailInvoiceMutation.mutateAsync(invoiceId)
       setActionFeedback({
         type: 'success',
         text: `Invoice #${invoiceNumber} has been dispatched to your facility billing email.`

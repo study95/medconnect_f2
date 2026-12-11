@@ -87,6 +87,7 @@ export default function AdminLayout() {
     <div className="admin-wrapper">
       <Sidebar
         isOpen={sidebarOpen}
+        onOpen={() => setSidebarOpen(true)}
         onClose={() => setSidebarOpen(false)}
         isCollapsed={isCollapsed}
         onToggleCollapse={toggleCollapse}

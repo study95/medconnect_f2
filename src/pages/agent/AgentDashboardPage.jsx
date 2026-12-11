@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { 
   Users, 
@@ -21,18 +21,29 @@ import {
   Lock
 } from 'lucide-react'
 import { toast } from 'react-hot-toast'
-import agentApi from '../../api/agentApi'
 import { useAuth } from '../../context/AuthContext'
+import { useAgentWalletStatement, useAgentOnboardingRequests } from '../../features/agent/useAgentQueries'
 import PayoutRequestModal from '../../features/agent/components/PayoutRequestModal'
 import AgentQRCardModal from '../../features/agent/components/AgentQRCardModal'
 
 export default function AgentDashboardPage() {
   const { user, isAdmin, isSuperAdmin } = useAuth()
   const isAgentSuspended = !isAdmin && !isSuperAdmin && (user?.agent?.status === 'suspended' || user?.agent?.status === 'inactive')
-  const [loading, setLoading] = useState(true)
-  const [walletSummary, setWalletSummary] = useState({ available_balance: 0, settled_balance: 0, currency: 'BDT' })
-  const [recentRequests, setRecentRequests] = useState([])
-  
+
+  const {
+    summary: walletSummary,
+    isLoading: walletLoading,
+    refetch: refetchWallet,
+  } = useAgentWalletStatement({ per_page: 5 })
+
+  const {
+    requests: recentRequests,
+    isLoading: requestsLoading,
+    refetch: refetchRequests,
+  } = useAgentOnboardingRequests({ per_page: 20 })
+
+  const loading = walletLoading || requestsLoading
+
   // Modals & Filters
   const [payoutModalOpen, setPayoutModalOpen] = useState(false)
   const [qrModalOpen, setQrModalOpen] = useState(false)
@@ -42,28 +53,7 @@ export default function AgentDashboardPage() {
 
   const agentCode = user?.agent?.public_id || user?.agent?.agent_code || user?.public_id || user?.agent_code || 'AGT-PARTNER'
 
-  const loadDashboard = async () => {
-    setLoading(true)
-    try {
-      const [walletRes, requestsRes] = await Promise.all([
-        agentApi.getWalletStatement({ per_page: 5 }).catch(() => ({ data: {} })),
-        agentApi.getOnboardingRequests({ per_page: 20 }).catch(() => ({ data: [] })),
-      ])
-
-      if (walletRes.data?.summary) {
-        setWalletSummary(walletRes.data.summary)
-      }
-      setRecentRequests(requestsRes.data || [])
-    } catch (err) {
-      console.error('Failed to load agent dashboard:', err)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    loadDashboard()
-  }, [])
+  const loadDashboard = () => Promise.all([refetchWallet(), refetchRequests()])
 
   const approvedCount = recentRequests.filter((r) => r.status === 'approved').length
   const pendingCount = recentRequests.filter((r) => ['submitted', 'under_review'].includes(r.status)).length

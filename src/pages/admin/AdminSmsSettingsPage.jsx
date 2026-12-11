@@ -1,17 +1,19 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { FormSkeleton } from '../../components/common/Skeletons'
 import {
-  getAdminSmsSettings,
-  updateAdminSmsSettings,
-  sendAdminTestSms,
-  getAdminSmsLogs,
-  getAdminSmsBalance,
   previewAdminSmsPrune,
   executeAdminSmsPrune,
   exportAdminSmsPrune,
-  resetAdminSmsQuota
 } from '../../api/adminApi'
+import {
+  useAdminSmsSettingsQuery,
+  useAdminSmsBalanceQuery,
+  useAdminSmsLogsQuery,
+  useUpdateAdminSmsSettingsMutation,
+  useSendAdminTestSmsMutation,
+  useResetAdminSmsQuotaMutation,
+} from '../../features/system/useAdminSystemQueries'
 import {
   MessageSquare,
   Save,
@@ -58,9 +60,6 @@ import TableFooter from '../../components/admin/TableFooter'
 import '../../styles/admin-billing.css'
 
 export default function AdminSmsSettingsPage() {
-  const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
-  const [testing, setTesting] = useState(false)
   const [statusMsg, setStatusMsg] = useState({ type: '', text: '' })
   const [testResult, setTestResult] = useState(null)
   const [searchParams, setSearchParams] = useSearchParams()
@@ -93,8 +92,7 @@ export default function AdminSmsSettingsPage() {
   })
 
   // Balance & SMS Capacity State
-  const [balanceData, setBalanceData] = useState(null)
-  const [balanceLoading, setBalanceLoading] = useState(false)
+  const [balanceProviderFilter, setBalanceProviderFilter] = useState('')
   const [calculatorBudget, setCalculatorBudget] = useState(500)
 
   // Test form state
@@ -105,14 +103,9 @@ export default function AdminSmsSettingsPage() {
 
   // Quota Override State
   const [resetMobile, setResetMobile] = useState('')
-  const [resettingQuota, setResettingQuota] = useState(false)
   const [resetQuotaResult, setResetQuotaResult] = useState(null)
 
-  // Logs state
-  const [logs, setLogs] = useState([])
-  const [logsLoading, setLogsLoading] = useState(false)
-  const [logsStats, setLogsStats] = useState({ total_sent: 0, total_success: 0, total_failed: 0, today_count: 0 })
-  const [logsPagination, setLogsPagination] = useState({ current_page: 1, last_page: 1, total: 0 })
+  // Logs filter state
   const [logsSearch, setLogsSearch] = useState('')
   const debouncedLogsSearch = useDebounce(logsSearch, 350)
   const [logsProvider, setLogsProvider] = useState('')
@@ -130,6 +123,73 @@ export default function AdminSmsSettingsPage() {
   const [refreshCountdown, setRefreshCountdown] = useState(30)
   const [showPruneModal, setShowPruneModal] = useState(false)
   const [manualRefreshing, setManualRefreshing] = useState(false)
+  const lastHydratedAtRef = useRef(0)
+
+  // TanStack Queries & Mutations
+  const {
+    settingsData,
+    dataUpdatedAt: settingsUpdatedAt,
+    isLoading: loading,
+    isError: settingsLoadError,
+    refetch: refetchSettings,
+  } = useAdminSmsSettingsQuery()
+
+  const {
+    balanceData,
+    isFetching: balanceLoading,
+    refetch: refetchBalance,
+  } = useAdminSmsBalanceQuery(balanceProviderFilter)
+
+  const logsQueryParams = useMemo(() => ({
+    page: logsPage,
+    per_page: logsPerPage,
+    ...(debouncedLogsSearch && { search: debouncedLogsSearch.trim() }),
+    ...(logsProvider && { provider: logsProvider }),
+    ...(logsStatus && { status: logsStatus }),
+    ...(logsPurpose && { purpose: logsPurpose }),
+    ...(dateFrom && { date_from: dateFrom }),
+    ...(dateTo && { date_to: dateTo }),
+  }), [logsPage, logsPerPage, debouncedLogsSearch, logsProvider, logsStatus, logsPurpose, dateFrom, dateTo])
+
+  const {
+    logs,
+    pagination: logsPagination,
+    stats: logsStats,
+    isLoading: logsLoading,
+    refetch: refetchLogs,
+  } = useAdminSmsLogsQuery(logsQueryParams, activeTab === 'logs')
+
+  const updateSettingsMutation = useUpdateAdminSmsSettingsMutation()
+  const sendTestMutation = useSendAdminTestSmsMutation()
+  const resetQuotaMutation = useResetAdminSmsQuotaMutation()
+
+  const saving = updateSettingsMutation.isPending
+  const testing = sendTestMutation.isPending
+  const resettingQuota = resetQuotaMutation.isPending
+
+  // Hydrate settings form cleanly when query fetches or explicitly refreshes
+  useEffect(() => {
+    if (!settingsData || settingsUpdatedAt === lastHydratedAtRef.current) return
+    lastHydratedAtRef.current = settingsUpdatedAt
+    const activeProvider = settingsData.default_provider || 'log'
+    setForm(prev => ({
+      ...prev,
+      ...settingsData,
+      default_provider: activeProvider,
+      alphasms: { ...prev.alphasms, ...(settingsData.alphasms || {}) },
+      maestrosms: { ...prev.maestrosms, ...(settingsData.maestrosms || {}) },
+      mimsms: { ...prev.mimsms, ...(settingsData.mimsms || {}) },
+      throttle: { ...prev.throttle, ...(settingsData.throttle || {}) },
+      templates: { ...prev.templates, ...(settingsData.templates || {}) }
+    }))
+    setTestProvider(activeProvider)
+  }, [settingsData, settingsUpdatedAt])
+
+  useEffect(() => {
+    if (settingsLoadError) {
+      setStatusMsg({ type: 'danger', text: 'সেটিংস লোড করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।' })
+    }
+  }, [settingsLoadError])
 
   const handleResetMobileQuota = async (e) => {
     if (e) e.preventDefault()
@@ -138,10 +198,9 @@ export default function AdminSmsSettingsPage() {
       toast.error('সঠিক ১১ সংখ্যার বাংলাদেশি মোবাইল নম্বর লিখুন (যেমন: 017XXXXXXXX)')
       return
     }
-    setResettingQuota(true)
     setResetQuotaResult(null)
     try {
-      const res = await resetAdminSmsQuota({ mobile: clean })
+      const res = await resetQuotaMutation.mutateAsync({ mobile: clean })
       if (res.data?.success) {
         toast.success(res.data.message || 'ওটিপি লিমিট সফলভাবে রিসেট করা হয়েছে')
         setResetQuotaResult({ type: 'success', text: res.data.message })
@@ -154,49 +213,17 @@ export default function AdminSmsSettingsPage() {
       const msg = err.response?.data?.message || 'রিসেট করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।'
       toast.error(msg)
       setResetQuotaResult({ type: 'danger', text: msg })
-    } finally {
-      setResettingQuota(false)
     }
   }
 
-  const fetchSettings = async () => {
-    setLoading(true)
-    setStatusMsg({ type: '', text: '' })
-    try {
-      const res = await getAdminSmsSettings()
-      if (res.data?.success && res.data?.data) {
-        const activeProvider = res.data.data.default_provider || 'log'
-        setForm(prev => ({
-          ...prev,
-          ...res.data.data,
-          default_provider: activeProvider,
-          alphasms: { ...prev.alphasms, ...(res.data.data.alphasms || {}) },
-          maestrosms: { ...prev.maestrosms, ...(res.data.data.maestrosms || {}) },
-          mimsms: { ...prev.mimsms, ...(res.data.data.mimsms || {}) },
-          throttle: { ...prev.throttle, ...(res.data.data.throttle || {}) },
-          templates: { ...prev.templates, ...(res.data.data.templates || {}) }
-        }))
-        setTestProvider(activeProvider)
-      }
-    } catch {
-      setStatusMsg({ type: 'danger', text: 'সেটিংস লোড করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।' })
-    } finally {
-      setLoading(false)
-    }
-  }
+  const fetchSettings = () => refetchSettings()
 
-  const fetchBalance = async (provider = '') => {
-    setBalanceLoading(true)
-    try {
-      const res = await getAdminSmsBalance(provider)
-      if (res.data?.success && res.data?.data) {
-        setBalanceData(res.data.data)
-      }
-    } catch (err) {
-      console.error('Balance fetch failed:', err)
-    } finally {
-      setBalanceLoading(false)
+  const fetchBalance = (provider = '') => {
+    if (provider !== balanceProviderFilter) {
+      setBalanceProviderFilter(provider)
+      return Promise.resolve()
     }
+    return refetchBalance()
   }
 
   const handleDatePresetChange = (preset) => {
@@ -253,44 +280,13 @@ export default function AdminSmsSettingsPage() {
     setLogsPage(1)
   }
 
-  const fetchLogs = async (page = 1, silent = false, overridePerPage = null, overrideSearch = null) => {
-    if (!silent) setLogsLoading(true)
-    try {
-      const currentPerPage = overridePerPage || logsPerPage
-      const effectiveSearch = overrideSearch !== null ? overrideSearch : debouncedLogsSearch
-      const params = {
-        page,
-        per_page: currentPerPage,
-        ...(effectiveSearch && { search: effectiveSearch.trim() }),
-        ...(logsProvider && { provider: logsProvider }),
-        ...(logsStatus && { status: logsStatus }),
-        ...(logsPurpose && { purpose: logsPurpose }),
-        ...(dateFrom && { date_from: dateFrom }),
-        ...(dateTo && { date_to: dateTo }),
-      }
-      const res = await getAdminSmsLogs(params)
-      if (res.data?.success) {
-        setLogs(res.data.data?.data || [])
-        setLogsPagination({
-          current_page: res.data.data?.current_page || 1,
-          last_page: res.data.data?.last_page || 1,
-          total: res.data.data?.total || 0
-        })
-        if (res.data.stats) {
-          setLogsStats(res.data.stats)
-        }
-      }
-    } catch {
-      // ignore
-    } finally {
-      if (!silent) setLogsLoading(false)
+  const fetchLogs = async (page = null) => {
+    if (page !== null && page !== logsPage) {
+      setLogsPage(page)
+      return
     }
+    await refetchLogs()
   }
-
-  useEffect(() => {
-    fetchSettings()
-    fetchBalance()
-  }, [])
 
   // Reset to page 1 whenever debounced search or filters change
   useEffect(() => {
@@ -298,21 +294,19 @@ export default function AdminSmsSettingsPage() {
   }, [debouncedLogsSearch, logsProvider, logsStatus, logsPurpose, dateFrom, dateTo])
 
   useEffect(() => {
-    if (activeTab === 'logs') {
-      fetchLogs(logsPage, false, logsPerPage, debouncedLogsSearch)
-    } else if (activeTab === 'balance') {
-      fetchBalance()
+    if (activeTab === 'balance') {
+      refetchBalance()
     }
-  }, [activeTab, logsPage, logsPerPage, debouncedLogsSearch, logsProvider, logsStatus, logsPurpose, dateFrom, dateTo])
+  }, [activeTab])
 
   const handleManualRefresh = async () => {
     setManualRefreshing(true)
     try {
-      const promises = [fetchBalance()]
+      const promises = [refetchBalance()]
       if (activeTab === 'logs') {
-        promises.push(fetchLogs(logsPage, false, logsPerPage, debouncedLogsSearch))
+        promises.push(refetchLogs())
       } else {
-        promises.push(fetchSettings())
+        promises.push(refetchSettings())
       }
       await Promise.all(promises)
       toast.success('তথ্য সফলভাবে রিফ্রেশ করা হয়েছে', { id: 'sms-refresh-toast', duration: 2500 })
@@ -359,24 +353,20 @@ export default function AdminSmsSettingsPage() {
 
   const handleSave = async (e) => {
     if (e) e.preventDefault()
-    setSaving(true)
     setStatusMsg({ type: '', text: '' })
     try {
-      const res = await updateAdminSmsSettings(form)
+      const res = await updateSettingsMutation.mutateAsync(form)
       if (res.data?.success) {
         if (res.data?.data) {
           setForm(prev => ({ ...prev, ...res.data.data }))
         }
         setStatusMsg({ type: 'success', text: 'এসএমএস গেটওয়ে সেটিংস সফলভাবে সংরক্ষিত ও কার্যকর করা হয়েছে।' })
-        fetchBalance()
         setTimeout(() => setStatusMsg({ type: '', text: '' }), 5000)
       } else {
         setStatusMsg({ type: 'danger', text: res.data?.message || 'সংরক্ষণ ব্যর্থ হয়েছে।' })
       }
     } catch (err) {
       setStatusMsg({ type: 'danger', text: err.response?.data?.message || 'সংরক্ষণ ব্যর্থ হয়েছে।' })
-    } finally {
-      setSaving(false)
     }
   }
 
@@ -392,10 +382,9 @@ export default function AdminSmsSettingsPage() {
       return
     }
 
-    setTesting(true)
     setTestResult(null)
     try {
-      const res = await sendAdminTestSms({
+      const res = await sendTestMutation.mutateAsync({
         mobile: testPhone.trim(),
         provider: testProvider || form.default_provider,
         mode: testMode,
@@ -406,15 +395,11 @@ export default function AdminSmsSettingsPage() {
         message: res.data?.message || 'টেস্ট এসএমএস সফলভাবে পাঠানো হয়েছে।',
         data: res.data?.data
       })
-      // Refresh logs stats if in background or tab switched
-      fetchLogs(1)
     } catch (err) {
       setTestResult({
         success: false,
         message: err.response?.data?.message || 'টেস্ট এসএমএস পাঠানো ব্যর্থ হয়েছে। ক্রেডেনশিয়াল বা ব্যালেন্স চেক করুন।'
       })
-    } finally {
-      setTesting(false)
     }
   }
 

@@ -135,20 +135,20 @@ export default function SpecialtyListPage() {
       </div>
 
       {/* ── Status Tabs (Active vs Pending Requests) ── */}
-      <div style={{ display: 'flex', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
+      <div className="spec-status-tabs" style={{ display: 'flex', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
         <button
           type="button"
-          className={`admin-btn ${statusTab === 'approved' ? 'admin-btn-primary' : 'admin-btn-outline'}`}
+          className={`admin-btn spec-status-tab ${statusTab === 'approved' ? 'admin-btn-primary' : 'admin-btn-outline'}`}
           onClick={() => setStatusTab('approved')}
-          style={{ height: 38, display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700 }}
+          style={{ height: 38, display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, whiteSpace: 'nowrap' }}
         >
-          <CheckCircle2 size={16} />
-          সক্রিয় স্পেশালটি ({approvedCount})
+          <CheckCircle2 size={15} />
+          সক্রিয় ({approvedCount})
         </button>
 
         <button
           type="button"
-          className={`admin-btn ${statusTab === 'pending' ? 'admin-btn-primary' : 'admin-btn-outline'}`}
+          className={`admin-btn spec-status-tab ${statusTab === 'pending' ? 'admin-btn-primary' : 'admin-btn-outline'}`}
           onClick={() => setStatusTab('pending')}
           style={{
             height: 38,
@@ -156,15 +156,16 @@ export default function SpecialtyListPage() {
             alignItems: 'center',
             gap: 6,
             fontWeight: 700,
+            whiteSpace: 'nowrap',
             ...(statusTab !== 'pending' && pendingCount > 0 ? { borderColor: '#EAB308', color: '#B45309', background: '#FEFCE8' } : {})
           }}
         >
-          <Clock size={16} />
-          <span>অনুমোদনের অপেক্ষা</span>
+          <Clock size={15} />
+          <span>অপেক্ষমাণ</span>
           {pendingCount > 0 && (
             <span
               style={{
-                marginLeft: 4,
+                marginLeft: 2,
                 background: statusTab === 'pending' ? '#FFFFFF' : '#DC2626',
                 color: statusTab === 'pending' ? '#00B875' : '#FFFFFF',
                 fontSize: 11,
@@ -180,11 +181,11 @@ export default function SpecialtyListPage() {
 
         <button
           type="button"
-          className={`admin-btn ${statusTab === 'all' ? 'admin-btn-primary' : 'admin-btn-outline'}`}
+          className={`admin-btn spec-status-tab ${statusTab === 'all' ? 'admin-btn-primary' : 'admin-btn-outline'}`}
           onClick={() => setStatusTab('all')}
-          style={{ height: 38, display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 600 }}
+          style={{ height: 38, display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 600, whiteSpace: 'nowrap' }}
         >
-          সকল তালিকা ({allCount})
+          সকল ({allCount})
         </button>
       </div>
 
@@ -203,22 +204,25 @@ export default function SpecialtyListPage() {
         }
       />
 
-      <div className="admin-card">
-        <div className="admin-card-header" style={{ background: 'rgba(0,0,0,0.02)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h3 className="admin-card-title" style={{ color: 'var(--admin-text)' }}>
-            {statusTab === 'pending' ? 'ডাক্তারদের নতুন স্পেশালটি রিকোয়েস্ট তালিকা' : statusTab === 'all' ? 'সকল স্পেশালটি ক্যাটালগ' : 'সক্রিয় পেশাদার স্পেশালটিসমূহ'}
+      <div className="admin-card spec-list-card">
+        <div className="admin-card-header spec-card-header" style={{ background: 'var(--admin-bg-alt, #F8FAFC)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <h3 className="admin-card-title" style={{ color: 'var(--admin-text)', margin: 0 }}>
+            {statusTab === 'pending' ? 'স্পেশালটি রিকোয়েস্ট' : statusTab === 'all' ? 'সকল স্পেশালটি' : 'সক্রিয় স্পেশালটিসমূহ'}
           </h3>
           <span
+            className="spec-count-badge"
             style={{
               fontSize: 12,
               fontWeight: 700,
-              color: statusTab === 'pending' ? '#B45309' : 'var(--admin-primary)',
-              background: statusTab === 'pending' ? '#FEF3C7' : 'rgba(0, 168, 140, 0.1)',
+              color: statusTab === 'pending' ? '#B45309' : '#059669',
+              background: statusTab === 'pending' ? '#FEF3C7' : 'rgba(16, 185, 129, 0.12)',
+              border: statusTab === 'pending' ? '1px solid #FDE68A' : '1px solid rgba(16, 185, 129, 0.25)',
               padding: '4px 12px',
-              borderRadius: 20
+              borderRadius: 999,
+              whiteSpace: 'nowrap'
             }}
           >
-            {filtered.length} {statusTab === 'pending' ? 'টি রিকোয়েস্ট অপেক্ষমান' : 'Specialties Filtered'}
+            {filtered.length} {statusTab === 'pending' ? 'টি অপেক্ষমান' : 'টি'}
           </span>
         </div>
 
@@ -234,157 +238,266 @@ export default function SpecialtyListPage() {
             primaryAction={isAdmin && statusTab !== 'pending' ? { label: '+ Add Specialty', to: '/admin/specialties/create' } : undefined}
           />
         ) : (
-          <div className="admin-table-wrapper">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th style={{ width: 90, paddingLeft: 24, color: 'var(--admin-text-muted)' }}>ID</th>
-                  <th style={{ color: 'var(--admin-text-muted)' }}>স্পেশালটির নাম (Specialty Name)</th>
-                  <th style={{ color: 'var(--admin-text-muted)' }}>ইউআরএল স্লাগ (Slug)</th>
-                  <th style={{ color: 'var(--admin-text-muted)' }}>উৎস / রিকোয়েস্টকারী</th>
-                  <th style={{ color: 'var(--admin-text-muted)' }}>স্ট্যাটাস</th>
-                  <th style={{ textAlign: 'right', paddingRight: 24, color: 'var(--admin-text-muted)' }}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {paginatedData.map(item => {
-                  const isPending = item.status === 'pending'
-                  const isRejected = item.status === 'rejected'
-                  return (
-                    <tr key={item.id} style={isPending ? { background: 'rgba(254, 243, 199, 0.25)' } : {}}>
-                      <td style={{ paddingLeft: 24 }}>
-                        <CompactUlid value={item.public_id || item.id} />
-                      </td>
-                      <td>
-                        <div style={{ fontWeight: 800, color: 'var(--admin-text)', fontSize: 15.5 }}>
-                          {item.name}
+          <>
+            {/* Mobile Card List View (<= 640px) */}
+            <div className="spec-mobile-list">
+              {paginatedData.map((item, idx) => {
+                const isPending = item.status === 'pending'
+                const isRejected = item.status === 'rejected'
+                return (
+                  <div
+                    key={item.id}
+                    className="spec-mobile-item"
+                    style={isPending ? { background: 'rgba(254, 243, 199, 0.25)', borderColor: '#FDE68A' } : {}}
+                  >
+                    <div className="spec-mobile-top">
+                      <div className="spec-mobile-title-wrap">
+                        <div className="spec-mobile-index">
+                          {(currentPage - 1) * perPage + idx + 1}
                         </div>
-                        {item.rejection_reason && (
-                          <div style={{ fontSize: 12, color: '#DC2626', marginTop: 3 }}>
-                            বাতিলের কারণ: {item.rejection_reason}
-                          </div>
-                        )}
-                      </td>
-                      <td>
-                        <code style={{ fontSize: 12, color: 'var(--admin-text-muted)', background: 'rgba(0,0,0,0.05)', padding: '2px 8px', borderRadius: 4 }}>
-                          /{item.slug || 'no-slug'}
-                        </code>
-                      </td>
-                      <td>
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div className="spec-mobile-name">{item.name}</div>
+                          <code className="spec-mobile-slug">/{item.slug || 'no-slug'}</code>
+                        </div>
+                      </div>
+                      {isPending ? (
+                        <span className="spec-status-pill" style={{ color: '#B45309', background: '#FEF3C7', borderColor: '#FDE68A' }}>
+                          <Clock size={11} /> Pending
+                        </span>
+                      ) : isRejected ? (
+                        <span className="spec-status-pill" style={{ color: '#DC2626', background: '#FEE2E2', borderColor: '#FCA5A5' }}>
+                          <X size={11} /> Rejected
+                        </span>
+                      ) : (
+                        <span className="spec-status-pill" style={{ color: '#047857', background: '#ECFDF5', borderColor: '#A7F3D0' }}>
+                          <Check size={11} strokeWidth={3} /> Active
+                        </span>
+                      )}
+                    </div>
+
+                    {item.rejection_reason && (
+                      <div style={{ fontSize: 11.5, color: '#DC2626', background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: 8, padding: '6px 9px' }}>
+                        বাতিলের কারণ: {item.rejection_reason}
+                      </div>
+                    )}
+
+                    <div className="spec-mobile-footer">
+                      <div className="spec-mobile-meta">
                         {item.requested_by ? (
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                            <div style={{ fontWeight: 700, fontSize: 13, color: '#0F172A', display: 'flex', alignItems: 'center', gap: 5 }}>
-                              <User size={13} color="#059669" /> {item.requested_by.name}
-                            </div>
-                            <div style={{ fontSize: 12, color: '#64748B' }}>
-                              {item.requested_by.phone || item.requested_by.email}
-                            </div>
-                          </div>
+                          <span style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--admin-text)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                            <User size={12} color="#059669" /> {item.requested_by.name}
+                          </span>
                         ) : (
-                          <span style={{ fontSize: 12.5, color: '#64748B' }}>
+                          <span style={{ fontSize: 11.5, color: 'var(--admin-text-muted)', fontWeight: 600 }}>
                             সিস্টেম / অ্যাডমিন
                           </span>
                         )}
-                      </td>
-                      <td>
-                        {isPending ? (
-                          <span style={{ fontSize: 12, fontWeight: 700, color: '#B45309', background: '#FEF3C7', padding: '3px 10px', borderRadius: 12, border: '1px solid #FDE68A', display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}>
-                            <Clock size={13} /> Pending
-                          </span>
-                        ) : isRejected ? (
-                          <span style={{ fontSize: 12, fontWeight: 700, color: '#DC2626', background: '#FEE2E2', padding: '3px 10px', borderRadius: 12, border: '1px solid #FCA5A5', display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}>
-                            <X size={13} /> Rejected
-                          </span>
-                        ) : (
-                          <span style={{ fontSize: 12, fontWeight: 700, color: '#047857', background: '#ECFDF5', padding: '3px 10px', borderRadius: 12, border: '1px solid #A7F3D0', display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}>
-                            <Check size={13} strokeWidth={3} /> Active
-                          </span>
+                        <CompactUlid value={item.public_id || item.id} />
+                      </div>
+
+                      <div className="admin-actions spec-mobile-actions">
+                        {isPending && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleApprove(item)}
+                              disabled={approvingId === item.id}
+                              style={{
+                                height: 32, padding: '0 10px', borderRadius: 8, border: 'none',
+                                background: '#00B875', color: '#FFFFFF', fontSize: 11.5, fontWeight: 700,
+                                display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer'
+                              }}
+                            >
+                              <Check size={13} strokeWidth={3} />
+                              {approvingId === item.id ? '...' : 'Approve'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenReject(item)}
+                              style={{
+                                height: 32, padding: '0 9px', borderRadius: 8,
+                                background: '#FEE2E2', color: '#DC2626', border: '1px solid #FCA5A5',
+                                fontSize: 11.5, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 3, cursor: 'pointer'
+                              }}
+                            >
+                              <X size={13} /> Reject
+                            </button>
+                          </>
                         )}
-                      </td>
-                      <td style={{ textAlign: 'right', paddingRight: 24 }}>
-                        <div className="admin-actions" style={{ justifyContent: 'flex-end', display: 'flex', alignItems: 'center', gap: 6 }}>
-                          {/* Approval Actions for Pending items */}
-                          {isPending && (
-                            <>
-                              <button
-                                type="button"
-                                className="admin-btn admin-btn-sm"
-                                style={{
-                                  background: '#00B875',
-                                  color: '#FFFFFF',
-                                  border: 'none',
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: 4,
-                                  padding: '5px 12px',
-                                  fontSize: 12.5,
-                                  fontWeight: 700,
-                                  borderRadius: 6
-                                }}
-                                onClick={() => handleApprove(item)}
-                                disabled={approvingId === item.id}
-                                title="Approve Specialty"
-                              >
-                                <Check size={14} strokeWidth={3} />
-                                {approvingId === item.id ? 'Approving...' : 'Approve'}
-                              </button>
+                        <button
+                          className="admin-action-btn admin-action-btn-edit"
+                          onClick={() => navigate(`/admin/specialties/edit/${item.id}`)}
+                          title="Edit Specialty"
+                        >
+                          <img src="/icons/edit.png" alt="Edit" />
+                        </button>
+                        <button
+                          className="admin-action-btn admin-action-btn-delete"
+                          onClick={() => setDeleteTarget(item)}
+                          title="Delete Specialty"
+                        >
+                          <img src="/icons/delete.png" alt="Delete" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
 
-                              <button
-                                type="button"
-                                className="admin-btn admin-btn-sm"
-                                style={{
-                                  background: '#FEE2E2',
-                                  color: '#DC2626',
-                                  border: '1px solid #FCA5A5',
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: 4,
-                                  padding: '5px 10px',
-                                  fontSize: 12.5,
-                                  fontWeight: 600,
-                                  borderRadius: 6
-                                }}
-                                onClick={() => handleOpenReject(item)}
-                                title="Reject Request"
-                              >
-                                <X size={14} />
-                                Reject
-                              </button>
-                            </>
+            {/* Desktop Table View (> 640px) */}
+            <div className="admin-table-wrapper spec-desktop-table">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th style={{ width: 90, paddingLeft: 24, color: 'var(--admin-text-muted)' }}>ID</th>
+                    <th style={{ color: 'var(--admin-text-muted)' }}>স্পেশালটির নাম (Specialty Name)</th>
+                    <th style={{ color: 'var(--admin-text-muted)' }}>ইউআরএল স্লাগ (Slug)</th>
+                    <th style={{ color: 'var(--admin-text-muted)' }}>উৎস / রিকোয়েস্টকারী</th>
+                    <th style={{ color: 'var(--admin-text-muted)' }}>স্ট্যাটাস</th>
+                    <th style={{ textAlign: 'right', paddingRight: 24, color: 'var(--admin-text-muted)' }}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {paginatedData.map(item => {
+                    const isPending = item.status === 'pending'
+                    const isRejected = item.status === 'rejected'
+                    return (
+                      <tr key={item.id} style={isPending ? { background: 'rgba(254, 243, 199, 0.25)' } : {}}>
+                        <td style={{ paddingLeft: 24 }}>
+                          <CompactUlid value={item.public_id || item.id} />
+                        </td>
+                        <td>
+                          <div style={{ fontWeight: 800, color: 'var(--admin-text)', fontSize: 15.5 }}>
+                            {item.name}
+                          </div>
+                          {item.rejection_reason && (
+                            <div style={{ fontSize: 12, color: '#DC2626', marginTop: 3 }}>
+                              বাতিলের কারণ: {item.rejection_reason}
+                            </div>
                           )}
+                        </td>
+                        <td>
+                          <code style={{ fontSize: 12, color: 'var(--admin-text-muted)', background: 'rgba(0,0,0,0.05)', padding: '2px 8px', borderRadius: 4 }}>
+                            /{item.slug || 'no-slug'}
+                          </code>
+                        </td>
+                        <td>
+                          {item.requested_by ? (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                              <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--admin-text)', display: 'flex', alignItems: 'center', gap: 5 }}>
+                                <User size={13} color="#059669" /> {item.requested_by.name}
+                              </div>
+                              <div style={{ fontSize: 12, color: 'var(--admin-text-muted)' }}>
+                                {item.requested_by.phone || item.requested_by.email}
+                              </div>
+                            </div>
+                          ) : (
+                            <span style={{ fontSize: 12.5, color: 'var(--admin-text-muted)' }}>
+                              সিস্টেম / অ্যাডমিন
+                            </span>
+                          )}
+                        </td>
+                        <td>
+                          {isPending ? (
+                            <span style={{ fontSize: 12, fontWeight: 700, color: '#B45309', background: '#FEF3C7', padding: '3px 10px', borderRadius: 12, border: '1px solid #FDE68A', display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}>
+                              <Clock size={13} /> Pending
+                            </span>
+                          ) : isRejected ? (
+                            <span style={{ fontSize: 12, fontWeight: 700, color: '#DC2626', background: '#FEE2E2', padding: '3px 10px', borderRadius: 12, border: '1px solid #FCA5A5', display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}>
+                              <X size={13} /> Rejected
+                            </span>
+                          ) : (
+                            <span style={{ fontSize: 12, fontWeight: 700, color: '#047857', background: '#ECFDF5', padding: '3px 10px', borderRadius: 12, border: '1px solid #A7F3D0', display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}>
+                              <Check size={13} strokeWidth={3} /> Active
+                            </span>
+                          )}
+                        </td>
+                        <td style={{ textAlign: 'right', paddingRight: 24 }}>
+                          <div className="admin-actions" style={{ justifyContent: 'flex-end', display: 'flex', alignItems: 'center', gap: 6 }}>
+                            {/* Approval Actions for Pending items */}
+                            {isPending && (
+                              <>
+                                <button
+                                  type="button"
+                                  className="admin-btn admin-btn-sm"
+                                  style={{
+                                    background: '#00B875',
+                                    color: '#FFFFFF',
+                                    border: 'none',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: 4,
+                                    padding: '5px 12px',
+                                    fontSize: 12.5,
+                                    fontWeight: 700,
+                                    borderRadius: 6
+                                  }}
+                                  onClick={() => handleApprove(item)}
+                                  disabled={approvingId === item.id}
+                                  title="Approve Specialty"
+                                >
+                                  <Check size={14} strokeWidth={3} />
+                                  {approvingId === item.id ? 'Approving...' : 'Approve'}
+                                </button>
 
-                          <button 
-                            className="admin-action-btn admin-action-btn-edit" 
-                            onClick={() => navigate(`/admin/specialties/edit/${item.id}`)}
-                            title="Edit Specialty"
-                          >
-                            <img src="/icons/edit.png" alt="Edit" />
-                          </button>
-                          <button 
-                            className="admin-action-btn admin-action-btn-delete" 
-                            onClick={() => setDeleteTarget(item)}
-                            title="Delete Specialty"
-                          >
-                            <img src="/icons/delete.png" alt="Delete" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
+                                <button
+                                  type="button"
+                                  className="admin-btn admin-btn-sm"
+                                  style={{
+                                    background: '#FEE2E2',
+                                    color: '#DC2626',
+                                    border: '1px solid #FCA5A5',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: 4,
+                                    padding: '5px 10px',
+                                    fontSize: 12.5,
+                                    fontWeight: 600,
+                                    borderRadius: 6
+                                  }}
+                                  onClick={() => handleOpenReject(item)}
+                                  title="Reject Request"
+                                >
+                                  <X size={14} />
+                                  Reject
+                                </button>
+                              </>
+                            )}
+
+                            <button 
+                              className="admin-action-btn admin-action-btn-edit" 
+                              onClick={() => navigate(`/admin/specialties/edit/${item.id}`)}
+                              title="Edit Specialty"
+                            >
+                              <img src="/icons/edit.png" alt="Edit" />
+                            </button>
+                            <button 
+                              className="admin-action-btn admin-action-btn-delete" 
+                              onClick={() => setDeleteTarget(item)}
+                              title="Delete Specialty"
+                            >
+                              <img src="/icons/delete.png" alt="Delete" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
-      </div>
 
-      <TableFooter
-        total={filtered.length}
-        currentPage={currentPage}
-        setCurrentPage={setCurrentPage}
-        perPage={perPage}
-        setPerPage={setPerPage}
-      />
+        <TableFooter
+          total={filtered.length}
+          currentPage={currentPage}
+          setCurrentPage={setCurrentPage}
+          perPage={perPage}
+          setPerPage={setPerPage}
+        />
+      </div>
 
       <DeleteModal 
         show={!!deleteTarget} 
@@ -492,6 +605,149 @@ export default function SpecialtyListPage() {
       <style dangerouslySetInnerHTML={{ __html: `
         .admin-container { animation: fadeIn 0.4s ease-out; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .spec-mobile-list {
+          display: none;
+        }
+        .spec-status-tabs::-webkit-scrollbar {
+          display: none;
+        }
+
+        @media (max-width: 640px) {
+          .spec-status-tabs {
+            flex-wrap: nowrap !important;
+            overflow-x: auto !important;
+            scrollbar-width: none;
+            -webkit-overflow-scrolling: touch;
+            gap: 8px !important;
+            margin-bottom: 12px !important;
+            padding-bottom: 2px;
+          }
+          .spec-status-tab {
+            flex: 0 0 auto !important;
+            height: 36px !important;
+            padding: 0 12px !important;
+            font-size: 12.5px !important;
+          }
+          .spec-list-card {
+            border-radius: 14px !important;
+            overflow: hidden;
+          }
+          .spec-card-header {
+            flex-direction: row !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            gap: 8px !important;
+            padding: 12px 14px !important;
+          }
+          .spec-card-header .admin-card-title {
+            font-size: 14px !important;
+          }
+          .spec-count-badge {
+            font-size: 11px !important;
+            padding: 3px 10px !important;
+          }
+          .spec-desktop-table {
+            display: none !important;
+          }
+          .spec-mobile-list {
+            display: flex !important;
+            flex-direction: column;
+            gap: 10px;
+            padding: 12px;
+            background: var(--admin-card-bg, #ffffff);
+          }
+          .spec-mobile-item {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            padding: 12px;
+            border-radius: 12px;
+            background: var(--admin-bg, #f8fafc);
+            border: 1px solid var(--admin-border, #e2e8f0);
+          }
+          .spec-mobile-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+          }
+          .spec-mobile-title-wrap {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            min-width: 0;
+            flex: 1;
+          }
+          .spec-mobile-index {
+            width: 30px;
+            height: 30px;
+            border-radius: 9px;
+            background: rgba(0, 184, 117, 0.12);
+            color: #059669;
+            font-size: 12.5px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-top: 1px;
+          }
+          .spec-mobile-name {
+            font-size: 14.5px;
+            font-weight: 800;
+            color: var(--admin-text, #0f172a);
+            line-height: 1.25;
+            word-break: break-word;
+          }
+          .spec-mobile-slug {
+            display: inline-block;
+            margin-top: 3px;
+            font-size: 11px;
+            color: var(--admin-text-muted, #64748b);
+            background: rgba(15, 23, 42, 0.05);
+            padding: 1px 7px;
+            border-radius: 5px;
+          }
+          .spec-status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 999px;
+            border: 1px solid transparent;
+            white-space: nowrap;
+            flex-shrink: 0;
+          }
+          .spec-mobile-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding-top: 8px;
+            border-top: 1px dashed var(--admin-border, #e2e8f0);
+          }
+          .spec-mobile-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            min-width: 0;
+          }
+          .spec-mobile-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+          }
+          .spec-mobile-actions .admin-action-btn {
+            width: 34px !important;
+            height: 34px !important;
+            border-radius: 9px !important;
+          }
+        }
       `}} />
     </div>
   )

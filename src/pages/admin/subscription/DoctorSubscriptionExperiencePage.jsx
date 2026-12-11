@@ -3,13 +3,15 @@ import React, { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import {
-  getDoctorBillingOverview,
-  getDoctorAvailablePlans,
   previewDoctorPlanChange,
-  cancelDoctorBillingSubscription,
-  emailDoctorInvoice,
   downloadDoctorInvoice
 } from '../../../api/subscriptionApi'
+import {
+  useDoctorBillingOverview,
+  useDoctorAvailablePlans,
+  useCancelDoctorBillingSubscription,
+  useEmailDoctorInvoice,
+} from '../../../features/subscription/useSubscriptionQueries'
 import {
   Building2, Users, Check, AlertTriangle, Clock, Zap, Shield,
   RefreshCw, Lock, FileText, Calendar, Info, AlertCircle,
@@ -21,9 +23,6 @@ import '../../../styles/doctor-subscription.css'
 
 export default function DoctorSubscriptionExperiencePage() {
   const navigate = useNavigate()
-  const [overview, setOverview] = useState(null)
-  const [plans, setPlans] = useState([])
-  const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [billingCycle, setBillingCycle] = useState('monthly') // 'monthly' | 'annual'
 
@@ -36,20 +35,40 @@ export default function DoctorSubscriptionExperiencePage() {
   const [showComparisonMatrix, setShowComparisonMatrix] = useState(false)
   const [emailingInvoiceId, setEmailingInvoiceId] = useState(null)
   const [showCancelModal, setShowCancelModal] = useState(false)
-  const [cancellingSub, setCancellingSub] = useState(false)
+
+  const {
+    overview,
+    isLoading: overviewLoading,
+    isError: overviewError,
+    error: overviewErrObj,
+    refetch: refetchOverview,
+  } = useDoctorBillingOverview()
+
+  const {
+    plans,
+    isLoading: plansLoading,
+    refetch: refetchPlans,
+  } = useDoctorAvailablePlans()
+
+  const cancelSubMutation = useCancelDoctorBillingSubscription()
+  const emailInvoiceMutation = useEmailDoctorInvoice()
+  const cancellingSub = cancelSubMutation.isPending
+  const loading = overviewLoading || plansLoading
+
+  useEffect(() => {
+    if (overviewError) {
+      setActionFeedback({
+        type: 'error',
+        text: overviewErrObj?.response?.data?.message || 'বিলিং ও সাবস্ক্রিপশন তথ্য লোড করতে ব্যর্থ হয়েছে। অনুগ্রহ করে পুনরায় চেষ্টা করুন।'
+      })
+    }
+  }, [overviewError, overviewErrObj])
 
   const loadData = async (isRefresh = false) => {
     const startTime = Date.now()
     try {
       if (isRefresh) setRefreshing(true)
-      else setLoading(true)
-
-      const [overviewRes, plansRes] = await Promise.all([
-        getDoctorBillingOverview(),
-        getDoctorAvailablePlans()
-      ])
-      setOverview(overviewRes.data)
-      setPlans(plansRes.data || [])
+      await Promise.all([refetchOverview(), refetchPlans()])
       if (isRefresh) {
         setActionFeedback({
           type: 'success',
@@ -60,21 +79,16 @@ export default function DoctorSubscriptionExperiencePage() {
       console.error('Failed to load doctor subscription data:', err)
       setActionFeedback({
         type: 'error',
-        text: err.response?.data?.message || 'বিলিং ও সাবস্ক্রিপশন তথ্য লোড করতে ব্যর্থ হয়েছে। অনুগ্রহ করে পুনরায় চেষ্টা করুন।'
+        text: err?.response?.data?.message || 'বিলিং ও সাবস্ক্রিপশন তথ্য লোড করতে ব্যর্থ হয়েছে। অনুগ্রহ করে পুনরায় চেষ্টা করুন।'
       })
     } finally {
       const elapsed = Date.now() - startTime
       const remaining = isRefresh ? Math.max(0, 600 - elapsed) : 0
       setTimeout(() => {
-        setLoading(false)
         setRefreshing(false)
       }, remaining)
     }
   }
-
-  useEffect(() => {
-    loadData()
-  }, [])
 
   // Auto-dismiss feedback after 6 seconds
   useEffect(() => {
@@ -113,28 +127,24 @@ export default function DoctorSubscriptionExperiencePage() {
   // Cancellation via clean modal
   const handleConfirmCancelSub = async () => {
     try {
-      setCancellingSub(true)
-      await cancelDoctorBillingSubscription(false)
+      await cancelSubMutation.mutateAsync(false)
       setActionFeedback({
         type: 'info',
         text: 'সাবস্ক্রিপশন বাতিলকরণ শিডিউল করা হয়েছে। বর্তমান বিলিং সাইকেল শেষ হওয়া পর্যন্ত আপনার প্র্যাকটিস সুবিধা সক্রিয় থাকবে।'
       })
       setShowCancelModal(false)
-      loadData(true)
     } catch (err) {
       setActionFeedback({
         type: 'error',
         text: err.response?.data?.message || 'সাবস্ক্রিপশন বাতিল করতে সমস্যা হয়েছে।'
       })
-    } finally {
-      setCancellingSub(false)
     }
   }
 
   const handleEmailInvoice = async (invoiceId, invoiceNumber) => {
     try {
       setEmailingInvoiceId(invoiceId)
-      const res = await emailDoctorInvoice(invoiceId)
+      const res = await emailInvoiceMutation.mutateAsync(invoiceId)
       setActionFeedback({
         type: 'success',
         text: res.message || `ইনভয়েস #${invoiceNumber} আপনার ভেরিফাইড ইমেইলে পাঠানো হয়েছে!`

@@ -1,9 +1,13 @@
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useState, useRef, useMemo } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import { Container, Modal } from 'react-bootstrap'
-import { getAppointmentById, cancelAppointment, sendAppointmentCancelOtp, verifyAppointmentCancelOtp } from '../api/appointmentApi'
-import { getDoctorById, getDoctors, getDoctorChambers } from '../api/doctorApi'
 import { getPrescription } from '../api/adminApi'
+import {
+  useAppointmentTicketQuery,
+  useTicketDoctorContext,
+  useSendAppointmentCancelOtpMutation,
+  useVerifyAppointmentCancelOtpMutation,
+} from '../features/directories/usePublicDirectoryQueries'
 import { useTranslation } from 'react-i18next'
 import { Calendar, Clock, Building, MapPin, Phone, Info, User, X, Headset, CheckCircle2, AlertCircle, FileText, Download, Loader2, Star, Wallet } from 'lucide-react'
 // html2canvas and jsPDF are dynamically imported inside handleDownloadRx()
@@ -45,7 +49,7 @@ export default function AppointmentTicketPage() {
   const { confirm, showSuccess, showError } = useDialog()
 
   // Helper to find cached or passed appointment
-  const getInitialAppointment = () => {
+  const initialAppointment = useMemo(() => {
     if (location.state?.appointment) return location.state.appointment
     try {
       const localList = JSON.parse(localStorage.getItem('my_appointments') || '[]')
@@ -53,14 +57,23 @@ export default function AppointmentTicketPage() {
       if (found) return found
     } catch (e) {}
     return null
-  }
+  }, [id, location.state?.appointment])
 
-  const [appointment, setAppointment] = useState(getInitialAppointment)
-  const [extendedDoctor, setExtendedDoctor] = useState(null)
-  const [chambers, setChambers] = useState([])
-  const [loading, setLoading] = useState(!getInitialAppointment())
-  const [refreshCount, setRefreshCount] = useState(0)
-  const [error, setError] = useState('')
+  const {
+    appointment,
+    isLoading: ticketLoading,
+    isError: ticketError,
+    refetch: refetchTicket,
+  } = useAppointmentTicketQuery(id, initialAppointment)
+
+  const resolvedDoctorId = appointment?.doctor?.id || appointment?.doctor_id || null
+  const { extendedDoctor, chambers } = useTicketDoctorContext(resolvedDoctorId, appointment?.doctor_name || '')
+
+  const sendCancelOtpMutation = useSendAppointmentCancelOtpMutation()
+  const verifyCancelOtpMutation = useVerifyAppointmentCancelOtpMutation()
+
+  const loading = ticketLoading && !appointment
+  const error = ticketError && !appointment ? 'অ্যাপয়েন্টমেন্ট তথ্য লোড করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।' : ''
   const [cancelling, setCancelling] = useState(false)
   const [showReviewModal, setShowReviewModal] = useState(false)
   const [reviewModalType, setReviewModalType] = useState('doctor')
@@ -69,82 +82,6 @@ export default function AppointmentTicketPage() {
   const rxPaperRef = useRef(null)
   const { t, i18n } = useTranslation()
   const language = i18n.language
-
-  useEffect(() => {
-    let isMounted = true
-    setError('')
-
-    const fetchFullDoctorContext = (dId) => {
-      if (!dId) return
-      getDoctorById(dId).then(docRes => {
-        if (isMounted) setExtendedDoctor(docRes.data?.data || docRes.data)
-      }).catch(() => {})
-
-      getDoctorChambers({ doctor_id: dId }).then(chamRes => {
-        const d = chamRes.data?.data || chamRes.data || []
-        if (isMounted) setChambers(Array.isArray(d) ? d : [])
-      }).catch(() => {})
-    }
-
-    const loadLocalFallback = () => {
-      try {
-        const localList = JSON.parse(localStorage.getItem('my_appointments') || '[]')
-        const found = localList.find(item => String(item.id || item._id || item.appointment_id) === String(id))
-        if (found) {
-          if (isMounted) {
-            setAppointment(found)
-            setError('')
-          }
-          const dId = found.doctor?.id || found.doctor_id
-          if (dId) fetchFullDoctorContext(dId)
-          return true
-        }
-      } catch (e) {}
-      return false
-    }
-
-    // If initial appointment is present, fetch doctor details right away
-    if (appointment) {
-      const dId = appointment.doctor?.id || appointment.doctor_id
-      if (dId) fetchFullDoctorContext(dId)
-    }
-
-    getAppointmentById(id)
-      .then(res => {
-        if (!isMounted) return
-        const data = res.data?.data || res.data
-        if (data) {
-          setAppointment(data)
-          let doctorIdToFetch = data.doctor?.id || data.doctor_id
-
-          if (doctorIdToFetch) {
-            fetchFullDoctorContext(doctorIdToFetch)
-          } else if (data.doctor_name) {
-            const cleanName = data.doctor_name.replace('Dr.', '').trim()
-            getDoctors({ search: cleanName }).then(searchRes => {
-              if (!isMounted) return
-              const results = searchRes.data?.data || searchRes.data || []
-              const match = results.find(d => d.name.toLowerCase().includes(cleanName.toLowerCase())) || results[0]
-              if (match?.id) {
-                fetchFullDoctorContext(match.id)
-              }
-            }).catch(() => {})
-          }
-        }
-      })
-      .catch(() => {
-        if (!isMounted) return
-        const hasLocal = loadLocalFallback()
-        if (!hasLocal && !appointment && !location.state?.appointment) {
-          setError('অ্যাপয়েন্টমেন্ট তথ্য লোড করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।')
-        }
-      })
-      .finally(() => {
-        if (isMounted) setLoading(false)
-      })
-
-    return () => { isMounted = false }
-  }, [id, refreshCount])
 
   const [cancelModal, setCancelModal] = useState({
     isOpen: false,
@@ -191,7 +128,7 @@ export default function AppointmentTicketPage() {
     }
     setCancelModal(prev => ({ ...prev, loading: true, error: '' }))
     try {
-      const res = await sendAppointmentCancelOtp(id)
+      const res = await sendCancelOtpMutation.mutateAsync(id)
       const data = res.data || {}
       const cooldown = Number(data.cooldown_seconds || data.retry_after_seconds) || 60
       setCancelModal(prev => ({
@@ -218,7 +155,7 @@ export default function AppointmentTicketPage() {
     if (cancelModal.otpTimer > 0 || cancelModal.loading) return
     setCancelModal(prev => ({ ...prev, loading: true, error: '' }))
     try {
-      const res = await sendAppointmentCancelOtp(id)
+      const res = await sendCancelOtpMutation.mutateAsync(id)
       const data = res.data || {}
       const cooldown = Number(data.cooldown_seconds || data.retry_after_seconds) || 60
       setCancelModal(prev => ({
@@ -248,16 +185,19 @@ export default function AppointmentTicketPage() {
     setCancelModal(prev => ({ ...prev, loading: true, error: '' }))
     try {
       const finalReason = cancelModal.reason === 'অন্যান্য' ? (cancelModal.customReason || 'অন্যান্য কারণ') : cancelModal.reason
-      const res = await verifyAppointmentCancelOtp(id, {
-        otp: cancelModal.otp.trim(),
-        cancellation_reason: finalReason
+      const res = await verifyCancelOtpMutation.mutateAsync({
+        id,
+        payload: {
+          otp: cancelModal.otp.trim(),
+          cancellation_reason: finalReason
+        },
       })
       setCancelModal(prev => ({ ...prev, isOpen: false, loading: false }))
       showSuccess({
         title: 'অ্যাপয়েন্টমেন্ট বাতিল সম্পন্ন',
         message: res.data?.message || 'আপনার অ্যাপয়েন্টমেন্টটি সফলভাবে বাতিল করা হয়েছে।'
       })
-      setRefreshCount(p => p + 1)
+      refetchTicket()
     } catch (err) {
       const msg = err.response?.data?.message || 'ভুল ওটিপি কোড! অনুগ্রহ করে পুনরায় চেষ্টা করুন।'
       setCancelModal(prev => ({ ...prev, loading: false, error: msg }))

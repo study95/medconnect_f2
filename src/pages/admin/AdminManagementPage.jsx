@@ -1,6 +1,13 @@
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useAuth } from '../../context/AuthContext'
-import { getUsers, createAdminUser, resetUserTwoFactor, toggleBlockUser } from '../../api/adminApi'
+import {
+  useAdminManagementList,
+  useAdminManagementCounts,
+  useCreateAdminUserMutation,
+  useResetUserTwoFactorMutation,
+  useToggleBlockUserMutation,
+} from '../../features/system/useAdminSystemQueries'
+import useDebounce from '../../hooks/useDebounce'
 import { useDialog } from '../../hooks/useDialog'
 import toast from 'react-hot-toast'
 import {
@@ -16,24 +23,15 @@ export default function AdminManagementPage() {
   // Active Tab: 'admins' (Staff Management) or 'two_factor' (All 2FA Enrolled Users)
   const [activeTab, setActiveTab] = useState('admins')
 
-  // Lists and loading
-  const [listData, setListData] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
+  // Pagination & Filters
   const [page, setPage] = useState(1)
   const [perPage] = useState(25)
-
-  // Counts
-  const [adminCount, setAdminCount] = useState(0)
-  const [twoFaCount, setTwoFaCount] = useState(0)
-
-  // Filters
   const [search, setSearch] = useState('')
+  const debouncedSearch = useDebounce(search, 250)
   const [roleFilter, setRoleFilter] = useState('')
 
   // Create Admin Modal State
   const [showCreateModal, setShowCreateModal] = useState(false)
-  const [createLoading, setCreateLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [formData, setFormData] = useState({
@@ -51,90 +49,56 @@ export default function AdminManagementPage() {
 
   // 2FA Reset Confirmation Modal State
   const [resetModalUser, setResetModalUser] = useState(null)
-  const [resetLoading, setResetLoading] = useState(false)
 
   // Block/Unblock Confirmation Modal State
   const [blockModalUser, setBlockModalUser] = useState(null)
-  const [blockLoading, setBlockLoading] = useState(false)
 
-  // Fetch Data based on activeTab
-  const fetchData = useCallback(async (isRefresh = false) => {
-    if (isRefresh) setRefreshing(true)
-    else setLoading(true)
-
-    try {
-      if (activeTab === 'admins') {
-        const params = {
-          page,
-          per_page: perPage,
-          scope: 'admins',
-          ...(search.trim() ? { search: search.trim() } : {}),
-          ...(roleFilter ? { role: roleFilter } : { role: 'admin,super-admin' })
-        }
-        const res = await getUsers(params)
-        const data = res.data?.data || []
-        const meta = res.data?.meta || {}
-
-        const filtered = data.filter(u => 
-          u.role === 'admin' || u.role === 'super-admin' || 
-          u.registration_type === 'admin' ||
-          (u.roles && (u.roles.includes('admin') || u.roles.includes('super-admin')))
-        )
-        setListData(filtered)
-        if (!search.trim() && !roleFilter) {
-          setAdminCount(meta.total ?? filtered.length)
-        }
-      } else {
-        // Tab 2: All 2FA Users across the entire system
-        const params = {
-          page,
-          per_page: perPage,
-          two_factor: 1, // Only users with google2fa_enabled = true
-          ...(search.trim() ? { search: search.trim() } : {}),
-          ...(roleFilter ? { role: roleFilter } : {})
-        }
-        const res = await getUsers(params)
-        const data = res.data?.data || []
-        const meta = res.data?.meta || {}
-
-        setListData(data)
-        if (!search.trim() && !roleFilter) {
-          setTwoFaCount(meta.total ?? data.length)
-        }
+  const queryParams = useMemo(() => {
+    if (activeTab === 'admins') {
+      return {
+        page,
+        per_page: perPage,
+        scope: 'admins',
+        ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}),
+        ...(roleFilter ? { role: roleFilter } : { role: 'admin,super-admin' }),
       }
-    } catch {
-      toast.error('তথ্য লোড করা যায়নি। অনুগ্রহ করে রিফ্রেশ করুন।')
-    } finally {
-      setLoading(false)
-      setRefreshing(false)
     }
-  }, [activeTab, page, perPage, search, roleFilter])
-
-  // Fetch initial global tab counts
-  const fetchTabCounts = useCallback(async () => {
-    try {
-      const [adminRes, twoFaRes] = await Promise.all([
-        getUsers({ per_page: 1, scope: 'admins', role: 'admin,super-admin' }),
-        getUsers({ per_page: 1, two_factor: 1 })
-      ])
-      if (adminRes.data?.meta?.total !== undefined) {
-        setAdminCount(adminRes.data.meta.total)
-      }
-      if (twoFaRes.data?.meta?.total !== undefined) {
-        setTwoFaCount(twoFaRes.data.meta.total)
-      }
-    } catch {
-      // non-blocking
+    return {
+      page,
+      per_page: perPage,
+      two_factor: 1,
+      ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}),
+      ...(roleFilter ? { role: roleFilter } : {}),
     }
-  }, [])
+  }, [activeTab, page, perPage, debouncedSearch, roleFilter])
+
+  const {
+    listData,
+    isLoading: loading,
+    isFetching: refreshing,
+    isError,
+    refetch: fetchData,
+  } = useAdminManagementList(activeTab, queryParams)
+
+  const {
+    adminCount,
+    twoFaCount,
+    refetch: fetchTabCounts,
+  } = useAdminManagementCounts()
+
+  const createAdminMutation = useCreateAdminUserMutation()
+  const reset2FaMutation = useResetUserTwoFactorMutation()
+  const toggleBlockMutation = useToggleBlockUserMutation()
+
+  const createLoading = createAdminMutation.isPending
+  const resetLoading = reset2FaMutation.isPending
+  const blockLoading = toggleBlockMutation.isPending
 
   useEffect(() => {
-    fetchData()
-  }, [fetchData])
-
-  useEffect(() => {
-    fetchTabCounts()
-  }, [fetchTabCounts])
+    if (isError) {
+      toast.error('তথ্য লোড করা যায়নি। অনুগ্রহ করে রিফ্রেশ করুন।', { id: 'admin-mgmt-load-err' })
+    }
+  }, [isError])
 
   // Reset page and filters on tab change
   const handleTabChange = (tab) => {
@@ -180,7 +144,6 @@ export default function AdminManagementPage() {
       return
     }
 
-    setCreateLoading(true)
     try {
       const payload = {
         name: formData.name.trim(),
@@ -189,7 +152,7 @@ export default function AdminManagementPage() {
         role: formData.role,
         password: formData.password
       }
-      const res = await createAdminUser(payload)
+      const res = await createAdminMutation.mutateAsync(payload)
       if (res.data?.success) {
         showSuccess({
           title: 'অ্যাকাউন্ট তৈরি সম্পন্ন',
@@ -205,8 +168,6 @@ export default function AdminManagementPage() {
           password: '',
           password_confirmation: ''
         })
-        fetchData(true)
-        fetchTabCounts()
       }
     } catch (err) {
       const errData = err.response?.data
@@ -219,8 +180,6 @@ export default function AdminManagementPage() {
       } else {
         toast.error(errData?.message || 'অ্যাডমিন অ্যাকাউন্ট তৈরি ব্যর্থ হয়েছে।')
       }
-    } finally {
-      setCreateLoading(false)
     }
   }
 
@@ -240,20 +199,16 @@ export default function AdminManagementPage() {
   // Confirm and Execute 2FA Reset
   const handleConfirmReset2Fa = async () => {
     if (!resetModalUser) return
-    setResetLoading(true)
     try {
-      const res = await resetUserTwoFactor(resetModalUser.id)
+      const res = await reset2FaMutation.mutateAsync(resetModalUser.id)
       if (res.data?.success) {
         toast.success(res.data.message || '২FA সফলভাবে রিসেট করা হয়েছে।')
         setResetModalUser(null)
-        fetchData(true)
       } else {
         toast.error(res.data?.message || '২FA রিসেট সম্পন্ন হয়নি।')
       }
     } catch (err) {
       toast.error(err.response?.data?.message || '২FA রিসেট ব্যর্থ হয়েছে।')
-    } finally {
-      setResetLoading(false)
     }
   }
 
@@ -276,20 +231,16 @@ export default function AdminManagementPage() {
   const handleConfirmToggleBlock = async () => {
     if (!blockModalUser) return
     const isBlocking = !blockModalUser.is_blocked
-    setBlockLoading(true)
     try {
-      const res = await toggleBlockUser(blockModalUser.id, isBlocking)
+      const res = await toggleBlockMutation.mutateAsync({ userId: blockModalUser.id, isBlocking })
       if (res.data?.success) {
         toast.success(isBlocking ? 'অ্যাকাউন্ট স্থগিত করা হয়েছে।' : 'অ্যাকাউন্ট পুনরায় সক্রিয় করা হয়েছে।')
         setBlockModalUser(null)
-        fetchData(true)
       } else {
-        toast.error(err.response?.data?.message || 'অপারেশন ব্যর্থ হয়েছে।')
+        toast.error(res.data?.message || 'অপারেশন ব্যর্থ হয়েছে।')
       }
     } catch (err) {
       toast.error(err.response?.data?.message || 'অপারেশন ব্যর্থ হয়েছে।')
-    } finally {
-      setBlockLoading(false)
     }
   }
 

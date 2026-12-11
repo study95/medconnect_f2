@@ -214,10 +214,10 @@ export default function UpazilaListPage() {
         <SearchableSelect label="District" placeholder="All Districts" options={districts} value={districtFilter} onChange={setDistrictFilter} disabled={!divisionFilter} />
       </ListToolbar>
 
-      <div className="admin-card">
-        <div className="admin-card-header" style={{ background: '#F8FAFC' }}>
-          <h3 className="admin-card-title">Geographic Data Table</h3>
-          <span style={{ fontSize: 12, fontWeight: 600, color: '#64748B', background: '#E2E8F0', padding: '4px 10px', borderRadius: 20 }}>
+      <div className="admin-card upz-list-card">
+        <div className="admin-card-header upz-card-header" style={{ background: 'var(--admin-bg-alt, #F8FAFC)' }}>
+          <h3 className="admin-card-title" style={{ margin: 0 }}>Geographic Data Table</h3>
+          <span className="upz-count-badge">
             {filtered.length} Entries
           </span>
         </div>
@@ -227,69 +227,112 @@ export default function UpazilaListPage() {
         ) : filtered.length === 0 ? (
           <EmptyState hasFilters={Boolean(divisionFilter || districtFilter || search)} searchQuery={search} onClearFilters={() => { setDivisionFilter(''); setDistrictFilter('') }} onClearSearch={() => setSearch('')} icon="📍" title="No upazilas found" description="Try changing your search query or reset division/district filters." primaryAction={{ label: '+ Add Upazila', to: '/admin/upazilas/create' }} />
         ) : (
-          <div className="admin-table-wrapper">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th style={{ width: 80, paddingLeft: 24 }}>ID</th>
-                  <th>Upazila Name</th>
-                  <th>Parent Hierarchy</th>
-                  <th style={{ textAlign: 'right', paddingRight: 24 }}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {paginatedData.map(item => (
-                  <tr key={item.id}>
-                    <td style={{ paddingLeft: 24 }}>
-                      <CompactUlid value={item.public_id || item.id} />
-                    </td>
-                    <td>
-                      <div style={{ fontWeight: 700, color: '#0F172A' }}>{item.name}</div>
-                    </td>
-                    <td>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <span style={{ fontSize: 11, color: '#00A88C', background: '#F0FDFA', padding: '2px 8px', borderRadius: 6, fontWeight: 700 }}>
-                          {item.district?.division?.name || '—'}
-                        </span>
-                        <span style={{ color: '#CBD5E1' }}>›</span>
-                        <span style={{ fontSize: 11, color: '#1E293B', background: '#F1F5F9', padding: '2px 8px', borderRadius: 6, fontWeight: 700 }}>
-                          {item.district?.name || '—'}
-                        </span>
+          <>
+            {/* Mobile Card List View (<= 640px) */}
+            <div className="upz-mobile-list">
+              {paginatedData.map((item, idx) => (
+                <div key={item.id} className="upz-mobile-item">
+                  <div className="upz-mobile-left">
+                    <div className="upz-mobile-index">
+                      {(currentPage - 1) * perPage + idx + 1}
+                    </div>
+                    <div className="upz-mobile-info">
+                      <div className="upz-mobile-name">{item.name}</div>
+                      <div className="upz-mobile-hierarchy">
+                        <span className="upz-div-pill">{item.district?.division?.name || '—'}</span>
+                        <span style={{ color: '#94A3B8', fontSize: 11 }}>›</span>
+                        <span className="upz-dist-pill">{item.district?.name || '—'}</span>
                       </div>
-                    </td>
-                    <td style={{ textAlign: 'right', paddingRight: 24 }}>
-                      <div className="admin-actions" style={{ justifyContent: 'flex-end' }}>
-                        <button 
-                          className="admin-action-btn admin-action-btn-edit" 
-                          onClick={() => navigate(`/admin/upazilas/edit/${item.id}`)}
-                          title="Edit Upazila"
-                        >
-                          <img src="/icons/edit.png" alt="Edit" />
-                        </button>
-                        <button 
-                          className="admin-action-btn admin-action-btn-delete" 
-                          onClick={() => setDeleteTarget(item)}
-                          title="Delete Upazila"
-                        >
-                          <img src="/icons/delete.png" alt="Delete" />
-                        </button>
+                      <div className="upz-mobile-id">
+                        <CompactUlid value={item.public_id || item.id} />
                       </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+                    </div>
+                  </div>
+                  <div className="admin-actions upz-mobile-actions">
+                    <button
+                      className="admin-action-btn admin-action-btn-edit"
+                      onClick={() => navigate(`/admin/upazilas/edit/${item.id}`)}
+                      title="Edit Upazila"
+                    >
+                      <img src="/icons/edit.png" alt="Edit" />
+                    </button>
+                    <button
+                      className="admin-action-btn admin-action-btn-delete"
+                      onClick={() => setDeleteTarget(item)}
+                      title="Delete Upazila"
+                    >
+                      <img src="/icons/delete.png" alt="Delete" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
 
-      <TableFooter
-        total={filtered.length}
-        currentPage={currentPage}
-        setCurrentPage={setCurrentPage}
-        perPage={perPage}
-        setPerPage={setPerPage}
-      />
+            {/* Desktop Table View (> 640px) */}
+            <div className="admin-table-wrapper upz-desktop-table">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th style={{ width: 80, paddingLeft: 24 }}>ID</th>
+                    <th>Upazila Name</th>
+                    <th>Parent Hierarchy</th>
+                    <th style={{ textAlign: 'right', paddingRight: 24 }}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {paginatedData.map(item => (
+                    <tr key={item.id}>
+                      <td style={{ paddingLeft: 24 }}>
+                        <CompactUlid value={item.public_id || item.id} />
+                      </td>
+                      <td>
+                        <div style={{ fontWeight: 700, color: 'var(--admin-text, #0F172A)' }}>{item.name}</div>
+                      </td>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <span style={{ fontSize: 11, color: '#00A88C', background: '#F0FDFA', padding: '2px 8px', borderRadius: 6, fontWeight: 700 }}>
+                            {item.district?.division?.name || '—'}
+                          </span>
+                          <span style={{ color: '#CBD5E1' }}>›</span>
+                          <span style={{ fontSize: 11, color: '#1E293B', background: '#F1F5F9', padding: '2px 8px', borderRadius: 6, fontWeight: 700 }}>
+                            {item.district?.name || '—'}
+                          </span>
+                        </div>
+                      </td>
+                      <td style={{ textAlign: 'right', paddingRight: 24 }}>
+                        <div className="admin-actions" style={{ justifyContent: 'flex-end' }}>
+                          <button 
+                            className="admin-action-btn admin-action-btn-edit" 
+                            onClick={() => navigate(`/admin/upazilas/edit/${item.id}`)}
+                            title="Edit Upazila"
+                          >
+                            <img src="/icons/edit.png" alt="Edit" />
+                          </button>
+                          <button 
+                            className="admin-action-btn admin-action-btn-delete" 
+                            onClick={() => setDeleteTarget(item)}
+                            title="Delete Upazila"
+                          >
+                            <img src="/icons/delete.png" alt="Delete" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+
+        <TableFooter
+          total={filtered.length}
+          currentPage={currentPage}
+          setCurrentPage={setCurrentPage}
+          perPage={perPage}
+          setPerPage={setPerPage}
+        />
+      </div>
 
       <DeleteModal 
         show={!!deleteTarget} 
@@ -303,6 +346,137 @@ export default function UpazilaListPage() {
       <style dangerouslySetInnerHTML={{ __html: `
         .admin-container { animation: fadeIn 0.4s ease-out; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .upz-count-badge {
+          font-size: 12px;
+          font-weight: 700;
+          color: #059669;
+          background: rgba(16, 185, 129, 0.12);
+          border: 1px solid rgba(16, 185, 129, 0.25);
+          padding: 4px 12px;
+          border-radius: 999px;
+          white-space: nowrap;
+        }
+
+        .upz-mobile-list {
+          display: none;
+        }
+
+        @media (max-width: 640px) {
+          .upz-list-card {
+            border-radius: 14px !important;
+            overflow: hidden;
+          }
+          .upz-card-header {
+            flex-direction: row !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            gap: 8px !important;
+            padding: 12px 14px !important;
+          }
+          .upz-card-header .admin-card-title {
+            font-size: 14px !important;
+          }
+          .upz-count-badge {
+            font-size: 11px;
+            padding: 3px 10px;
+          }
+          .upz-desktop-table {
+            display: none !important;
+          }
+          .upz-mobile-list {
+            display: flex !important;
+            flex-direction: column;
+            gap: 9px;
+            padding: 12px;
+            background: var(--admin-card-bg, #ffffff);
+          }
+          .upz-mobile-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 11px 12px;
+            border-radius: 12px;
+            background: var(--admin-bg, #f8fafc);
+            border: 1px solid var(--admin-border, #e2e8f0);
+          }
+          .upz-mobile-left {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            min-width: 0;
+            flex: 1;
+          }
+          .upz-mobile-index {
+            width: 30px;
+            height: 30px;
+            border-radius: 9px;
+            background: rgba(0, 184, 117, 0.12);
+            color: #059669;
+            font-size: 12.5px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-top: 2px;
+          }
+          .upz-mobile-info {
+            min-width: 0;
+            flex: 1;
+          }
+          .upz-mobile-name {
+            font-size: 14.5px;
+            font-weight: 800;
+            color: var(--admin-text, #0f172a);
+            line-height: 1.25;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+          .upz-mobile-hierarchy {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 4px;
+          }
+          .upz-div-pill {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #0F766E;
+            background: #F0FDFA;
+            border: 1px solid rgba(20, 184, 166, 0.25);
+            padding: 1px 7px;
+            border-radius: 999px;
+            white-space: nowrap;
+          }
+          .upz-dist-pill {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #334155;
+            background: #E2E8F0;
+            padding: 1px 7px;
+            border-radius: 999px;
+            white-space: nowrap;
+          }
+          .upz-mobile-id {
+            margin-top: 4px;
+            font-size: 11px;
+          }
+          .upz-mobile-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+          }
+          .upz-mobile-actions .admin-action-btn {
+            width: 34px !important;
+            height: 34px !important;
+            border-radius: 9px !important;
+          }
+        }
       `}} />
     </div>
   )

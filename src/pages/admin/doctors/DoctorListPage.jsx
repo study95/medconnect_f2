@@ -98,7 +98,7 @@ function TableCheckbox({ checked, indeterminate, onChange, title }) {
 }
 
 // Custom Searchable Dropdown Component (Premium Select)
-function SearchableSelect({ label, options, value, onChange, placeholder, disabled = false }) {
+function SearchableSelect({ label, options, value, onChange, placeholder, disabled = false, className = '' }) {
   const [isOpen, setIsOpen] = useState(false)
   const [search, setSearch] = useState('')
   const dropdownRef = useRef(null)
@@ -118,12 +118,12 @@ function SearchableSelect({ label, options, value, onChange, placeholder, disabl
     .sort((a, b) => (a.name || '').localeCompare(b.name || ''))
 
   return (
-    <div className="searchable-select-container" ref={dropdownRef} style={{ position: 'relative', flex: '1 1 180px', opacity: disabled ? 0.6 : 1 }}>
+    <div className={`searchable-select-container ${className}`} ref={dropdownRef} style={{ position: 'relative', flex: '1 1 180px', opacity: disabled ? 0.6 : 1 }}>
       <label style={{ fontSize: 11, fontWeight: 700, color: 'var(--admin-text-muted)', display: 'block', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.05em' }}>{label}</label>
       <div
         className="status-select"
         style={{
-          display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+          display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6,
           cursor: disabled ? 'not-allowed' : 'pointer', background: 'var(--admin-card-bg)',
           height: 42, padding: '0 14px', border: '1px solid var(--admin-border)', borderRadius: 10,
           fontSize: 13, fontWeight: 500, boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)', transition: 'all 0.2s',
@@ -131,26 +131,26 @@ function SearchableSelect({ label, options, value, onChange, placeholder, disabl
         }}
         onClick={() => !disabled && setIsOpen(!isOpen)}
       >
-        <span style={{ color: selectedOption ? 'var(--admin-text)' : 'var(--admin-text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <span style={{ color: selectedOption ? 'var(--admin-text)' : 'var(--admin-text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
           {selectedOption ? selectedOption.name : placeholder}
         </span>
-        <span style={{ fontSize: 10, color: 'var(--admin-text-muted)' }}>{isOpen ? '▲' : '▼'}</span>
+        <span style={{ fontSize: 10, color: 'var(--admin-text-muted)', flexShrink: 0 }}>{isOpen ? '▲' : '▼'}</span>
       </div>
 
       {isOpen && (
-        <div style={{
+        <div className="searchable-select-dropdown" style={{
           position: 'absolute', top: '100%', left: 0, right: 0,
           background: 'var(--admin-card-bg)', border: '1px solid var(--admin-border)', borderRadius: 12, marginTop: 6,
           boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.2)', overflow: 'hidden', zIndex: 1000
         }}>
-          <div style={{ padding: '10px 12px', borderBottom: '1px solid var(--admin-border)', background: 'var(--admin-bg)', display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span>🔍</span>
+          <div style={{ padding: '8px 10px', borderBottom: '1px solid var(--admin-border)', background: 'var(--admin-bg)', display: 'flex', alignItems: 'center', gap: 6 }}>
+            <span style={{ fontSize: 12, flexShrink: 0 }}>🔍</span>
             <input
               ref={inputRef}
               type="text"
               autoFocus
-              placeholder="Type to search..."
-              style={{ border: 'none', background: 'transparent', outline: 'none', fontSize: 13, width: '100%', color: 'var(--admin-text)' }}
+              placeholder="Search..."
+              style={{ border: 'none', background: 'transparent', outline: 'none', fontSize: 12.5, width: '100%', minWidth: 0, color: 'var(--admin-text)' }}
               value={search}
               onChange={e => setSearch(e.target.value)}
             />
@@ -1718,6 +1718,7 @@ export default function DoctorListPage() {
       </div>
 
       <ListToolbar
+        className="doc-list-toolbar"
         search={search}
         onSearchChange={setSearch}
         searchPlaceholder="Search doctor by ID, name, BMDC, phone, specialty, location..."
@@ -1742,11 +1743,11 @@ export default function DoctorListPage() {
         ].filter(Boolean)}
         actions={
           isAdmin ? (
-            <Link to="/admin/doctors/create" className="admin-btn admin-btn-primary" style={{ height: 38, display: 'inline-flex', alignItems: 'center' }}>
+            <Link to="/admin/doctors/create" className="admin-btn admin-btn-primary doc-add-btn" style={{ height: 38, display: 'inline-flex', alignItems: 'center' }}>
               + Add New Doctor
             </Link>
           ) : (isDoctorOnly && !myProfile) && (
-            <Link to="/admin/doctors/create" className="admin-btn admin-btn-primary" style={{ height: 38, display: 'inline-flex', alignItems: 'center' }}>
+            <Link to="/admin/doctors/create" className="admin-btn admin-btn-primary doc-add-btn" style={{ height: 38, display: 'inline-flex', alignItems: 'center' }}>
               ✨ Create My Profile
             </Link>
           )
@@ -1784,13 +1785,14 @@ export default function DoctorListPage() {
           disabled={!upazilaId}
         />
         <SearchableSelect
+          className="doc-filter-full"
           label="Specialty"
           placeholder="All Specialties"
           options={specialties}
           value={specialtyId}
           onChange={setSpecialtyId}
         />
-        <div style={{ minWidth: 120 }}>
+        <div className="doc-filter-field" style={{ minWidth: 120 }}>
           <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--admin-text-muted)', marginBottom: 4, textTransform: 'uppercase' }}>Status</label>
           <select className="status-select" value={statusFilter} onChange={e => setStatusFilter(e.target.value)} style={{ width: '100%', height: 38, background: 'var(--admin-card-bg)', border: '1px solid var(--admin-border)', color: 'var(--admin-text)', borderRadius: 8 }}>
             <option value="">All Status</option>
@@ -1798,7 +1800,7 @@ export default function DoctorListPage() {
             <option value="0">Inactive</option>
           </select>
         </div>
-        <div style={{ minWidth: 140 }}>
+        <div className="doc-filter-field" style={{ minWidth: 140 }}>
           <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--admin-text-muted)', marginBottom: 4, textTransform: 'uppercase' }}>Verification</label>
           <select className="status-select" value={verificationStatus} onChange={e => setVerificationStatus(e.target.value)} style={{ width: '100%', height: 38, background: 'var(--admin-card-bg)', border: '1px solid var(--admin-border)', color: 'var(--admin-text)', borderRadius: 8 }}>
             <option value="">All Verification</option>
@@ -1808,7 +1810,7 @@ export default function DoctorListPage() {
             <option value="draft">○ Draft (খসড়া)</option>
           </select>
         </div>
-        <div style={{ minWidth: 110 }}>
+        <div className="doc-filter-field" style={{ minWidth: 110 }}>
           <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--admin-text-muted)', marginBottom: 4, textTransform: 'uppercase' }}>Top 10</label>
           <select className="status-select" value={top10Filter} onChange={e => setTop10Filter(e.target.value)} style={{ width: '100%', height: 38, background: 'var(--admin-card-bg)', border: '1px solid var(--admin-border)', color: 'var(--admin-text)', borderRadius: 8 }}>
             <option value="">All</option>
@@ -1816,7 +1818,7 @@ export default function DoctorListPage() {
             <option value="no">No</option>
           </select>
         </div>
-        <div style={{ minWidth: 110 }}>
+        <div className="doc-filter-field" style={{ minWidth: 110 }}>
           <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--admin-text-muted)', marginBottom: 4, textTransform: 'uppercase' }}>Telemedicine</label>
           <select className="status-select" value={telemedicineFilter} onChange={e => setTelemedicineFilter(e.target.value)} style={{ width: '100%', height: 38, background: 'var(--admin-card-bg)', border: '1px solid var(--admin-border)', color: 'var(--admin-text)', borderRadius: 8 }}>
             <option value="">All</option>
@@ -1824,7 +1826,7 @@ export default function DoctorListPage() {
             <option value="no">No</option>
           </select>
         </div>
-        <div style={{ minWidth: 135 }}>
+        <div className="doc-filter-field" style={{ minWidth: 135 }}>
           <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--admin-text-muted)', marginBottom: 4, textTransform: 'uppercase' }}>From Date</label>
           <input
             type="date"
@@ -1834,7 +1836,7 @@ export default function DoctorListPage() {
             style={{ width: '100%', height: 38, background: 'var(--admin-card-bg)', border: '1px solid var(--admin-border)', color: 'var(--admin-text)', borderRadius: 8, padding: '0 8px', fontSize: 12 }}
           />
         </div>
-        <div style={{ minWidth: 135 }}>
+        <div className="doc-filter-field" style={{ minWidth: 135 }}>
           <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--admin-text-muted)', marginBottom: 4, textTransform: 'uppercase' }}>To Date</label>
           <input
             type="date"
@@ -1846,9 +1848,9 @@ export default function DoctorListPage() {
         </div>
       </ListToolbar>
 
-      <div className="admin-card">
+      <div className="admin-card doc-list-card">
         <div
-          className="admin-card-header"
+          className="admin-card-header doc-card-header"
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -1858,9 +1860,14 @@ export default function DoctorListPage() {
             padding: '14px 20px',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-            <h3 className="admin-card-title" style={{ margin: 0 }}>All Registered Doctors</h3>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: 'var(--admin-bg, #F1F5F9)', padding: '3px 4px', borderRadius: 8, border: '1px solid var(--admin-border, #E2E8F0)' }}>
+          <div className="doc-card-header-left" style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+            <div className="doc-title-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+              <h3 className="admin-card-title" style={{ margin: 0 }}>All Registered Doctors</h3>
+              <span className="doc-count-pill-mobile">
+                {total} Doctors
+              </span>
+            </div>
+            <div className="doc-verif-tabs" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: 'var(--admin-bg, #F1F5F9)', padding: '3px 4px', borderRadius: 8, border: '1px solid var(--admin-border, #E2E8F0)' }}>
               {[
                 { key: '', label: 'All' },
                 { key: 'submitted', label: '⏳ In Review' },
@@ -1870,6 +1877,7 @@ export default function DoctorListPage() {
                 <button
                   key={tab.key}
                   type="button"
+                  className="doc-verif-tab"
                   onClick={() => setVerificationStatus(tab.key)}
                   style={{
                     border: 'none',
@@ -1877,9 +1885,10 @@ export default function DoctorListPage() {
                     color: verificationStatus === tab.key ? '#00A88C' : 'var(--admin-text-muted, #64748B)',
                     fontWeight: verificationStatus === tab.key ? 700 : 600,
                     fontSize: 11.5,
-                    padding: '3px 10px',
+                    padding: '4px 10px',
                     borderRadius: 6,
                     cursor: 'pointer',
+                    whiteSpace: 'nowrap',
                     boxShadow: verificationStatus === tab.key ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
                     transition: 'all 0.15s ease'
                   }}
@@ -1890,9 +1899,10 @@ export default function DoctorListPage() {
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <div className="doc-card-header-right" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
             {selectedIds.length > 0 && (
               <div
+                className="doc-bulk-bar"
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -2024,6 +2034,7 @@ export default function DoctorListPage() {
               )
             })()}
             <div
+              className="doc-count-pill-desktop"
               style={{
                 fontSize: 13,
                 fontWeight: 600,
@@ -2044,7 +2055,228 @@ export default function DoctorListPage() {
         ) : total === 0 ? (
           <EmptyState hasFilters={Boolean(divisionId || districtId || upazilaId || unionId || specialtyId || statusFilter || top10Filter || telemedicineFilter || verificationStatus || fromDate || toDate || search)} searchQuery={search} onClearFilters={clearFilters} onClearSearch={() => setSearch('')} icon="👨‍⚕️" title="No doctors found" description="Try adjusting your search criteria or clear your active filters." primaryAction={isAdmin ? { label: '+ Add New Doctor', to: '/admin/doctors/create' } : undefined} />
         ) : (
-          <div className="admin-table-wrapper">
+          <>
+            {/* Mobile Card List View (<= 640px) */}
+            <div className="doc-mobile-list">
+              <div className="doc-mobile-selectbar">
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 700, color: 'var(--admin-text-muted)', cursor: 'pointer', margin: 0 }}>
+                  <TableCheckbox
+                    checked={isAllSelected}
+                    indeterminate={isSomeSelected && !isAllSelected}
+                    onChange={toggleSelectAll}
+                    title={isAllSelected ? 'Deselect all' : 'Select all on this page'}
+                  />
+                  <span>{isAllSelected ? 'Deselect all on page' : 'Select all on page'}</span>
+                </label>
+                <span style={{ fontSize: 11.5, color: 'var(--admin-text-muted)', fontWeight: 600 }}>
+                  Page {currentPage}
+                </span>
+              </div>
+
+              {paginatedData.map(doctor => {
+                const isSelected = selectedIds.includes(doctor.id)
+                const status = doctor.verification_status || (doctor.is_active ? 'approved' : (doctor.bmdc_document ? 'submitted' : 'draft'))
+                const isApproved = status === 'approved'
+                const isRevision = status === 'revision_requested'
+                const isResubmitted = (status === 'submitted' || status === 'in_review') && Boolean(doctor.verification_notes)
+                const isInReview = status === 'submitted' || status === 'in_review'
+                const hasBmdc = Boolean(doctor.bmdc_document)
+                const hasNid = Boolean(doctor.nid_document)
+                const workplaceText = doctor.workplace || doctor.workplace_bn || doctor.hospital?.name || ''
+
+                const badgeConfig = isApproved
+                  ? { bg: 'rgba(16, 185, 129, 0.12)', color: '#059669', border: 'rgba(16, 185, 129, 0.28)', icon: '✓', text: 'অনুমোদিত' }
+                  : isResubmitted
+                  ? { bg: 'rgba(37, 99, 235, 0.1)', color: '#2563EB', border: 'rgba(37, 99, 235, 0.25)', icon: '📩', text: 'পুনঃজমা' }
+                  : isInReview
+                  ? { bg: 'rgba(245, 158, 11, 0.12)', color: '#D97706', border: 'rgba(245, 158, 11, 0.28)', icon: '⏳', text: 'অপেক্ষমাণ' }
+                  : isRevision
+                  ? { bg: 'rgba(239, 68, 68, 0.1)', color: '#DC2626', border: 'rgba(239, 68, 68, 0.25)', icon: '⚠', text: 'সংশোধন' }
+                  : { bg: 'rgba(100, 116, 139, 0.1)', color: '#64748B', border: 'rgba(100, 116, 139, 0.22)', icon: '○', text: 'খসড়া' }
+
+                return (
+                  <div
+                    key={doctor.id}
+                    className="doc-mobile-item"
+                    style={{
+                      background: isSelected ? 'rgba(16, 185, 129, 0.08)' : undefined,
+                      borderColor: isSelected ? 'rgba(16, 185, 129, 0.45)' : undefined
+                    }}
+                  >
+                    {/* Top Row: Checkbox + Avatar + Name/Specialty + Verification Badge */}
+                    <div className="doc-mobile-top">
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 9, minWidth: 0, flex: 1 }}>
+                        <div style={{ marginTop: 4 }} onClick={e => e.stopPropagation()}>
+                          <TableCheckbox
+                            checked={isSelected}
+                            onChange={() => toggleSelectOne(doctor.id)}
+                            title="Select row"
+                          />
+                        </div>
+                        <div
+                          onClick={() => {
+                            markSeen(doctor.id, doctor.public_id)
+                            navigate(`/admin/doctors/view/${doctor.id}`)
+                          }}
+                          className="doc-mobile-avatar"
+                        >
+                          {doctor.photo ? (
+                            <img
+                              src={getMediaUrl(doctor.photo)}
+                              alt={doctor.name || ''}
+                              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                              onError={(e) => {
+                                e.target.onerror = null
+                                e.target.style.display = 'none'
+                                if (e.target.nextElementSibling) e.target.nextElementSibling.style.display = 'block'
+                              }}
+                            />
+                          ) : null}
+                          <span style={{ fontSize: 16, fontWeight: 900, color: '#00A88C', display: doctor.photo ? 'none' : 'block' }}>
+                            {doctor.name?.charAt(0) || 'D'}
+                          </span>
+                        </div>
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                            {(doctor.verification_status === 'submitted' || doctor.verification_status === 'in_review') && !isSeen(doctor.id, doctor.public_id) && (
+                              <span
+                                onClick={(e) => { e.stopPropagation(); markSeen(doctor.id, doctor.public_id) }}
+                                style={{ cursor: 'pointer', display: 'inline-flex', flexShrink: 0 }}
+                              >
+                                <PulseLight size={6.5} />
+                              </span>
+                            )}
+                            <span
+                              onClick={() => {
+                                markSeen(doctor.id, doctor.public_id)
+                                navigate(`/admin/doctors/view/${doctor.id}`)
+                              }}
+                              className="doc-mobile-name"
+                            >
+                              {doctor.name}
+                            </span>
+                          </div>
+                          <div className="doc-mobile-spec">
+                            {doctor.specialty?.name || 'General Physician'}
+                          </div>
+                          <div className="doc-mobile-bmdc">
+                            BMDC: {doctor.bmdc || 'N/A'}
+                          </div>
+                        </div>
+                      </div>
+
+                      <span
+                        className="doc-verif-pill"
+                        style={{
+                          background: badgeConfig.bg,
+                          color: badgeConfig.color,
+                          borderColor: badgeConfig.border
+                        }}
+                      >
+                        <span>{badgeConfig.icon}</span>
+                        <span>{badgeConfig.text}</span>
+                      </span>
+                    </div>
+
+                    {/* Meta Chips: Workplace, Phone, Docs, Badges */}
+                    <div className="doc-mobile-chips">
+                      {workplaceText && <span className="doc-chip">🏥 {workplaceText}</span>}
+                      {doctor.phone && <span className="doc-chip">📞 {doctor.phone}</span>}
+                      {hasBmdc && (
+                        <a
+                          href={getMediaUrl(doctor.bmdc_document)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => { e.stopPropagation(); markSeen(doctor.id, doctor.public_id) }}
+                          className="doc-chip doc-chip-teal"
+                        >
+                          <FileText size={10} /> BMDC ✓ <ExternalLink size={9} />
+                        </a>
+                      )}
+                      {hasNid && (
+                        <a
+                          href={getMediaUrl(doctor.nid_document)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => { e.stopPropagation(); markSeen(doctor.id, doctor.public_id) }}
+                          className="doc-chip doc-chip-blue"
+                        >
+                          <IdCard size={10} /> NID ✓ <ExternalLink size={9} />
+                        </a>
+                      )}
+                      {(doctor.top_10_doctor === 'yes' || doctor.top_10_doctor === true) && (
+                        <span className="doc-chip" style={{ background: 'rgba(254, 243, 199, 0.4)', color: '#B45309', borderColor: 'rgba(217, 119, 6, 0.25)' }}>⭐ TOP 10</span>
+                      )}
+                      {(doctor.available_telemedicine === 'yes' || doctor.available_telemedicine === true) && (
+                        <span className="doc-chip" style={{ background: 'rgba(99, 102, 241, 0.1)', color: '#4F46E5', borderColor: 'rgba(99, 102, 241, 0.22)' }}>📹 TELE</span>
+                      )}
+                      <CompactUlid value={doctor.public_id || doctor.id} />
+                    </div>
+
+                    {/* Footer: Active Toggle + View/Edit/Delete Actions */}
+                    <div className="doc-mobile-footer">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                        {isAdmin ? (
+                          <div
+                            onClick={() => handleToggleStatus(doctor)}
+                            style={{
+                              width: 34, height: 18, borderRadius: 10, padding: 2, cursor: 'pointer',
+                              background: doctor.is_active ? '#10B981' : '#CBD5E1',
+                              display: 'flex', transition: '0.2s',
+                              justifyContent: doctor.is_active ? 'flex-end' : 'flex-start'
+                            }}
+                          >
+                            <div style={{ width: 14, height: 14, borderRadius: '50%', background: 'white', boxShadow: '0 1px 2px rgba(0,0,0,0.1)' }} />
+                          </div>
+                        ) : (
+                          <div style={{ width: 8, height: 8, borderRadius: '50%', background: doctor.is_active ? '#10B981' : '#CBD5E1' }} />
+                        )}
+                        <span style={{ fontSize: 11, fontWeight: 800, color: doctor.is_active ? '#059669' : 'var(--admin-text-muted)' }}>
+                          {doctor.is_active ? 'ACTIVE' : 'INACTIVE'}
+                        </span>
+                      </div>
+
+                      <div className="admin-actions doc-mobile-actions">
+                        <button
+                          className="admin-action-btn admin-action-btn-view"
+                          title="View Profile"
+                          onClick={() => {
+                            markSeen(doctor.id, doctor.public_id)
+                            navigate(`/admin/doctors/view/${doctor.id}`)
+                          }}
+                        >
+                          <img src="/icons/view.png" alt="View" />
+                        </button>
+                        {isAdmin && (
+                          <>
+                            <button
+                              className="admin-action-btn admin-action-btn-edit"
+                              title="Edit Doctor"
+                              onClick={() => {
+                                markSeen(doctor.id, doctor.public_id)
+                                navigate(`/admin/doctors/edit/${doctor.id}`)
+                              }}
+                            >
+                              <img src="/icons/edit.png" alt="Edit" />
+                            </button>
+                            <button
+                              className="admin-action-btn admin-action-btn-delete"
+                              title="Delete Doctor"
+                              onClick={() => setDeleteTarget(doctor)}
+                            >
+                              <img src="/icons/delete.png" alt="Delete" />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+
+            {/* Desktop Table View (> 640px) */}
+            <div className="admin-table-wrapper doc-desktop-table">
             <table className="admin-table">
               <thead>
                 <tr>
@@ -2401,16 +2633,17 @@ export default function DoctorListPage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
-      </div>
 
-      <TableFooter
-        total={total}
-        currentPage={currentPage}
-        setCurrentPage={setCurrentPage}
-        perPage={perPage}
-        setPerPage={setPerPage}
-      />
+        <TableFooter
+          total={total}
+          currentPage={currentPage}
+          setCurrentPage={setCurrentPage}
+          perPage={perPage}
+          setPerPage={setPerPage}
+        />
+      </div>
 
       <style dangerouslySetInnerHTML={{
         __html: `
@@ -2418,6 +2651,313 @@ export default function DoctorListPage() {
         .profile-info-group { padding: 12px 0; border-bottom: 1px solid var(--admin-border); }
         .profile-info-group:last-child { border-bottom: none; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .doc-mobile-list,
+        .doc-count-pill-mobile {
+          display: none !important;
+        }
+        .doc-verif-tabs::-webkit-scrollbar {
+          display: none;
+        }
+
+        @media (max-width: 640px) {
+          .doc-list-toolbar .list-toolbar-primary {
+            gap: 8px !important;
+          }
+          .doc-list-toolbar .list-toolbar-actions {
+            width: 100% !important;
+            margin-left: 0 !important;
+            flex-wrap: nowrap !important;
+            gap: 6px !important;
+          }
+          .doc-list-toolbar .list-toolbar-filter-btn {
+            height: 36px !important;
+            padding: 0 10px !important;
+            font-size: 12.5px !important;
+            gap: 5px !important;
+            flex-shrink: 0 !important;
+            white-space: nowrap !important;
+          }
+          .doc-list-toolbar .list-toolbar-refresh-btn {
+            width: 36px !important;
+            height: 36px !important;
+            padding: 0 !important;
+            justify-content: center !important;
+            flex-shrink: 0 !important;
+          }
+          .doc-list-toolbar .doc-add-btn {
+            flex: 1 1 auto !important;
+            min-width: 0 !important;
+            height: 36px !important;
+            padding: 0 10px !important;
+            font-size: 12.5px !important;
+            justify-content: center !important;
+            white-space: nowrap !important;
+            border-radius: 9px !important;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+          .doc-list-toolbar .list-toolbar-filters-panel {
+            margin-top: 10px !important;
+            padding: 10px !important;
+            border-top: none !important;
+            background: var(--admin-bg, #f8fafc);
+            border: 1px solid var(--admin-border, #e2e8f0);
+            border-radius: 10px;
+          }
+          .doc-list-toolbar .list-toolbar-filters-grid {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 9px 8px !important;
+            align-items: end !important;
+          }
+          .doc-list-toolbar .searchable-select-container,
+          .doc-list-toolbar .doc-filter-field {
+            min-width: 0 !important;
+            width: 100% !important;
+            flex: none !important;
+          }
+          .doc-list-toolbar .doc-filter-full {
+            grid-column: 1 / -1 !important;
+          }
+          .doc-list-toolbar .searchable-select-container label,
+          .doc-list-toolbar .doc-filter-field label {
+            font-size: 10px !important;
+            font-weight: 700 !important;
+            letter-spacing: 0.04em !important;
+            margin-bottom: 4px !important;
+          }
+          .doc-list-toolbar .searchable-select-container .status-select,
+          .doc-list-toolbar .doc-filter-field .status-select {
+            height: 36px !important;
+            padding: 0 9px !important;
+            border-radius: 8px !important;
+            font-size: 12px !important;
+            box-sizing: border-box !important;
+            width: 100% !important;
+          }
+          .doc-list-toolbar .doc-filter-field input[type="date"] {
+            padding: 0 7px !important;
+            font-size: 11.5px !important;
+          }
+          .doc-list-toolbar .searchable-select-dropdown {
+            border-radius: 10px !important;
+          }
+          .doc-list-toolbar .list-toolbar-active-chips {
+            gap: 5px !important;
+          }
+          .doc-list-toolbar .list-toolbar-active-chips > span:first-child {
+            width: 100%;
+            margin-bottom: 2px;
+          }
+          .doc-list-card {
+            border-radius: 14px !important;
+            overflow: hidden;
+          }
+          .doc-card-header {
+            padding: 12px 14px !important;
+            gap: 10px !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+          }
+          .doc-card-header-left {
+            width: 100%;
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 10px !important;
+          }
+          .doc-title-row {
+            width: 100%;
+          }
+          .doc-count-pill-mobile {
+            display: inline-flex !important;
+            align-items: center;
+            font-size: 11px;
+            font-weight: 700;
+            color: #059669;
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(16, 185, 129, 0.25);
+            padding: 3px 10px;
+            border-radius: 999px;
+            white-space: nowrap;
+          }
+          .doc-count-pill-desktop {
+            display: none !important;
+          }
+          .doc-verif-tabs {
+            width: 100%;
+            display: flex !important;
+            overflow-x: auto;
+            scrollbar-width: none;
+            -webkit-overflow-scrolling: touch;
+          }
+          .doc-verif-tab {
+            flex: 1 0 auto;
+            text-align: center;
+            padding: 6px 10px !important;
+          }
+          .doc-card-header-right {
+            width: 100%;
+            gap: 8px !important;
+          }
+          .doc-bulk-bar {
+            width: 100%;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            padding: 6px 10px !important;
+            border-radius: 12px !important;
+          }
+          .doc-desktop-table {
+            display: none !important;
+          }
+          .doc-mobile-list {
+            display: flex !important;
+            flex-direction: column;
+            gap: 10px;
+            padding: 12px;
+            background: var(--admin-card-bg, #ffffff);
+          }
+          .doc-mobile-selectbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 10px;
+            border-radius: 10px;
+            background: var(--admin-bg, #f8fafc);
+            border: 1px solid var(--admin-border, #e2e8f0);
+          }
+          .doc-mobile-item {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            padding: 12px;
+            border-radius: 12px;
+            background: var(--admin-bg, #f8fafc);
+            border: 1px solid var(--admin-border, #e2e8f0);
+            transition: background 0.15s, border-color 0.15s;
+          }
+          .doc-mobile-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+          }
+          .doc-mobile-avatar {
+            width: 42px;
+            height: 42px;
+            min-width: 42px;
+            border-radius: 10px;
+            overflow: hidden;
+            background: rgba(0, 168, 140, 0.08);
+            border: 1px solid rgba(0, 168, 140, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            cursor: pointer;
+          }
+          .doc-mobile-name {
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--admin-text, #0f172a);
+            line-height: 1.25;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            cursor: pointer;
+          }
+          .doc-mobile-spec {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--admin-text-muted, #64748b);
+            margin-top: 2px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+          .doc-mobile-bmdc {
+            font-size: 11px;
+            font-weight: 700;
+            color: #00A88C;
+            margin-top: 1px;
+          }
+          .doc-verif-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 999px;
+            border: 1px solid transparent;
+            white-space: nowrap;
+            flex-shrink: 0;
+          }
+          .doc-mobile-chips {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 5px;
+          }
+          .doc-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--admin-text, #334155);
+            background: var(--admin-card-bg, #ffffff);
+            border: 1px solid var(--admin-border, #e2e8f0);
+            padding: 2px 8px;
+            border-radius: 999px;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            text-decoration: none;
+          }
+          .doc-chip-teal {
+            background: rgba(0, 168, 140, 0.1);
+            color: #00A88C;
+            border-color: rgba(0, 168, 140, 0.25);
+            font-weight: 700;
+          }
+          .doc-chip-blue {
+            background: rgba(59, 130, 246, 0.1);
+            color: #2563EB;
+            border-color: rgba(59, 130, 246, 0.25);
+            font-weight: 700;
+          }
+          .doc-mobile-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-top: 8px;
+            border-top: 1px dashed var(--admin-border, #e2e8f0);
+          }
+          .doc-mobile-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+          }
+          .doc-mobile-actions .admin-action-btn {
+            width: 34px !important;
+            height: 34px !important;
+            border-radius: 9px !important;
+          }
+        }
+        @media (max-width: 380px) {
+          .doc-list-toolbar .list-toolbar-filter-btn {
+            padding: 0 8px !important;
+            font-size: 12px !important;
+            gap: 4px !important;
+          }
+          .doc-list-toolbar .doc-add-btn {
+            padding: 0 8px !important;
+            font-size: 12px !important;
+          }
+        }
       `}} />
 
       <DeleteModal

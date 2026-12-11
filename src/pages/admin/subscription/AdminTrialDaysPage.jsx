@@ -1,46 +1,32 @@
 import { TableSkeleton } from '../../../components/common/Skeletons'
-import { useState, useEffect } from 'react'
-import { getAdminTrialDays, grantTrialDays, deleteTrialDay } from '../../../api/subscriptionApi'
-import { getDoctors } from '../../../api/adminApi'
+import { useState } from 'react'
+import {
+  useAdminTrialDays,
+  useAdminDoctorsDropdown,
+  useGrantTrialDays,
+  useDeleteTrialDay,
+} from '../../../features/subscription/useSubscriptionQueries'
 import { useDialog } from '../../../hooks/useDialog'
 import { DIALOG_MESSAGES, DIALOG_BUTTONS } from '../../../utils/dialogMessages'
 
 export default function AdminTrialDaysPage() {
   const { confirm, showSuccess, showError } = useDialog()
-  const [trials, setTrials] = useState([])
-  const [doctors, setDoctors] = useState([])
-  const [loading, setLoading] = useState(true)
+  const { trials, isLoading: loading } = useAdminTrialDays()
+  const { doctors } = useAdminDoctorsDropdown()
+  const grantMutation = useGrantTrialDays()
+  const deleteMutation = useDeleteTrialDay()
   const [showModal, setShowModal] = useState(false)
   const [form, setForm] = useState({ doctor_id: '', trial_days: 7, reason: '' })
-
-  useEffect(() => { load(); loadDoctors() }, [])
-
-  const load = async () => {
-    try {
-      const res = await getAdminTrialDays()
-      setTrials(res.data?.data || [])
-    } catch {  }
-    finally { setLoading(false) }
-  }
-
-  const loadDoctors = async () => {
-    try {
-      const res = await getDoctors()
-      const data = res.data?.data || res.data || []
-      setDoctors(Array.isArray(data) ? data : data.data || [])
-    } catch {}
-  }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     try {
-      await grantTrialDays(form)
+      await grantMutation.mutateAsync(form)
       showSuccess({
         title: DIALOG_MESSAGES.SAVE_SUCCESS.title,
         message: 'ট্রায়াল দিন সফলভাবে প্রদান করা হয়েছে।',
       })
       setShowModal(false)
-      load()
     } catch (err) {
       showError({
         title: DIALOG_MESSAGES.ERROR.title,
@@ -59,12 +45,11 @@ export default function AdminTrialDaysPage() {
     })
     if (!isConfirmed) return
     try { 
-      await deleteTrialDay(id)
+      await deleteMutation.mutateAsync(id)
       showSuccess({
         title: DIALOG_MESSAGES.DELETE_SUCCESS.title,
         message: DIALOG_MESSAGES.DELETE_SUCCESS.message,
       })
-      load() 
     } catch {
       showError({
         title: DIALOG_MESSAGES.ERROR.title,

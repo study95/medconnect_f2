@@ -33,8 +33,17 @@ import {
 } from 'lucide-react'
 import { toast } from 'react-hot-toast'
 import { useAuth } from '../../context/AuthContext'
-import agentApi from '../../api/agentApi'
-import axiosInstance from '../../api/axiosInstance'
+import {
+  useAgentOnboardingRequest,
+  useDivisionOptions,
+  useDistrictOptions,
+  useUpazilaOptions,
+  useUnionOptions,
+  useSpecialtyOptions,
+  useHospitalSuggestionOptions,
+  useSubmitDoctorOnboarding,
+  useResubmitOnboardingRequest,
+} from '../../features/agent/useAgentQueries'
 import PresignedDropzone from '../../features/agent/components/PresignedDropzone'
 import { getMediaUrl } from '../../utils/mediaUtils'
 import { useActiveMedicalDegrees } from '../../features/credentials/useDoctorCredentials'
@@ -79,7 +88,17 @@ export default function DoctorOnboardWizardPage() {
   const editCode = searchParams.get('edit_code')
   const [isEditingRevision, setIsEditingRevision] = useState(false)
   const [revisionOriginalRequest, setRevisionOriginalRequest] = useState(null)
-  const [loadingEditData, setLoadingEditData] = useState(false)
+  const hydratedEditCodeRef = useRef(null)
+
+  const {
+    request: fetchedEditRequest,
+    isLoading: loadingEditData,
+    isError: editLoadFailed,
+  } = useAgentOnboardingRequest(editCode)
+
+  const submitDoctorMutation = useSubmitDoctorOnboarding()
+  const resubmitMutation = useResubmitOnboardingRequest()
+  const submitting = submitDoctorMutation.isPending || resubmitMutation.isPending
 
   // Auto-Save Draft states
   const draftKey = `doctor_onboard_draft_${user?.id || 'session'}`
@@ -87,32 +106,28 @@ export default function DoctorOnboardWizardPage() {
   const isInitializedRef = useRef(false)
 
   const [currentStep, setCurrentStep] = useState(1)
-  const [specialties, setSpecialties] = useState([])
+  const { specialties } = useSpecialtyOptions()
   const [specialtySearch, setSpecialtySearch] = useState('')
   const [specialtyDropdownOpen, setSpecialtyDropdownOpen] = useState(false)
   const specialtyDropdownRef = useRef(null)
 
   // Workplace suggestions state
-  const [hospitalsList, setHospitalsList] = useState([])
+  const { hospitalsList } = useHospitalSuggestionOptions()
   const [workplaceDropdownOpen, setWorkplaceDropdownOpen] = useState(false)
   const workplaceDropdownRef = useRef(null)
 
-  const [submitting, setSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState(null)
   const [errorList, setErrorList] = useState([])
   const [fieldErrors, setFieldErrors] = useState({})
-
-  // Location Cascading States
-  const [divisions, setDivisions] = useState([])
-  const [districts, setDistricts] = useState([])
-  const [upazilas, setUpazilas] = useState([])
-  const [unions, setUnions] = useState([])
-  const [loadingDistricts, setLoadingDistricts] = useState(false)
-  const [loadingUpazilas, setLoadingUpazilas] = useState(false)
-  const [loadingUnions, setLoadingUnions] = useState(false)
   const [locatingGps, setLocatingGps] = useState(false)
 
   const [formData, setFormData] = useState(INITIAL_DOCTOR_FORM)
+
+  // Location Cascading Queries (TanStack cached)
+  const { divisions } = useDivisionOptions()
+  const { districts, isLoading: loadingDistricts } = useDistrictOptions(formData.division_id)
+  const { upazilas, isLoading: loadingUpazilas } = useUpazilaOptions(formData.district_id)
+  const { unions, isLoading: loadingUnions } = useUnionOptions(formData.upazila_id)
 
   // 1. Auto-Restore Draft on Mount (when !editCode)
   useEffect(() => {
@@ -204,64 +219,6 @@ export default function DoctorOnboardWizardPage() {
     setErrorMessage(null)
   }
 
-  // Load divisions on mount
-  useEffect(() => {
-    axiosInstance.get('/divisions')
-      .then((res) => {
-        const list = res.data?.data || res.data || []
-        setDivisions(Array.isArray(list) ? list : [])
-      })
-      .catch((err) => console.error('Failed to load divisions:', err))
-  }, [])
-
-  // Load cascading districts when division_id changes
-  useEffect(() => {
-    if (!formData.division_id) {
-      setDistricts([])
-      return
-    }
-    setLoadingDistricts(true)
-    axiosInstance.get('/districts', { params: { division_id: formData.division_id } })
-      .then((res) => {
-        const list = res.data?.data || res.data || []
-        setDistricts(Array.isArray(list) ? list : [])
-      })
-      .catch((err) => console.error('Failed to load districts:', err))
-      .finally(() => setLoadingDistricts(false))
-  }, [formData.division_id])
-
-  // Load cascading upazilas when district_id changes
-  useEffect(() => {
-    if (!formData.district_id) {
-      setUpazilas([])
-      return
-    }
-    setLoadingUpazilas(true)
-    axiosInstance.get('/upazilas', { params: { district_id: formData.district_id } })
-      .then((res) => {
-        const list = res.data?.data || res.data || []
-        setUpazilas(Array.isArray(list) ? list : [])
-      })
-      .catch((err) => console.error('Failed to load upazilas:', err))
-      .finally(() => setLoadingUpazilas(false))
-  }, [formData.district_id])
-
-  // Load cascading unions when upazila_id changes
-  useEffect(() => {
-    if (!formData.upazila_id) {
-      setUnions([])
-      return
-    }
-    setLoadingUnions(true)
-    axiosInstance.get('/unions', { params: { upazila_id: formData.upazila_id } })
-      .then((res) => {
-        const list = res.data?.data || res.data || []
-        setUnions(Array.isArray(list) ? list : [])
-      })
-      .catch((err) => console.error('Failed to load unions:', err))
-      .finally(() => setLoadingUnions(false))
-  }, [formData.upazila_id])
-
   // GPS Geolocation Detection
   const handleDetectGpsLocation = () => {
     if (!navigator.geolocation) {
@@ -291,83 +248,73 @@ export default function DoctorOnboardWizardPage() {
     )
   }
 
-  // Load existing data if editing an application under revision
+  // Hydrate form once when editing an application under revision
   useEffect(() => {
-    if (editCode) {
-      setLoadingEditData(true)
-      agentApi.getOnboardingRequestByCode(editCode)
-        .then((res) => {
-          const req = res.data
-          if (req) {
-            setRevisionOriginalRequest(req)
-            setIsEditingRevision(true)
-            const p = req.payload || {}
-            
-            const docsObj = {}
-            if (Array.isArray(req.documents)) {
-              req.documents.forEach((key, idx) => {
-                const fieldKey = idx === 0 ? 'doctor_bmdc_cert' : (idx === 1 ? 'doctor_nid' : `doc_${idx}`)
-                docsObj[fieldKey] = {
-                  file_key: key,
-                  name: key.split('/').pop() || `Document #${idx + 1}`,
-                  preview_url: getMediaUrl(key)
-                }
-              })
-            }
+    if (!editCode) {
+      hydratedEditCodeRef.current = null
+      return
+    }
+    if (fetchedEditRequest && hydratedEditCodeRef.current !== editCode) {
+      hydratedEditCodeRef.current = editCode
+      const req = fetchedEditRequest
+      setRevisionOriginalRequest(req)
+      setIsEditingRevision(true)
+      const p = req.payload || {}
 
-            setFormData({
-              name: p.name || '',
-              name_bn: p.name_bn || '',
-              phone: p.phone || '',
-              email: p.email || '',
-              specialty_id: p.specialty_id ? String(p.specialty_id) : '',
-              custom_specialty_name: p.custom_specialty_name || '',
-              bmdc: p.bmdc || '',
-              degree: p.degree || 'MBBS',
-              workplace: p.workplace || '',
-              experience_years: p.experience_years ? String(p.experience_years) : '',
-              division_id: p.division_id ? String(p.division_id) : '',
-              district_id: p.district_id ? String(p.district_id) : '',
-              upazila_id: p.upazila_id ? String(p.upazila_id) : '',
-              union_id: p.union_id ? String(p.union_id) : '',
-              address: p.address || '',
-              latitude: p.latitude !== undefined && p.latitude !== null ? String(p.latitude) : '',
-              longitude: p.longitude !== undefined && p.longitude !== null ? String(p.longitude) : '',
-              google_map_url: p.google_map_url || '',
-              fee: p.fee ? String(p.fee) : '1000',
-              bio: p.bio || '',
-              documents: docsObj,
-            })
-            if (p.specialty_name) {
-              setSpecialtySearch(p.specialty_name)
-            }
-            toast.success(`আবেদন #${editCode}-এর তথ্য সফলভাবে লোড হয়েছে। সংশোধন করে সাবমিট করুন।`, {
-              id: 'edit-data-loaded'
-            })
+      const docsObj = {}
+      if (Array.isArray(req.documents)) {
+        req.documents.forEach((key, idx) => {
+          const fieldKey = idx === 0 ? 'doctor_bmdc_cert' : (idx === 1 ? 'doctor_nid' : `doc_${idx}`)
+          docsObj[fieldKey] = {
+            file_key: key,
+            name: key.split('/').pop() || `Document #${idx + 1}`,
+            preview_url: getMediaUrl(key)
           }
         })
-        .catch((err) => {
-          console.error('Failed to load request for editing:', err)
-          toast.error('অনবোর্ডিং আবেদনটির তথ্য লোড করা যায়নি।')
-        })
-        .finally(() => setLoadingEditData(false))
+      }
+
+      setFormData({
+        name: p.name || '',
+        name_bn: p.name_bn || '',
+        phone: p.phone || '',
+        email: p.email || '',
+        specialty_id: p.specialty_id ? String(p.specialty_id) : '',
+        custom_specialty_name: p.custom_specialty_name || '',
+        bmdc: p.bmdc || '',
+        degree: p.degree || 'MBBS',
+        workplace: p.workplace || '',
+        experience_years: p.experience_years ? String(p.experience_years) : '',
+        division_id: p.division_id ? String(p.division_id) : '',
+        district_id: p.district_id ? String(p.district_id) : '',
+        upazila_id: p.upazila_id ? String(p.upazila_id) : '',
+        union_id: p.union_id ? String(p.union_id) : '',
+        address: p.address || '',
+        latitude: p.latitude !== undefined && p.latitude !== null ? String(p.latitude) : '',
+        longitude: p.longitude !== undefined && p.longitude !== null ? String(p.longitude) : '',
+        google_map_url: p.google_map_url || '',
+        fee: p.fee ? String(p.fee) : '1000',
+        bio: p.bio || '',
+        documents: docsObj,
+      })
+      if (p.specialty_name) {
+        setSpecialtySearch(p.specialty_name)
+      }
+      toast.success(`আবেদন #${editCode}-এর তথ্য সফলভাবে লোড হয়েছে। সংশোধন করে সাবমিট করুন।`, {
+        id: 'edit-data-loaded'
+      })
     }
-  }, [editCode])
+  }, [editCode, fetchedEditRequest])
+
+  useEffect(() => {
+    if (editCode && editLoadFailed) {
+      toast.error('অনবোর্ডিং আবেদনটির তথ্য লোড করা যায়নি।', { id: 'edit-data-error' })
+    }
+  }, [editCode, editLoadFailed])
 
   const activeDocumentKeys = Object.values(formData.documents || {})
     .filter(Boolean)
     .map((d) => d.file_key)
   const activeDocumentCount = activeDocumentKeys.length
-
-  useEffect(() => {
-    // Fetch available specialties
-    axiosInstance.get('/specialties')
-      .then((res) => {
-        const list = res.data?.data || res.data || []
-        setSpecialties(Array.isArray(list) ? list : [])
-      })
-      .catch((err) => console.error('Failed to load specialties:', err))
-  }, [])
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -407,24 +354,6 @@ export default function DoctorOnboardWizardPage() {
       })
     }
   }
-
-  // Fetch registered hospitals for workplace suggestions
-  useEffect(() => {
-    axiosInstance.get('/hospitals', { params: { per_page: 80 } })
-      .then((res) => {
-        const raw = res.data
-        let list = []
-        if (raw?.data?.data && Array.isArray(raw.data.data)) {
-          list = raw.data.data
-        } else if (raw?.data && Array.isArray(raw.data)) {
-          list = raw.data
-        } else if (Array.isArray(raw)) {
-          list = raw
-        }
-        setHospitalsList(list)
-      })
-      .catch((err) => console.error('Failed to load hospitals for suggestions:', err))
-  }, [])
 
   // Close workplace dropdown on outside click
   useEffect(() => {
@@ -601,7 +530,6 @@ export default function DoctorOnboardWizardPage() {
       return
     }
 
-    setSubmitting(true)
     setErrorMessage(null)
     setErrorList([])
     setFieldErrors({})
@@ -632,11 +560,11 @@ export default function DoctorOnboardWizardPage() {
       }
 
       if (isEditingRevision && editCode) {
-        const res = await agentApi.resubmitOnboardingRequest(editCode, payload)
+        await resubmitMutation.mutateAsync({ requestCode: editCode, payload })
         toast.success('সংশোধিত আবেদনটি সফলভাবে পুনরায় সাবমিট করা হয়েছে! ভেরিফিকেশনের জন্য পাঠানো হয়েছে।')
         navigate('/agent/tracker')
       } else {
-        const res = await agentApi.submitDoctorOnboarding(payload)
+        await submitDoctorMutation.mutateAsync(payload)
         try {
           localStorage.removeItem(draftKey)
         } catch (e) {
@@ -710,8 +638,6 @@ export default function DoctorOnboardWizardPage() {
         setCurrentStep(4)
       }
       window.scrollTo({ top: 0, behavior: 'smooth' })
-    } finally {
-      setSubmitting(false)
     }
   }
 

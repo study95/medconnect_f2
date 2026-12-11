@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect } from 'react'
 import { useNavigate, useSearchParams, useParams, Link } from 'react-router-dom'
 import { 
   Stethoscope, 
@@ -12,7 +12,7 @@ import {
   CheckCircle2,
   Lock
 } from 'lucide-react'
-import axiosInstance from '../api/axiosInstance'
+import { usePartnerAgentLookupQuery } from '../features/directories/usePublicDirectoryQueries'
 
 export default function JoinPartnerLandingPage() {
   const navigate = useNavigate()
@@ -22,8 +22,7 @@ export default function JoinPartnerLandingPage() {
   const rawRef = searchParams.get('ref') || params.agentCode || ''
   const cleanRef = rawRef.trim().toUpperCase()
 
-  const [agentData, setAgentData] = useState(null)
-  const [loadingAgent, setLoadingAgent] = useState(false)
+  const { agentData, isLoading: loadingAgent } = usePartnerAgentLookupQuery(cleanRef)
 
   // 1. Persist referral code to localStorage and Cookie for 30 days
   useEffect(() => {
@@ -35,19 +34,6 @@ export default function JoinPartnerLandingPage() {
       } catch (e) {
         console.warn('Could not store agent ref:', e)
       }
-
-      // Fetch agent public info
-      setLoadingAgent(true)
-      axiosInstance.get(`/public/partner/${cleanRef}`)
-        .then((res) => {
-          if (res.data?.success && res.data?.data) {
-            setAgentData(res.data.data)
-          }
-        })
-        .catch((err) => {
-          console.warn('Agent public lookup failed:', err)
-        })
-        .finally(() => setLoadingAgent(false))
     }
   }, [cleanRef])
 

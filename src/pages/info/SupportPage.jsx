@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { Container, Row, Col, Modal } from 'react-bootstrap'
 import { useNavigate } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import { getContent } from '../../utils/contentService'
 import axiosInstance from '../../api/axiosInstance'
+import { useSubmitSupportTicketMutation } from '../../features/directories/usePublicDirectoryQueries'
 import { 
   Phone, Mail, HelpCircle, MessageSquare, Clock, ShieldCheck, 
   ChevronDown, ChevronUp, ArrowRight, LifeBuoy, Sparkles,
@@ -16,6 +18,8 @@ import TurnstileWidget, { isTurnstileEnabled } from '../../components/common/Tur
 
 export default function SupportPage() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const submitTicketMutation = useSubmitSupportTicketMutation()
   const { isLoggedIn, user } = useAuth()
   const [cms, setCms] = useState(getContent())
 
@@ -94,7 +98,7 @@ export default function SupportPage() {
     }
     wasLoggedInRef.current = isLoggedIn
   }, [isLoggedIn, lockedName, lockedContact])
-  const [ticketSubmitting, setTicketSubmitting] = useState(false)
+  const ticketSubmitting = submitTicketMutation.isPending
   const [submittedTicket, setSubmittedTicket] = useState(null)
   const [autoDismissSeconds, setAutoDismissSeconds] = useState(120)
   const [ticketFieldErrors, setTicketFieldErrors] = useState({})
@@ -216,30 +220,6 @@ export default function SupportPage() {
     return () => clearInterval(interval)
   }, [submittedTicket])
 
-  // Live check if mobile number or email is registered
-  const checkContactRegistration = async (contact) => {
-    if (!contact || contact.trim().length < 5) {
-      setContactWarning('')
-      setContactSuccess('')
-      return
-    }
-    setContactChecking(true)
-    try {
-      const res = await axiosInstance.post('/services/check-contact', { contact: contact.trim() })
-      if (res.data?.registered) {
-        setContactWarning('')
-        setContactSuccess(`নিবন্ধিত অ্যাকাউন্ট: ${res.data.name || 'সক্রিয় ব্যবহারকারী'}`)
-      } else {
-        setContactSuccess('')
-        setContactWarning(res.data?.message || 'এই মোবাইল নম্বর বা ইমেইলটি সিস্টেমে নিবন্ধিত নেই।')
-      }
-    } catch {
-      // Don't interrupt offline typing
-    } finally {
-      setContactChecking(false)
-    }
-  }
-
   // Handle Ticket Submission — validates registered contact and creates unique TID- ticket
   const handleTicketSubmit = async (e) => {
     e.preventDefault()
@@ -305,7 +285,6 @@ export default function SupportPage() {
     setTicketFieldErrors({})
     setTicketGeneralError('')
     setContactIsUnregistered(false)
-    setTicketSubmitting(true)
 
     try {
       const cleanPhone = normalizeBdPhone(contact)
@@ -321,9 +300,7 @@ export default function SupportPage() {
         ...(turnstileToken ? { cf_turnstile_response: turnstileToken } : {}),
       }
       
-      const res = await axiosInstance.post('/services', payload, {
-        skipGlobalToast: true,
-      })
+      const res = await submitTicketMutation.mutateAsync(payload)
       setTurnstileToken('')
       setTurnstileResetKey(k => k + 1)
       const ticketId = res.data?.ticket_number || ('TID-' + Math.floor(100000 + Math.random() * 900000))
@@ -372,12 +349,10 @@ export default function SupportPage() {
           if (errEl) errEl.scrollIntoView({ behavior: 'smooth', block: 'center' })
         }, 100)
       }
-    } finally {
-      setTicketSubmitting(false)
     }
   }
 
-  // Handle Ticket Search — live API lookup with TID- support
+  // Handle Ticket Search — cached live API lookup with TID- support
   const handleSearchTicket = async (e) => {
     e.preventDefault()
     setStatusError('')
@@ -390,11 +365,17 @@ export default function SupportPage() {
     }
 
     try {
-      const res = await axiosInstance.get(`/services/track/${cleanId}`, {
-        skipGlobalToast: true,
+      const d = await queryClient.fetchQuery({
+        queryKey: ['support', 'ticket-track', cleanId],
+        queryFn: async () => {
+          const res = await axiosInstance.get(`/services/track/${cleanId}`, {
+            skipGlobalToast: true,
+          })
+          return res.data
+        },
+        staleTime: 30 * 1000,
       })
-      if (res.data) {
-        const d = res.data
+      if (d) {
         const statusMap = {
           pending: 'অপেক্ষমাণ (Pending)',
           processing: 'প্রক্রিয়াধীন (In Progress)',

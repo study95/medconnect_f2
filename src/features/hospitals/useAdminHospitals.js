@@ -307,7 +307,7 @@ export function useAdminHospitalMutations() {
     mutationFn: (ids) => bulkDeleteHospitals(ids),
     onSuccess: () => {
       invalidateHospitals(queryClient, { includeChambers: true })
-      queryClient.invalidateQueries({ queryKey: queryKeys.hospitals.all, refetchType: 'all' })
+      queryClient.invalidateQueries({ queryKey: queryKeys.hospitals.all })
     },
   })
 

@@ -1,13 +1,20 @@
 import { TableSkeleton } from '../../../components/common/Skeletons'
-import { useState, useEffect } from 'react'
-import { getAdminPackages, createAdminPackage, updateAdminPackage, deleteAdminPackage } from '../../../api/subscriptionApi'
+import { useState } from 'react'
+import {
+  useAdminPackages,
+  useCreateAdminPackage,
+  useUpdateAdminPackage,
+  useDeleteAdminPackage,
+} from '../../../features/subscription/useSubscriptionQueries'
 import { useDialog } from '../../../hooks/useDialog'
 import { DIALOG_MESSAGES, DIALOG_BUTTONS } from '../../../utils/dialogMessages'
 
 export default function AdminPackagesPage() {
   const { confirm, showSuccess, showError } = useDialog()
-  const [packages, setPackages] = useState([])
-  const [loading, setLoading] = useState(true)
+  const { packages, isLoading: loading } = useAdminPackages()
+  const createMutation = useCreateAdminPackage()
+  const updateMutation = useUpdateAdminPackage()
+  const deleteMutation = useDeleteAdminPackage()
   const [showModal, setShowModal] = useState(false)
   const [editing, setEditing] = useState(null)
   const [form, setForm] = useState({
@@ -15,16 +22,6 @@ export default function AdminPackagesPage() {
     price: '', discount_percent: 0, discount_amount: 0,
     is_popular: false, is_active: true, sort_order: 0
   })
-
-  useEffect(() => { load() }, [])
-
-  const load = async () => {
-    try {
-      const res = await getAdminPackages()
-      setPackages(res.data?.data || [])
-    } catch {  }
-    finally { setLoading(false) }
-  }
 
   const openCreate = () => {
     setEditing(null)
@@ -46,20 +43,19 @@ export default function AdminPackagesPage() {
     e.preventDefault()
     try {
       if (editing) {
-        await updateAdminPackage(editing.id, form)
+        await updateMutation.mutateAsync({ id: editing.id, data: form })
         showSuccess({
           title: DIALOG_MESSAGES.UPDATE_SUCCESS.title,
           message: 'প্যাকেজ সফলভাবে হালনাগাদ হয়েছে।',
         })
       } else {
-        await createAdminPackage(form)
+        await createMutation.mutateAsync(form)
         showSuccess({
           title: DIALOG_MESSAGES.SAVE_SUCCESS.title,
           message: 'নতুন প্যাকেজ সফলভাবে তৈরি হয়েছে।',
         })
       }
       setShowModal(false)
-      load()
     } catch (err) {
       showError({
         title: DIALOG_MESSAGES.ERROR.title,
@@ -78,12 +74,11 @@ export default function AdminPackagesPage() {
     })
     if (!isConfirmed) return
     try {
-      await deleteAdminPackage(id)
+      await deleteMutation.mutateAsync(id)
       showSuccess({
         title: DIALOG_MESSAGES.DELETE_SUCCESS.title,
         message: DIALOG_MESSAGES.DELETE_SUCCESS.message,
       })
-      load()
     } catch {
       showError({
         title: DIALOG_MESSAGES.ERROR.title,

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   Shield, Search, Download, Trash2, RefreshCw, ChevronDown, ChevronUp,
@@ -9,7 +9,13 @@ import {
   Copy, Check, Layers, ArrowRight, CornerDownRight, CheckSquare, GitCommit, ExternalLink,
   Printer, Volume2, VolumeX, Bell
 } from 'lucide-react'
-import { getAuditLogs, getAuditStats, exportAuditLogs, previewAuditPrune, clearOldAuditLogs, getSecurityAlerts } from '../../../api/auditApi'
+import { exportAuditLogs, previewAuditPrune, clearOldAuditLogs } from '../../../api/auditApi'
+import {
+  useAuditLogsQuery,
+  useAuditStatsQuery,
+  useSecurityAlertsQuery,
+} from '../../../features/system/useAdminSystemQueries'
+import useDebounce from '../../../hooks/useDebounce'
 import toast from 'react-hot-toast'
 import { TableSkeleton } from '../../../components/common/Skeletons'
 
@@ -1874,10 +1880,6 @@ function playSecurityChime() {
 
 export default function AuditLogPage() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const [logs, setLogs] = useState([])
-  const [stats, setStats] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [statsLoading, setStatsLoading] = useState(true)
   const [selectedLogIndex, setSelectedLogIndex] = useState(null)
   const [exporting, setExporting] = useState(false)
   const [showPruneModal, setShowPruneModal] = useState(false)
@@ -1893,6 +1895,7 @@ export default function AuditLogPage() {
 
   // Filters
   const [search, setSearch] = useState(() => searchParams.get('search') || '')
+  const debouncedSearch = useDebounce(search, 250)
   const [moduleFilter, setModuleFilter] = useState(() => searchParams.get('module') || '')
   const [actionFilter, setActionFilter] = useState(() => searchParams.get('action') || '')
   const [riskFilter, setRiskFilter] = useState(() => searchParams.get('risk') || searchParams.get('risk_level') || '')
@@ -1900,11 +1903,11 @@ export default function AuditLogPage() {
   const [dateTo, setDateTo] = useState(() => searchParams.get('date_to') || '')
   const [datePreset, setDatePreset] = useState(() => searchParams.get('preset') || (searchParams.get('date_from') ? 'custom' : 'all'))
   const [perPage, setPerPage] = useState(() => Math.max(1, parseInt(searchParams.get('perPage') || '10', 10)))
-  const initialPage = Math.max(1, parseInt(searchParams.get('page') || '1', 10))
-  const [pagination, setPagination] = useState({ current_page: initialPage, last_page: 1, total: 0, per_page: 10, from: 1, to: 10 })
+  const [currentPage, setCurrentPage] = useState(() => Math.max(1, parseInt(searchParams.get('page') || '1', 10)))
 
   const isSyncingFromUrlRef = useRef(false)
   const prevParamsRef = useRef(searchParams.toString())
+  const isFirstFilterRunRef = useRef(true)
 
   // Sync state when URL changes externally (Back / Forward)
   useEffect(() => {
@@ -1931,8 +1934,17 @@ export default function AuditLogPage() {
     setDateTo(dt)
     setDatePreset(pr)
     setPerPage(pp)
-    setPagination(prev => ({ ...prev, current_page: p, per_page: pp }))
+    setCurrentPage(p)
   }, [searchParams])
+
+  // Reset to page 1 when filters change (skip initial mount)
+  useEffect(() => {
+    if (isFirstFilterRunRef.current) {
+      isFirstFilterRunRef.current = false
+      return
+    }
+    setCurrentPage(1)
+  }, [debouncedSearch, moduleFilter, actionFilter, riskFilter, dateFrom, dateTo])
 
   // Sync state to URL
   useEffect(() => {
@@ -1950,7 +1962,7 @@ export default function AuditLogPage() {
     if (dateFrom) next.set('date_from', dateFrom)
     if (dateTo) next.set('date_to', dateTo)
     if (perPage !== 10) next.set('perPage', String(perPage))
-    if (pagination.current_page > 1) next.set('page', String(pagination.current_page))
+    if (currentPage > 1) next.set('page', String(currentPage))
 
     const currentStr = searchParams.toString()
     const nextStr = next.toString()
@@ -1958,7 +1970,49 @@ export default function AuditLogPage() {
       prevParamsRef.current = nextStr
       setSearchParams(next, { replace: true })
     }
-  }, [search, moduleFilter, actionFilter, riskFilter, datePreset, dateFrom, dateTo, perPage, pagination.current_page, searchParams, setSearchParams])
+  }, [search, moduleFilter, actionFilter, riskFilter, datePreset, dateFrom, dateTo, perPage, currentPage, searchParams, setSearchParams])
+
+  const auditParams = useMemo(() => ({
+    page: currentPage,
+    per_page: perPage,
+    ...(debouncedSearch && { search: debouncedSearch }),
+    ...(moduleFilter && { module: moduleFilter }),
+    ...(actionFilter && { action: actionFilter }),
+    ...(riskFilter && { risk_level: riskFilter }),
+    ...(dateFrom && { date_from: dateFrom }),
+    ...(dateTo && { date_to: dateTo }),
+  }), [currentPage, perPage, debouncedSearch, moduleFilter, actionFilter, riskFilter, dateFrom, dateTo])
+
+  const {
+    logs,
+    pagination,
+    isLoading: loading,
+    refetch: refetchLogs,
+  } = useAuditLogsQuery(auditParams)
+
+  const {
+    stats,
+    isLoading: statsLoading,
+    refetch: refetchStats,
+  } = useAuditStatsQuery()
+
+  const {
+    threats,
+    dataUpdatedAt: threatsUpdatedAt,
+    refetch: refetchThreats,
+  } = useSecurityAlertsQuery()
+
+  useEffect(() => {
+    if (threats.length > 0) {
+      const latest = threats[0]
+      if (!dismissedThreatIds.has(latest.id)) {
+        setActiveThreat(latest)
+        if (!soundMuted) {
+          playSecurityChime()
+        }
+      }
+    }
+  }, [threats, threatsUpdatedAt, dismissedThreatIds, soundMuted])
 
   const handleDatePresetChange = (preset) => {
     setDatePreset(preset)
@@ -2002,80 +2056,16 @@ export default function AuditLogPage() {
     }
   }
 
-  const fetchLogs = useCallback(async (page = 1, currentPerPage = perPage, silent = false) => {
-    try {
-      if (!silent) setLoading(true)
-      const params = {
-        page,
-        per_page: currentPerPage,
-        ...(search && { search }),
-        ...(moduleFilter && { module: moduleFilter }),
-        ...(actionFilter && { action: actionFilter }),
-        ...(riskFilter && { risk_level: riskFilter }),
-        ...(dateFrom && { date_from: dateFrom }),
-        ...(dateTo && { date_to: dateTo }),
-      }
-      const res = await getAuditLogs(params)
-      const data = res.data?.data || res.data
-      setLogs(data.data || data || [])
-      if (data.current_page) {
-        setPagination({
-          current_page: data.current_page,
-          last_page: data.last_page,
-          total: data.total,
-          per_page: data.per_page,
-          from: data.from,
-          to: data.to
-        })
-      }
-    } catch (err) {
-      console.error('Failed to fetch audit logs', err)
-    } finally {
-      if (!silent) setLoading(false)
+  const fetchLogs = useCallback(async (page = null) => {
+    if (page !== null && page !== currentPage) {
+      setCurrentPage(page)
+      return
     }
-  }, [search, moduleFilter, actionFilter, riskFilter, dateFrom, dateTo, perPage])
+    await refetchLogs()
+  }, [currentPage, refetchLogs])
 
-  const fetchStats = useCallback(async () => {
-    try {
-      setStatsLoading(true)
-      const res = await getAuditStats()
-      setStats(res.data?.data || res.data)
-    } catch (err) {
-      console.error('Failed to load audit statistics', err)
-    } finally {
-      setStatsLoading(false)
-    }
-  }, [])
-
-  // Check for critical threats in the last 15 minutes
-  const checkForThreats = useCallback(async () => {
-    try {
-      const res = await getSecurityAlerts()
-      if (res.data?.success && res.data.threats?.length > 0) {
-        const latest = res.data.threats[0]
-        if (!dismissedThreatIds.has(latest.id)) {
-          setActiveThreat(latest)
-          if (!soundMuted) {
-            playSecurityChime()
-          }
-        }
-      }
-    } catch (e) {
-      console.warn('Threat check warning:', e)
-    }
-  }, [dismissedThreatIds, soundMuted])
-
-  useEffect(() => {
-    fetchLogs(1)
-  }, [fetchLogs])
-
-  useEffect(() => {
-    fetchStats()
-  }, [fetchStats])
-
-  useEffect(() => {
-    checkForThreats()
-  }, [checkForThreats])
+  const fetchStats = useCallback(() => refetchStats(), [refetchStats])
+  const checkForThreats = useCallback(() => refetchThreats(), [refetchThreats])
 
   // Auto-Refresh (30s) timer with full safety guards:
   // - Pauses when tab is hidden/minimized
@@ -2176,12 +2166,12 @@ export default function AuditLogPage() {
 
   const changePage = (p) => {
     if (p < 1 || p > pagination.last_page) return
-    fetchLogs(p, perPage)
+    setCurrentPage(p)
   }
 
   const handlePerPageChange = (newSize) => {
     setPerPage(newSize)
-    fetchLogs(1, newSize)
+    setCurrentPage(1)
   }
 
   const selectedLog = selectedLogIndex !== null ? logs[selectedLogIndex] : null

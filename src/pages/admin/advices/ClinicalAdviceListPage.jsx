@@ -173,20 +173,20 @@ export default function ClinicalAdviceListPage() {
             {pagination.total} bilingual advice item(s) available for dynamic prescription 1-click selection
           </p>
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div className="adv-header-actions" style={{ display: 'flex', gap: 8 }}>
           <button
             type="button"
-            className="admin-btn admin-btn-secondary"
+            className="admin-btn admin-btn-secondary adv-header-btn"
             onClick={() => setShowCategoryModal(true)}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
           >
             <FolderPlus size={16} /> Categories ({categories.length})
           </button>
           <button
             type="button"
-            className="admin-btn admin-btn-primary"
+            className="admin-btn admin-btn-primary adv-header-btn"
             onClick={handleOpenCreate}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
           >
             <Plus size={16} /> Add Advice
           </button>
@@ -238,7 +238,7 @@ export default function ClinicalAdviceListPage() {
       </ListToolbar>
 
       {/* Content Table */}
-      <div className="admin-card" style={{ marginTop: 16 }}>
+      <div className="admin-card adv-list-card" style={{ marginTop: 16 }}>
         {isLoading ? (
           <TableSkeleton rowCount={8} headers={['SL', 'Category', 'Advice (Bengali / English)', 'Status', 'Actions']} />
         ) : items.length === 0 ? (
@@ -249,101 +249,169 @@ export default function ClinicalAdviceListPage() {
             primaryAction={{ label: '+ Add Advice', onClick: handleOpenCreate }}
           />
         ) : (
-          <div className="admin-table-wrapper">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th style={{ width: 60, textAlign: 'center' }}>SL</th>
-                  <th style={{ width: 180 }}>Category</th>
-                  <th>Clinical Advice Text</th>
-                  <th style={{ width: 100, textAlign: 'center' }}>Status</th>
-                  <th style={{ width: 120, textAlign: 'right' }}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item, idx) => (
-                  <tr key={item.id}>
-                    <td style={{ textAlign: 'center', color: 'var(--admin-text-muted)' }}>
-                      {(pagination.current_page - 1) * perPage + idx + 1}
-                    </td>
-                    <td>
-                      <span
-                        style={{
-                          display: 'inline-block',
-                          padding: '3px 8px',
-                          borderRadius: 6,
-                          fontSize: 12,
-                          fontWeight: 600,
-                          background: '#ECFDF5',
-                          color: '#059669',
-                        }}
-                      >
+          <>
+            {/* Mobile Card List View (<= 640px) */}
+            <div className="adv-mobile-list">
+              {items.map((item, idx) => (
+                <div key={item.id} className="adv-mobile-item">
+                  <div className="adv-mobile-top">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flex: 1 }}>
+                      <div className="adv-mobile-index">
+                        {(pagination.current_page - 1) * perPage + idx + 1}
+                      </div>
+                      <span className="adv-cat-pill">
                         {item.category?.name || 'General'}
                       </span>
-                    </td>
-                    <td>
-                      {item.advice_bn && (
-                        <div style={{ fontWeight: 600, color: 'var(--admin-text)', marginBottom: 2 }}>
-                          {item.advice_bn}
-                        </div>
-                      )}
-                      <div style={{ fontSize: 13, color: 'var(--admin-text-muted)' }}>
-                        {item.advice_en}
-                      </div>
-                    </td>
-                    <td style={{ textAlign: 'center' }}>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleToggle(item)}
+                      className="adv-status-pill"
+                      style={{
+                        color: item.is_active ? '#15803D' : '#64748B',
+                        background: item.is_active ? '#ECFDF5' : '#F1F5F9',
+                        borderColor: item.is_active ? '#A7F3D0' : '#CBD5E1',
+                      }}
+                    >
+                      {item.is_active ? <CheckCircle size={12} /> : <XCircle size={12} />}
+                      <span>{item.is_active ? 'Active' : 'Inactive'}</span>
+                    </button>
+                  </div>
+
+                  <div className="adv-mobile-body">
+                    {item.advice_bn && (
+                      <div className="adv-mobile-bn">{item.advice_bn}</div>
+                    )}
+                    {item.advice_en && (
+                      <div className="adv-mobile-en">{item.advice_en}</div>
+                    )}
+                  </div>
+
+                  <div className="adv-mobile-footer">
+                    <span style={{ fontSize: 11, color: 'var(--admin-text-muted)', fontWeight: 600 }}>
+                      Tap status to toggle
+                    </span>
+                    <div className="adv-mobile-actions">
                       <button
                         type="button"
-                        onClick={() => handleToggle(item)}
-                        style={{
-                          border: 'none',
-                          background: 'transparent',
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 4,
-                          padding: '4px 8px',
-                          borderRadius: 6,
-                          fontSize: 12,
-                          fontWeight: 600,
-                          color: item.is_active ? '#16A34A' : '#94A3B8',
-                        }}
+                        className="admin-btn admin-btn-secondary adv-icon-btn"
+                        onClick={() => handleOpenEdit(item)}
+                        title="Edit"
                       >
-                        {item.is_active ? <CheckCircle size={16} /> : <XCircle size={16} />}
-                        <span>{item.is_active ? 'Active' : 'Inactive'}</span>
+                        <Edit2 size={14} />
                       </button>
-                    </td>
-                    <td style={{ textAlign: 'right' }}>
-                      <div style={{ display: 'inline-flex', gap: 6 }}>
-                        <button
-                          type="button"
-                          className="admin-btn admin-btn-secondary"
-                          onClick={() => handleOpenEdit(item)}
-                          style={{ padding: '5px 10px', fontSize: 12 }}
-                          title="Edit"
-                        >
-                          <Edit2 size={13} />
-                        </button>
-                        <button
-                          type="button"
-                          className="admin-btn admin-btn-danger"
-                          onClick={() => setDeleteTarget(item)}
-                          style={{ padding: '5px 10px', fontSize: 12 }}
-                          title="Delete"
-                        >
-                          <Trash2 size={13} />
-                        </button>
-                      </div>
-                    </td>
+                      <button
+                        type="button"
+                        className="admin-btn admin-btn-danger adv-icon-btn"
+                        onClick={() => setDeleteTarget(item)}
+                        title="Delete"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table View (> 640px) */}
+            <div className="admin-table-wrapper adv-desktop-table">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th style={{ width: 60, textAlign: 'center' }}>SL</th>
+                    <th style={{ width: 180 }}>Category</th>
+                    <th>Clinical Advice Text</th>
+                    <th style={{ width: 100, textAlign: 'center' }}>Status</th>
+                    <th style={{ width: 120, textAlign: 'right' }}>Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {items.map((item, idx) => (
+                    <tr key={item.id}>
+                      <td style={{ textAlign: 'center', color: 'var(--admin-text-muted)' }}>
+                        {(pagination.current_page - 1) * perPage + idx + 1}
+                      </td>
+                      <td>
+                        <span
+                          style={{
+                            display: 'inline-block',
+                            padding: '3px 8px',
+                            borderRadius: 6,
+                            fontSize: 12,
+                            fontWeight: 600,
+                            background: '#ECFDF5',
+                            color: '#059669',
+                          }}
+                        >
+                          {item.category?.name || 'General'}
+                        </span>
+                      </td>
+                      <td>
+                        {item.advice_bn && (
+                          <div style={{ fontWeight: 600, color: 'var(--admin-text)', marginBottom: 2 }}>
+                            {item.advice_bn}
+                          </div>
+                        )}
+                        <div style={{ fontSize: 13, color: 'var(--admin-text-muted)' }}>
+                          {item.advice_en}
+                        </div>
+                      </td>
+                      <td style={{ textAlign: 'center' }}>
+                        <button
+                          type="button"
+                          onClick={() => handleToggle(item)}
+                          style={{
+                            border: 'none',
+                            background: 'transparent',
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                            padding: '4px 8px',
+                            borderRadius: 6,
+                            fontSize: 12,
+                            fontWeight: 600,
+                            color: item.is_active ? '#16A34A' : '#94A3B8',
+                          }}
+                        >
+                          {item.is_active ? <CheckCircle size={16} /> : <XCircle size={16} />}
+                          <span>{item.is_active ? 'Active' : 'Inactive'}</span>
+                        </button>
+                      </td>
+                      <td style={{ textAlign: 'right' }}>
+                        <div style={{ display: 'inline-flex', gap: 6 }}>
+                          <button
+                            type="button"
+                            className="admin-btn admin-btn-secondary"
+                            onClick={() => handleOpenEdit(item)}
+                            style={{ padding: '5px 10px', fontSize: 12 }}
+                            title="Edit"
+                          >
+                            <Edit2 size={13} />
+                          </button>
+                          <button
+                            type="button"
+                            className="admin-btn admin-btn-danger"
+                            onClick={() => setDeleteTarget(item)}
+                            style={{ padding: '5px 10px', fontSize: 12 }}
+                            title="Delete"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
 
         <TableFooter
-          pagination={pagination}
+          total={pagination.total || 0}
+          currentPage={pagination.current_page || currentPage}
           perPage={perPage}
           onPerPageChange={(v) => { setPerPage(v); setCurrentPage(1); }}
           onPageChange={setCurrentPage}
@@ -559,6 +627,138 @@ export default function ClinicalAdviceListPage() {
         onCancel={() => setDeleteTarget(null)}
         loading={isDeleting}
       />
+
+      <style dangerouslySetInnerHTML={{ __html: `
+        .adv-mobile-list {
+          display: none;
+        }
+
+        @media (max-width: 640px) {
+          .adv-header-actions {
+            width: 100%;
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px !important;
+          }
+          .adv-header-btn {
+            width: 100%;
+            padding: 9px 10px !important;
+            font-size: 12.5px !important;
+            white-space: nowrap;
+          }
+          .adv-list-card {
+            border-radius: 14px !important;
+            overflow: hidden;
+          }
+          .adv-desktop-table {
+            display: none !important;
+          }
+          .adv-mobile-list {
+            display: flex !important;
+            flex-direction: column;
+            gap: 10px;
+            padding: 12px;
+            background: var(--admin-card-bg, #ffffff);
+          }
+          .adv-mobile-item {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            padding: 12px;
+            border-radius: 12px;
+            background: var(--admin-bg, #f8fafc);
+            border: 1px solid var(--admin-border, #e2e8f0);
+          }
+          .adv-mobile-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+          }
+          .adv-mobile-index {
+            width: 26px;
+            height: 26px;
+            border-radius: 8px;
+            background: rgba(5, 150, 105, 0.12);
+            color: #059669;
+            font-size: 11.5px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+          }
+          .adv-cat-pill {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            background: #ECFDF5;
+            color: #059669;
+            border: 1px solid #A7F3D0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+          .adv-status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 999px;
+            border: 1px solid transparent;
+            cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+          }
+          .adv-mobile-body {
+            background: var(--admin-card-bg, #ffffff);
+            border: 1px solid var(--admin-border, #e2e8f0);
+            border-radius: 10px;
+            padding: 10px 11px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+          }
+          .adv-mobile-bn {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: var(--admin-text, #0f172a);
+            line-height: 1.45;
+          }
+          .adv-mobile-en {
+            font-size: 12px;
+            color: var(--admin-text-muted, #64748b);
+            line-height: 1.4;
+          }
+          .adv-mobile-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-top: 6px;
+            border-top: 1px dashed var(--admin-border, #e2e8f0);
+          }
+          .adv-mobile-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+          }
+          .adv-icon-btn {
+            width: 34px !important;
+            height: 34px !important;
+            padding: 0 !important;
+            border-radius: 9px !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+          }
+        }
+      `}} />
     </div>
   )
 }

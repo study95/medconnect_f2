@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
+import { useState, useRef, useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import {
   HeartHandshake, Search, Filter, RotateCcw, Phone, MapPin, 
@@ -7,13 +7,16 @@ import {
   ExternalLink, Droplet, UserX, X
 } from 'lucide-react'
 import {
-  getAdminBloodDonors,
-  getAdminBloodDonorStats,
-  revertDonorDonation,
-  updateAdminDonorStatus,
-  deleteAdminDonor
-} from '../../api/bloodDonorApi'
-import { getDivisions, getDistricts, getUpazilas } from '../../api/locationApi'
+  useAdminBloodDonors,
+  useAdminBloodDonorStats,
+  useAdminDivisionsOptions,
+  useAdminDistrictsByDivision,
+  useAdminUpazilasByDistrict,
+  useRevertDonorDonation,
+  useUpdateAdminDonorStatus,
+  useDeleteAdminDonor,
+} from '../../features/directories/useAdminDirectoryQueries'
+import useDebounce from '../../hooks/useDebounce'
 import { getMediaUrl } from '../../utils/mediaUtils'
 import { useAuth } from '../../context/AuthContext'
 import ListToolbar from '../../components/admin/ListToolbar'
@@ -122,14 +125,10 @@ function SearchableSelect({ label, options = [], value, onChange, placeholder, d
 
 export default function AdminBloodDonorsPage() {
   const { isAdmin } = useAuth()
-  const [donors, setDonors] = useState([])
-  const [stats, setStats] = useState({ total_donors: 0, ready_donors: 0, cooldown_donors: 0, paused_donors: 0 })
-  const [loading, setLoading] = useState(true)
-  const [statsLoading, setStatsLoading] = useState(true)
-  const [total, setTotal] = useState(0)
 
   // Filters State
   const [search, setSearch] = useState('')
+  const debouncedSearch = useDebounce(search, 250)
   const [bloodGroup, setBloodGroup] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [divisionId, setDivisionId] = useState('')
@@ -139,93 +138,69 @@ export default function AdminBloodDonorsPage() {
   const [perPage, setPerPage] = useState(25)
   const [showFilters, setShowFilters] = useState(false)
 
-  // Cascading Location Dropdowns
-  const [divisions, setDivisions] = useState([])
-  const [districts, setDistricts] = useState([])
-  const [upazilas, setUpazilas] = useState([])
-
   // Modal State
   const [revertingDonor, setRevertingDonor] = useState(null)
-  const [revertingLoading, setRevertingLoading] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState(null)
-  const [deletingLoading, setDeletingLoading] = useState(false)
 
-  // Load Divisions
-  useEffect(() => {
-    getDivisions().then(res => setDivisions(res.data?.data || [])).catch(() => {})
-  }, [])
+  // Cascading Location Dropdowns (TanStack cached)
+  const { divisions } = useAdminDivisionsOptions()
+  const { districts } = useAdminDistrictsByDivision(divisionId)
+  const { upazilas } = useAdminUpazilasByDistrict(districtId)
 
-  // Load Districts on Division change
+  // Reset child selections when parent location clears
   useEffect(() => {
     if (!divisionId) {
-      setDistricts([])
       setDistrictId('')
-      setUpazilas([])
       setUpazilaId('')
-      return
     }
-    getDistricts({ division_id: divisionId }).then(res => setDistricts(res.data?.data || [])).catch(() => {})
   }, [divisionId])
 
-  // Load Upazilas on District change
   useEffect(() => {
     if (!districtId) {
-      setUpazilas([])
       setUpazilaId('')
-      return
     }
-    getUpazilas({ district_id: districtId }).then(res => setUpazilas(res.data?.data || [])).catch(() => {})
   }, [districtId])
 
-  // Fetch Stats
-  const fetchStats = useCallback(async () => {
-    setStatsLoading(true)
-    try {
-      const res = await getAdminBloodDonorStats()
-      if (res.data?.success && res.data?.stats) {
-        setStats(res.data.stats)
-      }
-    } catch {
-      // Non-blocking
-    } finally {
-      setStatsLoading(false)
-    }
-  }, [])
+  const queryParams = useMemo(() => ({
+    page: currentPage,
+    per_page: perPage,
+    search: debouncedSearch.trim() || undefined,
+    blood_group: bloodGroup || undefined,
+    status: statusFilter || undefined,
+    division_id: divisionId || undefined,
+    district_id: districtId || undefined,
+    upazila_id: upazilaId || undefined,
+  }), [currentPage, perPage, debouncedSearch, bloodGroup, statusFilter, divisionId, districtId, upazilaId])
 
-  // Fetch Donors List
-  const fetchDonors = useCallback(async () => {
-    setLoading(true)
-    try {
-      const params = {
-        page: currentPage,
-        per_page: perPage,
-        search: search.trim() || undefined,
-        blood_group: bloodGroup || undefined,
-        status: statusFilter || undefined,
-        division_id: divisionId || undefined,
-        district_id: districtId || undefined,
-        upazila_id: upazilaId || undefined,
-      }
-      const res = await getAdminBloodDonors(params)
-      if (res.data?.success) {
-        setDonors(res.data.data || [])
-        setTotal(res.data.meta?.total || (res.data.data || []).length)
-      }
-    } catch (err) {
-      const msg = err.response?.data?.message || 'রক্তদাতা তালিকা লোড করতে সমস্যা হয়েছে'
+  const {
+    donors,
+    total,
+    isLoading: loading,
+    isFetching,
+    isError,
+    error,
+    refetch: fetchDonors,
+  } = useAdminBloodDonors(queryParams)
+
+  const {
+    stats,
+    isLoading: statsLoading,
+    refetch: fetchStats,
+  } = useAdminBloodDonorStats()
+
+  const revertMutation = useRevertDonorDonation()
+  const statusMutation = useUpdateAdminDonorStatus()
+  const deleteMutation = useDeleteAdminDonor()
+
+  const revertingLoading = revertMutation.isPending
+  const deletingLoading = deleteMutation.isPending
+
+  useEffect(() => {
+    if (isError) {
+      const msg = error?.response?.data?.message || 'রক্তদাতা তালিকা লোড করতে সমস্যা হয়েছে'
       toast.error(msg, { id: 'fetch-donors-error' })
-    } finally {
-      setLoading(false)
     }
-  }, [currentPage, perPage, search, bloodGroup, statusFilter, divisionId, districtId, upazilaId])
-
-  useEffect(() => {
-    fetchStats()
-  }, [fetchStats])
-
-  useEffect(() => {
-    fetchDonors()
-  }, [fetchDonors])
+  }, [isError, error])
 
   const hasActiveFilters = Boolean(bloodGroup || statusFilter || divisionId || districtId || upazilaId)
 
@@ -241,30 +216,23 @@ export default function AdminBloodDonorsPage() {
   // Handle Revert Confirmation
   const confirmRevertDonation = async () => {
     if (!revertingDonor) return
-    setRevertingLoading(true)
     try {
-      const res = await revertDonorDonation(revertingDonor.id)
+      const res = await revertMutation.mutateAsync(revertingDonor.id)
       if (res.data?.success) {
         toast.success(res.data.message || 'ভুল রক্তদান বাতিল এবং Cooldown রিসেট করা হয়েছে')
         setRevertingDonor(null)
-        fetchDonors()
-        fetchStats()
       }
     } catch (err) {
       toast.error(err.response?.data?.message || 'রক্তদান রেকর্ড বাতিল করতে ব্যর্থ হয়েছে')
-    } finally {
-      setRevertingLoading(false)
     }
   }
 
   // Handle Status Update
   const handleStatusChange = async (donorId, newStatus) => {
     try {
-      const res = await updateAdminDonorStatus(donorId, { status: newStatus })
+      const res = await statusMutation.mutateAsync({ id: donorId, data: { status: newStatus } })
       if (res.data?.success) {
         toast.success(res.data.message || 'স্ট্যাটাস আপডেট হয়েছে')
-        setDonors(prev => prev.map(d => d.id === donorId ? { ...d, status: newStatus } : d))
-        fetchStats()
       }
     } catch {
       toast.error('স্ট্যাটাস আপডেট করতে সমস্যা হয়েছে')
@@ -274,19 +242,14 @@ export default function AdminBloodDonorsPage() {
   // Handle Delete Confirmation
   const handleDelete = async () => {
     if (!deleteTarget) return
-    setDeletingLoading(true)
     try {
-      const res = await deleteAdminDonor(deleteTarget.id)
+      const res = await deleteMutation.mutateAsync(deleteTarget.id)
       if (res.data?.success) {
         toast.success(res.data.message || 'রক্তদাতার তথ্য মুছে ফেলা হয়েছে')
         setDeleteTarget(null)
-        fetchDonors()
-        fetchStats()
       }
     } catch (err) {
       toast.error(err.response?.data?.message || 'মুছে ফেলতে ব্যর্থ হয়েছে')
-    } finally {
-      setDeletingLoading(false)
     }
   }
 
@@ -412,7 +375,7 @@ export default function AdminBloodDonorsPage() {
         onSearchChange={(val) => { setSearch(val); setCurrentPage(1); }}
         searchPlaceholder="নাম, মোবাইল নম্বর, রক্তের গ্রুপ বা এলাকা দিয়ে খুঁজুন..."
         onRefresh={() => { fetchDonors(); fetchStats(); }}
-        refreshing={loading}
+        refreshing={isFetching}
         showFilters={showFilters}
         onToggleFilters={() => setShowFilters(p => !p)}
         hasActiveFilters={hasActiveFilters}

@@ -27,23 +27,23 @@ export function invalidateDoctors(queryClient, { doctorId = null, includeChamber
 
   if (!queryClient) return
 
-  // Invalidate doctor lists & admin lists (refetchType: 'all' covers active & inactive cached queries)
-  queryClient.invalidateQueries({ queryKey: queryKeys.doctors.lists(), refetchType: 'all' })
-  queryClient.invalidateQueries({ queryKey: queryKeys.doctors.adminLists(), refetchType: 'all' })
-  queryClient.invalidateQueries({ queryKey: queryKeys.doctors.all, refetchType: 'all' })
+  // Invalidate doctor lists & admin lists (refetch active immediately; inactive queries refresh on next mount)
+  queryClient.invalidateQueries({ queryKey: queryKeys.doctors.lists() })
+  queryClient.invalidateQueries({ queryKey: queryKeys.doctors.adminLists() })
+  queryClient.invalidateQueries({ queryKey: queryKeys.doctors.all })
   // Invalidate singular and infinite public doctor keys and homepage preview
-  queryClient.invalidateQueries({ queryKey: ['doctor'], refetchType: 'all' })
-  queryClient.invalidateQueries({ queryKey: ['doctors'], refetchType: 'all' })
-  queryClient.invalidateQueries({ queryKey: ['doctors-infinite'], refetchType: 'all' })
-  queryClient.invalidateQueries({ queryKey: ['hospital'], refetchType: 'all' })
-  queryClient.invalidateQueries({ queryKey: ['hospitals-infinite'], refetchType: 'all' })
-  queryClient.invalidateQueries({ queryKey: ['homepage'], refetchType: 'all' })
+  queryClient.invalidateQueries({ queryKey: ['doctor'] })
+  queryClient.invalidateQueries({ queryKey: ['doctors'] })
+  queryClient.invalidateQueries({ queryKey: ['doctors-infinite'] })
+  queryClient.invalidateQueries({ queryKey: ['hospital'] })
+  queryClient.invalidateQueries({ queryKey: ['hospitals-infinite'] })
+  queryClient.invalidateQueries({ queryKey: ['homepage'] })
 
   if (doctorId) {
-    queryClient.invalidateQueries({ queryKey: queryKeys.doctors.detail(doctorId), refetchType: 'all' })
-    queryClient.invalidateQueries({ queryKey: queryKeys.doctors.related(doctorId), refetchType: 'all' })
-    queryClient.invalidateQueries({ queryKey: queryKeys.doctors.schedule(doctorId), refetchType: 'all' })
-    queryClient.invalidateQueries({ queryKey: ['doctor-related', doctorId], refetchType: 'all' })
+    queryClient.invalidateQueries({ queryKey: queryKeys.doctors.detail(doctorId) })
+    queryClient.invalidateQueries({ queryKey: queryKeys.doctors.related(doctorId) })
+    queryClient.invalidateQueries({ queryKey: queryKeys.doctors.schedule(doctorId) })
+    queryClient.invalidateQueries({ queryKey: ['doctor-related', doctorId] })
   }
 
   if (includeChambers) {
@@ -77,22 +77,22 @@ export function invalidateHospitals(queryClient, { hospitalId = null, includeCha
 
   if (!queryClient) return
 
-  queryClient.invalidateQueries({ queryKey: queryKeys.hospitals.lists(), refetchType: 'all' })
-  queryClient.invalidateQueries({ queryKey: queryKeys.hospitals.adminLists(), refetchType: 'all' })
-  queryClient.invalidateQueries({ queryKey: queryKeys.hospitals.all, refetchType: 'all' })
+  queryClient.invalidateQueries({ queryKey: queryKeys.hospitals.lists() })
+  queryClient.invalidateQueries({ queryKey: queryKeys.hospitals.adminLists() })
+  queryClient.invalidateQueries({ queryKey: queryKeys.hospitals.all })
   // Invalidate singular and infinite public hospital & affiliated doctor keys and homepage preview
-  queryClient.invalidateQueries({ queryKey: ['hospital'], refetchType: 'all' })
-  queryClient.invalidateQueries({ queryKey: ['hospitals'], refetchType: 'all' })
-  queryClient.invalidateQueries({ queryKey: ['hospitals-infinite'], refetchType: 'all' })
-  queryClient.invalidateQueries({ queryKey: ['doctor'], refetchType: 'all' })
-  queryClient.invalidateQueries({ queryKey: ['doctors'], refetchType: 'all' })
-  queryClient.invalidateQueries({ queryKey: ['doctors-infinite'], refetchType: 'all' })
-  queryClient.invalidateQueries({ queryKey: ['homepage'], refetchType: 'all' })
+  queryClient.invalidateQueries({ queryKey: ['hospital'] })
+  queryClient.invalidateQueries({ queryKey: ['hospitals'] })
+  queryClient.invalidateQueries({ queryKey: ['hospitals-infinite'] })
+  queryClient.invalidateQueries({ queryKey: ['doctor'] })
+  queryClient.invalidateQueries({ queryKey: ['doctors'] })
+  queryClient.invalidateQueries({ queryKey: ['doctors-infinite'] })
+  queryClient.invalidateQueries({ queryKey: ['homepage'] })
 
   if (hospitalId) {
-    queryClient.invalidateQueries({ queryKey: queryKeys.hospitals.detail(hospitalId), refetchType: 'all' })
-    queryClient.invalidateQueries({ queryKey: queryKeys.hospitals.related(hospitalId), refetchType: 'all' })
-    queryClient.invalidateQueries({ queryKey: ['hospital-related', hospitalId], refetchType: 'all' })
+    queryClient.invalidateQueries({ queryKey: queryKeys.hospitals.detail(hospitalId) })
+    queryClient.invalidateQueries({ queryKey: queryKeys.hospitals.related(hospitalId) })
+    queryClient.invalidateQueries({ queryKey: ['hospital-related', hospitalId] })
   }
 
   if (includeChambers) {
@@ -114,20 +114,20 @@ export function invalidateHospitals(queryClient, { hospitalId = null, includeCha
 export function invalidateChambers(queryClient, { chamberId = null, doctorId = null, hospitalId = null } = {}) {
   if (!queryClient) return
 
-  queryClient.invalidateQueries({ queryKey: queryKeys.chambers.lists(), refetchType: 'all' })
-  queryClient.invalidateQueries({ queryKey: queryKeys.chambers.adminLists(), refetchType: 'all' })
+  queryClient.invalidateQueries({ queryKey: queryKeys.chambers.lists() })
+  queryClient.invalidateQueries({ queryKey: queryKeys.chambers.adminLists() })
 
   if (chamberId) {
-    queryClient.invalidateQueries({ queryKey: queryKeys.chambers.detail(chamberId), refetchType: 'all' })
+    queryClient.invalidateQueries({ queryKey: queryKeys.chambers.detail(chamberId) })
   }
 
   if (doctorId) {
-    queryClient.invalidateQueries({ queryKey: queryKeys.chambers.byDoctor(doctorId), refetchType: 'all' })
-    queryClient.invalidateQueries({ queryKey: queryKeys.doctors.schedule(doctorId), refetchType: 'all' })
+    queryClient.invalidateQueries({ queryKey: queryKeys.chambers.byDoctor(doctorId) })
+    queryClient.invalidateQueries({ queryKey: queryKeys.doctors.schedule(doctorId) })
   }
 
   if (hospitalId) {
-    queryClient.invalidateQueries({ queryKey: queryKeys.chambers.byHospital(hospitalId), refetchType: 'all' })
+    queryClient.invalidateQueries({ queryKey: queryKeys.chambers.byHospital(hospitalId) })
   }
 
   invalidateDoctors(queryClient, { doctorId })
@@ -194,6 +194,7 @@ export function invalidateLocations(queryClient, { type = 'all', divisionId = nu
     queryClient.invalidateQueries({ queryKey: ['locations', 'districts'] })
     queryClient.invalidateQueries({ queryKey: ['locations', 'district'] })
     queryClient.invalidateQueries({ queryKey: ['locations', 'upazilas'] })
+    queryClient.invalidateQueries({ queryKey: ['districts'] })
   }
 
   if (type === 'all' || type === 'upazilas') {
@@ -217,6 +218,7 @@ export function invalidateAppointments(queryClient, { appointmentId = null, cham
   queryClient.invalidateQueries({ queryKey: queryKeys.appointments.lists() })
   queryClient.invalidateQueries({ queryKey: queryKeys.appointments.adminLists() })
   queryClient.invalidateQueries({ queryKey: queryKeys.appointments.myAppointments() })
+  queryClient.invalidateQueries({ queryKey: ['my-appointments'] })
   queryClient.invalidateQueries({ queryKey: ['appointments', 'summaryStats'] })
   queryClient.invalidateQueries({ queryKey: queryKeys.payments.all })
   queryClient.invalidateQueries({ queryKey: queryKeys.commissions.all })
@@ -247,6 +249,7 @@ export function invalidatePrescriptions(queryClient, { prescriptionId = null, pa
   if (!queryClient) return
 
   queryClient.invalidateQueries({ queryKey: queryKeys.prescriptions.lists() })
+  queryClient.invalidateQueries({ queryKey: ['admin', 'prescriptions'] })
 
   if (prescriptionId) {
     queryClient.invalidateQueries({ queryKey: queryKeys.prescriptions.detail(prescriptionId) })

@@ -222,34 +222,34 @@ export default function DoctorCredentialListPage() {
         </div>
         <button
           type="button"
-          className="admin-btn admin-btn-primary"
+          className="admin-btn admin-btn-primary cred-add-btn"
           onClick={handleOpenCreate}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+          style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
         >
           <Plus size={16} /> {activeTab === 'degrees' ? 'Add Degree' : 'Add Designation'}
         </button>
       </div>
 
       {/* ── Tab Switcher ── */}
-      <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1.25rem', borderBottom: '1px solid var(--admin-border)', paddingBottom: '0.5rem' }}>
+      <div className="cred-tabs-bar" style={{ display: 'flex', gap: '0.75rem', marginBottom: '1.25rem', borderBottom: '1px solid var(--admin-border)', paddingBottom: '0.5rem' }}>
         <button
           type="button"
           onClick={() => handleTabSwitch('degrees')}
-          className={`admin-btn ${activeTab === 'degrees' ? 'admin-btn-primary' : 'admin-btn-secondary'}`}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
+          className={`admin-btn cred-tab-btn ${activeTab === 'degrees' ? 'admin-btn-primary' : 'admin-btn-secondary'}`}
+          style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.45rem' }}
         >
-          <GraduationCap size={16} />
-          <span>Medical Degrees ({degreesQuery.pagination?.total || 0})</span>
+          <GraduationCap size={15} style={{ flexShrink: 0 }} />
+          <span>Degrees ({degreesQuery.pagination?.total || 0})</span>
         </button>
 
         <button
           type="button"
           onClick={() => handleTabSwitch('designations')}
-          className={`admin-btn ${activeTab === 'designations' ? 'admin-btn-primary' : 'admin-btn-secondary'}`}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
+          className={`admin-btn cred-tab-btn ${activeTab === 'designations' ? 'admin-btn-primary' : 'admin-btn-secondary'}`}
+          style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.45rem' }}
         >
-          <Award size={16} />
-          <span>Doctor Designations ({designationsQuery.pagination?.total || 0})</span>
+          <Award size={15} style={{ flexShrink: 0 }} />
+          <span>Designations ({designationsQuery.pagination?.total || 0})</span>
         </button>
       </div>
 
@@ -298,7 +298,7 @@ export default function DoctorCredentialListPage() {
       </ListToolbar>
 
       {/* ── Main Table Card ── */}
-      <div className="admin-card">
+      <div className="admin-card cred-list-card">
         {isLoading ? (
           <TableSkeleton rows={8} cols={activeTab === 'degrees' ? 6 : 5} />
         ) : items.length === 0 ? (
@@ -310,102 +310,173 @@ export default function DoctorCredentialListPage() {
             onAction={handleOpenCreate}
           />
         ) : (
-          <div className="admin-table-container">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th style={{ width: '80px' }}>ID</th>
-                  <th>Title (English)</th>
-                  <th>Title (Bengali)</th>
-                  {activeTab === 'degrees' && <th>Full Name / Origin</th>}
-                  <th style={{ width: '100px' }}>Order</th>
-                  <th style={{ width: '110px' }}>Status</th>
-                  <th style={{ width: '120px', textAlign: 'right' }}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item) => (
-                  <tr key={item.id}>
-                    <td>
-                      <CompactUlid id={item.id} />
-                    </td>
-                    <td>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <span style={{ fontWeight: 600, color: 'var(--admin-text)' }}>{item.title}</span>
+          <>
+            {/* Mobile Card List View (<= 640px) */}
+            <div className="cred-mobile-list">
+              {items.map((item, idx) => (
+                <div key={item.id} className="cred-mobile-item">
+                  <div className="cred-mobile-top">
+                    <div className="cred-mobile-title-wrap">
+                      <div className="cred-mobile-index">
+                        {((pagination.currentPage || 1) - 1) * (pagination.perPage || perPage) + idx + 1}
                       </div>
-                    </td>
-                    <td>
-                      <span style={{ color: 'var(--admin-text-secondary)' }}>
-                        {item.title_bn || '—'}
-                      </span>
-                    </td>
-                    {activeTab === 'degrees' && (
-                      <td>
-                        <div style={{ fontSize: '0.85rem' }}>
-                          <span style={{ color: 'var(--admin-text)' }}>{item.full_name || '—'}</span>
-                          {item.institution_origin && (
-                            <div style={{ fontSize: '0.75rem', color: 'var(--admin-text-muted)' }}>
-                              Origin: {item.institution_origin}
-                            </div>
-                          )}
-                        </div>
-                      </td>
-                    )}
-                    <td>
-                      <span style={{ fontSize: '0.85rem', color: 'var(--admin-text-secondary)' }}>
-                        {item.sort_order ?? 0}
-                      </span>
-                    </td>
-                    <td>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div className="cred-mobile-name">{item.title}</div>
+                        {item.title_bn && (
+                          <div className="cred-mobile-bn">{item.title_bn}</div>
+                        )}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleActive(item)}
+                      className="cred-status-pill"
+                      style={{
+                        background: item.is_active ? '#ECFDF5' : '#F1F5F9',
+                        color: item.is_active ? '#059669' : '#64748B',
+                        borderColor: item.is_active ? '#A7F3D0' : '#CBD5E1',
+                      }}
+                    >
+                      {item.is_active ? <Check size={11} strokeWidth={3} /> : <X size={11} />}
+                      <span>{item.is_active ? 'Active' : 'Inactive'}</span>
+                    </button>
+                  </div>
+
+                  {activeTab === 'degrees' && (item.full_name || item.institution_origin) && (
+                    <div className="cred-mobile-details">
+                      {item.full_name && <div className="cred-fullname">{item.full_name}</div>}
+                      {item.institution_origin && (
+                        <div className="cred-origin">Origin: {item.institution_origin}</div>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="cred-mobile-footer">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                      <span className="cred-order-chip">Order: {item.sort_order ?? 0}</span>
+                      <CompactUlid value={item.public_id || item.id} />
+                    </div>
+                    <div className="cred-mobile-actions">
                       <button
                         type="button"
-                        onClick={() => handleToggleActive(item)}
-                        title="Click to toggle status"
-                        style={{
-                          border: 'none',
-                          background: item.is_active ? 'rgba(16, 185, 129, 0.1)' : 'rgba(100, 116, 139, 0.1)',
-                          color: item.is_active ? '#059669' : '#64748B',
-                          padding: '4px 10px',
-                          borderRadius: 20,
-                          fontSize: 12,
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 4,
-                        }}
+                        className="admin-btn admin-btn-sm admin-btn-outline cred-icon-btn"
+                        onClick={() => handleOpenEdit(item)}
+                        title="Edit"
                       >
-                        {item.is_active ? <Check size={12} strokeWidth={3} /> : <X size={12} />}
-                        {item.is_active ? 'Active' : 'Inactive'}
+                        <Edit2 size={14} />
                       </button>
-                    </td>
-                    <td style={{ textAlign: 'right', paddingRight: 20 }}>
-                      <div style={{ display: 'inline-flex', gap: 6 }}>
-                        <button
-                          type="button"
-                          className="admin-btn admin-btn-sm admin-btn-outline"
-                          onClick={() => handleOpenEdit(item)}
-                          title="Edit"
-                          style={{ padding: '6px 10px' }}
-                        >
-                          <Edit2 size={14} />
-                        </button>
-                        <button
-                          type="button"
-                          className="admin-btn admin-btn-sm admin-btn-danger"
-                          onClick={() => setDeleteTarget(item)}
-                          title="Delete"
-                          style={{ padding: '6px 10px' }}
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                    </td>
+                      <button
+                        type="button"
+                        className="admin-btn admin-btn-sm admin-btn-danger cred-icon-btn"
+                        onClick={() => setDeleteTarget(item)}
+                        title="Delete"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table View (> 640px) */}
+            <div className="admin-table-container cred-desktop-table">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th style={{ width: '80px' }}>ID</th>
+                    <th>Title (English)</th>
+                    <th>Title (Bengali)</th>
+                    {activeTab === 'degrees' && <th>Full Name / Origin</th>}
+                    <th style={{ width: '100px' }}>Order</th>
+                    <th style={{ width: '110px' }}>Status</th>
+                    <th style={{ width: '120px', textAlign: 'right' }}>Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {items.map((item) => (
+                    <tr key={item.id}>
+                      <td>
+                        <CompactUlid id={item.id} />
+                      </td>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                          <span style={{ fontWeight: 600, color: 'var(--admin-text)' }}>{item.title}</span>
+                        </div>
+                      </td>
+                      <td>
+                        <span style={{ color: 'var(--admin-text-secondary)' }}>
+                          {item.title_bn || '—'}
+                        </span>
+                      </td>
+                      {activeTab === 'degrees' && (
+                        <td>
+                          <div style={{ fontSize: '0.85rem' }}>
+                            <span style={{ color: 'var(--admin-text)' }}>{item.full_name || '—'}</span>
+                            {item.institution_origin && (
+                              <div style={{ fontSize: '0.75rem', color: 'var(--admin-text-muted)' }}>
+                                Origin: {item.institution_origin}
+                              </div>
+                            )}
+                          </div>
+                        </td>
+                      )}
+                      <td>
+                        <span style={{ fontSize: '0.85rem', color: 'var(--admin-text-secondary)' }}>
+                          {item.sort_order ?? 0}
+                        </span>
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleActive(item)}
+                          title="Click to toggle status"
+                          style={{
+                            border: 'none',
+                            background: item.is_active ? 'rgba(16, 185, 129, 0.1)' : 'rgba(100, 116, 139, 0.1)',
+                            color: item.is_active ? '#059669' : '#64748B',
+                            padding: '4px 10px',
+                            borderRadius: 20,
+                            fontSize: 12,
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                          }}
+                        >
+                          {item.is_active ? <Check size={12} strokeWidth={3} /> : <X size={12} />}
+                          {item.is_active ? 'Active' : 'Inactive'}
+                        </button>
+                      </td>
+                      <td style={{ textAlign: 'right', paddingRight: 20 }}>
+                        <div style={{ display: 'inline-flex', gap: 6 }}>
+                          <button
+                            type="button"
+                            className="admin-btn admin-btn-sm admin-btn-outline"
+                            onClick={() => handleOpenEdit(item)}
+                            title="Edit"
+                            style={{ padding: '6px 10px' }}
+                          >
+                            <Edit2 size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            className="admin-btn admin-btn-sm admin-btn-danger"
+                            onClick={() => setDeleteTarget(item)}
+                            title="Delete"
+                            style={{ padding: '6px 10px' }}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
 
         {/* ── Table Footer ── */}
@@ -602,6 +673,158 @@ export default function DoctorCredentialListPage() {
           isDeleting={deleteDegreeMutation.isPending || deleteDesignationMutation.isPending}
         />
       )}
+
+      <style dangerouslySetInnerHTML={{ __html: `
+        .cred-mobile-list {
+          display: none;
+        }
+
+        @media (max-width: 640px) {
+          .cred-add-btn {
+            width: 100%;
+          }
+          .cred-tabs-bar {
+            display: grid !important;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px !important;
+            border-bottom: none !important;
+            padding-bottom: 0 !important;
+            margin-bottom: 12px !important;
+          }
+          .cred-tab-btn {
+            width: 100%;
+            padding: 9px 8px !important;
+            font-size: 12.5px !important;
+            white-space: nowrap;
+          }
+          .cred-list-card {
+            border-radius: 14px !important;
+            overflow: hidden;
+          }
+          .cred-desktop-table {
+            display: none !important;
+          }
+          .cred-mobile-list {
+            display: flex !important;
+            flex-direction: column;
+            gap: 10px;
+            padding: 12px;
+            background: var(--admin-card-bg, #ffffff);
+          }
+          .cred-mobile-item {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            padding: 12px;
+            border-radius: 12px;
+            background: var(--admin-bg, #f8fafc);
+            border: 1px solid var(--admin-border, #e2e8f0);
+          }
+          .cred-mobile-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+          }
+          .cred-mobile-title-wrap {
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+            min-width: 0;
+            flex: 1;
+          }
+          .cred-mobile-index {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: rgba(0, 168, 140, 0.12);
+            color: #059669;
+            font-size: 12px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-top: 1px;
+          }
+          .cred-mobile-name {
+            font-size: 14.5px;
+            font-weight: 800;
+            color: var(--admin-text, #0f172a);
+            line-height: 1.25;
+            word-break: break-word;
+          }
+          .cred-mobile-bn {
+            font-size: 12px;
+            color: var(--admin-text-muted, #64748b);
+            margin-top: 2px;
+          }
+          .cred-status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 999px;
+            border: 1px solid transparent;
+            cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+          }
+          .cred-mobile-details {
+            background: var(--admin-card-bg, #ffffff);
+            border: 1px solid var(--admin-border, #e2e8f0);
+            border-radius: 9px;
+            padding: 8px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+          }
+          .cred-fullname {
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--admin-text, #1e293b);
+            line-height: 1.35;
+          }
+          .cred-origin {
+            font-size: 11px;
+            color: var(--admin-text-muted, #64748b);
+          }
+          .cred-mobile-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-top: 8px;
+            border-top: 1px dashed var(--admin-border, #e2e8f0);
+          }
+          .cred-order-chip {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--admin-text, #334155);
+            background: var(--admin-card-bg, #ffffff);
+            border: 1px solid var(--admin-border, #e2e8f0);
+            padding: 2px 8px;
+            border-radius: 999px;
+          }
+          .cred-mobile-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+          }
+          .cred-icon-btn {
+            width: 34px !important;
+            height: 34px !important;
+            padding: 0 !important;
+            border-radius: 9px !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+          }
+        }
+      `}} />
     </div>
   )
 }

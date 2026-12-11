@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { useParams } from 'react-router-dom'
-import { getPublicDisplayBoard, getPublicHospitalDisplayBoard } from '../api/appointmentApi'
+import { usePublicDisplayBoardQuery } from '../features/directories/usePublicDirectoryQueries'
 import { getDoctorUrl } from '../utils/identifierHelper'
 import { soundService } from '../utils/soundUtils'
 import { subscribeToPublicChamber, onConnectionStateChange, isWebSocketConnected } from '../utils/echoService'
@@ -144,9 +144,6 @@ export default function PublicDisplayBoardPage() {
   const { token, hospitalId } = useParams()
   const isHospitalMaster = Boolean(hospitalId)
 
-  const [data, setData] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [soundEnabled, setSoundEnabled] = useState(true)
 
@@ -181,56 +178,51 @@ export default function PublicDisplayBoardPage() {
     return () => unsubConn()
   }, [])
 
+  // Smart Adaptive Polling & Heartbeat via TanStack Query:
+  // - When WebSocket is connected: relaxed 45s safety heartbeat
+  // - When WebSocket is disconnected: rapid 3.5s fallback polling
+  const displayBoardQuery = usePublicDisplayBoardQuery({
+    token,
+    hospitalId,
+    isHospitalMaster,
+    refetchInterval: isWsConnected ? 45000 : 3500,
+  })
+
+  const data = displayBoardQuery.data || null
+  const loading = displayBoardQuery.isLoading
+  const error =
+    !data && displayBoardQuery.isError
+      ? (displayBoardQuery.error?.response?.data?.message || 'ডিসপ্লে লোড করা সম্ভব হয়নি')
+      : ''
+
   // Ref to hold latest data for real-time sound announcement without stale closures
   const dataRef = useRef(data)
   useEffect(() => {
     dataRef.current = data
   }, [data])
 
-  // Centralized fetchQueue function (initial load & instant push reload from fast Redis cache)
-  const fetchQueue = useRef(() => {})
-  fetchQueue.current = (silent = false) => {
-    const apiCall = isHospitalMaster 
-      ? getPublicHospitalDisplayBoard(hospitalId)
-      : getPublicDisplayBoard(token)
-
-    apiCall
-      .then(res => {
-        const payload = res.data?.data || res.data
-        setData(payload)
-        setError('')
-        setLoading(false)
-
-        // Audio notification check on serial call
-        if (!isHospitalMaster && payload?.currently_serving) {
-          const currentSerial = payload.currently_serving.serial_number
-          if (prevServingRef.current !== null && prevServingRef.current !== currentSerial) {
-            if (soundEnabled) {
-              soundService.announceSerial({
-                serialNumber: currentSerial,
-                roomNumber: payload.chamber?.room_number,
-                doctorName: payload.doctor?.name_bn || payload.doctor?.name,
-                lang: 'bn'
-              })
-            }
-          }
-          prevServingRef.current = currentSerial
-        }
-      })
-      .catch(err => {
-        if (!silent) {
-          setError(err.response?.data?.message || 'ডিসপ্লে লোড করা সম্ভব হয়নি')
-          setLoading(false)
-        }
-      })
-  }
-
-  // 1. Initial snapshot load
+  // Audio notification check on serial call whenever fresh snapshot arrives
   useEffect(() => {
-    fetchQueue.current(false)
-  }, [token, hospitalId, isHospitalMaster])
+    if (!isHospitalMaster && data?.currently_serving) {
+      const currentSerial = data.currently_serving.serial_number
+      if (prevServingRef.current !== null && prevServingRef.current !== currentSerial) {
+        if (soundEnabled) {
+          soundService.announceSerial({
+            serialNumber: currentSerial,
+            roomNumber: data.chamber?.room_number,
+            doctorName: data.doctor?.name_bn || data.doctor?.name,
+            lang: 'bn'
+          })
+        }
+      }
+      prevServingRef.current = currentSerial
+    }
+  }, [isHospitalMaster, data?.currently_serving?.serial_number, data?.chamber?.room_number, data?.doctor?.name_bn, data?.doctor?.name, soundEnabled])
 
-  // 2. Real-time Laravel Reverb WebSocket subscription (Zero Polling) + 45s Resilient Safety Heartbeat
+  const refetchRef = useRef(displayBoardQuery.refetch)
+  refetchRef.current = displayBoardQuery.refetch
+
+  // Real-time Laravel Reverb WebSocket subscription
   useEffect(() => {
     const cleanupFns = []
 
@@ -252,7 +244,7 @@ export default function PublicDisplayBoardPage() {
       }
 
       // Immediately pull fresh snapshot from ultra-fast Redis cache (< 15ms)
-      fetchQueue.current(true)
+      refetchRef.current()
     }
 
     // Subscribe to chamber's public websocket channel
@@ -278,33 +270,6 @@ export default function PublicDisplayBoardPage() {
       })
     }
   }, [token, hospitalId, isHospitalMaster, soundEnabled, data?.doctor_queues?.length])
-
-  // 3. Smart Adaptive Polling & Heartbeat:
-  // - When WebSocket is connected: relaxed 45s safety heartbeat
-  // - When WebSocket is disconnected: rapid 3.5s fallback polling (zero delay on break & queue updates)
-  useEffect(() => {
-    const pollInterval = isWsConnected ? 45000 : 3500
-    const timer = setInterval(() => {
-      fetchQueue.current(true)
-    }, pollInterval)
-
-    return () => clearInterval(timer)
-  }, [isWsConnected])
-
-  // Window visibility & focus listener: immediate refresh when tab is foregrounded
-  useEffect(() => {
-    const handleVisibility = () => {
-      if (document.visibilityState === 'visible') {
-        fetchQueue.current(true)
-      }
-    }
-    document.addEventListener('visibilitychange', handleVisibility)
-    window.addEventListener('focus', handleVisibility)
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibility)
-      window.removeEventListener('focus', handleVisibility)
-    }
-  }, [])
 
 
   if (loading && !data) {

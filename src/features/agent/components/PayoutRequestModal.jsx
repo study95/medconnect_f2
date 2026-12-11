@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { X, AlertCircle, CheckCircle, ShieldCheck, Wallet, ArrowRight, Loader2, Building2, AlertTriangle, CheckCircle2, RefreshCw } from 'lucide-react'
-import agentApi from '../../../api/agentApi'
+import { useRequestPayoutWithdrawal } from '../useAgentQueries'
 import { useAuth } from '../../../context/AuthContext'
 
 export default function PayoutRequestModal({ isOpen, onClose, availableBalance = 0, defaultPhone = '', onSuccess }) {
@@ -13,9 +13,10 @@ export default function PayoutRequestModal({ isOpen, onClose, availableBalance =
   const [bankName, setBankName] = useState('')
   const [branchName, setBranchName] = useState('')
   const [routingNumber, setRoutingNumber] = useState('')
-  const [loading, setLoading] = useState(false)
   const [serverError, setServerError] = useState(null)
   const [touched, setTouched] = useState({})
+  const payoutMutation = useRequestPayoutWithdrawal()
+  const loading = payoutMutation.isPending
 
   // Initialize or re-populate registered phone when modal opens
   useEffect(() => {
@@ -124,7 +125,6 @@ export default function PayoutRequestModal({ isOpen, onClose, availableBalance =
       return
     }
 
-    setLoading(true)
     try {
       const accountDetails = {
         account_number: accountNumber.trim(),
@@ -135,12 +135,14 @@ export default function PayoutRequestModal({ isOpen, onClose, availableBalance =
         accountDetails.routing_number = routingNumber.trim()
       }
 
-      await agentApi.requestPayoutWithdrawal({
+      await payoutMutation.mutateAsync({
         amount: numAmount,
         payout_method: payoutMethod,
         account_details: accountDetails,
       })
 
+      setAmount('')
+      setTouched({})
       if (onSuccess) {
         onSuccess()
       }
@@ -149,8 +151,6 @@ export default function PayoutRequestModal({ isOpen, onClose, availableBalance =
       console.error('Payout request error:', err)
       const msg = err?.response?.data?.error?.message || err?.response?.data?.message || 'উইথড্র রিকোয়েস্ট ব্যর্থ হয়েছে। অনুগ্রহ করে পুনরায় চেষ্টা করুন।'
       setServerError(msg)
-    } finally {
-      setLoading(false)
     }
   }
 

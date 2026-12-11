@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import toast from 'react-hot-toast'
 import {
   ShieldCheck,
@@ -16,7 +16,11 @@ import {
   Trash2,
   Info,
 } from 'lucide-react'
-import axiosInstance from '../../api/axiosInstance'
+import {
+  useAdminSystemSettingsQuery,
+  useUpdateAdminSystemSettingsMutation,
+  useSendAdminTestEmailMutation,
+} from '../../features/system/useAdminSystemQueries'
 import { refreshRuntimeConfig } from '../../utils/runtimeConfig'
 
 const TABS = [
@@ -28,9 +32,8 @@ const TABS = [
 
 export default function AdminSystemSettingsPage() {
   const [activeTab, setActiveTab] = useState('turnstile')
-  const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
   const [settings, setSettings] = useState(null)
+  const lastHydratedAtRef = useRef(0)
 
   // Local secret inputs (only sent when admin explicitly types a new secret)
   const [newTurnstileSecret, setNewTurnstileSecret] = useState('')
@@ -40,25 +43,35 @@ export default function AdminSystemSettingsPage() {
 
   // Test email state
   const [testEmail, setTestEmail] = useState('')
-  const [sendingTest, setSendingTest] = useState(false)
 
-  const loadSettings = async () => {
-    setLoading(true)
-    try {
-      const res = await axiosInstance.get('/admin/system-settings')
-      setSettings(res.data?.data || null)
-      setNewTurnstileSecret('')
-      setNewMailPassword('')
-    } catch (err) {
-      toast.error(err?.response?.data?.message || 'সিস্টেম সেটিংস লোড করা সম্ভব হয়নি।')
-    } finally {
-      setLoading(false)
-    }
-  }
+  const {
+    settingsData,
+    dataUpdatedAt,
+    isLoading: loading,
+    isError,
+    error,
+  } = useAdminSystemSettingsQuery()
+
+  const updateSettingsMutation = useUpdateAdminSystemSettingsMutation()
+  const sendTestEmailMutation = useSendAdminTestEmailMutation()
+  const saving = updateSettingsMutation.isPending
+  const sendingTest = sendTestEmailMutation.isPending
 
   useEffect(() => {
-    loadSettings()
-  }, [])
+    if (isError) {
+      toast.error(error?.response?.data?.message || 'সিস্টেম সেটিংস লোড করা সম্ভব হয়নি।', {
+        id: 'system-settings-load-err',
+      })
+    }
+  }, [isError, error])
+
+  useEffect(() => {
+    if (!settingsData || dataUpdatedAt === lastHydratedAtRef.current) return
+    lastHydratedAtRef.current = dataUpdatedAt
+    setSettings(settingsData)
+    setNewTurnstileSecret('')
+    setNewMailPassword('')
+  }, [settingsData, dataUpdatedAt])
 
   const updateField = (group, key, value) => {
     setSettings((prev) => ({
@@ -74,7 +87,6 @@ export default function AdminSystemSettingsPage() {
     if (e) e.preventDefault()
     if (!settings || saving) return
 
-    setSaving(true)
     try {
       const payload = {
         turnstile: {
@@ -120,7 +132,7 @@ export default function AdminSystemSettingsPage() {
         },
       }
 
-      const res = await axiosInstance.put('/admin/system-settings', { settings: payload })
+      const res = await updateSettingsMutation.mutateAsync(payload)
       setSettings(res.data?.data || settings)
       setNewTurnstileSecret('')
       setNewMailPassword('')
@@ -130,27 +142,22 @@ export default function AdminSystemSettingsPage() {
       const errors = err?.response?.data?.errors
       const firstErr = errors ? Object.values(errors)?.[0]?.[0] : null
       toast.error(firstErr || err?.response?.data?.message || 'সেটিংস সেভ করা সম্ভব হয়নি।')
-    } finally {
-      setSaving(false)
     }
   }
 
   const handleClearSecret = async (group, clearFlag, label) => {
     if (!window.confirm(`আপনি কি নিশ্চিতভাবে সংরক্ষিত ${label} মুছে ফেলতে চান?`)) return
-    setSaving(true)
     try {
       const payload = { [group]: { [clearFlag]: true } }
       if (group === 'turnstile') {
         payload.turnstile.enabled = false
       }
-      const res = await axiosInstance.put('/admin/system-settings', { settings: payload })
+      const res = await updateSettingsMutation.mutateAsync(payload)
       setSettings(res.data?.data || settings)
       await refreshRuntimeConfig()
       toast.success(`${label} সফলভাবে মুছে ফেলা হয়েছে।`)
     } catch (err) {
       toast.error(err?.response?.data?.message || `${label} মুছে ফেলা সম্ভব হয়নি।`)
-    } finally {
-      setSaving(false)
     }
   }
 
@@ -160,14 +167,11 @@ export default function AdminSystemSettingsPage() {
       toast.error('অনুগ্রহ করে একটি সঠিক ইমেইল ঠিকানা লিখুন।')
       return
     }
-    setSendingTest(true)
     try {
-      const res = await axiosInstance.post('/admin/system-settings/test-mail', { email: target })
+      const res = await sendTestEmailMutation.mutateAsync(target)
       toast.success(res.data?.message || 'টেস্ট ইমেইল পাঠানো হয়েছে।')
     } catch (err) {
       toast.error(err?.response?.data?.message || 'টেস্ট ইমেইল পাঠানো ব্যর্থ হয়েছে।')
-    } finally {
-      setSendingTest(false)
     }
   }
 

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { NavLink, Link, useLocation } from 'react-router-dom'
 import { toast } from 'react-hot-toast'
 import { getMediaUrl } from '../../utils/mediaUtils'
@@ -96,7 +96,7 @@ function PrefetchNavLink({ to, onMouseEnter, onHoverPrefetch, ...props }) {
   )
 }
 
-export default function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse }) {
+export default function Sidebar({ isOpen, onOpen, onClose, isCollapsed, onToggleCollapse }) {
   const { user, isAdmin, isDoctor, isManager, getRoles, hasPermission, logout } = useAuth()
   const portalBase = isDoctor ? '/doctor' : (isManager ? '/hospital' : '/admin')
   const { theme, toggleTheme } = useTheme()
@@ -320,6 +320,262 @@ export default function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse
     return () => window.removeEventListener('rx-draft-count-updated', handleDraftEvent)
   }, [updateRxDraftCount, location.pathname])
 
+  // ─── Mobile Left-Edge Swipe-to-Open & Swipe-to-Close Gesture (<= 992px) ───
+  const sidebarRef = useRef(null)
+  const overlayRef = useRef(null)
+  const isEdgeSwipingRef = useRef(false)
+  const isCloseSwipingRef = useRef(false)
+  const touchStartXRef = useRef(0)
+  const touchStartYRef = useRef(0)
+  const currentDragOffsetRef = useRef(0)
+  const snapTimerRef = useRef(null)
+
+  useEffect(() => {
+    const sidebar = sidebarRef.current
+    const overlay = overlayRef.current
+    if (!sidebar) return
+
+    const clearInlineStyles = () => {
+      sidebar.style.transform = ''
+      sidebar.style.transition = ''
+      if (overlay) {
+        overlay.style.opacity = ''
+        overlay.style.visibility = ''
+        overlay.style.pointerEvents = ''
+        overlay.style.transition = ''
+      }
+    }
+
+    const cancelSnapTimer = () => {
+      if (snapTimerRef.current) {
+        clearTimeout(snapTimerRef.current)
+        snapTimerRef.current = null
+      }
+    }
+
+    const isMobileViewport = () => window.innerWidth <= 992
+    const getSidebarWidth = () => sidebar.offsetWidth || 260
+
+    const hasOpenModal = () =>
+      Boolean(document.querySelector('.modal.show, .admin-modal-overlay, .swal2-container'))
+
+    const hasHorizontalScrollParent = (node) => {
+      let el = node instanceof Element ? node : null
+      while (el && el !== document.body) {
+        if (el.scrollWidth > el.clientWidth + 4 && el.scrollLeft > 0) {
+          return true
+        }
+        el = el.parentElement
+      }
+      return false
+    }
+
+    // 1. Left-Edge Swipe-to-Open (when closed)
+    const handleWindowTouchStart = (e) => {
+      if (isOpen || !isMobileViewport()) return
+      if (e.touches.length !== 1) return
+      if (hasOpenModal()) return
+
+      const touch = e.touches[0]
+      // Trigger within 36px of left viewport edge (avoids OS 0-18px back-gesture deadzone)
+      if (touch.clientX > 36) return
+      if (hasHorizontalScrollParent(e.target)) return
+
+      cancelSnapTimer()
+      touchStartXRef.current = touch.clientX
+      touchStartYRef.current = touch.clientY
+      isEdgeSwipingRef.current = true
+      currentDragOffsetRef.current = 0
+    }
+
+    const handleWindowTouchMove = (e) => {
+      if (!isEdgeSwipingRef.current || isOpen || !isMobileViewport()) return
+      const touch = e.touches[0]
+      const deltaX = touch.clientX - touchStartXRef.current // positive when dragging right
+      const deltaY = touch.clientY - touchStartYRef.current
+
+      // Abort if user is primarily scrolling vertically
+      if (Math.abs(deltaY) > Math.abs(deltaX) && Math.abs(deltaX) < 14) {
+        isEdgeSwipingRef.current = false
+        return
+      }
+
+      if (deltaX > 8) {
+        if (e.cancelable) e.preventDefault()
+        const sidebarW = getSidebarWidth()
+        const offset = Math.min(0, -sidebarW + deltaX)
+        currentDragOffsetRef.current = deltaX
+
+        sidebar.style.transition = 'none'
+        sidebar.style.transform = `translateX(${offset}px)`
+
+        if (overlay) {
+          const progress = Math.min(1, Math.max(0, (sidebarW + offset) / sidebarW))
+          overlay.style.transition = 'none'
+          overlay.style.visibility = 'visible'
+          overlay.style.pointerEvents = 'auto'
+          overlay.style.opacity = String(progress)
+        }
+      }
+    }
+
+    const handleWindowTouchEnd = () => {
+      if (!isEdgeSwipingRef.current || isOpen) return
+      isEdgeSwipingRef.current = false
+      const dragDistance = currentDragOffsetRef.current
+
+      if (dragDistance <= 8) {
+        clearInlineStyles()
+        return
+      }
+
+      if (dragDistance >= 55) {
+        // Snap open
+        sidebar.style.transition = 'transform 0.26s cubic-bezier(0.16, 1, 0.3, 1)'
+        sidebar.style.transform = 'translateX(0)'
+        if (overlay) {
+          overlay.style.transition = 'opacity 0.26s ease'
+          overlay.style.opacity = '1'
+        }
+        snapTimerRef.current = setTimeout(() => {
+          onOpen?.()
+          clearInlineStyles()
+          snapTimerRef.current = null
+        }, 260)
+      } else {
+        // Snap back closed
+        sidebar.style.transition = 'transform 0.22s ease'
+        sidebar.style.transform = 'translateX(-100%)'
+        if (overlay) {
+          overlay.style.transition = 'opacity 0.22s ease'
+          overlay.style.opacity = '0'
+        }
+        snapTimerRef.current = setTimeout(() => {
+          clearInlineStyles()
+          snapTimerRef.current = null
+        }, 220)
+      }
+    }
+
+    // 2. Swipe-Left-to-Close (when open, works on sidebar & overlay)
+    const handleCloseTouchStart = (e) => {
+      if (!isOpen || !isMobileViewport()) return
+      if (e.touches.length !== 1) return
+
+      cancelSnapTimer()
+      const touch = e.touches[0]
+      touchStartXRef.current = touch.clientX
+      touchStartYRef.current = touch.clientY
+      isCloseSwipingRef.current = true
+      currentDragOffsetRef.current = 0
+    }
+
+    const handleCloseTouchMove = (e) => {
+      if (!isCloseSwipingRef.current || !isOpen || !isMobileViewport()) return
+      const touch = e.touches[0]
+      const deltaX = touch.clientX - touchStartXRef.current // negative when dragging left
+      const deltaY = touch.clientY - touchStartYRef.current
+
+      // Abort if user is scrolling vertically inside sidebar
+      if (Math.abs(deltaY) > Math.abs(deltaX) && Math.abs(deltaX) < 14) {
+        isCloseSwipingRef.current = false
+        return
+      }
+
+      if (deltaX < -10 && Math.abs(deltaX) > Math.abs(deltaY) * 1.15) {
+        if (e.cancelable) e.preventDefault()
+        const sidebarW = getSidebarWidth()
+        const clamped = Math.max(-sidebarW, deltaX)
+        currentDragOffsetRef.current = clamped
+
+        sidebar.style.transition = 'none'
+        sidebar.style.transform = `translateX(${clamped}px)`
+
+        if (overlay) {
+          const progress = Math.max(0, 1 + clamped / sidebarW)
+          overlay.style.transition = 'none'
+          overlay.style.opacity = String(progress)
+        }
+      }
+    }
+
+    const handleCloseTouchEnd = () => {
+      if (!isCloseSwipingRef.current || !isOpen) return
+      isCloseSwipingRef.current = false
+      const dragDistance = -currentDragOffsetRef.current
+
+      if (dragDistance <= 10) {
+        clearInlineStyles()
+        return
+      }
+
+      if (dragDistance >= 55) {
+        // Snap closed
+        sidebar.style.transition = 'transform 0.24s cubic-bezier(0.16, 1, 0.3, 1)'
+        sidebar.style.transform = 'translateX(-100%)'
+        if (overlay) {
+          overlay.style.transition = 'opacity 0.24s ease'
+          overlay.style.opacity = '0'
+        }
+        snapTimerRef.current = setTimeout(() => {
+          onClose?.()
+          clearInlineStyles()
+          snapTimerRef.current = null
+        }, 240)
+      } else {
+        // Snap back open
+        sidebar.style.transition = 'transform 0.2s ease'
+        sidebar.style.transform = 'translateX(0)'
+        if (overlay) {
+          overlay.style.transition = 'opacity 0.2s ease'
+          overlay.style.opacity = '1'
+        }
+        snapTimerRef.current = setTimeout(() => {
+          clearInlineStyles()
+          snapTimerRef.current = null
+        }, 200)
+      }
+    }
+
+    window.addEventListener('touchstart', handleWindowTouchStart, { passive: true })
+    window.addEventListener('touchmove', handleWindowTouchMove, { passive: false })
+    window.addEventListener('touchend', handleWindowTouchEnd, { passive: true })
+    window.addEventListener('touchcancel', handleWindowTouchEnd, { passive: true })
+
+    sidebar.addEventListener('touchstart', handleCloseTouchStart, { passive: true })
+    sidebar.addEventListener('touchmove', handleCloseTouchMove, { passive: false })
+    sidebar.addEventListener('touchend', handleCloseTouchEnd, { passive: true })
+    sidebar.addEventListener('touchcancel', handleCloseTouchEnd, { passive: true })
+
+    if (overlay) {
+      overlay.addEventListener('touchstart', handleCloseTouchStart, { passive: true })
+      overlay.addEventListener('touchmove', handleCloseTouchMove, { passive: false })
+      overlay.addEventListener('touchend', handleCloseTouchEnd, { passive: true })
+      overlay.addEventListener('touchcancel', handleCloseTouchEnd, { passive: true })
+    }
+
+    return () => {
+      cancelSnapTimer()
+      clearInlineStyles()
+      window.removeEventListener('touchstart', handleWindowTouchStart)
+      window.removeEventListener('touchmove', handleWindowTouchMove)
+      window.removeEventListener('touchend', handleWindowTouchEnd)
+      window.removeEventListener('touchcancel', handleWindowTouchEnd)
+
+      sidebar.removeEventListener('touchstart', handleCloseTouchStart)
+      sidebar.removeEventListener('touchmove', handleCloseTouchMove)
+      sidebar.removeEventListener('touchend', handleCloseTouchEnd)
+      sidebar.removeEventListener('touchcancel', handleCloseTouchEnd)
+
+      if (overlay) {
+        overlay.removeEventListener('touchstart', handleCloseTouchStart)
+        overlay.removeEventListener('touchmove', handleCloseTouchMove)
+        overlay.removeEventListener('touchend', handleCloseTouchEnd)
+        overlay.removeEventListener('touchcancel', handleCloseTouchEnd)
+      }
+    }
+  }, [isOpen, onOpen, onClose])
+
   // ─── Shared props for SidebarSection ──────────────────────────────────────
   const sectionProps = { isCollapsed, openSections, onToggle: handleToggleSection, hasUnread }
 
@@ -327,11 +583,12 @@ export default function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse
     <>
       {/* Mobile overlay */}
       <div
+        ref={overlayRef}
         className={`sidebar-overlay ${isOpen ? 'visible' : ''}`}
         onClick={onClose}
       />
 
-      <aside className={`admin-sidebar ${isOpen ? 'open' : ''} ${isCollapsed ? 'collapsed' : ''}`}>
+      <aside ref={sidebarRef} className={`admin-sidebar ${isOpen ? 'open' : ''} ${isCollapsed ? 'collapsed' : ''}`}>
         {/* ===== ZONE 1: Brand (Sticky Top) ===== */}
         <div className="sidebar-brand-wrapper">
           <NavLink to={portalBase} className="sidebar-brand" onClick={onClose}>

@@ -1105,18 +1105,18 @@ export default function MedicineListPage() {
           <p className="admin-page-subtitle">{pagination.total} medicine(s) in database</p>
         </div>
         {(isAdmin || hasPermission('medicine.create')) && (
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <div className="med-header-actions" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             {isAdmin && (
               <button
                 type="button"
-                className="admin-btn admin-btn-secondary"
+                className="admin-btn admin-btn-secondary med-header-btn"
                 onClick={() => setShowImportModal(true)}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
               >
                 📥 Import CSV
               </button>
             )}
-            <Link to="/admin/medicines/create" className="admin-btn admin-btn-primary">+ Add Medicine</Link>
+            <Link to="/admin/medicines/create" className="admin-btn admin-btn-primary med-header-btn" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>+ Add Medicine</Link>
           </div>
         )}
       </div>
@@ -1205,9 +1205,9 @@ export default function MedicineListPage() {
         </div>
       </ListToolbar>
 
-      <div className="admin-card">
+      <div className="admin-card med-list-card">
         <div
-          className="admin-card-header"
+          className="admin-card-header med-card-header"
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -1217,44 +1217,66 @@ export default function MedicineListPage() {
             padding: '14px 20px',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-            <h3 className="admin-card-title" style={{ margin: 0 }}>Medicine Database</h3>
-            <div style={{ display: 'flex', alignItems: 'center', background: 'var(--admin-bg, #f1f5f9)', borderRadius: 8, padding: 3, border: '1px solid var(--admin-border, #e2e8f0)' }}>
+          <div className="med-card-header-left" style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+            <div className="med-title-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+              <h3 className="admin-card-title" style={{ margin: 0 }}>Medicine Database</h3>
+              <div
+                className="med-records-pill-mobile"
+                style={{
+                  fontSize: 11.5,
+                  fontWeight: 700,
+                  color: '#059669',
+                  background: 'rgba(16, 185, 129, 0.12)',
+                  border: '1px solid rgba(16, 185, 129, 0.25)',
+                  padding: '3px 10px',
+                  borderRadius: 999,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {pagination.total} records
+              </div>
+            </div>
+            <div className="med-tabs-group" style={{ display: 'flex', alignItems: 'center', background: 'var(--admin-bg, #f1f5f9)', borderRadius: 8, padding: 3, border: '1px solid var(--admin-border, #e2e8f0)' }}>
               <button
                 type="button"
+                className="med-tab-btn"
                 onClick={() => handleTabChange('active')}
                 style={{
                   padding: '5px 14px',
                   borderRadius: 6,
                   border: 'none',
-                  background: activeTab === 'active' ? '#ffffff' : 'transparent',
+                  background: activeTab === 'active' ? 'var(--admin-card-bg, #ffffff)' : 'transparent',
                   color: activeTab === 'active' ? '#1e40af' : '#64748b',
-                  fontWeight: 600,
+                  fontWeight: 700,
                   fontSize: 12,
                   cursor: 'pointer',
                   boxShadow: activeTab === 'active' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
-                  transition: 'all 0.15s ease'
+                  transition: 'all 0.15s ease',
+                  whiteSpace: 'nowrap'
                 }}
               >
                 Verified Medicines
               </button>
               <button
                 type="button"
+                className="med-tab-btn"
                 onClick={() => handleTabChange('pending')}
                 style={{
                   padding: '5px 14px',
                   borderRadius: 6,
                   border: 'none',
-                  background: activeTab === 'pending' ? '#ffffff' : 'transparent',
+                  background: activeTab === 'pending' ? 'var(--admin-card-bg, #ffffff)' : 'transparent',
                   color: activeTab === 'pending' ? '#b45309' : '#64748b',
-                  fontWeight: 600,
+                  fontWeight: 700,
                   fontSize: 12,
                   cursor: 'pointer',
                   display: 'inline-flex',
                   alignItems: 'center',
+                  justifyContent: 'center',
                   gap: 6,
                   boxShadow: activeTab === 'pending' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
-                  transition: 'all 0.15s ease'
+                  transition: 'all 0.15s ease',
+                  whiteSpace: 'nowrap'
                 }}
               >
                 <span>Pending Review</span>
@@ -1275,9 +1297,10 @@ export default function MedicineListPage() {
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <div className="med-card-header-right" style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
             {selectedIds.length > 0 && (
               <div
+                className="med-bulk-bar"
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -1380,6 +1403,7 @@ export default function MedicineListPage() {
               </div>
             )}
             <div
+              className="med-records-pill-desktop"
               style={{
                 fontSize: 13,
                 fontWeight: 600,
@@ -1403,176 +1427,306 @@ export default function MedicineListPage() {
         ) : items.length === 0 ? (
           <EmptyState hasFilters={Boolean(dosageFilter !== 'ALL' || companyFilter || search)} searchQuery={search} onClearFilters={() => { setDosageFilter('ALL'); setCompanyFilter(''); fetchData(1, '', 'ALL', '', perPage) }} onClearSearch={() => handleSearch('')} icon="💊" title="No medicines found" description="Try searching with a generic name or clear dosage filters." primaryAction={(isAdmin || hasPermission('medicine.create')) ? { label: '+ Add Medicine', to: '/admin/medicines/create' } : undefined} />
         ) : (
-          <div className="admin-table-wrapper">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th style={{ width: 44, textAlign: 'center' }}>
-                    <TableCheckbox
-                      checked={isAllSelected}
-                      indeterminate={isSomeSelected && !isAllSelected}
-                      onChange={toggleSelectAll}
-                      title={isAllSelected ? 'Deselect all' : 'Select all on this page'}
-                    />
-                  </th>
-                  <th style={{ width: 60, textAlign: 'center' }}>SL</th>
-                  <th>Medicine Name</th>
-                  <th>Generic Name</th>
-                  <th>Dosage Type</th>
-                  {activeTab === 'pending' ? (
-                    <>
-                      <th>Suggested By</th>
-                      <th style={{ textAlign: 'center' }}>Prescribed</th>
-                    </>
-                  ) : (
-                    <>
-                      <th>Strength</th>
-                      <th>Company</th>
-                    </>
-                  )}
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((med, index) => {
-                  const isSelected = selectedIds.includes(med.id)
-                  const typeColor = dosageColors[med.dosage_type] || { bg: '#F1F5F9', color: '#475569' }
-                  const serialNumber = (pagination.current_page - 1) * perPage + index + 1
-                  return (
-                    <tr
-                      key={med.id}
-                      style={{
-                        background: isSelected ? 'rgba(16, 185, 129, 0.06)' : undefined,
-                        transition: 'background 0.15s'
-                      }}
-                    >
-                      <td style={{ width: 44, textAlign: 'center' }} onClick={e => e.stopPropagation()}>
-                        <TableCheckbox
-                          checked={isSelected}
-                          onChange={() => toggleSelect(med.id)}
-                        />
-                      </td>
-                      <td style={{ width: 60, textAlign: 'center', fontWeight: 600, color: 'var(--admin-text-muted)', fontSize: 13 }}>
-                        {serialNumber}
-                      </td>
-                      <td>
-                        <span style={{ fontWeight: 700, color: 'var(--admin-text)' }}>{getFullName(med)}</span>
-                      </td>
-                      <td style={{ color: 'var(--admin-text-muted)' }}>{med.generic_name || '—'}</td>
-                      <td>
-                        <span style={{
-                          background: typeColor.bg,
-                          color: typeColor.color,
-                          padding: '4px 10px',
-                          borderRadius: 6,
-                          fontWeight: 700,
-                          fontSize: 12,
-                          letterSpacing: 0.5
-                        }}>
-                          {med.dosage_type || '—'}
-                        </span>
-                        {med.strength && activeTab === 'pending' && (
-                          <span style={{ marginLeft: 6, fontSize: 12, fontWeight: 600, color: 'var(--admin-text)' }}>
-                            {med.strength}
-                          </span>
-                        )}
-                      </td>
+          <>
+            {/* Mobile Card List View (<= 640px) */}
+            <div className="med-mobile-list">
+              <div className="med-mobile-selectbar">
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 700, color: 'var(--admin-text-muted)', cursor: 'pointer', margin: 0 }}>
+                  <TableCheckbox
+                    checked={isAllSelected}
+                    indeterminate={isSomeSelected && !isAllSelected}
+                    onChange={toggleSelectAll}
+                    title={isAllSelected ? 'Deselect all' : 'Select all on this page'}
+                  />
+                  <span>{isAllSelected ? 'Deselect all on page' : 'Select all on page'}</span>
+                </label>
+                <span style={{ fontSize: 11.5, color: 'var(--admin-text-muted)', fontWeight: 600 }}>
+                  Page {pagination.current_page || currentPage}
+                </span>
+              </div>
+
+              {items.map((med, index) => {
+                const isSelected = selectedIds.includes(med.id)
+                const typeColor = dosageColors[med.dosage_type] || { bg: '#F1F5F9', color: '#475569' }
+                const serialNumber = (pagination.current_page - 1) * perPage + index + 1
+                return (
+                  <div
+                    key={med.id}
+                    className="med-mobile-item"
+                    style={{
+                      background: isSelected ? 'rgba(16, 185, 129, 0.08)' : undefined,
+                      borderColor: isSelected ? 'rgba(16, 185, 129, 0.45)' : undefined
+                    }}
+                  >
+                    <div className="med-mobile-top">
+                      <div className="med-mobile-title-wrap">
+                        <div style={{ marginTop: 2 }} onClick={e => e.stopPropagation()}>
+                          <TableCheckbox
+                            checked={isSelected}
+                            onChange={() => toggleSelect(med.id)}
+                          />
+                        </div>
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div className="med-mobile-name">{getFullName(med)}</div>
+                          <div className="med-mobile-generic">{med.generic_name || 'No generic specified'}</div>
+                        </div>
+                      </div>
+                      <span
+                        className="med-type-pill"
+                        style={{ background: typeColor.bg, color: typeColor.color }}
+                      >
+                        {med.dosage_type || '—'}
+                      </span>
+                    </div>
+
+                    <div className="med-mobile-chips">
                       {activeTab === 'pending' ? (
                         <>
-                          <td style={{ color: 'var(--admin-text)' }}>
-                            <span style={{ fontWeight: 600, fontSize: 13 }}>
-                              {med.suggested_by_doctor?.name ? `Dr. ${med.suggested_by_doctor.name}` : 'Doctor'}
-                            </span>
-                          </td>
-                          <td style={{ textAlign: 'center' }}>
-                            <span style={{
-                              padding: '3px 9px',
-                              borderRadius: 12,
-                              background: '#eff6ff',
-                              color: '#2563eb',
-                              fontWeight: 700,
-                              fontSize: 12
-                            }}>
-                              {med.prescribed_count || 1}x
-                            </span>
-                          </td>
+                          <span className="med-info-chip">
+                            👨‍⚕️ {med.suggested_by_doctor?.name ? `Dr. ${med.suggested_by_doctor.name}` : 'Doctor'}
+                          </span>
+                          <span className="med-info-chip" style={{ background: '#EFF6FF', color: '#2563EB', borderColor: '#BFDBFE' }}>
+                            {med.prescribed_count || 1}x prescribed
+                          </span>
+                          {med.strength && <span className="med-info-chip">⚖️ {med.strength}</span>}
                         </>
                       ) : (
                         <>
-                          <td style={{ fontWeight: 600, color: 'var(--admin-text)' }}>{med.strength || '—'}</td>
-                          <td style={{ color: 'var(--admin-text-muted)' }}>{med.company_name || '—'}</td>
+                          {med.strength && <span className="med-info-chip">⚖️ {med.strength}</span>}
+                          {med.company_name && <span className="med-info-chip">🏭 {med.company_name}</span>}
                         </>
                       )}
-                      <td>
-                        {activeTab === 'pending' ? (
-                          <div className="admin-actions" style={{ gap: 8 }}>
-                            <button
-                              type="button"
-                              className="admin-btn admin-btn-primary"
-                              style={{ height: 30, padding: '0 10px', fontSize: 12, background: '#16a34a', borderColor: '#16a34a', color: '#fff', borderRadius: 6, display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                              onClick={() => setReviewTarget(med)}
-                              title="Review & Approve"
-                            >
-                              ✓ Approve
-                            </button>
-                            <button
-                              type="button"
-                              className="admin-btn admin-btn-outline"
-                              style={{ height: 30, padding: '0 10px', fontSize: 12, color: '#dc2626', borderColor: '#fca5a5', borderRadius: 6 }}
-                              onClick={() => handleReject(med)}
-                              disabled={rejecting}
-                              title="Reject Suggestion"
-                            >
-                              ✕ Reject
-                            </button>
-                          </div>
-                        ) : (
-                          <div className="admin-actions">
-                            <button
-                              className="admin-action-btn admin-action-btn-view"
-                              title="View Medicine Details"
-                              onClick={() => setViewTarget(med)}
-                            >
-                              <img src="/icons/view.png" alt="View" />
-                            </button>
-                            {(isAdmin || hasPermission('medicine.update')) && (
-                              <button
-                                className="admin-action-btn admin-action-btn-edit"
-                                title="Edit Medicine"
-                                onClick={() => navigate(`/admin/medicines/edit/${med.id}`)}
-                              >
-                                <img src="/icons/edit.png" alt="Edit" />
-                              </button>
-                            )}
-                            {(isAdmin || hasPermission('medicine.delete')) && (
-                              <button
-                                className="admin-action-btn admin-action-btn-delete"
-                                title="Delete Medicine"
-                                onClick={() => setDeleteTarget(med)}
-                              >
-                                <img src="/icons/delete.png" alt="Delete" />
-                              </button>
-                            )}
-                          </div>
-                        )}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+                    </div>
 
-      <TableFooter
-        total={pagination.total || 0}
-        currentPage={pagination.current_page || currentPage}
-        setCurrentPage={(p) => setCurrentPage(p)}
-        perPage={perPage}
-        setPerPage={(n) => { setPerPage(n); setCurrentPage(1); }}
-        perPageOptions={[10, 25, 50, 100, 500]}
-      />
+                    <div className="med-mobile-footer">
+                      <span className="med-sl-badge">#{serialNumber}</span>
+                      {activeTab === 'pending' ? (
+                        <div className="admin-actions" style={{ gap: 6 }}>
+                          <button
+                            type="button"
+                            className="admin-btn admin-btn-primary"
+                            style={{ height: 32, padding: '0 11px', fontSize: 12, background: '#16a34a', borderColor: '#16a34a', color: '#fff', borderRadius: 8, display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                            onClick={() => setReviewTarget(med)}
+                          >
+                            ✓ Approve
+                          </button>
+                          <button
+                            type="button"
+                            className="admin-btn admin-btn-outline"
+                            style={{ height: 32, padding: '0 10px', fontSize: 12, color: '#dc2626', borderColor: '#fca5a5', borderRadius: 8 }}
+                            onClick={() => handleReject(med)}
+                            disabled={rejecting}
+                          >
+                            ✕ Reject
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="admin-actions med-mobile-actions">
+                          <button
+                            className="admin-action-btn admin-action-btn-view"
+                            title="View Medicine Details"
+                            onClick={() => setViewTarget(med)}
+                          >
+                            <img src="/icons/view.png" alt="View" />
+                          </button>
+                          {(isAdmin || hasPermission('medicine.update')) && (
+                            <button
+                              className="admin-action-btn admin-action-btn-edit"
+                              title="Edit Medicine"
+                              onClick={() => navigate(`/admin/medicines/edit/${med.id}`)}
+                            >
+                              <img src="/icons/edit.png" alt="Edit" />
+                            </button>
+                          )}
+                          {(isAdmin || hasPermission('medicine.delete')) && (
+                            <button
+                              className="admin-action-btn admin-action-btn-delete"
+                              title="Delete Medicine"
+                              onClick={() => setDeleteTarget(med)}
+                            >
+                              <img src="/icons/delete.png" alt="Delete" />
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+
+            {/* Desktop Table View (> 640px) */}
+            <div className="admin-table-wrapper med-desktop-table">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th style={{ width: 44, textAlign: 'center' }}>
+                      <TableCheckbox
+                        checked={isAllSelected}
+                        indeterminate={isSomeSelected && !isAllSelected}
+                        onChange={toggleSelectAll}
+                        title={isAllSelected ? 'Deselect all' : 'Select all on this page'}
+                      />
+                    </th>
+                    <th style={{ width: 60, textAlign: 'center' }}>SL</th>
+                    <th>Medicine Name</th>
+                    <th>Generic Name</th>
+                    <th>Dosage Type</th>
+                    {activeTab === 'pending' ? (
+                      <>
+                        <th>Suggested By</th>
+                        <th style={{ textAlign: 'center' }}>Prescribed</th>
+                      </>
+                    ) : (
+                      <>
+                        <th>Strength</th>
+                        <th>Company</th>
+                      </>
+                    )}
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((med, index) => {
+                    const isSelected = selectedIds.includes(med.id)
+                    const typeColor = dosageColors[med.dosage_type] || { bg: '#F1F5F9', color: '#475569' }
+                    const serialNumber = (pagination.current_page - 1) * perPage + index + 1
+                    return (
+                      <tr
+                        key={med.id}
+                        style={{
+                          background: isSelected ? 'rgba(16, 185, 129, 0.06)' : undefined,
+                          transition: 'background 0.15s'
+                        }}
+                      >
+                        <td style={{ width: 44, textAlign: 'center' }} onClick={e => e.stopPropagation()}>
+                          <TableCheckbox
+                            checked={isSelected}
+                            onChange={() => toggleSelect(med.id)}
+                          />
+                        </td>
+                        <td style={{ width: 60, textAlign: 'center', fontWeight: 600, color: 'var(--admin-text-muted)', fontSize: 13 }}>
+                          {serialNumber}
+                        </td>
+                        <td>
+                          <span style={{ fontWeight: 700, color: 'var(--admin-text)' }}>{getFullName(med)}</span>
+                        </td>
+                        <td style={{ color: 'var(--admin-text-muted)' }}>{med.generic_name || '—'}</td>
+                        <td>
+                          <span style={{
+                            background: typeColor.bg,
+                            color: typeColor.color,
+                            padding: '4px 10px',
+                            borderRadius: 6,
+                            fontWeight: 700,
+                            fontSize: 12,
+                            letterSpacing: 0.5
+                          }}>
+                            {med.dosage_type || '—'}
+                          </span>
+                          {med.strength && activeTab === 'pending' && (
+                            <span style={{ marginLeft: 6, fontSize: 12, fontWeight: 600, color: 'var(--admin-text)' }}>
+                              {med.strength}
+                            </span>
+                          )}
+                        </td>
+                        {activeTab === 'pending' ? (
+                          <>
+                            <td style={{ color: 'var(--admin-text)' }}>
+                              <span style={{ fontWeight: 600, fontSize: 13 }}>
+                                {med.suggested_by_doctor?.name ? `Dr. ${med.suggested_by_doctor.name}` : 'Doctor'}
+                              </span>
+                            </td>
+                            <td style={{ textAlign: 'center' }}>
+                              <span style={{
+                                padding: '3px 9px',
+                                borderRadius: 12,
+                                background: '#eff6ff',
+                                color: '#2563eb',
+                                fontWeight: 700,
+                                fontSize: 12
+                              }}>
+                                {med.prescribed_count || 1}x
+                              </span>
+                            </td>
+                          </>
+                        ) : (
+                          <>
+                            <td style={{ fontWeight: 600, color: 'var(--admin-text)' }}>{med.strength || '—'}</td>
+                            <td style={{ color: 'var(--admin-text-muted)' }}>{med.company_name || '—'}</td>
+                          </>
+                        )}
+                        <td>
+                          {activeTab === 'pending' ? (
+                            <div className="admin-actions" style={{ gap: 8 }}>
+                              <button
+                                type="button"
+                                className="admin-btn admin-btn-primary"
+                                style={{ height: 30, padding: '0 10px', fontSize: 12, background: '#16a34a', borderColor: '#16a34a', color: '#fff', borderRadius: 6, display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                                onClick={() => setReviewTarget(med)}
+                                title="Review & Approve"
+                              >
+                                ✓ Approve
+                              </button>
+                              <button
+                                type="button"
+                                className="admin-btn admin-btn-outline"
+                                style={{ height: 30, padding: '0 10px', fontSize: 12, color: '#dc2626', borderColor: '#fca5a5', borderRadius: 6 }}
+                                onClick={() => handleReject(med)}
+                                disabled={rejecting}
+                                title="Reject Suggestion"
+                              >
+                                ✕ Reject
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="admin-actions">
+                              <button
+                                className="admin-action-btn admin-action-btn-view"
+                                title="View Medicine Details"
+                                onClick={() => setViewTarget(med)}
+                              >
+                                <img src="/icons/view.png" alt="View" />
+                              </button>
+                              {(isAdmin || hasPermission('medicine.update')) && (
+                                <button
+                                  className="admin-action-btn admin-action-btn-edit"
+                                  title="Edit Medicine"
+                                  onClick={() => navigate(`/admin/medicines/edit/${med.id}`)}
+                                >
+                                  <img src="/icons/edit.png" alt="Edit" />
+                                </button>
+                              )}
+                              {(isAdmin || hasPermission('medicine.delete')) && (
+                                <button
+                                  className="admin-action-btn admin-action-btn-delete"
+                                  title="Delete Medicine"
+                                  onClick={() => setDeleteTarget(med)}
+                                >
+                                  <img src="/icons/delete.png" alt="Delete" />
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+
+        <TableFooter
+          total={pagination.total || 0}
+          currentPage={pagination.current_page || currentPage}
+          setCurrentPage={(p) => setCurrentPage(p)}
+          perPage={perPage}
+          setPerPage={(n) => { setPerPage(n); setCurrentPage(1); }}
+          perPageOptions={[10, 25, 50, 100, 500]}
+        />
+      </div>
 
       <MedicineDetailModal
         medicine={viewTarget}
@@ -1621,6 +1775,190 @@ export default function MedicineListPage() {
         onImport={importMedicinesCsv}
         loading={isImporting}
       />
+
+      <style dangerouslySetInnerHTML={{ __html: `
+        .med-mobile-list,
+        .med-records-pill-mobile {
+          display: none !important;
+        }
+
+        @media (max-width: 640px) {
+          .med-header-actions {
+            width: 100%;
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px !important;
+          }
+          .med-header-btn {
+            width: 100%;
+            padding: 9px 10px !important;
+            font-size: 12.5px !important;
+            white-space: nowrap;
+          }
+          .med-list-card {
+            border-radius: 14px !important;
+            overflow: hidden;
+          }
+          .med-card-header {
+            padding: 12px 14px !important;
+            gap: 10px !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+          }
+          .med-card-header-left {
+            width: 100%;
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 10px !important;
+          }
+          .med-title-row {
+            width: 100%;
+          }
+          .med-records-pill-mobile {
+            display: inline-flex !important;
+          }
+          .med-records-pill-desktop {
+            display: none !important;
+          }
+          .med-tabs-group {
+            width: 100%;
+            display: grid !important;
+            grid-template-columns: 1fr 1fr;
+          }
+          .med-tab-btn {
+            padding: 7px 8px !important;
+            font-size: 12px !important;
+            text-align: center;
+          }
+          .med-card-header-right {
+            width: 100%;
+            gap: 8px !important;
+          }
+          .med-bulk-bar {
+            width: 100%;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            padding: 6px 10px !important;
+            border-radius: 12px !important;
+          }
+          .med-desktop-table {
+            display: none !important;
+          }
+          .med-mobile-list {
+            display: flex !important;
+            flex-direction: column;
+            gap: 10px;
+            padding: 12px;
+            background: var(--admin-card-bg, #ffffff);
+          }
+          .med-mobile-selectbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 10px;
+            border-radius: 10px;
+            background: var(--admin-bg, #f8fafc);
+            border: 1px solid var(--admin-border, #e2e8f0);
+          }
+          .med-mobile-item {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 12px;
+            border-radius: 12px;
+            background: var(--admin-bg, #f8fafc);
+            border: 1px solid var(--admin-border, #e2e8f0);
+            transition: background 0.15s, border-color 0.15s;
+          }
+          .med-mobile-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+          }
+          .med-mobile-title-wrap {
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+            min-width: 0;
+            flex: 1;
+          }
+          .med-mobile-name {
+            font-size: 14.5px;
+            font-weight: 800;
+            color: var(--admin-text, #0f172a);
+            line-height: 1.25;
+            word-break: break-word;
+          }
+          .med-mobile-generic {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--admin-text-muted, #64748b);
+            margin-top: 2px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+          .med-type-pill {
+            font-size: 10.5px;
+            font-weight: 800;
+            padding: 3px 8px;
+            border-radius: 999px;
+            white-space: nowrap;
+            flex-shrink: 0;
+          }
+          .med-mobile-chips {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+          }
+          .med-info-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--admin-text, #334155);
+            background: var(--admin-card-bg, #ffffff);
+            border: 1px solid var(--admin-border, #e2e8f0);
+            padding: 2px 8px;
+            border-radius: 999px;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+          .med-mobile-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-top: 8px;
+            border-top: 1px dashed var(--admin-border, #e2e8f0);
+          }
+          .med-sl-badge {
+            font-size: 11.5px;
+            font-weight: 800;
+            color: var(--admin-text-muted, #64748b);
+            background: var(--admin-card-bg, #ffffff);
+            border: 1px solid var(--admin-border, #e2e8f0);
+            padding: 3px 8px;
+            border-radius: 7px;
+            font-variant-numeric: tabular-nums;
+          }
+          .med-mobile-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+          }
+          .med-mobile-actions .admin-action-btn {
+            width: 34px !important;
+            height: 34px !important;
+            border-radius: 9px !important;
+          }
+        }
+      `}} />
     </div>
   )
 }

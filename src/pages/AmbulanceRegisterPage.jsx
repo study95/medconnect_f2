@@ -10,8 +10,14 @@ import {
   IconHeartRateMonitor, IconNotes, IconSparkles
 } from '@tabler/icons-react'
 import { useAuth } from '../context/AuthContext'
-import { getMyAmbulance, saveMyAmbulance } from '../api/ambulanceApi'
-import { getDivisions, getDistricts, getUpazilas } from '../api/locationApi'
+import {
+  usePublicDivisions,
+  usePublicAllDistricts,
+  usePublicDistricts,
+  usePublicUpazilas,
+  useMyAmbulanceQuery,
+  useSaveMyAmbulanceMutation,
+} from '../features/directories/usePublicDirectoryQueries'
 
 const enToBn = { '0': '০', '1': '১', '2': '২', '3': '৩', '4': '৪', '5': '৫', '6': '৬', '7': '৭', '8': '৮', '9': '৯' }
 const toBn = (str) => (str !== null && str !== undefined && str !== '' ? String(str).replace(/\d/g, d => enToBn[d] || d) : '')
@@ -76,19 +82,10 @@ const sanitizeBdPhone = (val = '') => {
   return clean.slice(0, 11)
 }
 
-const extractList = (res) => {
-  const payload = res?.data?.data ?? res?.data
-  if (Array.isArray(payload)) return payload
-  if (Array.isArray(payload?.data)) return payload.data
-  return []
-}
-
 export default function AmbulanceRegisterPage() {
   const navigate = useNavigate()
   const { user, isLoggedIn, loading: authLoading } = useAuth()
 
-  const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
   const [isExisting, setIsExisting] = useState(false)
   const [isEditMode, setIsEditMode] = useState(true)
   const [ambulanceData, setAmbulanceData] = useState(null)
@@ -110,11 +107,16 @@ export default function AmbulanceRegisterPage() {
   const [features, setFeatures] = useState(['24_7', 'oxygen'])
   const [notes, setNotes] = useState('')
 
-  // Location Option Arrays
-  const [divisions, setDivisions] = useState([])
-  const [allDistricts, setAllDistricts] = useState([])
-  const [districts, setDistricts] = useState([])
-  const [upazilas, setUpazilas] = useState([])
+  // Location Option Arrays via cached TanStack Query hooks
+  const { divisions } = usePublicDivisions()
+  const { districts: allDistricts } = usePublicAllDistricts()
+  const { districts: divisionDistricts } = usePublicDistricts(divisionId)
+  const districts = divisionId ? divisionDistricts : allDistricts
+  const { upazilas } = usePublicUpazilas(districtId)
+
+  const myAmbulanceQuery = useMyAmbulanceQuery(!authLoading && isLoggedIn)
+  const saveAmbulanceMutation = useSaveMyAmbulanceMutation()
+  const saving = saveAmbulanceMutation.isPending
 
   // Feedback & Validation States
   const [fieldErrors, setFieldErrors] = useState({})
@@ -123,6 +125,15 @@ export default function AmbulanceRegisterPage() {
   const [successMessage, setSuccessMessage] = useState('')
 
   const initialLoadedRef = useRef(false)
+  const lastUserIdRef = useRef(user?.id ?? null)
+
+  useEffect(() => {
+    const nextUserId = user?.id ?? null
+    if (lastUserIdRef.current !== nextUserId) {
+      lastUserIdRef.current = nextUserId
+      initialLoadedRef.current = false
+    }
+  }, [user?.id])
 
   const clearError = (field) => {
     setFieldErrors(prev => {
@@ -153,34 +164,6 @@ export default function AmbulanceRegisterPage() {
     }, 100)
   }
 
-  // Load Divisions & All Districts on mount
-  useEffect(() => {
-    getDivisions().then(res => setDivisions(extractList(res))).catch(() => setDivisions([]))
-    getDistricts().then(res => setAllDistricts(extractList(res))).catch(() => setAllDistricts([]))
-  }, [])
-
-  // Cascade: Division -> Districts (or show all districts when division not picked)
-  useEffect(() => {
-    if (!divisionId) {
-      setDistricts(Array.isArray(allDistricts) ? allDistricts : [])
-      return
-    }
-    getDistricts({ division_id: divisionId })
-      .then(res => setDistricts(extractList(res)))
-      .catch(() => setDistricts([]))
-  }, [divisionId, allDistricts])
-
-  // Cascade: District -> Upazilas
-  useEffect(() => {
-    if (!districtId) {
-      setUpazilas([])
-      return
-    }
-    getUpazilas({ district_id: districtId })
-      .then(res => setUpazilas(extractList(res)))
-      .catch(() => setUpazilas([]))
-  }, [districtId])
-
   const populateFormFromAmbulance = (a) => {
     if (!a) return
     setIsExisting(true)
@@ -198,34 +181,24 @@ export default function AmbulanceRegisterPage() {
     setNotes(a.notes || '')
   }
 
-  // Load current user's ambulance profile
+  // Hydrate current user's ambulance profile once from TanStack Query
   useEffect(() => {
-    if (authLoading) return
-    if (!isLoggedIn) {
-      setLoading(false)
-      return
-    }
-
-    if (initialLoadedRef.current) return
+    if (authLoading || !isLoggedIn) return
+    if (myAmbulanceQuery.isLoading || initialLoadedRef.current) return
     initialLoadedRef.current = true
 
-    getMyAmbulance()
-      .then(res => {
-        if (res.data?.success && res.data?.registered && res.data?.data) {
-          populateFormFromAmbulance(res.data.data)
-          setIsEditMode(false)
-        } else {
-          setIsEditMode(true)
-          if (user?.name) setContactPerson(user.name)
-          if (user?.phone || user?.mobile) setPhone(sanitizeBdPhone(user.phone || user.mobile))
-        }
-      })
-      .catch(() => {
-        if (user?.name) setContactPerson(user.name)
-        if (user?.phone || user?.mobile) setPhone(sanitizeBdPhone(user.phone || user.mobile))
-      })
-      .finally(() => setLoading(false))
-  }, [authLoading, isLoggedIn, user])
+    const data = myAmbulanceQuery.data
+    if (data?.success && data?.registered && data?.data) {
+      populateFormFromAmbulance(data.data)
+      setIsEditMode(false)
+    } else {
+      setIsEditMode(true)
+      if (user?.name) setContactPerson(user.name)
+      if (user?.phone || user?.mobile) setPhone(sanitizeBdPhone(user.phone || user.mobile))
+    }
+  }, [authLoading, isLoggedIn, myAmbulanceQuery.isLoading, myAmbulanceQuery.data, user])
+
+  const loading = !authLoading && isLoggedIn && myAmbulanceQuery.isLoading && !initialLoadedRef.current
 
   const toggleFeature = (featureId) => {
     setFeatures(prev => (
@@ -265,7 +238,6 @@ export default function AmbulanceRegisterPage() {
       return
     }
 
-    setSaving(true)
     try {
       const payload = {
         service_name: serviceName.trim(),
@@ -281,7 +253,7 @@ export default function AmbulanceRegisterPage() {
         notes: notes.trim() || null,
       }
 
-      const res = await saveMyAmbulance(payload)
+      const res = await saveAmbulanceMutation.mutateAsync(payload)
       if (res.data?.success) {
         setIsExisting(true)
         setAmbulanceData(res.data.data)
@@ -307,8 +279,6 @@ export default function AmbulanceRegisterPage() {
       } else {
         setGeneralError(err.response?.data?.message || 'সংরক্ষণ ব্যর্থ হয়েছে। অনুগ্রহ করে ইন্টারনেট সংযোগ পরীক্ষা করুন।')
       }
-    } finally {
-      setSaving(false)
     }
   }
 

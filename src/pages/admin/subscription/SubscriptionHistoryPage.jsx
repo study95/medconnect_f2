@@ -1,7 +1,7 @@
 import { TableSkeleton } from '../../../components/common/Skeletons'
 import { useState, useEffect, useCallback } from 'react'
-import { getSubscriptionHistory } from '../../../api/subscriptionApi'
 import axiosInstance from '../../../api/axiosInstance'
+import { useSubscriptionHistory } from '../../../features/subscription/useSubscriptionQueries'
 import { useSubscription } from '../../../context/SubscriptionContext'
 import {
   ExternalLink,
@@ -70,32 +70,23 @@ const getPaymentStatusLabel = (status) => {
 
 export default function SubscriptionHistoryPage() {
   const { refreshSubscription } = useSubscription()
-  const [items, setItems] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
+  const {
+    items,
+    isLoading: loading,
+    isFetching: refreshing,
+    refetch: refetchHistory,
+  } = useSubscriptionHistory()
   const [selectedRecord, setSelectedRecord] = useState(null)
   const [slipBlobUrl, setSlipBlobUrl] = useState(null)
   const [slipLoading, setSlipLoading] = useState(false)
   const [copiedRef, setCopiedRef] = useState(false)
 
   const loadHistory = useCallback(async (isManualRefresh = false) => {
-    if (isManualRefresh) setRefreshing(true)
-    try {
-      const res = await getSubscriptionHistory()
-      const raw = res.data?.data
-      const list = Array.isArray(raw) ? raw : (raw?.data || [])
-      setItems(list)
-      if (isManualRefresh && typeof refreshSubscription === 'function') {
-        refreshSubscription()
-      }
-    } catch { }
-    finally {
-      setLoading(false)
-      if (isManualRefresh) setRefreshing(false)
+    await refetchHistory()
+    if (isManualRefresh && typeof refreshSubscription === 'function') {
+      refreshSubscription()
     }
-  }, [refreshSubscription])
-
-  useEffect(() => { loadHistory(false) }, [loadHistory])
+  }, [refetchHistory, refreshSubscription])
 
   useEffect(() => {
     let activeBlobUrl = null

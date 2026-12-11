@@ -87,7 +87,7 @@ export default function ListToolbar({
       }}
     >
       {/* ── Primary Always-Visible Toolbar ── */}
-      <div style={{
+      <div className="list-toolbar-primary" style={{
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
@@ -95,7 +95,7 @@ export default function ListToolbar({
         gap: 10
       }}>
         {/* Left: Quick Search Input */}
-        <div style={{ flex: '1 1 260px', position: 'relative', minWidth: 200, maxWidth: '100%' }}>
+        <div className="list-toolbar-search" style={{ flex: '1 1 260px', position: 'relative', minWidth: 200, maxWidth: '100%' }}>
           <Search
             size={15}
             style={{
@@ -164,7 +164,7 @@ export default function ListToolbar({
         </div>
 
         {/* Right: Actions, Filters Toggle, Refresh */}
-        <div style={{
+        <div className="list-toolbar-actions" style={{
           display: 'flex',
           alignItems: 'center',
           gap: 8,
@@ -175,6 +175,7 @@ export default function ListToolbar({
           {hasAdvancedFilters && onToggleFilters && (
             <button
               type="button"
+              className="list-toolbar-filter-btn"
               onClick={onToggleFilters}
               style={{
                 display: 'inline-flex',
@@ -256,6 +257,7 @@ export default function ListToolbar({
           {onRefresh && (
             <button
               type="button"
+              className="list-toolbar-refresh-btn"
               onClick={handleRefreshClick}
               disabled={isRefreshing}
               style={{
@@ -294,13 +296,13 @@ export default function ListToolbar({
 
       {/* ── Collapsible Advanced Filters Section ── */}
       {hasAdvancedFilters && showFilters && (
-        <div style={{
+        <div className="list-toolbar-filters-panel" style={{
           marginTop: 12,
           paddingTop: 12,
           borderTop: '1px solid var(--admin-border, #e2e8f0)',
           animation: 'toolbarSlideDown 0.18s ease-out'
         }}>
-          <div style={{
+          <div className="list-toolbar-filters-grid" style={{
             display: 'flex',
             gap: 10,
             flexWrap: 'wrap',
@@ -313,7 +315,7 @@ export default function ListToolbar({
 
       {/* ── Active Filters Chip Row (Removable Chips) ── */}
       {activeFilters.length > 0 && (
-        <div style={{
+        <div className="list-toolbar-active-chips" style={{
           marginTop: 10,
           paddingTop: 10,
           borderTop: '1px solid var(--admin-border, #f1f5f9)',
@@ -467,6 +469,20 @@ export default function ListToolbar({
         }
         @media (max-width: 640px) {
           .hide-on-mobile { display: none !important; }
+          .admin-list-toolbar-container {
+            padding: 12px !important;
+            border-radius: 12px !important;
+          }
+          .list-toolbar-actions {
+            width: 100%;
+            margin-left: 0 !important;
+          }
+          .list-toolbar-refresh-btn {
+            width: 38px;
+            padding: 0 !important;
+            justify-content: center;
+            flex-shrink: 0;
+          }
         }
       `}</style>
     </div>

@@ -6,7 +6,9 @@ import {
   Copy, Check, Landmark, ArrowRight, HelpCircle
 } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { doctorPayCommission, hospitalPayCommission } from '../../../api/adminApi'
+import { queryKeys } from '../../../lib/queryKeys'
 
 export default function CommissionPayModal({
   show,
@@ -16,12 +18,35 @@ export default function CommissionPayModal({
   onSuccess,
   isHospital = false,
 }) {
+  const queryClient = useQueryClient()
   const [method, setMethod] = useState('bkash')
   const [amount, setAmount] = useState(Number(dueAmount) || 0)
   const [trxId, setTrxId] = useState('')
   const [notes, setNotes] = useState('')
-  const [submitting, setSubmitting] = useState(false)
   const [copiedKey, setCopiedKey] = useState(null)
+
+  const payMutation = useMutation({
+    mutationFn: (payload) =>
+      isHospital ? hospitalPayCommission(payload) : doctorPayCommission(payload),
+    onSuccess: (res) => {
+      toast.success(res.data?.message || 'কমিশন পরিশোধের অনুরোধ সফলভাবে সাবমিট হয়েছে!')
+      queryClient.invalidateQueries({ queryKey: queryKeys.commissions.all })
+      queryClient.invalidateQueries({
+        queryKey: [isHospital ? 'hospital-commission-requests' : 'doctor-commission-requests'],
+      })
+      queryClient.invalidateQueries({ queryKey: ['admin-commission-requests'] })
+      onSuccess?.()
+      onClose()
+    },
+    onError: (err) => {
+      const status = err?.response?.status
+      // axiosInstance already displays a global toast for non-422/non-401 HTTP errors
+      if (!status || status === 422 || status === 401) {
+        toast.error(err.response?.data?.message || 'কমিশন পরিশোধ ব্যর্থ হয়েছে। অনুগ্রহ করে পুনরায় চেষ্টা করুন।')
+      }
+    },
+  })
+  const submitting = payMutation.isPending
 
   useEffect(() => {
     if (show) {
@@ -65,27 +90,14 @@ export default function CommissionPayModal({
       return
     }
 
-    setSubmitting(true)
-    try {
-      const payload = {
-        amount: Number(amount),
-        payment_method: method,
-        transaction_reference: trxId.trim(),
-        notes: notes.trim() || undefined,
-      }
-
-      const res = isHospital
-        ? await hospitalPayCommission(payload)
-        : await doctorPayCommission(payload)
-
-      toast.success(res.data?.message || 'কমিশন পরিশোধের অনুরোধ সফলভাবে সাবমিট হয়েছে!')
-      onSuccess?.()
-      onClose()
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'কমিশন পরিশোধ ব্যর্থ হয়েছে। অনুগ্রহ করে পুনরায় চেষ্টা করুন।')
-    } finally {
-      setSubmitting(false)
+    const payload = {
+      amount: Number(amount),
+      payment_method: method,
+      transaction_reference: trxId.trim(),
+      notes: notes.trim() || undefined,
     }
+
+    payMutation.mutate(payload)
   }
 
   return (

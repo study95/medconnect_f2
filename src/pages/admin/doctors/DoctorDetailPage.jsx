@@ -190,13 +190,13 @@ export default function DoctorDetailPage() {
           </div>
           <p className="admin-page-subtitle" style={{ color: 'var(--admin-text-muted)', margin: '4px 0 0' }}>Detailed clinical record for Dr. {doctor.name}</p>
         </div>
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+        <div className="dd-header-actions" style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
           {doctor.verification_status !== 'approved' && (
             <button
               type="button"
               disabled={reviewing}
               onClick={handleApprove}
-              className="admin-btn"
+              className="admin-btn dd-action-btn"
               style={{
                 borderRadius: 12,
                 background: '#10B981',
@@ -205,6 +205,7 @@ export default function DoctorDetailPage() {
                 border: 'none',
                 display: 'flex',
                 alignItems: 'center',
+                justifyContent: 'center',
                 gap: 6,
                 padding: '8px 16px',
                 cursor: reviewing ? 'not-allowed' : 'pointer'
@@ -217,12 +218,12 @@ export default function DoctorDetailPage() {
           <button 
             disabled={exporting} 
             onClick={handleDownloadPDF} 
-            className="admin-btn admin-btn-primary" 
-            style={{ borderRadius: 12, background: 'var(--admin-primary)', borderColor: 'var(--admin-primary)' }}
+            className="admin-btn admin-btn-primary dd-action-btn" 
+            style={{ borderRadius: 12, background: 'var(--admin-primary)', borderColor: 'var(--admin-primary)', justifyContent: 'center' }}
           >
             {exporting ? '⌛ Processing...' : '📥 Download PDF'}
           </button>
-          <Link to={`/admin/doctors/edit/${id}`} className="admin-btn admin-btn-outline" style={{ borderRadius: 12 }}>✏️ Edit Profile</Link>
+          <Link to={`/admin/doctors/edit/${id}`} className="admin-btn admin-btn-outline dd-action-btn" style={{ borderRadius: 12, justifyContent: 'center' }}>✏️ Edit Profile</Link>
           <button
             type="button"
             onClick={() => {
@@ -232,8 +233,8 @@ export default function DoctorDetailPage() {
                 navigate('/admin/doctors')
               }
             }}
-            className="admin-btn admin-btn-outline"
-            style={{ borderRadius: 12, cursor: 'pointer' }}
+            className="admin-btn admin-btn-outline dd-action-btn"
+            style={{ borderRadius: 12, cursor: 'pointer', justifyContent: 'center' }}
           >
             ← Back to List
           </button>
@@ -314,7 +315,7 @@ export default function DoctorDetailPage() {
           </div>
         )}
 
-        <div style={{ display: 'grid', gridTemplateColumns: '350px 1fr', gap: 28, alignItems: 'flex-start' }}>
+        <div className="dd-main-grid" style={{ display: 'grid', gridTemplateColumns: '350px 1fr', gap: 28, alignItems: 'flex-start' }}>
         
         {/* Left Column: Doctor Identity */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
@@ -341,7 +342,7 @@ export default function DoctorDetailPage() {
               <h3 style={{ marginTop: 20, fontWeight: 800, color: 'var(--admin-text)', fontSize: 22 }}>{doctor.name}</h3>
               <p style={{ fontSize: 13, color: 'var(--admin-primary)', fontWeight: 700, marginBottom: 24 }}>{doctor.specialty?.name || 'General Practitioner'}</p>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 24 }}>
+              <div className="dd-stats-pair" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 24 }}>
                 <div style={{ background: 'rgba(0, 168, 140, 0.05)', padding: '12px', borderRadius: 12, border: '1px solid rgba(0, 168, 140, 0.1)' }}>
                   <div style={{ fontWeight: 800, color: 'var(--admin-primary)', fontSize: 18 }}>{doctor.experience || '0'}</div>
                   <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--admin-text-muted)', textTransform: 'uppercase' }}>Years Exp.</div>
@@ -638,49 +639,69 @@ export default function DoctorDetailPage() {
           </div>
 
           {/* Chamber Schedule */}
-          <div className="admin-card">
-            <div className="admin-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 className="admin-card-title" style={{ color: 'var(--admin-text)' }}>📅 Chamber Schedule</h3>
-              <Link to="/admin/chambers/create" className="admin-btn admin-btn-outline admin-btn-sm" style={{ borderRadius: 8 }}>+ Add Chamber</Link>
+          <div className="admin-card dd-chamber-card">
+            <div className="admin-card-header dd-chamber-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h3 className="admin-card-title" style={{ color: 'var(--admin-text)', margin: 0 }}>📅 Chamber Schedule</h3>
+              <Link to="/admin/chambers/create" className="admin-btn admin-btn-outline admin-btn-sm" style={{ borderRadius: 8, whiteSpace: 'nowrap' }}>+ Add Chamber</Link>
             </div>
             <div className="admin-card-body" style={{ padding: 0 }}>
               {chambers.length === 0 ? (
-                <div style={{ padding: 40, textAlign: 'center', color: 'var(--admin-text-muted)' }}>No clinical chambers assigned yet.</div>
+                <div style={{ padding: 36, textAlign: 'center', color: 'var(--admin-text-muted)' }}>No clinical chambers assigned yet.</div>
               ) : (
-                <div className="admin-table-wrapper">
-                  <table className="admin-table" style={{ border: 'none' }}>
-                    <thead>
-                      <tr>
-                        <th style={{ width: 120, paddingLeft: 24, color: 'var(--admin-text-muted)' }}>Chamber ID</th>
-                        <th style={{ color: 'var(--admin-text-muted)' }}>Visiting Day</th>
-                        <th style={{ color: 'var(--admin-text-muted)' }}>Hospital / Venue</th>
-                        <th style={{ color: 'var(--admin-text-muted)' }}>Time Slot</th>
-                        <th style={{ textAlign: 'right', paddingRight: 24, color: 'var(--admin-text-muted)' }}>Fee</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {chambers.map(c => (
-                        <tr key={c.id}>
-                          <td style={{ paddingLeft: 24 }}>
-                            <CompactUlid value={c.public_id || c.id} />
-                          </td>
-                          <td>
-                            <div style={{ fontWeight: 800, color: 'var(--admin-text)' }}>{c.day}</div>
-                          </td>
-                          <td>
-                            <div style={{ fontWeight: 600, color: 'var(--admin-primary)' }}>{c.hospital?.name || 'Local Chamber'}</div>
-                          </td>
-                          <td>
-                            <div style={{ fontSize: 13, color: 'var(--admin-text-muted)', fontWeight: 600 }}>🕒 {c.start_time} - {c.end_time || 'N/A'}</div>
-                          </td>
-                          <td style={{ textAlign: 'right', paddingRight: 24 }}>
-                            <div style={{ fontWeight: 800, color: 'var(--admin-text)' }}>৳{c.fee || '0'}</div>
-                          </td>
+                <>
+                  {/* Mobile Chamber Cards (<= 640px) */}
+                  <div className="dd-chamber-mobile-list">
+                    {chambers.map(c => (
+                      <div key={c.id} className="dd-chamber-mobile-item">
+                        <div className="dd-chamber-mobile-top">
+                          <span className="dd-chamber-day">{c.day}</span>
+                          <span className="dd-chamber-fee">৳{c.fee || '0'}</span>
+                        </div>
+                        <div className="dd-chamber-venue">{c.hospital?.name || 'Local Chamber'}</div>
+                        <div className="dd-chamber-meta">
+                          <span>🕒 {c.start_time} - {c.end_time || 'N/A'}</span>
+                          <CompactUlid value={c.public_id || c.id} />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Desktop Chamber Table (> 640px) */}
+                  <div className="admin-table-wrapper dd-chamber-desktop-table">
+                    <table className="admin-table" style={{ border: 'none' }}>
+                      <thead>
+                        <tr>
+                          <th style={{ width: 120, paddingLeft: 24, color: 'var(--admin-text-muted)' }}>Chamber ID</th>
+                          <th style={{ color: 'var(--admin-text-muted)' }}>Visiting Day</th>
+                          <th style={{ color: 'var(--admin-text-muted)' }}>Hospital / Venue</th>
+                          <th style={{ color: 'var(--admin-text-muted)' }}>Time Slot</th>
+                          <th style={{ textAlign: 'right', paddingRight: 24, color: 'var(--admin-text-muted)' }}>Fee</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody>
+                        {chambers.map(c => (
+                          <tr key={c.id}>
+                            <td style={{ paddingLeft: 24 }}>
+                              <CompactUlid value={c.public_id || c.id} />
+                            </td>
+                            <td>
+                              <div style={{ fontWeight: 800, color: 'var(--admin-text)' }}>{c.day}</div>
+                            </td>
+                            <td>
+                              <div style={{ fontWeight: 600, color: 'var(--admin-primary)' }}>{c.hospital?.name || 'Local Chamber'}</div>
+                            </td>
+                            <td>
+                              <div style={{ fontSize: 13, color: 'var(--admin-text-muted)', fontWeight: 600 }}>🕒 {c.start_time} - {c.end_time || 'N/A'}</div>
+                            </td>
+                            <td style={{ textAlign: 'right', paddingRight: 24 }}>
+                              <div style={{ fontWeight: 800, color: 'var(--admin-text)' }}>৳{c.fee || '0'}</div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
               )}
             </div>
           </div>
@@ -805,6 +826,103 @@ export default function DoctorDetailPage() {
       <style dangerouslySetInnerHTML={{
         __html: `
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .dd-chamber-mobile-list {
+          display: none;
+        }
+
+        @media (max-width: 900px) {
+          .dd-main-grid {
+            grid-template-columns: 1fr !important;
+            gap: 16px !important;
+          }
+        }
+
+        @media (max-width: 640px) {
+          .dd-header-actions {
+            width: 100%;
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px !important;
+          }
+          .dd-action-btn {
+            width: 100%;
+            padding: 9px 10px !important;
+            font-size: 12.5px !important;
+            white-space: nowrap;
+            text-align: center;
+          }
+          .dd-stats-pair {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 10px !important;
+          }
+          .dd-chamber-header {
+            flex-direction: row !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            padding: 12px 14px !important;
+            gap: 8px !important;
+          }
+          .dd-chamber-header .admin-card-title {
+            font-size: 14.5px !important;
+          }
+          .dd-chamber-desktop-table {
+            display: none !important;
+          }
+          .dd-chamber-mobile-list {
+            display: flex !important;
+            flex-direction: column;
+            gap: 10px;
+            padding: 12px;
+          }
+          .dd-chamber-mobile-item {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 12px;
+            border-radius: 12px;
+            background: var(--admin-bg, #f8fafc);
+            border: 1px solid var(--admin-border, #e2e8f0);
+          }
+          .dd-chamber-mobile-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+          }
+          .dd-chamber-day {
+            font-size: 13px;
+            font-weight: 800;
+            color: #059669;
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(16, 185, 129, 0.25);
+            padding: 2px 10px;
+            border-radius: 999px;
+          }
+          .dd-chamber-fee {
+            font-size: 14.5px;
+            font-weight: 800;
+            color: var(--admin-text, #0f172a);
+            font-variant-numeric: tabular-nums;
+          }
+          .dd-chamber-venue {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: var(--admin-primary, #00A88C);
+            line-height: 1.3;
+          }
+          .dd-chamber-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            font-size: 12px;
+            color: var(--admin-text-muted, #64748b);
+            padding-top: 6px;
+            border-top: 1px dashed var(--admin-border, #e2e8f0);
+          }
+        }
       `}} />
     </div>
   )

@@ -149,7 +149,7 @@ export default function HospitalDetailPage() {
           </div>
           <p className="admin-page-subtitle" style={{ color: 'var(--admin-text-muted)', margin: '4px 0 0' }}>{hospital.registration_id || 'Registered Medical Facility'} — Facility Overview</p>
         </div>
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+        <div className="hd-header-actions" style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
           {hospital.verification_status !== 'approved' && (
             <button
               type="button"
@@ -273,17 +273,17 @@ export default function HospitalDetailPage() {
           </div>
         )}
 
-        <div style={{ display: 'grid', gridTemplateColumns: '350px 1fr', gap: 28, alignItems: 'flex-start' }}>
+        <div className="hd-main-grid" style={{ display: 'grid', gridTemplateColumns: '350px 1fr', gap: 28, alignItems: 'flex-start' }}>
         
         {/* Left Column: Hospital Identity */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+        <div className="hd-col" style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
           <div className="admin-card" style={{ padding: 0, overflow: 'hidden' }}>
             <div style={{ height: 120, background: 'linear-gradient(135deg, #10B981, #34D399)', position: 'relative' }}>
               {hospital.top_10_hospital && (
                 <div style={{ position: 'absolute', top: 12, right: 12, background: 'rgba(255,255,255,0.2)', color: 'white', padding: '4px 10px', borderRadius: 20, fontSize: 10, fontWeight: 800, backdropFilter: 'blur(4px)' }}>⭐ TOP 10</div>
               )}
             </div>
-            <div style={{ marginTop: -50, padding: '0 24px 32px', textAlign: 'center', position: 'relative', zIndex: 10 }}>
+            <div className="hd-profile-pad" style={{ marginTop: -50, padding: '0 24px 32px', textAlign: 'center', position: 'relative', zIndex: 10 }}>
               <div style={{
                 width: 100, height: 100, borderRadius: 24, background: 'var(--admin-card-bg)', margin: '0 auto',
                 boxShadow: '0 10px 25px rgba(0,0,0,0.1)', display: 'flex', alignItems: 'center',
@@ -299,7 +299,7 @@ export default function HospitalDetailPage() {
               <h3 style={{ marginTop: 20, fontWeight: 800, color: 'var(--admin-text)', fontSize: 22 }}>{hospital.name}</h3>
               <p style={{ fontSize: 13, color: 'var(--admin-text-muted)', marginBottom: 24 }}>{hospital.registration_id || 'Registered Medical Facility'}</p>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 24 }}>
+              <div className="hd-stats-pair" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 24 }}>
                 <div style={{ background: 'rgba(16, 185, 129, 0.05)', padding: '12px', borderRadius: 12, border: '1px solid rgba(16, 185, 129, 0.1)' }}>
                   <div style={{ fontWeight: 800, color: '#10B981', fontSize: 18 }}>{doctors.length}</div>
                   <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--admin-text-muted)', textTransform: 'uppercase' }}>Doctors</div>
@@ -450,7 +450,7 @@ export default function HospitalDetailPage() {
               {/* Admin Decision Actions */}
               <div style={{ marginTop: 8, paddingTop: 12, borderTop: '1px solid var(--admin-border)', display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {hospital.verification_status !== 'approved' ? (
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                  <div className="hd-decision-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                     <button
                       type="button"
                       disabled={reviewing}
@@ -551,7 +551,7 @@ export default function HospitalDetailPage() {
         </div>
 
         {/* Right Column: Detailed Lists */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
+        <div className="hd-col" style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
 
           {/* Facility Details */}
           <div className="admin-card">
@@ -571,15 +571,47 @@ export default function HospitalDetailPage() {
 
           {/* Affiliated Doctors */}
           <div className="admin-card">
-            <div className="admin-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 className="admin-card-title" style={{ color: 'var(--admin-text)' }}>👨‍⚕️ Affiliated Specialists</h3>
-              <span style={{ fontSize: 12, background: 'var(--admin-bg)', padding: '2px 10px', borderRadius: 20, color: 'var(--admin-text-muted)' }}>{doctors.length} Doctors</span>
+            <div className="admin-card-header hd-section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h3 className="admin-card-title" style={{ color: 'var(--admin-text)', margin: 0 }}>👨‍⚕️ Affiliated Specialists</h3>
+              <span style={{ fontSize: 12, background: 'var(--admin-bg)', padding: '2px 10px', borderRadius: 20, color: 'var(--admin-text-muted)', whiteSpace: 'nowrap' }}>{doctors.length} Doctors</span>
             </div>
             <div className="admin-card-body" style={{ padding: 0 }}>
               {doctors.length === 0 ? (
                 <div style={{ padding: 40, textAlign: 'center', color: 'var(--admin-text-muted)' }}>No doctors currently linked to this hospital.</div>
               ) : (
-                <div className="admin-table-wrapper">
+                <>
+                {/* Mobile Specialist Cards (≤ 640px) */}
+                <div className="hd-doctors-mobile-list">
+                  {doctors.map(doc => (
+                    <div key={doc.id} className="hd-doctor-mobile-card">
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ fontWeight: 800, fontSize: 14, color: 'var(--admin-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {doc.name}
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
+                          <span style={{ fontSize: 11, fontWeight: 700, color: '#00A88C', background: 'rgba(0, 168, 140, 0.1)', padding: '2px 8px', borderRadius: 999 }}>
+                            {doc.specialty?.name || 'General'}
+                          </span>
+                          {doc.phone && (
+                            <span style={{ fontSize: 11.5, color: 'var(--admin-text-muted)', fontWeight: 600 }}>
+                              📞 {doc.phone}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <Link
+                        to={`/admin/doctors/view/${doc.id}`}
+                        className="admin-btn admin-btn-outline admin-btn-sm"
+                        style={{ borderRadius: 9, padding: '6px 10px', flexShrink: 0, textDecoration: 'none' }}
+                        title="View Doctor"
+                      >
+                        👁️
+                      </Link>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="admin-table-wrapper hd-doctors-desktop-table">
                   <table className="admin-table" style={{ border: 'none' }}>
                     <thead>
                       <tr>
@@ -609,6 +641,7 @@ export default function HospitalDetailPage() {
                     </tbody>
                   </table>
                 </div>
+                </>
               )}
             </div>
           </div>
@@ -733,6 +766,70 @@ export default function HospitalDetailPage() {
       <style dangerouslySetInnerHTML={{
         __html: `
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .hd-doctors-mobile-list { display: none; }
+
+        @media (max-width: 900px) {
+          .hd-main-grid {
+            grid-template-columns: 1fr !important;
+            gap: 16px !important;
+          }
+          .hd-col {
+            gap: 16px !important;
+          }
+        }
+
+        @media (max-width: 640px) {
+          .hd-header-actions {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 8px !important;
+            width: 100%;
+          }
+          .hd-header-actions > button,
+          .hd-header-actions > a {
+            width: 100%;
+            justify-content: center !important;
+            padding: 8px 10px !important;
+            font-size: 12.5px !important;
+            text-align: center;
+            box-sizing: border-box;
+          }
+          .hd-profile-pad {
+            padding: 0 16px 20px !important;
+          }
+          .hd-stats-pair {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 10px !important;
+          }
+          .hd-decision-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 8px !important;
+          }
+          .hd-section-header {
+            flex-direction: row !important;
+            align-items: center !important;
+            padding: 12px 14px !important;
+          }
+          .hd-doctors-desktop-table {
+            display: none !important;
+          }
+          .hd-doctors-mobile-list {
+            display: flex !important;
+            flex-direction: column;
+            gap: 8px;
+            padding: 12px;
+          }
+          .hd-doctor-mobile-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: var(--admin-bg, #f8fafc);
+            border: 1px solid var(--admin-border, #e2e8f0);
+          }
+        }
       `}} />
     </div>
   )

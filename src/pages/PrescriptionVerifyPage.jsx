@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react'
+import React from 'react'
 import { useParams, useSearchParams, Link } from 'react-router-dom'
 import { ShieldCheck, ShieldAlert, CheckCircle2, XCircle, Stethoscope, Building2, Calendar, Pill, FileCheck2 } from 'lucide-react'
-import axiosInstance from '../api/axiosInstance'
+import { usePrescriptionVerifyQuery } from '../features/directories/usePublicDirectoryQueries'
 
 /**
  * Public Digital Prescription Verification Page (`/rx/view/:id` & `/rx/verify/:id`)
@@ -15,42 +15,10 @@ export default function PrescriptionVerifyPage() {
   const [searchParams] = useSearchParams()
   const sig = searchParams.get('sig') || ''
 
-  const [loading, setLoading] = useState(true)
-  const [result, setResult] = useState(null)
-  const [error, setError] = useState(null)
-
-  useEffect(() => {
-    let isMounted = true
-    const verifyPrescription = async () => {
-      setLoading(true)
-      setError(null)
-      try {
-        const query = sig ? `?sig=${encodeURIComponent(sig)}` : ''
-        const res = await axiosInstance.get(`/prescriptions/verify/${encodeURIComponent(id || '')}${query}`)
-        if (isMounted) {
-          setResult(res.data)
-        }
-      } catch (err) {
-        if (isMounted) {
-          setError(err.response?.data?.message || 'প্রেসক্রিপশনটি যাচাই করা যায়নি।')
-          setResult(err.response?.data || null)
-        }
-      } finally {
-        if (isMounted) setLoading(false)
-      }
-    }
-
-    if (id) {
-      verifyPrescription()
-    } else {
-      setLoading(false)
-      setError('প্রেসক্রিপশন আইডি পাওয়া যায়নি।')
-    }
-
-    return () => {
-      isMounted = false
-    }
-  }, [id, sig])
+  const verifyQuery = usePrescriptionVerifyQuery(id, sig)
+  const loading = Boolean(id) && verifyQuery.isLoading
+  const result = id ? (verifyQuery.data?.data || null) : null
+  const error = !id ? 'প্রেসক্রিপশন আইডি পাওয়া যায়নি।' : (verifyQuery.data?.errorMessage || null)
 
   const isValid = Boolean(result?.valid && result?.integrity_verified)
 

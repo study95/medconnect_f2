@@ -1,8 +1,11 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Container, Row, Col, Form, Button, Card } from 'react-bootstrap'
 import { IconArrowLeft, IconDeviceFloppy } from '@tabler/icons-react'
-import axiosInstance from '../../../api/axiosInstance'
+import {
+  useAdminServiceDetailQuery,
+  useSaveAdminServiceMutation,
+} from '../../../features/system/useAdminSystemQueries'
 import { useDialog } from '../../../hooks/useDialog'
 import { DIALOG_MESSAGES } from '../../../utils/dialogMessages'
 
@@ -11,6 +14,7 @@ export default function ServiceFormPage() {
   const navigate = useNavigate()
   const { showSuccess, showError } = useDialog()
   const isEdit = !!id
+  const hydratedIdRef = useRef(null)
 
   const [formData, setFormData] = useState({
     title_en: '',
@@ -23,34 +27,34 @@ export default function ServiceFormPage() {
     sort_order: 0
   })
 
-  const [loading, setLoading] = useState(false)
+  const { service, isError } = useAdminServiceDetailQuery(isEdit ? id : null)
+  const saveMutation = useSaveAdminServiceMutation()
+  const loading = saveMutation.isPending
 
   useEffect(() => {
-    if (isEdit) {
-      const fetchService = async () => {
-        try {
-          const res = await axiosInstance.get(`/admin/services/${id}`)
-          setFormData(res.data)
-        } catch (err) {
-          navigate('/admin/services')
-        }
-      }
-      fetchService()
+    if (isEdit && service && hydratedIdRef.current !== id) {
+      if (service?.id && String(service.id) !== String(id)) return
+      hydratedIdRef.current = id
+      setFormData(service)
     }
-  }, [id, isEdit, navigate])
+  }, [id, isEdit, service])
+
+  useEffect(() => {
+    if (isEdit && isError) {
+      navigate('/admin/services')
+    }
+  }, [isEdit, isError, navigate])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    setLoading(true)
     try {
+      await saveMutation.mutateAsync({ id: isEdit ? id : null, data: formData })
       if (isEdit) {
-        await axiosInstance.put(`/admin/services/${id}`, formData)
         showSuccess({
           title: DIALOG_MESSAGES.UPDATE_SUCCESS.title,
           message: 'সেবা তথ্য সফলভাবে হালনাগাদ করা হয়েছে।',
         })
       } else {
-        await axiosInstance.post('/admin/services', formData)
         showSuccess({
           title: DIALOG_MESSAGES.SAVE_SUCCESS.title,
           message: 'নতুন সেবা সফলভাবে তৈরি করা হয়েছে।',
@@ -62,8 +66,6 @@ export default function ServiceFormPage() {
         title: DIALOG_MESSAGES.ERROR.title,
         message: 'সেবা তথ্য সংরক্ষণে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
       })
-    } finally {
-      setLoading(false)
     }
   }
 

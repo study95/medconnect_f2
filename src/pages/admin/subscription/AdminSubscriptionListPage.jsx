@@ -1,9 +1,12 @@
 // AdminSubscriptionListPage.jsx — Admin view for doctor subscriptions with approval tools
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import useTableUrlFilters from '../../../hooks/useTableUrlFilters'
-import { getAdminSubscriptions, updateAdminSubscription, deleteAdminSubscription } from '../../../api/subscriptionApi'
+import {
+  useAdminSubscriptions,
+  useUpdateAdminSubscription,
+  useDeleteAdminSubscription,
+} from '../../../features/subscription/useSubscriptionQueries'
 import { useAuth } from '../../../context/AuthContext'
-import { getErrorMessage } from '../../../utils/errorHelper'
 import DeleteModal from '../../../components/admin/DeleteModal'
 import ListToolbar from '../../../components/admin/ListToolbar'
 import TableFooter from '../../../components/admin/TableFooter'
@@ -13,10 +16,7 @@ import CompactUlid from '../../../components/common/CompactUlid'
 
 export default function AdminSubscriptionListPage() {
   const { isAdmin } = useAuth()
-  const [subscriptions, setSubscriptions] = useState([])
-  const [loading, setLoading] = useState(true)
   const [deleteTarget, setDeleteTarget] = useState(null)
-  const [deleting, setDeleting] = useState(false)
 
   const {
     filters,
@@ -41,9 +41,22 @@ export default function AdminSubscriptionListPage() {
   const { status, payment_status } = filters
   const [showFilters, setShowFilters] = useState(Boolean(status || payment_status))
 
-  useEffect(() => {
-    fetchSubscriptions()
-  }, [debouncedSearch, status, payment_status])
+  const queryParams = useMemo(() => ({
+    search: debouncedSearch.trim() || undefined,
+    status: status || undefined,
+    payment_status: payment_status || undefined,
+  }), [debouncedSearch, status, payment_status])
+
+  const {
+    subscriptions,
+    isLoading: loading,
+    isFetching,
+    refetch: fetchSubscriptions,
+  } = useAdminSubscriptions(queryParams, { enabled: Boolean(isAdmin) })
+
+  const updateMutation = useUpdateAdminSubscription()
+  const deleteMutation = useDeleteAdminSubscription()
+  const deleting = deleteMutation.isPending
 
   const filtered = subscriptions
 
@@ -51,42 +64,19 @@ export default function AdminSubscriptionListPage() {
     setCurrentPage(1)
   }, [subscriptions.length])
 
-  const fetchSubscriptions = async () => {
-    try {
-      setLoading(true)
-      const res = await getAdminSubscriptions({
-        search: debouncedSearch.trim() || undefined,
-        status: status || undefined,
-        payment_status: payment_status || undefined,
-      })
-      const data = res.data?.data?.data || res.data?.data || []
-      setSubscriptions(Array.isArray(data) ? data : [])
-    } catch (err) {
-} finally {
-      setLoading(false)
-    }
-  }
-
   const handleUpdate = async (id, payload) => {
     try {
-      await updateAdminSubscription(id, payload)
-      
-      fetchSubscriptions()
+      await updateMutation.mutateAsync({ id, payload })
     } catch (err) {
-}
+    }
   }
 
   const handleDelete = async () => {
     if (!deleteTarget) return
-    setDeleting(true)
     try {
-      await deleteAdminSubscription(deleteTarget.id)
-      
-      setSubscriptions(subscriptions.filter(s => s.id !== deleteTarget.id))
+      await deleteMutation.mutateAsync(deleteTarget.id)
       setDeleteTarget(null)
     } catch (err) {
-} finally {
-      setDeleting(false)
     }
   }
 
@@ -109,8 +99,8 @@ export default function AdminSubscriptionListPage() {
         search={search}
         onSearchChange={setSearch}
         searchPlaceholder="Search subscription by user, package, transaction..."
-        onRefresh={fetchSubscriptions}
-        refreshing={loading}
+        onRefresh={() => fetchSubscriptions()}
+        refreshing={isFetching}
         showFilters={showFilters}
         onToggleFilters={() => setShowFilters(p => !p)}
         hasActiveFilters={hasActiveFilters}
@@ -149,10 +139,10 @@ export default function AdminSubscriptionListPage() {
           <TableSkeleton rowCount={6} columnWidths={['120px', '22%', '18%', '16%', '14%', '10%']} headers={['ID / Code', 'User Details', 'Package Plan', 'Duration', 'Status', 'Actions']} />
         ) : filtered.length === 0 ? (
           <EmptyState
-            hasFilters={Boolean(filter.status || filter.payment_status || filter.search)}
-            searchQuery={filter.search}
-            onClearFilters={() => setFilter({ status: '', payment_status: '', search: '' })}
-            onClearSearch={() => setFilter(prev => ({ ...prev, search: '' }))}
+            hasFilters={Boolean(hasActiveFilters || search)}
+            searchQuery={search}
+            onClearFilters={resetFilters}
+            onClearSearch={() => setSearch('')}
             icon="💳"
             title="No subscriptions found"
             description="Try changing your search parameters or reset applied payment filters."

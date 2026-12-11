@@ -1,9 +1,10 @@
 import React, { useState } from 'react'
 import { X, UserPlus, AlertCircle, Loader2, Eye, EyeOff, ShieldCheck, Wallet, Sparkles, Check } from 'lucide-react'
 import { toast } from 'react-hot-toast'
-import adminAgentApi from '../../../api/adminAgentApi'
+import { useCreateAdminAgent } from '../useAdminAgentQueries'
 
 export default function AgentCreateModal({ isOpen, onClose, onSuccess }) {
+  const createAgentMutation = useCreateAdminAgent()
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -14,7 +15,7 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess }) {
     payout_method: 'bkash',
   })
   const [showPassword, setShowPassword] = useState(false)
-  const [loading, setLoading] = useState(false)
+  const loading = createAgentMutation.isPending
   const [errorList, setErrorList] = useState([])
   const [fieldErrors, setFieldErrors] = useState({})
 
@@ -35,7 +36,6 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    setLoading(true)
     setErrorList([])
     setFieldErrors({})
 
@@ -51,7 +51,6 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess }) {
     if (Object.keys(clientErrors).length > 0) {
       setFieldErrors(clientErrors)
       setErrorList(Object.values(clientErrors))
-      setLoading(false)
       toast.error('অনুগ্রহ করে প্রয়োজনীয় তথ্যগুলো পূরণ করুন।')
       return
     }
@@ -66,7 +65,7 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess }) {
         delete payload.nid_number
       }
 
-      const res = await adminAgentApi.createAgent(payload)
+      const res = await createAgentMutation.mutateAsync(payload)
       toast.success(res?.message || `Agent ${res?.data?.agent_code || ''} provisioned successfully!`)
       if (onSuccess) {
         onSuccess()
@@ -95,8 +94,6 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess }) {
 
       setErrorList(mainMsg)
       toast.error(typeof mainMsg[0] === 'string' ? mainMsg[0] : 'Validation failed')
-    } finally {
-      setLoading(false)
     }
   }
 
@@ -125,6 +122,7 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess }) {
       }}
     >
       <div 
+        className="acm-modal-box"
         style={{
           background: 'var(--admin-card-bg, #FFFFFF)',
           border: '1px solid var(--admin-border, #E2E8F0)',
@@ -139,16 +137,17 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess }) {
         }}
       >
         {/* Modal Header */}
-        <div style={{
+        <div className="acm-modal-header" style={{
           padding: '20px 24px',
           borderBottom: '1px solid var(--admin-border, #E2E8F0)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
+          gap: 10,
           background: 'var(--admin-bg, #F8FAFC)'
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: 1 }}>
+            <div className="acm-header-icon" style={{
               width: 42,
               height: 42,
               borderRadius: 12,
@@ -157,15 +156,16 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess }) {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
+              flexShrink: 0,
               boxShadow: '0 4px 10px rgba(0, 184, 117, 0.3)'
             }}>
               <UserPlus size={20} />
             </div>
-            <div>
-              <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: 'var(--admin-text, #0F172A)' }}>
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <h3 className="acm-header-title" style={{ margin: 0, fontSize: 17, fontWeight: 800, color: 'var(--admin-text, #0F172A)', lineHeight: 1.25 }}>
                 Provision New Field Agent
               </h3>
-              <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--admin-text-muted, #64748B)' }}>
+              <p className="acm-header-sub" style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--admin-text-muted, #64748B)', lineHeight: 1.35 }}>
                 Auto-generates Agent Code, Spatie Role &amp; Double-Entry Wallet
               </p>
             </div>
@@ -184,6 +184,7 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess }) {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
+              flexShrink: 0,
               transition: '0.15s'
             }}
           >
@@ -192,7 +193,7 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess }) {
         </div>
 
         {/* Modal Body */}
-        <div style={{ padding: '24px', overflowY: 'auto' }}>
+        <div className="acm-modal-body" style={{ padding: '24px', overflowY: 'auto' }}>
           {errorList.length > 0 && (
             <div style={{
               marginBottom: 18,
@@ -482,7 +483,7 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess }) {
         </div>
 
         {/* Modal Footer */}
-        <div style={{
+        <div className="acm-modal-footer" style={{
           padding: '16px 24px',
           borderTop: '1px solid var(--admin-border, #E2E8F0)',
           display: 'flex',
@@ -493,6 +494,7 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess }) {
         }}>
           <button
             type="button"
+            className="acm-btn-cancel"
             onClick={onClose}
             disabled={loading}
             style={{
@@ -503,6 +505,7 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess }) {
               color: 'var(--admin-text-muted, #475569)',
               fontSize: 13,
               fontWeight: 700,
+              whiteSpace: 'nowrap',
               cursor: loading ? 'not-allowed' : 'pointer'
             }}
           >
@@ -512,6 +515,7 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess }) {
           <button
             type="submit"
             form="agent-create-form"
+            className="acm-btn-submit"
             disabled={loading}
             style={{
               padding: '9px 22px',
@@ -521,28 +525,88 @@ export default function AgentCreateModal({ isOpen, onClose, onSuccess }) {
               color: '#ffffff',
               fontSize: 13,
               fontWeight: 800,
+              whiteSpace: 'nowrap',
               cursor: loading ? 'not-allowed' : 'pointer',
               display: 'inline-flex',
               alignItems: 'center',
-              gap: 8,
+              justifyContent: 'center',
+              gap: 7,
               boxShadow: '0 4px 12px rgba(0, 184, 117, 0.3)',
               opacity: loading ? 0.7 : 1
             }}
           >
             {loading ? (
               <>
-                <Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} />
+                <Loader2 size={15} style={{ animation: 'spin 1s linear infinite', flexShrink: 0 }} />
                 <span>Provisioning...</span>
               </>
             ) : (
               <>
-                <Check size={16} strokeWidth={2.5} />
+                <Check size={15} strokeWidth={2.5} style={{ flexShrink: 0 }} />
                 <span>Provision Field Agent</span>
               </>
             )}
           </button>
         </div>
       </div>
+
+      <style dangerouslySetInnerHTML={{ __html: `
+        @media (max-width: 640px) {
+          .acm-modal-box {
+            border-radius: 16px !important;
+          }
+          .acm-modal-header {
+            padding: 14px 16px !important;
+            align-items: flex-start !important;
+          }
+          .acm-header-icon {
+            width: 36px !important;
+            height: 36px !important;
+            border-radius: 10px !important;
+          }
+          .acm-header-title {
+            font-size: 15px !important;
+          }
+          .acm-header-sub {
+            font-size: 11px !important;
+          }
+          .acm-modal-body {
+            padding: 14px 16px !important;
+          }
+          .acm-modal-body form {
+            gap: 12px !important;
+          }
+          .acm-modal-body input,
+          .acm-modal-body select {
+            height: 38px !important;
+            font-size: 13px !important;
+            box-sizing: border-box !important;
+          }
+          .acm-modal-footer {
+            padding: 12px 14px !important;
+            gap: 8px !important;
+            flex-wrap: nowrap !important;
+            justify-content: space-between !important;
+          }
+          .acm-btn-cancel {
+            height: 38px !important;
+            padding: 0 14px !important;
+            font-size: 12.5px !important;
+            flex-shrink: 0 !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+          }
+          .acm-btn-submit {
+            flex: 1 1 auto !important;
+            min-width: 0 !important;
+            height: 38px !important;
+            padding: 0 12px !important;
+            font-size: 12.5px !important;
+            gap: 6px !important;
+          }
+        }
+      `}} />
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { 
   Wallet, 
@@ -16,43 +16,23 @@ import {
   CheckCircle2,
   RefreshCw
 } from 'lucide-react'
-import agentApi from '../../api/agentApi'
+import { toast } from 'react-hot-toast'
 import { useAuth } from '../../context/AuthContext'
+import { useAgentWalletStatement } from '../../features/agent/useAgentQueries'
 import PayoutRequestModal from '../../features/agent/components/PayoutRequestModal'
 
 export default function AgentWalletPage() {
   const { user, isAdmin, isSuperAdmin } = useAuth()
   const isAgentSuspended = !isAdmin && !isSuperAdmin && (user?.agent?.status === 'suspended' || user?.agent?.status === 'inactive')
-  const [loading, setLoading] = useState(true)
-  const [statementData, setStatementData] = useState(null)
   const [payoutModalOpen, setPayoutModalOpen] = useState(false)
 
-  const fetchStatement = async () => {
-    setLoading(true)
-    try {
-      const res = await agentApi.getWalletStatement()
-      setStatementData(res.data)
-    } catch (err) {
-      console.error('Failed to load wallet statement:', err)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    fetchStatement()
-  }, [])
-
-  const summary = statementData?.summary || {
-    settled_balance: 0.0,
-    pending_payouts: 0.0,
-    available_balance: 0.0,
-    total_withdrawn: 0.0,
-    lifetime_earnings: 0.0,
-    currency: 'BDT',
-  }
-
-  const entries = statementData?.entries || []
+  const {
+    summary,
+    entries,
+    isLoading: loading,
+    isFetching,
+    refetch: fetchStatement,
+  } = useAgentWalletStatement()
 
   // Dynamic total lifetime earnings (total accrued partner commission)
   const totalLifetimeEarned = summary.lifetime_earnings !== undefined
@@ -380,11 +360,13 @@ export default function AgentWalletPage() {
               <span>{isAgentSuspended ? 'পেআউট স্থগিত' : 'পেআউট রিকোয়েস্ট'}</span>
             </button>
             <button
-              onClick={fetchStatement}
+              onClick={() => fetchStatement()}
+              disabled={isFetching}
               title="Refresh Statement"
               className="wallet-refresh-btn"
+              style={{ cursor: isFetching ? 'not-allowed' : 'pointer' }}
             >
-              <RefreshCw size={16} />
+              <RefreshCw size={16} style={{ animation: isFetching ? 'spin 1s linear infinite' : 'none' }} />
             </button>
           </div>
         </div>

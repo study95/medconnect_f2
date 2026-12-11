@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState } from 'react'
 import { Container, Row, Col } from 'react-bootstrap'
 import { Link, useNavigate } from 'react-router-dom'
 import {
@@ -28,7 +28,7 @@ import {
 } from 'lucide-react'
 import BreadcrumbHUD from '../../components/common/BreadcrumbHUD'
 import HeroBottomWave from '../../components/common/HeroBottomWave'
-import agentRecruitmentApi from '../../api/agentRecruitmentApi'
+import { useAgentCareerInfoQuery } from '../../features/directories/usePublicDirectoryQueries'
 
 const CAREER_STYLES = `
   .cr-hero-section {
@@ -372,17 +372,10 @@ const CAREER_STYLES = `
 
 export default function CareerLandingPage() {
   const navigate = useNavigate()
-  const [careerInfo, setCareerInfo] = useState(null)
+  const { careerInfo } = useAgentCareerInfoQuery()
   const [simDoctors, setSimDoctors] = useState(5)
   const [simHospitals, setSimHospitals] = useState(2)
   const [openFaq, setOpenFaq] = useState(0)
-
-  useEffect(() => {
-    agentRecruitmentApi
-      .getCareerInfo()
-      .then((res) => setCareerInfo(res?.data || null))
-      .catch(() => {})
-  }, [])
 
   const minPct = Number(careerInfo?.min_package_percentage ?? 10)
   const maxPct = Number(careerInfo?.max_package_percentage ?? 20)

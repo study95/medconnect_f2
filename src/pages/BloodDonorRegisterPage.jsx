@@ -10,9 +10,17 @@ import {
 } from '@tabler/icons-react'
 import toast from 'react-hot-toast'
 import { useAuth } from '../context/AuthContext'
-import { getMyProfile } from '../api/authApi'
-import { getMyDonorProfile, saveDonorProfile, toggleDonorAvailability, logDonation } from '../api/bloodDonorApi'
-import { getDivisions, getDistricts, getUpazilas, getUnions } from '../api/locationApi'
+import {
+  usePublicDivisions,
+  usePublicDistricts,
+  usePublicUpazilas,
+  usePublicUnions,
+  useMyDonorProfileQuery,
+  useMyAuthProfileForDonorQuery,
+  useSaveDonorProfileMutation,
+  useLogDonationMutation,
+  useToggleDonorAvailabilityMutation,
+} from '../features/directories/usePublicDirectoryQueries'
 import { getMediaUrl } from '../utils/mediaUtils'
 import { getBangladeshTodayStr } from '../utils/dateUtils'
 
@@ -25,8 +33,6 @@ export default function BloodDonorRegisterPage() {
   const location = useLocation()
   const { user, isLoggedIn, loading: authLoading } = useAuth()
 
-  const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
   const [isExisting, setIsExisting] = useState(false)
   const [isEditMode, setIsEditMode] = useState(false)
   const [donorData, setDonorData] = useState(null)
@@ -52,9 +58,7 @@ export default function BloodDonorRegisterPage() {
   const [photoPreview, setPhotoPreview] = useState('')
   const [syncToProfile, setSyncToProfile] = useState(true)
   const [showDonationConfirmModal, setShowDonationConfirmModal] = useState(false)
-  const [loggingDonation, setLoggingDonation] = useState(false)
   const [showAvailabilityModal, setShowAvailabilityModal] = useState(false)
-  const [togglingAvailability, setTogglingAvailability] = useState(false)
   const [showSaveSuccessModal, setShowSaveSuccessModal] = useState(false)
   const [saveSuccessMessage, setSaveSuccessMessage] = useState('')
   const [generalSubmitError, setGeneralSubmitError] = useState('')
@@ -62,6 +66,17 @@ export default function BloodDonorRegisterPage() {
   const [showAltPhoneHint, setShowAltPhoneHint] = useState(false)
   const [fieldErrors, setFieldErrors] = useState({})
   const initialLoadedRef = useRef(false)
+  const prefilledProfileRef = useRef(false)
+  const lastUserIdRef = useRef(user?.id ?? null)
+
+  useEffect(() => {
+    const nextUserId = user?.id ?? null
+    if (lastUserIdRef.current !== nextUserId) {
+      lastUserIdRef.current = nextUserId
+      initialLoadedRef.current = false
+      prefilledProfileRef.current = false
+    }
+  }, [user?.id])
 
   // Helper to populate all form fields from donor data cleanly
   const populateFormFromDonor = (d) => {
@@ -78,22 +93,6 @@ export default function BloodDonorRegisterPage() {
     setIsAvailable(d.is_available ?? true)
     setHideContactPublicly(d.hide_contact_publicly ?? false)
     if (d.photo_url) setPhotoPreview(d.photo_url)
-
-    if (d.division_id) {
-      getDistricts({ division_id: d.division_id })
-        .then(dRes => setDistricts(dRes.data?.data || []))
-        .catch(() => {})
-    }
-    if (d.district_id) {
-      getUpazilas({ district_id: d.district_id })
-        .then(uRes => setUpazilas(uRes.data?.data || []))
-        .catch(() => {})
-    }
-    if (d.upazila_id) {
-      getUnions({ upazila_id: d.upazila_id })
-        .then(unRes => setUnions(unRes.data?.data || []))
-        .catch(() => {})
-    }
 
     setDivisionId(d.division_id ? String(d.division_id) : '')
     setDistrictId(d.district_id ? String(d.district_id) : '')
@@ -172,109 +171,105 @@ export default function BloodDonorRegisterPage() {
     }, 120)
   }
 
-  // Location Cascade Dropdown Options
-  const [divisions, setDivisions] = useState([])
-  const [districts, setDistricts] = useState([])
-  const [upazilas, setUpazilas] = useState([])
-  const [unions, setUnions] = useState([])
+  // Location Cascade Dropdown Options via cached TanStack Query hooks
+  const { divisions } = usePublicDivisions()
+  const { districts } = usePublicDistricts(divisionId)
+  const { upazilas } = usePublicUpazilas(districtId)
+  const { unions } = usePublicUnions(upazilaId)
 
-  // Load existing profile & Divisions on mount
+  const myDonorQuery = useMyDonorProfileQuery(!authLoading && isLoggedIn)
+  const isNotRegisteredYet = Boolean(
+    !authLoading &&
+      isLoggedIn &&
+      !myDonorQuery.isLoading &&
+      !(myDonorQuery.data?.success && myDonorQuery.data?.registered && myDonorQuery.data?.data)
+  )
+  const authProfileQuery = useMyAuthProfileForDonorQuery(isNotRegisteredYet)
+
+  const saveDonorMutation = useSaveDonorProfileMutation()
+  const logDonationMutation = useLogDonationMutation()
+  const toggleAvailabilityMutation = useToggleDonorAvailabilityMutation()
+
+  const saving = saveDonorMutation.isPending
+  const loggingDonation = logDonationMutation.isPending
+  const togglingAvailability = toggleAvailabilityMutation.isPending
+
+  // Hydrate existing donor profile once from TanStack Query
   useEffect(() => {
-    getDivisions()
-      .then(res => setDivisions(res.data?.data || []))
-      .catch(() => {})
-
-    if (authLoading) return
-
-    if (!isLoggedIn) {
-      setLoading(false)
-      return
-    }
-
-    if (initialLoadedRef.current) return
+    if (authLoading || !isLoggedIn) return
+    if (myDonorQuery.isLoading || initialLoadedRef.current) return
     initialLoadedRef.current = true
 
-    getMyDonorProfile()
-      .then(async res => {
-        if (res.data?.success && res.data?.registered && res.data?.data) {
-          const d = res.data.data
-          setIsExisting(true)
-          setDonorData(d)
-          populateFormFromDonor(d)
-          setIsEditMode(false)
-        } else {
-          setIsExisting(false)
-          setIsEditMode(true)
-          // User is logged in but not registered as donor yet -> Smart pre-fill from user profile!
-          try {
-            const profileRes = await getMyProfile()
-            const data = profileRes.data?.data || profileRes.data
-            const pat = data?.patient || {}
-            const doc = data?.doctor || {}
+    const data = myDonorQuery.data
+    if (data?.success && data?.registered && data?.data) {
+      const d = data.data
+      setIsExisting(true)
+      setDonorData(d)
+      populateFormFromDonor(d)
+      setIsEditMode(false)
+    } else {
+      setIsExisting(false)
+      setIsEditMode(true)
+    }
+  }, [authLoading, isLoggedIn, myDonorQuery.isLoading, myDonorQuery.data])
 
-            const profileName = data?.name || user?.name || ''
-            const profilePhone = data?.phone || user?.phone || user?.mobile || ''
-            const profileBg = pat.blood_group || doc.blood_group
-            const profileGender = pat.gender || doc.gender || user?.gender
-            const profileDob = pat.date_of_birth || doc.date_of_birth
-            const profileDivId = pat.division_id || doc.division_id
-            const profileDistId = pat.district_id || doc.district_id
-            const profileUpzId = pat.upazila_id || doc.upazila_id
-            const profileUnId = pat.union_id || doc.union_id
-            const profilePhoto = data?.photo || user?.photo
+  // Smart pre-fill from authenticated user profile once when not registered as donor yet
+  useEffect(() => {
+    if (!isNotRegisteredYet || authProfileQuery.isLoading || prefilledProfileRef.current) return
+    prefilledProfileRef.current = true
 
-            if (profileName) setName(profileName)
-            if (profilePhone) setContactNumber(profilePhone)
-            if (profileBg && BLOOD_GROUPS.includes(profileBg)) setBloodGroup(profileBg)
-            if (profileGender) setGender(profileGender)
-            if (profileDob) setDateOfBirth(profileDob.substring(0, 10))
-            if (profilePhoto) setPhotoPreview(profilePhoto)
+    const data = authProfileQuery.data
+    if (data) {
+      const pat = data?.patient || {}
+      const doc = data?.doctor || {}
 
-            if (profileDivId) {
-              getDistricts({ division_id: profileDivId }).then(dRes => setDistricts(dRes.data?.data || [])).catch(() => {})
-            }
-            if (profileDistId) {
-              getUpazilas({ district_id: profileDistId }).then(uRes => setUpazilas(uRes.data?.data || [])).catch(() => {})
-            }
-            if (profileUpzId) {
-              getUnions({ upazila_id: profileUpzId }).then(unRes => setUnions(unRes.data?.data || [])).catch(() => {})
-            }
+      const profileName = data?.name || user?.name || ''
+      const profilePhone = data?.phone || user?.phone || user?.mobile || ''
+      const profileBg = pat.blood_group || doc.blood_group
+      const profileGender = pat.gender || doc.gender || user?.gender
+      const profileDob = pat.date_of_birth || doc.date_of_birth
+      const profileDivId = pat.division_id || doc.division_id
+      const profileDistId = pat.district_id || doc.district_id
+      const profileUpzId = pat.upazila_id || doc.upazila_id
+      const profileUnId = pat.union_id || doc.union_id
+      const profilePhoto = data?.photo || user?.photo
 
-            if (profileDivId) setDivisionId(String(profileDivId))
-            if (profileDistId) setDistrictId(String(profileDistId))
-            if (profileUpzId) setUpazilaId(String(profileUpzId))
-            if (profileUnId) setUnionId(String(profileUnId))
+      if (profileName) setName(profileName)
+      if (profilePhone) setContactNumber(profilePhone)
+      if (profileBg && BLOOD_GROUPS.includes(profileBg)) setBloodGroup(profileBg)
+      if (profileGender) setGender(profileGender)
+      if (profileDob) setDateOfBirth(profileDob.substring(0, 10))
+      if (profilePhoto) setPhotoPreview(profilePhoto)
 
-            if (profileName || profilePhone || profileBg) {
-              setAutoFilled(true)
-            }
-          } catch {
-            // Fallback to basic session user
-            if (user?.name) setName(user.name)
-            if (user?.phone || user?.mobile) setContactNumber(user.phone || user.mobile)
-            if (user?.photo) setPhotoPreview(user.photo)
-            if (user?.name || user?.phone) setAutoFilled(true)
-          }
-        }
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false))
-  }, [isLoggedIn, authLoading, user])
+      if (profileDivId) setDivisionId(String(profileDivId))
+      if (profileDistId) setDistrictId(String(profileDistId))
+      if (profileUpzId) setUpazilaId(String(profileUpzId))
+      if (profileUnId) setUnionId(String(profileUnId))
 
-  // Explicit Location Cascade Handlers
+      if (profileName || profilePhone || profileBg) {
+        setAutoFilled(true)
+      }
+    } else {
+      if (user?.name) setName(user.name)
+      if (user?.phone || user?.mobile) setContactNumber(user.phone || user.mobile)
+      if (user?.photo) setPhotoPreview(user.photo)
+      if (user?.name || user?.phone) setAutoFilled(true)
+    }
+  }, [isNotRegisteredYet, authProfileQuery.isLoading, authProfileQuery.data, user])
+
+  const loading =
+    !authLoading &&
+    isLoggedIn &&
+    ((myDonorQuery.isLoading && !initialLoadedRef.current) ||
+      (isNotRegisteredYet && authProfileQuery.isLoading && !prefilledProfileRef.current))
+
+  // Explicit Location Cascade Handlers (cascades auto-fetched by TanStack Query)
   const handleDivisionChange = (newDivId) => {
     setDivisionId(newDivId)
     setDistrictId('')
     setUpazilaId('')
     setUnionId('')
     clearError('division_id')
-    if (newDivId) {
-      getDistricts({ division_id: newDivId }).then(res => setDistricts(res.data?.data || [])).catch(() => {})
-    } else {
-      setDistricts([])
-      setUpazilas([])
-      setUnions([])
-    }
   }
 
   const handleDistrictChange = (newDistId) => {
@@ -282,23 +277,12 @@ export default function BloodDonorRegisterPage() {
     setUpazilaId('')
     setUnionId('')
     clearError('district_id')
-    if (newDistId) {
-      getUpazilas({ district_id: newDistId }).then(res => setUpazilas(res.data?.data || [])).catch(() => {})
-    } else {
-      setUpazilas([])
-      setUnions([])
-    }
   }
 
   const handleUpazilaChange = (newUpzId) => {
     setUpazilaId(newUpzId)
     setUnionId('')
     clearError('upazila_id')
-    if (newUpzId) {
-      getUnions({ upazila_id: newUpzId }).then(res => setUnions(res.data?.data || [])).catch(() => {})
-    } else {
-      setUnions([])
-    }
   }
 
   // Handle Form Submit with Precise Validation and Smooth Auto-Scroll
@@ -332,7 +316,6 @@ export default function BloodDonorRegisterPage() {
       return
     }
 
-    setSaving(true)
     setGeneralSubmitError('')
     const formData = new FormData()
     formData.append('name', donorName)
@@ -354,7 +337,7 @@ export default function BloodDonorRegisterPage() {
     formData.append('sync_to_profile', syncToProfile ? '1' : '0')
 
     try {
-      const res = await saveDonorProfile(formData)
+      const res = await saveDonorMutation.mutateAsync(formData)
       if (res.data?.success) {
         setIsExisting(true)
         const updated = res.data.data
@@ -378,8 +361,6 @@ export default function BloodDonorRegisterPage() {
         const msg = err.response?.data?.message || 'সংরক্ষণ ব্যর্থ হয়েছে। অনুগ্রহ করে ইন্টারনেট সংযোগ পরীক্ষা করুন।'
         setGeneralSubmitError(msg)
       }
-    } finally {
-      setSaving(false)
     }
   }
 
@@ -390,10 +371,9 @@ export default function BloodDonorRegisterPage() {
 
   // Confirm Logging Donation
   const confirmLogDonationToday = async () => {
-    setLoggingDonation(true)
     try {
       const today = getBangladeshTodayStr()
-      const res = await logDonation({ donation_date: today })
+      const res = await logDonationMutation.mutateAsync({ donation_date: today })
       if (res.data?.success) {
         setLastDonatedAt(today)
         if (donorData) {
@@ -410,8 +390,6 @@ export default function BloodDonorRegisterPage() {
       }
     } catch (err) {
       console.error('Failed to log donation:', err)
-    } finally {
-      setLoggingDonation(false)
     }
   }
 
@@ -433,10 +411,9 @@ export default function BloodDonorRegisterPage() {
       setShowAvailabilityModal(false)
       return
     }
-    setTogglingAvailability(true)
     toast.dismiss()
     try {
-      const res = await toggleDonorAvailability()
+      const res = await toggleAvailabilityMutation.mutateAsync()
       if (res.data?.success) {
         setIsAvailable(res.data.is_available)
         if (donorData) {
@@ -450,8 +427,6 @@ export default function BloodDonorRegisterPage() {
       }
     } catch {
       // Suppress toast, fail cleanly
-    } finally {
-      setTogglingAvailability(false)
     }
   }
 

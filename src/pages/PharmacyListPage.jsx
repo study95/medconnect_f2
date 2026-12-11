@@ -17,8 +17,15 @@ import {
   IconGridDots, IconListDetails, IconNavigation, IconArrowRight,
   IconPill, IconPills, IconFirstAidKit, IconCurrentLocation, IconLoader2, IconWorld, IconMail
 } from '@tabler/icons-react'
-import { getPublicPharmacies, revealPharmacyContact } from '../api/pharmacyApi'
-import { getDivisions, getDistricts, getUpazilas, getUnions } from '../api/locationApi'
+import {
+  usePublicDivisions,
+  usePublicDistricts,
+  usePublicUpazilas,
+  usePublicUnions,
+  usePublicPharmaciesQuery,
+  useRevealPharmacyContactMutation,
+} from '../features/directories/usePublicDirectoryQueries'
+import useDebounce from '../hooks/useDebounce'
 
 const enToBn = { '0': '০', '1': '১', '2': '২', '3': '৩', '4': '৪', '5': '৫', '6': '৬', '7': '৭', '8': '৮', '9': '৯' }
 const toBn = (str) => str !== null && str !== undefined && str !== '' ? String(str).replace(/\d/g, d => enToBn[d] || d) : ''
@@ -120,12 +127,10 @@ export default function PharmacyListPage() {
     }
   }
 
-  const [loading, setLoading] = useState(true)
-  const [pharmacies, setPharmacies] = useState([])
-  const [pagination, setPagination] = useState({ current_page: 1, last_page: 1, total: 0 })
-
   // Filters
+  const [currentPage, setCurrentPage] = useState(1)
   const [searchTerm, setSearchTerm] = useState('')
+  const debouncedSearchTerm = useDebounce(searchTerm, 300)
   const [divisionId, setDivisionId] = useState('')
   const [districtId, setDistrictId] = useState('')
   const [upazilaId, setUpazilaId] = useState('')
@@ -139,11 +144,11 @@ export default function PharmacyListPage() {
   const [distanceRadius, setDistanceRadius] = useState('')
   const [locationInlineError, setLocationInlineError] = useState('')
 
-  // Locations state
-  const [divisions, setDivisions] = useState([])
-  const [districts, setDistricts] = useState([])
-  const [upazilas, setUpazilas] = useState([])
-  const [unions, setUnions] = useState([])
+  // Cached Locations Cascade
+  const { divisions } = usePublicDivisions()
+  const { districts } = usePublicDistricts(divisionId)
+  const { upazilas } = usePublicUpazilas(districtId)
+  const { unions } = usePublicUnions(upazilaId)
 
   // Revealed Contacts State: { [pharmacyId]: { contact_number, whatsapp_number, revealed_at } }
   const [revealedContacts, setRevealedContacts] = useState({})
@@ -153,35 +158,61 @@ export default function PharmacyListPage() {
   const [detailModalPharmacy, setDetailModalPharmacy] = useState(null)
   const [viewMode, setViewMode] = useState('grid')
 
-  // Load Divisions
-  useEffect(() => {
-    getDivisions().then(res => setDivisions(res.data?.data || [])).catch(() => {})
-  }, [])
+  const revealContactMutation = useRevealPharmacyContactMutation()
 
-  // Cascade Locations
+  // Reset child locations on parent change
   useEffect(() => {
-    if (!divisionId) { setDistricts([]); setDistrictId(''); setUpazilaId(''); setUnionId(''); return }
-    getDistricts({ division_id: divisionId }).then(res => setDistricts(res.data?.data || [])).catch(() => {})
     setDistrictId('')
-    setUpazilas([])
     setUpazilaId('')
-    setUnions([])
     setUnionId('')
   }, [divisionId])
 
   useEffect(() => {
-    if (!districtId) { setUpazilas([]); setUpazilaId(''); setUnionId(''); return }
-    getUpazilas({ district_id: districtId }).then(res => setUpazilas(res.data?.data || [])).catch(() => {})
     setUpazilaId('')
-    setUnions([])
     setUnionId('')
   }, [districtId])
 
   useEffect(() => {
-    if (!upazilaId) { setUnions([]); setUnionId(''); return }
-    getUnions({ upazila_id: upazilaId }).then(res => setUnions(res.data?.data || [])).catch(() => {})
     setUnionId('')
   }, [upazilaId])
+
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [
+    debouncedSearchTerm, divisionId, districtId, upazilaId, unionId,
+    filter24Hours, filterHomeDelivery, filterHasPharmacist, pharmacyType,
+    isNearMeActive, distanceRadius, userLocation?.latitude, userLocation?.longitude
+  ])
+
+  const queryParams = useMemo(() => {
+    const hasUserGeo = Boolean(userLocation?.latitude && userLocation?.longitude)
+    return {
+      page: currentPage,
+      per_page: 12,
+      search: debouncedSearchTerm.trim() || undefined,
+      division_id: divisionId || undefined,
+      district_id: districtId || undefined,
+      upazila_id: upazilaId || undefined,
+      union_id: unionId || undefined,
+      is_24_hours: filter24Hours ? 1 : undefined,
+      is_home_delivery_available: filterHomeDelivery ? 1 : undefined,
+      has_pharmacist: filterHasPharmacist ? 1 : undefined,
+      pharmacy_type: pharmacyType || undefined,
+      latitude: hasUserGeo ? userLocation.latitude : undefined,
+      longitude: hasUserGeo ? userLocation.longitude : undefined,
+      radius: isNearMeActive && hasUserGeo && distanceRadius ? distanceRadius : undefined,
+      sort: isNearMeActive && hasUserGeo ? 'nearest' : undefined,
+    }
+  }, [
+    currentPage, debouncedSearchTerm, divisionId, districtId, upazilaId, unionId,
+    filter24Hours, filterHomeDelivery, filterHasPharmacist, pharmacyType,
+    isNearMeActive, distanceRadius, userLocation?.latitude, userLocation?.longitude
+  ])
+
+  const { pharmacies, pagination, isLoading: loading } = usePublicPharmaciesQuery(queryParams)
+
+  const fetchPharmacies = (page = 1) => setCurrentPage(page)
 
   // Toggle Near Me filter (matching HospitalsPage UX)
   const handleToggleNearMe = async () => {
@@ -230,57 +261,6 @@ export default function PharmacyListPage() {
     return pharmacy?.google_maps_link || null
   }
 
-  // Fetch Pharmacies
-  const fetchPharmacies = async (page = 1) => {
-    setLoading(true)
-    try {
-      const hasUserGeo = Boolean(userLocation?.latitude && userLocation?.longitude)
-      const params = {
-        page,
-        per_page: 12,
-        search: searchTerm.trim() || undefined,
-        division_id: divisionId || undefined,
-        district_id: districtId || undefined,
-        upazila_id: upazilaId || undefined,
-        union_id: unionId || undefined,
-        is_24_hours: filter24Hours ? 1 : undefined,
-        is_home_delivery_available: filterHomeDelivery ? 1 : undefined,
-        has_pharmacist: filterHasPharmacist ? 1 : undefined,
-        pharmacy_type: pharmacyType || undefined,
-        latitude: hasUserGeo ? userLocation.latitude : undefined,
-        longitude: hasUserGeo ? userLocation.longitude : undefined,
-        radius: isNearMeActive && hasUserGeo && distanceRadius ? distanceRadius : undefined,
-        sort: isNearMeActive && hasUserGeo ? 'nearest' : undefined,
-      }
-      const res = await getPublicPharmacies(params)
-      if (res.data?.success) {
-        const payload = res.data.data
-        setPharmacies(payload.data || [])
-        setPagination({
-          current_page: payload.current_page || 1,
-          last_page: payload.last_page || 1,
-          total: payload.total || 0,
-        })
-      }
-    } catch (err) {
-      console.error('Failed to load pharmacies', err)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  // Debounced search & filter trigger
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      fetchPharmacies(1)
-    }, 300)
-    return () => clearTimeout(timer)
-  }, [
-    searchTerm, divisionId, districtId, upazilaId, unionId,
-    filter24Hours, filterHomeDelivery, filterHasPharmacist, pharmacyType,
-    isNearMeActive, distanceRadius, userLocation?.latitude, userLocation?.longitude
-  ])
-
   // Open Details Modal and automatically reveal contact if not yet revealed
   const handleOpenDetailModal = (pharmacy) => {
     setDetailModalPharmacy(pharmacy)
@@ -305,7 +285,7 @@ export default function PharmacyListPage() {
     setRevealingId(pharmacy.id)
     setRevealError('')
     try {
-      const res = await revealPharmacyContact(pharmacy.id)
+      const res = await revealContactMutation.mutateAsync(pharmacy.id)
       if (res.data?.success) {
         const cNum = res.data.contact_number
         const wNum = res.data.whatsapp_number

@@ -1,29 +1,26 @@
 import { TableSkeleton } from '../../../components/common/Skeletons'
-import { useState, useEffect } from 'react'
-import { getAdminPromoCodes, createAdminPromoCode, updateAdminPromoCode, deleteAdminPromoCode } from '../../../api/subscriptionApi'
+import { useState } from 'react'
+import {
+  useAdminPromoCodes,
+  useCreateAdminPromoCode,
+  useUpdateAdminPromoCode,
+  useDeleteAdminPromoCode,
+} from '../../../features/subscription/useSubscriptionQueries'
 import { useDialog } from '../../../hooks/useDialog'
 import { DIALOG_MESSAGES, DIALOG_BUTTONS } from '../../../utils/dialogMessages'
 
 export default function AdminPromoCodesPage() {
   const { confirm, showSuccess, showError } = useDialog()
-  const [promos, setPromos] = useState([])
-  const [loading, setLoading] = useState(true)
+  const { promos, isLoading: loading } = useAdminPromoCodes()
+  const createMutation = useCreateAdminPromoCode()
+  const updateMutation = useUpdateAdminPromoCode()
+  const deleteMutation = useDeleteAdminPromoCode()
   const [showModal, setShowModal] = useState(false)
   const [editing, setEditing] = useState(null)
   const [form, setForm] = useState({
     code: '', discount_type: 'percent', discount_value: '',
     max_uses: '', valid_from: '', valid_until: '', is_active: true
   })
-
-  useEffect(() => { load() }, [])
-
-  const load = async () => {
-    try {
-      const res = await getAdminPromoCodes()
-      setPromos(res.data?.data || [])
-    } catch {  }
-    finally { setLoading(false) }
-  }
 
   const openCreate = () => {
     setEditing(null)
@@ -47,20 +44,19 @@ export default function AdminPromoCodesPage() {
       const data = { ...form }
       if (!data.max_uses) data.max_uses = null
       if (editing) {
-        await updateAdminPromoCode(editing.id, data)
+        await updateMutation.mutateAsync({ id: editing.id, data })
         showSuccess({
           title: DIALOG_MESSAGES.UPDATE_SUCCESS.title,
           message: 'প্রোমো কোড সফলভাবে হালনাগাদ হয়েছে।',
         })
       } else {
-        await createAdminPromoCode(data)
+        await createMutation.mutateAsync(data)
         showSuccess({
           title: DIALOG_MESSAGES.SAVE_SUCCESS.title,
           message: 'নতুন প্রোমো কোড সফলভাবে তৈরি হয়েছে।',
         })
       }
       setShowModal(false)
-      load()
     } catch (err) {
       showError({
         title: DIALOG_MESSAGES.ERROR.title,
@@ -79,12 +75,11 @@ export default function AdminPromoCodesPage() {
     })
     if (!isConfirmed) return
     try { 
-      await deleteAdminPromoCode(id)
+      await deleteMutation.mutateAsync(id)
       showSuccess({
         title: DIALOG_MESSAGES.DELETE_SUCCESS.title,
         message: DIALOG_MESSAGES.DELETE_SUCCESS.message,
       })
-      load() 
     } catch {
       showError({
         title: DIALOG_MESSAGES.ERROR.title,

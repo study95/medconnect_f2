@@ -3985,7 +3985,9 @@ export default function PrescriptionFormPage() {
         } catch (e) {}
         window.dispatchEvent(new CustomEvent('rx-draft-count-updated'))
         queryClient.invalidateQueries({ queryKey: queryKeys.prescriptions.all })
+        queryClient.invalidateQueries({ queryKey: ['admin', 'prescriptions'] })
         queryClient.invalidateQueries({ queryKey: queryKeys.appointments.all })
+        queryClient.invalidateQueries({ queryKey: ['my-appointments'] })
         queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all })
         if (newId) {
           navigate(`/admin/prescriptions/view/${newId}?return_to=${encodeURIComponent(returnTo)}&template=${selectedTemplate}`)

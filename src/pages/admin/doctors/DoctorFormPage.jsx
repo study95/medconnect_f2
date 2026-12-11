@@ -691,11 +691,11 @@ export default function DoctorFormPage() {
         </button>
       </div>
 
-      <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 32 }}>
+      <form onSubmit={handleSubmit} className="df-main-form" style={{ display: 'grid', gap: 32 }}>
         
         {/* Core Profile Section */}
         <div className="admin-card" style={{ borderTop: '4px solid #0EA5E9', overflow: 'visible' }}>
-          <div className="admin-card-body" style={{ display: 'grid', gridTemplateColumns: '320px 1fr', gap: 36, overflow: 'visible' }}>
+          <div className="admin-card-body df-core-grid" style={{ display: 'grid', gridTemplateColumns: '320px 1fr', gap: 36, overflow: 'visible' }}>
             
             {/* Left: Enterprise Media Dropzones */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
@@ -1058,11 +1058,11 @@ export default function DoctorFormPage() {
             </div>
             <button
               type="button"
-              className="admin-btn admin-btn-outline"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, padding: '7px 16px', fontWeight: 600 }}
+              className="admin-btn admin-btn-outline df-add-deg-btn"
+              style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: 13, padding: '7px 16px', fontWeight: 600 }}
               onClick={handleAddDegree}
             >
-              <Plus size={15} /> + Add Additional Degree (অতিরিক্ত ডিগ্রী যোগ করুন)
+              <Plus size={15} /> + Add Additional Degree
             </button>
           </div>
 
@@ -1150,6 +1150,7 @@ export default function DoctorFormPage() {
                     <button
                       type="button"
                       title="Remove this degree"
+                      className="df-remove-deg-btn"
                       style={{ 
                         marginTop: 18, 
                         height: 40, 
@@ -1157,6 +1158,7 @@ export default function DoctorFormPage() {
                         display: 'flex', 
                         alignItems: 'center', 
                         justifyContent: 'center', 
+                        gap: 6,
                         borderRadius: 8, 
                         border: '1px solid #fecaca', 
                         color: '#dc2626', 
@@ -1166,6 +1168,7 @@ export default function DoctorFormPage() {
                       onClick={() => handleRemoveDegree(item.id)}
                     >
                       <Trash2 size={16} />
+                      <span className="df-remove-deg-label">Remove Degree</span>
                     </button>
                   </div>
                 ))}
@@ -1183,11 +1186,11 @@ export default function DoctorFormPage() {
             <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
               <button
                 type="button"
-                className="admin-btn admin-btn-outline"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, padding: '8px 18px', fontWeight: 600 }}
+                className="admin-btn admin-btn-outline df-add-deg-btn"
+                style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: 13, padding: '8px 18px', fontWeight: 600 }}
                 onClick={handleAddDegree}
               >
-                <Plus size={15} /> + Add Another Degree (আরও ডিগ্রী যোগ করুন)
+                <Plus size={15} /> + Add Another Degree
               </button>
             </div>
           </div>
@@ -1261,12 +1264,12 @@ export default function DoctorFormPage() {
 
         {/* Work History / Experiences */}
         <div className="admin-card" style={{ borderTop: '4px solid #8B5CF6' }}>
-          <div className="admin-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div className="admin-card-header df-work-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
               <h3 className="admin-card-title" style={{ color: '#8B5CF6' }}>🏥 Work History / Experiences</h3>
               <p style={{ fontSize: 13, color: 'var(--admin-text-muted)', margin: '2px 0 0' }}>Add past and current hospital appointments, designations, and dynamic duration</p>
             </div>
-            <button type="button" onClick={() => setExperiences([{ ...emptyExperience }, ...experiences])} className="admin-btn admin-btn-outline" style={{ borderRadius: 10, fontSize: 13, padding: '8px 18px', borderColor: '#8B5CF6', color: '#8B5CF6' }}>
+            <button type="button" onClick={() => setExperiences([{ ...emptyExperience }, ...experiences])} className="admin-btn admin-btn-outline df-add-exp-btn" style={{ borderRadius: 10, fontSize: 13, padding: '8px 18px', borderColor: '#8B5CF6', color: '#8B5CF6' }}>
               + Add Experience
             </button>
           </div>
@@ -1438,9 +1441,9 @@ export default function DoctorFormPage() {
                   transition: 'border-color 0.2s, box-shadow 0.2s'
                 }}
               />
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6, fontSize: 11.5, color: 'var(--admin-text-muted)' }}>
+              <div className="df-bio-hint" style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginTop: 6, fontSize: 11.5, color: 'var(--admin-text-muted)' }}>
                 <span>💡 Plain text only. Paragraphs and line breaks are automatically rendered cleanly on public profile views.</span>
-                <span>Max 2,000 characters</span>
+                <span style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>Max 2,000 characters</span>
               </div>
               {renderFieldError('bio')}
             </div>
@@ -1449,33 +1452,32 @@ export default function DoctorFormPage() {
 
         {/* Global Settings — Only visible to and controllable by Administrators */}
         {isAdmin && (
-          <div className="admin-card" style={{ border: '1px solid rgba(245, 158, 11, 0.2)', background: 'rgba(245, 158, 11, 0.03)' }}>
-            <div className="admin-card-body" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ flex: 1 }}>
-                <h3 style={{ fontSize: 16, fontWeight: 800, color: '#D97706' }}>⭐ Profile Promotion & Visibility</h3>
+          <div className="admin-card df-promo-card" style={{ border: '1px solid rgba(245, 158, 11, 0.25)', background: 'rgba(245, 158, 11, 0.03)' }}>
+            <div className="admin-card-body df-promo-body" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
+              <div className="df-promo-header" style={{ flex: 1 }}>
+                <h3 style={{ fontSize: 16, fontWeight: 800, color: '#D97706', margin: 0 }}>⭐ Profile Promotion & Visibility</h3>
                 <p style={{ fontSize: 13, color: 'var(--admin-text-muted)', margin: '4px 0 0' }}>Configure telemedicine access and platform status</p>
               </div>
-              <div style={{ display: 'flex', gap: 40 }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
+              <div className="df-promo-controls" style={{ display: 'flex', gap: 40, alignItems: 'center' }}>
+                <label className="df-promo-item" style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', margin: 0 }}>
                   <span style={{ fontSize: 13, fontWeight: 700, color: '#D97706' }}>Top 10 Doctor</span>
-                  <input type="checkbox" style={{ width: 20, height: 20 }} checked={form.top_10_doctor === 'yes'} onChange={(e) => setForm(f => ({ ...f, top_10_doctor: e.target.checked ? 'yes' : 'no' }))} />
+                  <input type="checkbox" style={{ width: 20, height: 20, accentColor: '#D97706', cursor: 'pointer' }} checked={form.top_10_doctor === 'yes'} onChange={(e) => setForm(f => ({ ...f, top_10_doctor: e.target.checked ? 'yes' : 'no' }))} />
                 </label>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
+                <label className="df-promo-item" style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', margin: 0 }}>
                   <span style={{ fontSize: 13, fontWeight: 700, color: '#6366F1' }}>Telemedicine</span>
-                  <input type="checkbox" style={{ width: 20, height: 20 }} checked={form.available_telemedicine === 'yes'} onChange={(e) => setForm(f => ({ ...f, available_telemedicine: e.target.checked ? 'yes' : 'no' }))} />
+                  <input type="checkbox" style={{ width: 20, height: 20, accentColor: '#6366F1', cursor: 'pointer' }} checked={form.available_telemedicine === 'yes'} onChange={(e) => setForm(f => ({ ...f, available_telemedicine: e.target.checked ? 'yes' : 'no' }))} />
                 </label>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <div className="df-promo-item" onClick={() => setForm(f => ({ ...f, is_active: !f.is_active }))} style={{ display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer' }}>
                   <span style={{ fontSize: 13, fontWeight: 700, color: '#10B981' }}>Active Profile</span>
                   <div 
-                    onClick={() => setForm(f => ({ ...f, is_active: !f.is_active }))}
                     style={{
                       width: 48, height: 26, borderRadius: 14, padding: 3, cursor: 'pointer',
                       background: form.is_active ? '#10B981' : '#CBD5E1',
-                      display: 'flex', transition: '0.3s',
+                      display: 'flex', transition: '0.3s', flexShrink: 0,
                       justifyContent: form.is_active ? 'flex-end' : 'flex-start'
                     }}
                   >
-                    <div style={{ width: 20, height: 20, borderRadius: '50%', background: 'white' }} />
+                    <div style={{ width: 20, height: 20, borderRadius: '50%', background: 'white', boxShadow: '0 1px 2px rgba(0,0,0,0.15)' }} />
                   </div>
                 </div>
               </div>
@@ -1483,7 +1485,7 @@ export default function DoctorFormPage() {
           </div>
         )}
 
-        <div style={{ display: 'flex', gap: 16, justifyContent: 'flex-end', marginBottom: 60 }}>
+        <div className="df-submit-bar" style={{ display: 'flex', gap: 16, justifyContent: 'flex-end', marginBottom: 60 }}>
           <button
             type="button"
             onClick={() => {
@@ -1493,12 +1495,12 @@ export default function DoctorFormPage() {
                 navigate(isDoctor ? '/doctor/my-profile' : (isManager ? '/hospital/doctors' : '/admin/doctors'))
               }
             }}
-            className="admin-btn admin-btn-outline"
-            style={{ padding: '14px 32px', cursor: 'pointer' }}
+            className="admin-btn admin-btn-outline df-submit-btn"
+            style={{ padding: '14px 32px', cursor: 'pointer', justifyContent: 'center' }}
           >
             Discard Changes
           </button>
-          <button type="submit" className="admin-btn admin-btn-primary" disabled={saving} style={{ padding: '14px 48px', fontSize: 16, fontWeight: 800, borderRadius: 14, boxShadow: '0 10px 15px -3px rgba(16, 185, 129, 0.2)' }}>
+          <button type="submit" className="admin-btn admin-btn-primary df-submit-btn" disabled={saving} style={{ padding: '14px 48px', fontSize: 16, fontWeight: 800, borderRadius: 14, boxShadow: '0 10px 15px -3px rgba(16, 185, 129, 0.2)', justifyContent: 'center' }}>
             {saving ? 'Processing...' : isEdit ? '💾 Update Profile' : '🚀 Register Doctor'}
           </button>
         </div>
@@ -1523,6 +1525,89 @@ export default function DoctorFormPage() {
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
         .media-dropzone:hover { border-color: #0EA5E9 !important; }
         .has-error { border-color: #EF4444 !important; }
+        .df-remove-deg-label { display: none; }
+
+        @media (max-width: 768px) {
+          .df-main-form {
+            gap: 16px !important;
+          }
+          .df-core-grid {
+            gap: 20px !important;
+          }
+          .df-promo-body {
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 14px !important;
+          }
+          .df-promo-header {
+            padding-bottom: 10px;
+            border-bottom: 1px dashed rgba(217, 119, 6, 0.22);
+          }
+          .df-promo-controls {
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 8px !important;
+            width: 100%;
+          }
+          .df-promo-item {
+            width: 100%;
+            justify-content: space-between !important;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: var(--admin-card-bg, #ffffff);
+            border: 1px solid var(--admin-border, #e2e8f0);
+            box-sizing: border-box;
+          }
+        }
+
+        @media (max-width: 640px) {
+          .df-work-header {
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 10px !important;
+          }
+          .df-add-exp-btn {
+            width: 100%;
+            justify-content: center;
+          }
+          .df-bio-hint {
+            flex-direction: column !important;
+            gap: 4px !important;
+          }
+          .df-main-form .admin-card {
+            border-radius: 14px !important;
+          }
+          .df-main-form .admin-card-header {
+            padding: 12px 14px !important;
+          }
+          .df-main-form .admin-card-body {
+            padding: 14px !important;
+          }
+          .df-add-deg-btn {
+            width: 100%;
+            font-size: 12.5px !important;
+          }
+          .df-remove-deg-btn {
+            width: 100% !important;
+            margin-top: 4px !important;
+            height: 36px !important;
+            font-size: 12.5px !important;
+            font-weight: 700 !important;
+          }
+          .df-remove-deg-label {
+            display: inline !important;
+          }
+          .df-submit-bar {
+            flex-direction: column-reverse !important;
+            gap: 10px !important;
+            margin-bottom: 24px !important;
+          }
+          .df-submit-btn {
+            width: 100% !important;
+            padding: 12px 16px !important;
+            font-size: 14.5px !important;
+          }
+        }
       `}} />
     </div>
   )

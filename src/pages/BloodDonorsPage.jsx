@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import { Container, Row, Col, Modal, Button, Form, Spinner, Badge } from 'react-bootstrap'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -13,8 +13,14 @@ import {
   IconLock
 } from '@tabler/icons-react'
 import toast from 'react-hot-toast'
-import { getBloodDonors, revealDonorContact } from '../api/bloodDonorApi'
-import { getDivisions, getDistricts, getUpazilas, getUnions } from '../api/locationApi'
+import {
+  usePublicDivisions,
+  usePublicDistricts,
+  usePublicUpazilas,
+  usePublicUnions,
+  usePublicBloodDonorsQuery,
+  useRevealDonorContactMutation,
+} from '../features/directories/usePublicDirectoryQueries'
 import { useTypewriter } from '../hooks/useTypewriter'
 
 const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']
@@ -172,125 +178,68 @@ export default function BloodDonorsPage() {
                             (!availableOnly ? 1 : 0) +
                             (debouncedSearch.trim() ? 1 : 0)
 
-  // Location Cascade Dropdown Options
-  const [divisions, setDivisions] = useState([])
-  const [districts, setDistricts] = useState([])
-  const [upazilas, setUpazilas] = useState([])
-  const [unions, setUnions] = useState([])
+  // Location Cascade Dropdown Options (TanStack cached)
+  const { divisions } = usePublicDivisions()
+  const { districts } = usePublicDistricts(divisionId)
+  const { upazilas } = usePublicUpazilas(districtId)
+  const { unions } = usePublicUnions(upazilaId)
 
   // Data & Pagination
-  const [donors, setDonors] = useState([])
+  const [currentPage, setCurrentPage] = useState(1)
   const [perPage, setPerPage] = useState(10)
-  const [pagination, setPagination] = useState({ current_page: 1, last_page: 1, total: 0, from: 0, to: 0 })
-  const [loading, setLoading] = useState(false)
 
   // Reveal Modal State
   const [revealedDonor, setRevealedDonor] = useState(null)
   const [numberCopied, setNumberCopied] = useState(false)
-  const [revealLoading, setRevealLoading] = useState(false)
   const [securityNotice, setSecurityNotice] = useState(null)
 
-  // 1. Load Divisions on Mount
-  useEffect(() => {
-    getDivisions()
-      .then(res => setDivisions(res.data?.data || []))
-      .catch(() => {})
-  }, [])
+  const revealContactMutation = useRevealDonorContactMutation()
+  const revealLoading = revealContactMutation.isPending
 
-  // 2. Cascade: Districts
+  // Cascade resets on parent change
   useEffect(() => {
-    if (!divisionId) {
-      setDistricts([])
-      setDistrictId('')
-      setUpazilas([])
-      setUpazilaId('')
-      setUnions([])
-      setUnionId('')
-      return
-    }
-    getDistricts({ division_id: divisionId })
-      .then(res => {
-        setDistricts(res.data?.data || [])
-        setDistrictId('')
-        setUpazilas([])
-        setUpazilaId('')
-        setUnions([])
-        setUnionId('')
-      })
-      .catch(() => {})
+    setDistrictId('')
+    setUpazilaId('')
+    setUnionId('')
   }, [divisionId])
 
-  // 3. Cascade: Upazilas
   useEffect(() => {
-    if (!districtId) {
-      setUpazilas([])
-      setUpazilaId('')
-      setUnions([])
-      setUnionId('')
-      return
-    }
-    getUpazilas({ district_id: districtId })
-      .then(res => {
-        setUpazilas(res.data?.data || [])
-        setUpazilaId('')
-        setUnions([])
-        setUnionId('')
-      })
-      .catch(() => {})
+    setUpazilaId('')
+    setUnionId('')
   }, [districtId])
 
-  // 4. Cascade: Unions
   useEffect(() => {
-    if (!upazilaId) {
-      setUnions([])
-      setUnionId('')
-      return
-    }
-    getUnions({ upazila_id: upazilaId })
-      .then(res => {
-        setUnions(res.data?.data || [])
-        setUnionId('')
-      })
-      .catch(() => {})
+    setUnionId('')
   }, [upazilaId])
 
-  // 5. Fetch Donors
-  const fetchDonors = useCallback(async (page = 1, currentPerPage = perPage) => {
-    setLoading(true)
-    try {
-      const params = {
-        page,
-        per_page: currentPerPage,
-        available_only: availableOnly,
-      }
-      if (debouncedSearch.trim()) params.search = debouncedSearch.trim()
-      if (selectedGroup) params.blood_group = selectedGroup
-      if (divisionId) params.division_id = divisionId
-      if (districtId) params.district_id = districtId
-      if (upazilaId) params.upazila_id = upazilaId
-      if (unionId) params.union_id = unionId
-
-      const res = await getBloodDonors(params)
-      if (res.data?.success) {
-        setDonors(res.data.data.data || [])
-        setPagination({
-          current_page: res.data.data.current_page,
-          last_page: res.data.data.last_page,
-          total: res.data.data.total,
-          from: res.data.data.from,
-          to: res.data.data.to,
-        })
-      }
-    } catch (err) {
-      console.error('Failed to load blood donors:', err)
-    } finally {
-      setLoading(false)
-    }
+  // Reset to page 1 when filters or perPage change
+  useEffect(() => {
+    setCurrentPage(1)
   }, [selectedGroup, divisionId, districtId, upazilaId, unionId, availableOnly, perPage, debouncedSearch])
 
-  useEffect(() => {
-    fetchDonors(1)
-  }, [fetchDonors])
+  const queryParams = useMemo(() => {
+    const params = {
+      page: currentPage,
+      per_page: perPage,
+      available_only: availableOnly,
+    }
+    if (debouncedSearch.trim()) params.search = debouncedSearch.trim()
+    if (selectedGroup) params.blood_group = selectedGroup
+    if (divisionId) params.division_id = divisionId
+    if (districtId) params.district_id = districtId
+    if (upazilaId) params.upazila_id = upazilaId
+    if (unionId) params.union_id = unionId
+    return params
+  }, [currentPage, perPage, availableOnly, debouncedSearch, selectedGroup, divisionId, districtId, upazilaId, unionId])
+
+  const { donors, pagination, isLoading: loading } = usePublicBloodDonorsQuery(queryParams)
+
+  const fetchDonors = (page = 1, nextPerPage = null) => {
+    if (nextPerPage !== null && nextPerPage !== perPage) {
+      setPerPage(nextPerPage)
+    }
+    setCurrentPage(page)
+  }
 
   const handleResetFilters = () => {
     setSearchQuery('')
@@ -305,10 +254,9 @@ export default function BloodDonorsPage() {
 
   // Handle Contact Reveal
   const handleRevealContact = async (donor) => {
-    setRevealLoading(true)
     toast.dismiss()
     try {
-      const res = await revealDonorContact(donor.id)
+      const res = await revealContactMutation.mutateAsync(donor.id)
       if (res.data?.success) {
         setRevealedDonor({
           ...donor,
@@ -352,8 +300,6 @@ export default function BloodDonorsPage() {
           buttonText: 'ঠিক আছে'
         })
       }
-    } finally {
-      setRevealLoading(false)
     }
   }
 

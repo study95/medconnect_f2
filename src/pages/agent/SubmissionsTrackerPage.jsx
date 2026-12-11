@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { 
   ClipboardList, 
@@ -21,32 +21,19 @@ import {
   Edit3,
   X
 } from 'lucide-react'
-import agentApi from '../../api/agentApi'
+import { useAgentOnboardingRequests } from '../../features/agent/useAgentQueries'
 
 export default function SubmissionsTrackerPage() {
-  const [requests, setRequests] = useState([])
-  const [loading, setLoading] = useState(true)
   const [statusFilter, setStatusFilter] = useState('')
   const [search, setSearch] = useState('')
   const [selectedReason, setSelectedReason] = useState(null)
 
-  const fetchRequests = async () => {
-    setLoading(true)
-    try {
-      const params = {}
-      if (statusFilter) params.status = statusFilter
-      const res = await agentApi.getOnboardingRequests(params)
-      setRequests(res.data || [])
-    } catch (err) {
-      console.error('Failed to load onboarding requests:', err)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    fetchRequests()
-  }, [statusFilter])
+  const {
+    requests,
+    isLoading: loading,
+    isFetching,
+    refetch: fetchRequests,
+  } = useAgentOnboardingRequests(statusFilter ? { status: statusFilter } : {})
 
   const totalCount = requests.length
   const underReviewCount = requests.filter(r => r.status === 'under_review' || r.status === 'submitted').length
@@ -425,8 +412,8 @@ export default function SubmissionsTrackerPage() {
               <span>হাসপাতাল</span>
             </Link>
             <button
-              onClick={fetchRequests}
-              disabled={loading}
+              onClick={() => fetchRequests()}
+              disabled={isFetching}
               title="রিফ্রেশ করুন"
               style={{
                 width: 42,
@@ -438,11 +425,11 @@ export default function SubmissionsTrackerPage() {
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                cursor: loading ? 'not-allowed' : 'pointer',
+                cursor: isFetching ? 'not-allowed' : 'pointer',
                 transition: 'all 0.2s'
               }}
             >
-              <RefreshCw size={16} style={{ animation: loading ? 'trackerSpin 1s linear infinite' : 'none' }} />
+              <RefreshCw size={16} style={{ animation: isFetching ? 'trackerSpin 1s linear infinite' : 'none' }} />
             </button>
           </div>
         </div>
