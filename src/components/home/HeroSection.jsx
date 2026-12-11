@@ -52,6 +52,7 @@ import { useAuth } from '../../context/AuthContext'
 import { trackLiveSerialByPhone } from '../../api/appointmentApi'
 import ScrollReveal from '../common/ScrollReveal'
 import QuickLiveSerialModal from '../common/QuickLiveSerialModal'
+import VoiceSearchModal from '../common/VoiceSearchModal'
 import { useBottomSheetGestures, animateBottomSheetClose } from '../../hooks/useBottomSheetGestures'
 import { useRecentlyViewedDoctors, formatRelativeViewedTimeBn } from '../../utils/recentlyViewedDoctors'
 
@@ -908,6 +909,8 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
   const [selectedHospital, setSelectedHospital] = useState('')
 
   const [searchText, setSearchText] = useState('')
+  const [showVoiceModal, setShowVoiceModal] = useState(false)
+  const mobileSearchInputRef = useRef(null)
   const [showLiveSerialModal, setShowLiveSerialModal] = useState(false)
   const [showMobileFilterModal, setShowMobileFilterModal] = useState(false)
   const [showUnifiedModal, setShowUnifiedModal] = useState(false)
@@ -1791,23 +1794,7 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
   }, [])
 
   const handleVoiceSearch = () => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
-    if (SpeechRecognition) {
-      try {
-        const recognition = new SpeechRecognition()
-        recognition.lang = 'bn-BD'
-        recognition.onresult = (event) => {
-          const text = event.results?.[0]?.[0]?.transcript
-          if (text) setSearchText(text)
-        }
-        recognition.start()
-      } catch (err) {
-        console.error(err)
-      }
-    } else {
-      const el = document.querySelector('.hero-mobile-search-input')
-      if (el) el.focus()
-    }
+    setShowVoiceModal(true)
   }
 
   // Fetch specialties — uses same cache key as useSpecialties() hook
@@ -2915,23 +2902,50 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
 
           {/* 2. Search & Filter Bar */}
           <form onSubmit={handleSearch} className="hero-mobile-search-row">
-            <div className="hero-mobile-search-pill">
-              <IconSearch size={20} className="hero-mobile-search-icon" />
+            <div className={`hero-mobile-search-pill ${searchText.trim() ? 'has-text' : ''}`}>
+              <IconSearch size={19} className="hero-mobile-search-icon" />
               <input
+                ref={mobileSearchInputRef}
                 type="text"
                 placeholder={animatedPlaceholder || ' '}
                 value={searchText}
                 onChange={(e) => setSearchText(e.target.value)}
                 className="hero-mobile-search-input"
               />
-              <button
-                type="button"
-                onClick={handleVoiceSearch}
-                className="hero-mobile-mic-btn"
-                title="ভয়েস সার্চ"
-              >
-                <IconMicrophone size={19} />
-              </button>
+              {searchText.trim().length > 0 ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchText('')
+                      mobileSearchInputRef.current?.focus()
+                    }}
+                    className="hero-mobile-clear-btn"
+                    title="মুছুন"
+                    aria-label="মুছুন"
+                  >
+                    <IconX size={15} stroke={2.2} />
+                  </button>
+                  <button
+                    type="submit"
+                    className="hero-mobile-go-btn"
+                    title="খুঁজুন"
+                    aria-label="খুঁজুন"
+                  >
+                    <IconArrowRight size={16} stroke={2.4} />
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleVoiceSearch}
+                  className="hero-mobile-mic-btn"
+                  title="ভয়েস সার্চ"
+                  aria-label="ভয়েস সার্চ"
+                >
+                  <IconMicrophone size={18} />
+                </button>
+              )}
             </div>
 
             <button
@@ -2949,6 +2963,17 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
               )}
             </button>
           </form>
+
+          <VoiceSearchModal
+            isOpen={showVoiceModal}
+            onClose={() => setShowVoiceModal(false)}
+            onTranscript={(text) => setSearchText(text)}
+            onComplete={(text) => {
+              setSearchText(text)
+              setTimeout(() => mobileSearchInputRef.current?.focus(), 60)
+            }}
+            hint="যেমন: মেডিসিন বিশেষজ্ঞ, হৃদরোগ ডাক্তার, ঢাকা..."
+          />
 
           {/* 3. Native Super-App 3x3 Quick Services Dock */}
           <div className="hero-mobile-app-dock">
@@ -5593,16 +5618,21 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
 
           .hero-mobile-search-pill {
             flex: 1;
+            min-width: 0;
             height: 46px;
             background: #FFFFFF;
             border: 1px solid rgba(15, 23, 42, 0.07);
             border-radius: 16px;
-            padding: 0 12px;
+            padding: 0 11px;
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 6px;
             box-shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.03);
             transition: all 0.2s ease;
+          }
+
+          .hero-mobile-search-pill.has-text {
+            padding-right: 6px;
           }
 
           .hero-mobile-search-pill:focus-within {
@@ -5634,21 +5664,79 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
             text-overflow: ellipsis;
           }
 
+          .hero-mobile-clear-btn {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            border: none;
+            background: transparent;
+            color: #94A3B8;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            cursor: pointer;
+            flex-shrink: 0;
+            -webkit-tap-highlight-color: transparent;
+            transition: background-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+          }
+
+          .hero-mobile-clear-btn:active {
+            background: #F1F5F9;
+            color: #475569;
+            transform: scale(0.92);
+          }
+
           .hero-mobile-mic-btn {
-            background: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: transparent;
             border: none;
             padding: 0;
             color: #059669;
-            display: flex;
+            display: inline-flex;
             align-items: center;
             justify-content: center;
             cursor: pointer;
             flex-shrink: 0;
-            transition: transform 0.15s ease;
+            transition: transform 0.15s ease, background-color 0.15s ease;
           }
 
           .hero-mobile-mic-btn:active {
             transform: scale(0.9);
+            background: #ECFDF5;
+          }
+
+          .hero-mobile-go-btn {
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+            color: #FFFFFF;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 3px 10px -2px rgba(5, 150, 105, 0.42);
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            user-select: none;
+            animation: heroGoPop 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+            transition: transform 0.14s ease, filter 0.14s ease;
+          }
+
+          @keyframes heroGoPop {
+            from { opacity: 0; transform: scale(0.72); }
+            to { opacity: 1; transform: scale(1); }
+          }
+
+          .hero-mobile-go-btn:active {
+            transform: scale(0.95);
+            filter: brightness(0.95);
           }
 
           .hero-mobile-filter-btn {

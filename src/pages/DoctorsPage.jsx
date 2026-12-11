@@ -11,6 +11,7 @@ import SeoHead from '../components/common/SeoHead'
 import DoctorDetailPage from './DoctorDetailPage'
 import AvailabilityDateFilter from '../components/common/AvailabilityDateFilter'
 import SearchTypeaheadDropdown from '../components/common/SearchTypeaheadDropdown'
+import VoiceSearchModal from '../components/common/VoiceSearchModal'
 import useInfiniteDoctors from '../hooks/useInfiniteDoctors'
 import useLocations from '../hooks/useLocations'
 import useSpecialties from '../hooks/useSpecialties'
@@ -46,7 +47,7 @@ import {
   IconLock, IconClock, IconHeadset, IconChevronLeft, IconChevronRight,
   IconAdjustmentsHorizontal, IconX, IconMapPin, IconChevronDown, IconChevronUp, IconBrain, IconGenderFemale, IconDental,
   IconBuildingHospital, IconStar, IconTrash, IconActivity, IconCheck, IconVideo, IconCalendarCheck, IconListDetails, IconGridDots,
-  IconCurrentLocation, IconNavigation, IconLoader2, IconMicrophone, IconAlertTriangle, IconRefresh
+  IconCurrentLocation, IconNavigation, IconLoader2, IconMicrophone, IconAlertTriangle, IconRefresh, IconArrowRight
 } from '@tabler/icons-react'
 
 const getSpecialtyIcon = (name = '', slug = '', isSelected = false) => {
@@ -871,30 +872,12 @@ function DoctorsPage() {
     }, 600)
   }
 
-  // Voice search handler
+  // Voice search modal state & handler
+  const [showVoiceModal, setShowVoiceModal] = useState(false)
+  const mobileSearchInputRef = useRef(null)
+
   const handleVoiceSearch = () => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
-    if (SpeechRecognition) {
-      try {
-        const recognition = new SpeechRecognition()
-        recognition.lang = 'bn-BD'
-        recognition.onresult = (event) => {
-          const text = event.results?.[0]?.[0]?.transcript
-          if (text) {
-            setSearchText(text)
-            setAppliedSearch(text)
-            window.dispatchEvent(new CustomEvent('sync-listing-search', { detail: text }))
-            updateUrlParams({ search: text })
-          }
-        }
-        recognition.start()
-      } catch (err) {
-        console.error(err)
-      }
-    } else {
-      const el = document.querySelector('.doc-mobile-search-input')
-      if (el) el.focus()
-    }
+    setShowVoiceModal(true)
   }
 
   // Active filters list
@@ -1691,12 +1674,15 @@ function DoctorsPage() {
           background: #F8FAFC;
           border: 1.5px solid #E2E8F0;
           border-radius: 14px;
-          padding: 0 12px;
+          padding: 0 11px;
           display: flex;
           align-items: center;
-          gap: 8px;
+          gap: 6px;
           box-shadow: none;
           transition: all 0.2s ease;
+        }
+        .doc-mobile-search-pill.has-text {
+          padding-right: 6px;
         }
         .doc-mobile-search-pill:focus-within {
           background: #FFFFFF;
@@ -1725,29 +1711,73 @@ function DoctorsPage() {
           text-overflow: ellipsis;
         }
         .doc-mobile-mic-btn {
-          background: none;
+          width: 28px;
+          height: 28px;
+          border-radius: 50%;
+          background: transparent;
           border: none;
           padding: 0;
           color: #00B875;
-          display: flex;
+          display: inline-flex;
           align-items: center;
           justify-content: center;
           cursor: pointer;
           flex-shrink: 0;
-          transition: transform 0.15s ease;
+          transition: transform 0.15s ease, background-color 0.15s ease;
         }
         .doc-mobile-mic-btn:active {
           transform: scale(0.9);
+          background: #ECFDF5;
         }
         .doc-mobile-clear-btn {
-          background: none;
+          width: 26px;
+          height: 26px;
+          border-radius: 50%;
+          background: transparent;
           border: none;
           color: #94A3B8;
           cursor: pointer;
           padding: 0;
-          display: flex;
+          display: inline-flex;
           align-items: center;
           justify-content: center;
+          flex-shrink: 0;
+          -webkit-tap-highlight-color: transparent;
+          transition: background-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+        }
+        .doc-mobile-clear-btn:active {
+          background: #F1F5F9;
+          color: #475569;
+          transform: scale(0.92);
+        }
+        .doc-mobile-go-btn {
+          width: 32px;
+          height: 32px;
+          padding: 0;
+          border-radius: 50%;
+          border: none;
+          background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+          color: #FFFFFF;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          flex-shrink: 0;
+          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 3px 10px -2px rgba(5, 150, 105, 0.42);
+          -webkit-tap-highlight-color: transparent;
+          -webkit-user-select: none;
+          user-select: none;
+          animation: docGoPop 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+          transition: transform 0.14s ease, filter 0.14s ease;
+        }
+        @keyframes docGoPop {
+          from { opacity: 0; transform: scale(0.72); }
+          to { opacity: 1; transform: scale(1); }
+        }
+        .doc-mobile-go-btn:active {
+          transform: scale(0.95);
+          filter: brightness(0.95);
+        }
           flex-shrink: 0;
         }
         .doc-mobile-clear-btn:hover {
@@ -1812,9 +1842,10 @@ function DoctorsPage() {
         <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
           <div style={{ position: 'relative', flex: 1, margin: 0 }}>
             <form onSubmit={handleSearchSubmit} style={{ margin: 0 }}>
-              <div className="doc-mobile-search-pill">
-                <IconSearch size={20} className="doc-mobile-search-icon" />
+              <div className={`doc-mobile-search-pill ${searchText.trim() ? 'has-text' : ''}`}>
+                <IconSearch size={19} className="doc-mobile-search-icon" />
                 <input
+                  ref={mobileSearchInputRef}
                   type="text"
                   placeholder={mobilePlaceholder || ' '}
                   value={searchText}
@@ -1826,26 +1857,51 @@ function DoctorsPage() {
                   className="doc-mobile-search-input"
                   style={{ fontFamily: "'Hind Siliguri', 'Inter', sans-serif" }}
                 />
-                {searchText && (
+                {searchText.trim().length > 0 ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleClearSearch}
+                      className="doc-mobile-clear-btn"
+                      title="মুছুন"
+                      aria-label="মুছুন"
+                    >
+                      <IconX size={15} stroke={2.2} />
+                    </button>
+                    <button
+                      type="submit"
+                      className="doc-mobile-go-btn"
+                      title="খুঁজুন"
+                      aria-label="খুঁজুন"
+                    >
+                      <IconArrowRight size={16} stroke={2.4} />
+                    </button>
+                  </>
+                ) : (
                   <button
                     type="button"
-                    onClick={handleClearSearch}
-                    className="doc-mobile-clear-btn"
-                    title="মুছুন"
+                    onClick={handleVoiceSearch}
+                    className="doc-mobile-mic-btn"
+                    title="ভয়েস সার্চ"
+                    aria-label="ভয়েস সার্চ"
                   >
-                    <IconX size={17} />
+                    <IconMicrophone size={18} />
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={handleVoiceSearch}
-                  className="doc-mobile-mic-btn"
-                  title="ভয়েস সার্চ"
-                >
-                  <IconMicrophone size={19} />
-                </button>
               </div>
             </form>
+
+            <VoiceSearchModal
+              isOpen={showVoiceModal}
+              onClose={() => setShowVoiceModal(false)}
+              onTranscript={(text) => handleSearchChange(text)}
+              onComplete={(text) => {
+                handleSearchChange(text)
+                setIsMobileTypeaheadOpen(false)
+                setTimeout(() => mobileSearchInputRef.current?.focus(), 60)
+              }}
+              hint="যেমন: মেডিসিন বিশেষজ্ঞ, হৃদরোগ ডাক্তার, ঢাকা..."
+            />
 
             <SearchTypeaheadDropdown
               query={searchText}
