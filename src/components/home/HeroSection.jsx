@@ -2624,164 +2624,137 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
             </button>
           </form>
 
-          {/* 3. Smart Doctor Discovery Cards (3-Grid: Most Visited, Today Doctor, Recently Viewed) */}
-          <div className="hero-mobile-discovery-row">
-            {/* Discovery 1: সর্বাধিক ভিজিটেড (Top 10 Doctors) */}
-            <button
-              type="button"
-              className="hero-mobile-discovery-card hero-mobile-discovery-amber"
-              onClick={() => navigate('/doctors?top_10=1')}
-            >
-              <span className="hero-mobile-discovery-badge hero-mobile-discovery-badge-amber">
-                TOP
-              </span>
-              <div className="hero-mobile-discovery-icon-wrap hero-mobile-discovery-icon-amber">
-                <IconFlame size={19} color="#D97706" stroke={2.2} />
-              </div>
-              <div className="hero-mobile-discovery-text">
-                <div>সর্বাধিক</div>
-                <div>ভিজিটেড</div>
-              </div>
-            </button>
+          {/* 3. Native Super-App 3x3 Quick Services Dock */}
+          <div className="hero-mobile-app-dock">
+            <div className="hero-mobile-app-grid">
+              {/* 1. জনপ্রিয় ডাক্তার (Top 10 Doctors) */}
+              <button
+                type="button"
+                className="hero-mobile-app-tile"
+                onClick={() => navigate('/doctors?top_10=1')}
+              >
+                <div className="hero-mobile-app-squircle squircle-amber">
+                  <IconFlame size={22} color="#D97706" stroke={2.1} />
+                </div>
+                <span className="hero-mobile-app-label">জনপ্রিয়<br />ডাক্তার</span>
+              </button>
 
-            {/* Discovery 2: আজকের ডাক্তার (Today Available Doctors) */}
-            <button
-              type="button"
-              className="hero-mobile-discovery-card hero-mobile-discovery-emerald"
-              onClick={() => navigate('/doctors?date=today')}
-            >
-              <span className="hero-mobile-discovery-badge hero-mobile-discovery-badge-emerald">
-                <span className="hero-mobile-discovery-pulse-dot" />
-                {todayDoctors.length > 0 ? `${toBnNumber(todayDoctors.length)}+` : 'আজ'}
-              </span>
-              <div className="hero-mobile-discovery-icon-wrap hero-mobile-discovery-icon-emerald">
-                <IconCalendarCheck size={19} color="#059669" stroke={2.2} />
-              </div>
-              <div className="hero-mobile-discovery-text">
-                <div>আজকের</div>
-                <div>ডাক্তার</div>
-              </div>
-            </button>
+              {/* 2. আজকের ডাক্তার */}
+              <button
+                type="button"
+                className="hero-mobile-app-tile"
+                onClick={() => navigate('/doctors?date=today')}
+              >
+                <div className="hero-mobile-app-squircle squircle-emerald">
+                  {todayDoctors.length > 0 ? (
+                    <span className="hero-mobile-app-badge badge-emerald">
+                      <span className="hero-mobile-app-pulse" />
+                      {toBnNumber(todayDoctors.length)}+
+                    </span>
+                  ) : (
+                    <span className="hero-mobile-app-status-dot" aria-hidden="true" />
+                  )}
+                  <IconCalendarCheck size={22} color="#059669" stroke={2.1} />
+                </div>
+                <span className="hero-mobile-app-label">আজকের<br />ডাক্তার</span>
+              </button>
 
-            {/* Discovery 3: সম্প্রতি দেখা (User's Recently Viewed Doctors) */}
-            <button
-              type="button"
-              className="hero-mobile-discovery-card hero-mobile-discovery-indigo"
-              onClick={() => setShowRecentlyViewedPopup(true)}
-            >
-              {recentlyViewedCount > 0 && (
-                <span className="hero-mobile-discovery-badge hero-mobile-discovery-badge-indigo">
-                  {toBnNumber(recentlyViewedCount)}
-                </span>
-              )}
-              <div className="hero-mobile-discovery-icon-wrap hero-mobile-discovery-icon-indigo">
-                <IconHistory size={19} color="#4F46E5" stroke={2.2} />
-              </div>
-              <div className="hero-mobile-discovery-text">
-                <div>সম্প্রতি</div>
-                <div>দেখা</div>
-              </div>
-            </button>
-          </div>
+              {/* 3. সম্প্রতি দেখা */}
+              <button
+                type="button"
+                className="hero-mobile-app-tile"
+                onClick={() => setShowRecentlyViewedPopup(true)}
+              >
+                <div className="hero-mobile-app-squircle squircle-indigo">
+                  {recentlyViewedCount > 0 && (
+                    <span className="hero-mobile-app-badge badge-indigo badge-count">
+                      {toBnNumber(recentlyViewedCount)}
+                    </span>
+                  )}
+                  <IconHistory size={22} color="#4F46E5" stroke={2.1} />
+                </div>
+                <span className="hero-mobile-app-label">সম্প্রতি<br />দেখা</span>
+              </button>
 
-          {/* 4. Quick Action Cards (3-Grid) */}
-          <div className="hero-mobile-quick-actions">
-            {/* Action 1: অ্যাপয়েন্টমেন্ট বুক করুন */}
-            <div
-              className="hero-mobile-action-card hero-mobile-action-mint"
-              onClick={() => navigate('/quick-appointment')}
-            >
-              <div className="hero-mobile-action-icon-wrapper hero-mobile-icon-mint">
-                <IconCalendarEvent size={20} color="#00803D" stroke={2.2} />
-              </div>
-              <div className="hero-mobile-action-text">
-                <div>অ্যাপয়েন্টমেন্ট</div>
-                <div>বুক করুন</div>
-              </div>
-            </div>
+              {/* 4. অ্যাপয়েন্টমেন্ট বুক করুন */}
+              <button
+                type="button"
+                className="hero-mobile-app-tile"
+                onClick={() => navigate('/quick-appointment')}
+              >
+                <div className="hero-mobile-app-squircle squircle-mint">
+                  <IconCalendarEvent size={22} color="#00803D" stroke={2.1} />
+                </div>
+                <span className="hero-mobile-app-label">অ্যাপয়েন্টমেন্ট<br />বুক করুন</span>
+              </button>
 
-            {/* Action 2: লাইভ সিরিয়াল ট্র্যাকিং */}
-            <div
-              className="hero-mobile-action-card hero-mobile-action-cyan"
-              onClick={() => setShowLiveSerialModal(true)}
-            >
-              <div className="hero-mobile-live-badge">
-                <span className="hero-mobile-live-pulse-dot" />
-                LIVE
-              </div>
-              <div className="hero-mobile-action-icon-wrapper hero-mobile-icon-cyan">
-                <IconActivity size={20} color="#0284C7" stroke={2.3} />
-              </div>
-              <div className="hero-mobile-action-text">
-                <div>লাইভ সিরিয়াল</div>
-                <div>ট্র্যাকিং</div>
-              </div>
-            </div>
+              {/* 5. লাইভ সিরিয়াল ট্র্যাকিং */}
+              <button
+                type="button"
+                className="hero-mobile-app-tile"
+                onClick={() => setShowLiveSerialModal(true)}
+              >
+                <div className="hero-mobile-app-squircle squircle-cyan">
+                  <span className="hero-mobile-app-badge badge-cyan">
+                    <span className="hero-mobile-app-pulse" />
+                    LIVE
+                  </span>
+                  <IconActivity size={22} color="#0284C7" stroke={2.2} />
+                </div>
+                <span className="hero-mobile-app-label">লাইভ সিরিয়াল<br />ট্র্যাকিং</span>
+              </button>
 
-            {/* Action 3: বিশেষজ্ঞ ডাক্তার */}
-            <div
-              className="hero-mobile-action-card hero-mobile-action-orange"
-              onClick={() => navigate('/doctors')}
-            >
-              <div className="hero-mobile-action-icon-wrapper hero-mobile-icon-orange">
-                <IconUserCheck size={20} color="#EA580C" stroke={2.2} />
-              </div>
-              <div className="hero-mobile-action-text">
-                <div>বিশেষজ্ঞ</div>
-                <div>ডাক্তার</div>
-              </div>
-            </div>
-          </div>
+              {/* 6. বিশেষজ্ঞ ডাক্তার */}
+              <button
+                type="button"
+                className="hero-mobile-app-tile"
+                onClick={() => navigate('/doctors')}
+              >
+                <div className="hero-mobile-app-squircle squircle-orange">
+                  <IconUserCheck size={22} color="#EA580C" stroke={2.1} />
+                </div>
+                <span className="hero-mobile-app-label">বিশেষজ্ঞ<br />ডাক্তার</span>
+              </button>
 
-          {/* 5. Emergency Red Banner */}
-          <div
-            className="hero-mobile-emergency-banner"
-            onClick={() => setShowEmergencyPopup(true)}
-            role="button"
-            tabIndex={0}
-            style={{ cursor: 'pointer' }}
-          >
-            {/* 3D-Style Vector Ambulance Graphic */}
-            <div className="hero-mobile-emergency-img-box">
-              <svg width="42" height="28" viewBox="0 0 72 48" fill="none" xmlns="http://www.w3.org/2000/svg" className="hero-mobile-ambulance-svg">
-                {/* Siren glow & lights */}
-                <ellipse cx="38" cy="8" rx="8" ry="3" fill="#60A5FA" opacity="0.4" />
-                <rect x="36" y="6" width="5" height="4" rx="1.5" fill="#3B82F6" />
-                <rect x="42" y="6" width="5" height="4" rx="1.5" fill="#EF4444" />
-                {/* Main body white */}
-                <path d="M6 14C6 11.79 7.79 10 10 10H46C47.3 10 48.5 10.6 49.3 11.6L57.5 21.2C58.5 22.3 59 23.7 59 25.2V35C59 36.65 57.65 38 56 38H6C4.35 38 3 36.65 3 35V17C3 15.35 4.35 14 6 14Z" fill="#FFFFFF" />
-                {/* Cab front bumper */}
-                <path d="M59 28H62C63.1 28 64 28.9 64 30V34C64 36.2 62.2 38 60 38H59V28Z" fill="#F1F5F9" />
-                {/* Front Window */}
-                <path d="M48 13.5H46V22H56.5L49.5 14C49.1 13.7 48.6 13.5 48 13.5Z" fill="#38BDF8" />
-                {/* Side window */}
-                <rect x="34" y="13.5" width="9.5" height="8.5" rx="1.5" fill="#BAE6FD" />
-                {/* Red Cross on side */}
-                <rect x="18" y="16" width="4" height="12" rx="1" fill="#EF4444" />
-                <rect x="14" y="20" width="12" height="4" rx="1" fill="#EF4444" />
-                {/* Red stripe across bottom */}
-                <path d="M3 31H59V35C59 36.65 57.65 38 56 38H6C4.35 38 3 36.65 3 35V31Z" fill="#EF4444" />
-                {/* Wheels */}
-                <circle cx="16" cy="38" r="7" fill="#1E293B" />
-                <circle cx="16" cy="38" r="3.5" fill="#94A3B8" />
-                <circle cx="16" cy="38" r="1.5" fill="#F8FAFC" />
-                <circle cx="48" cy="38" r="7" fill="#1E293B" />
-                <circle cx="48" cy="38" r="3.5" fill="#94A3B8" />
-                <circle cx="48" cy="38" r="1.5" fill="#F8FAFC" />
-                {/* Headlight */}
-                <rect x="61" y="29" width="3" height="3" rx="1" fill="#FBBF24" />
-              </svg>
-            </div>
+              {/* 7. রক্তদাতা */}
+              <button
+                type="button"
+                className="hero-mobile-app-tile"
+                onClick={() => navigate('/blood-donors')}
+              >
+                <div className="hero-mobile-app-squircle squircle-rose">
+                  <IconDroplet size={22} color="#E11D48" stroke={2.1} />
+                </div>
+                <span className="hero-mobile-app-label">রক্তদাতা</span>
+              </button>
 
-            {/* Emergency text info */}
-            <div className="hero-mobile-emergency-info">
-              <div className="hero-mobile-emergency-title">জরুরি সেবা প্রয়োজন?</div>
-              <div className="hero-mobile-emergency-desc">অ্যাম্বুলেন্স, ব্লাড ব্যাংক ও ২৪/৭ হাসপাতাল খুঁজুন</div>
-            </div>
+              {/* 8. ফার্মেসি */}
+              <button
+                type="button"
+                className="hero-mobile-app-tile"
+                onClick={() => navigate('/pharmacies')}
+              >
+                <div className="hero-mobile-app-squircle squircle-teal">
+                  <IconBuildingStore size={22} color="#0D9488" stroke={2.1} />
+                </div>
+                <span className="hero-mobile-app-label">ফার্মেসি</span>
+              </button>
 
-            {/* Action Arrow Button */}
-            <div className="hero-mobile-emergency-arrow">
-              <IconArrowRight size={14} stroke={2.6} />
+              {/* 9. অ্যাম্বুলেন্স */}
+              <button
+                type="button"
+                className="hero-mobile-app-tile"
+                onClick={() => navigate('/ambulances')}
+              >
+                <div className="hero-mobile-app-squircle squircle-red">
+                  <span className="hero-mobile-app-badge badge-red">
+                    <span className="hero-mobile-app-pulse" />
+                    ২৪/৭
+                  </span>
+                  <IconAmbulance size={22} color="#DC2626" stroke={2.1} />
+                </div>
+                <span className="hero-mobile-app-label">অ্যাম্বুলেন্স</span>
+              </button>
             </div>
           </div>
 
@@ -5344,130 +5317,165 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
           }
 
           /* ── 3. Smart Doctor Discovery Cards (3-Grid: Most Visited, Today, Recently Viewed) ── */
-          .hero-mobile-discovery-row {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 8px;
-            margin-top: 11px;
+          /* ── 3. Native Super-App 3x3 Quick Services Dock ── */
+          .hero-mobile-app-dock {
+            margin-top: 10px;
+            background: #FFFFFF;
+            border-radius: 20px;
+            padding: 11px 6px 9px 6px;
+            border: 1px solid rgba(15, 23, 42, 0.06);
+            box-shadow: 0 8px 24px -8px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.03);
             width: 100%;
             box-sizing: border-box;
           }
 
-          .hero-mobile-discovery-card {
+          .hero-mobile-app-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            row-gap: 8px;
+            column-gap: 2px;
+            width: 100%;
+          }
+
+          .hero-mobile-app-tile {
             appearance: none;
             -webkit-appearance: none;
-            border-radius: 15px;
-            padding: 9px 4px 8px 4px;
+            background: transparent;
+            border: none;
+            border-radius: 14px;
+            padding: 4px 4px 3px 4px;
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
+            justify-content: flex-start;
             cursor: pointer;
-            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease;
             user-select: none;
+            -webkit-tap-highlight-color: transparent;
             text-align: center;
-            min-height: 76px;
-            position: relative;
-            box-sizing: border-box;
-            width: 100%;
             min-width: 0;
-            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+            width: 100%;
+            box-sizing: border-box;
           }
 
-          .hero-mobile-discovery-card:active {
-            transform: scale(0.96);
+          .hero-mobile-app-tile:active {
+            transform: scale(0.92);
+            background: #F8FAFC;
           }
 
-          .hero-mobile-discovery-amber {
-            background: linear-gradient(180deg, #FFFDF5 0%, #FFFFFF 100%);
-            border: 1px solid #FDE68A;
-          }
-          .hero-mobile-discovery-amber:active {
-            border-color: #D97706;
-          }
-
-          .hero-mobile-discovery-emerald {
-            background: linear-gradient(180deg, #F4FDF9 0%, #FFFFFF 100%);
-            border: 1px solid #A7F3D0;
-          }
-          .hero-mobile-discovery-emerald:active {
-            border-color: #059669;
-          }
-
-          .hero-mobile-discovery-indigo {
-            background: linear-gradient(180deg, #F6F7FF 0%, #FFFFFF 100%);
-            border: 1px solid #C7D2FE;
-          }
-          .hero-mobile-discovery-indigo:active {
-            border-color: #4F46E5;
-          }
-
-          .hero-mobile-discovery-icon-wrap {
-            width: 34px;
-            height: 34px;
-            border-radius: 50%;
+          .hero-mobile-app-squircle {
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
             display: flex;
             align-items: center;
             justify-content: center;
-            margin-bottom: 5px;
+            position: relative;
             flex-shrink: 0;
-            transition: transform 0.2s ease;
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
           }
 
-          .hero-mobile-discovery-card:hover .hero-mobile-discovery-icon-wrap {
-            transform: translateY(-1.5px);
+          .hero-mobile-app-tile:hover .hero-mobile-app-squircle {
+            transform: translateY(-2px);
           }
 
-          .hero-mobile-discovery-icon-amber {
-            background: #FEF3C7;
+          .squircle-amber {
+            background: linear-gradient(145deg, #FFFBEB 0%, #FDE68A 100%);
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.85), 0 5px 12px -4px rgba(217, 119, 6, 0.28);
           }
 
-          .hero-mobile-discovery-icon-emerald {
-            background: #DCFCE7;
+          .squircle-emerald {
+            background: linear-gradient(145deg, #ECFDF5 0%, #A7F3D0 100%);
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.85), 0 5px 12px -4px rgba(5, 150, 105, 0.28);
           }
 
-          .hero-mobile-discovery-icon-indigo {
-            background: #E0E7FF;
+          .squircle-indigo {
+            background: linear-gradient(145deg, #EEF2FF 0%, #C7D2FE 100%);
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.85), 0 5px 12px -4px rgba(79, 70, 229, 0.28);
           }
 
-          .hero-mobile-discovery-badge {
+          .squircle-mint {
+            background: linear-gradient(145deg, #E8FBF2 0%, #A7F3D0 100%);
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.85), 0 5px 12px -4px rgba(0, 128, 61, 0.26);
+          }
+
+          .squircle-cyan {
+            background: linear-gradient(145deg, #F0F9FF 0%, #BAE6FD 100%);
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.85), 0 5px 12px -4px rgba(2, 132, 199, 0.28);
+          }
+
+          .squircle-orange {
+            background: linear-gradient(145deg, #FFF7ED 0%, #FED7AA 100%);
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.85), 0 5px 12px -4px rgba(234, 88, 12, 0.26);
+          }
+
+          .squircle-rose {
+            background: linear-gradient(145deg, #FFF1F2 0%, #FECDD3 100%);
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.85), 0 5px 12px -4px rgba(225, 29, 72, 0.26);
+          }
+
+          .squircle-teal {
+            background: linear-gradient(145deg, #F0FDFA 0%, #99F6E4 100%);
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.85), 0 5px 12px -4px rgba(13, 148, 136, 0.26);
+          }
+
+          .squircle-red {
+            background: linear-gradient(145deg, #FEF2F2 0%, #FECACA 100%);
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.85), 0 5px 12px -4px rgba(220, 38, 38, 0.28);
+          }
+
+          .hero-mobile-app-badge {
             position: absolute;
-            top: 5px;
-            right: 5px;
-            font-size: 8.5px;
+            top: -4px;
+            right: -6px;
+            font-size: 7.5px;
             font-weight: 800;
-            padding: 1.5px 5.5px;
+            padding: 1.5px 4.8px;
             border-radius: 999px;
+            border: 1.5px solid #FFFFFF;
             display: inline-flex;
             align-items: center;
-            gap: 3px;
+            justify-content: center;
+            gap: 2.5px;
             line-height: 1.1;
+            color: #FFFFFF;
             z-index: 2;
             font-family: 'Hind Siliguri', 'Inter', sans-serif;
             letter-spacing: 0.02em;
+            white-space: nowrap;
+            box-shadow: 0 2px 5px rgba(15, 23, 42, 0.14);
           }
 
-          .hero-mobile-discovery-badge-amber {
-            background: #D97706;
-            color: #FFFFFF;
-            box-shadow: 0 1px 4px rgba(217, 119, 6, 0.28);
+          .hero-mobile-app-badge.badge-count {
+            min-width: 17px;
+            height: 17px;
+            padding: 0 4px;
+            right: -5px;
+            font-size: 9px;
           }
 
-          .hero-mobile-discovery-badge-emerald {
-            background: #059669;
-            color: #FFFFFF;
-            box-shadow: 0 1px 4px rgba(5, 150, 105, 0.28);
+          .hero-mobile-app-status-dot {
+            position: absolute;
+            top: -2px;
+            right: -2px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #10B981;
+            border: 2px solid #FFFFFF;
+            box-shadow: 0 1px 4px rgba(16, 185, 129, 0.45);
+            z-index: 2;
           }
 
-          .hero-mobile-discovery-badge-indigo {
-            background: #4F46E5;
-            color: #FFFFFF;
-            box-shadow: 0 1px 4px rgba(79, 70, 229, 0.28);
-          }
+          .badge-amber { background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%); }
+          .badge-emerald { background: linear-gradient(135deg, #10B981 0%, #059669 100%); }
+          .badge-indigo { background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%); }
+          .badge-cyan { background: linear-gradient(135deg, #0EA5E9 0%, #0284C7 100%); }
+          .badge-red { background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%); }
 
-          .hero-mobile-discovery-pulse-dot {
-            width: 4px;
-            height: 4px;
+          .hero-mobile-app-pulse {
+            width: 3.5px;
+            height: 3.5px;
             border-radius: 50%;
             background: #FFFFFF;
             display: inline-block;
@@ -5475,11 +5483,12 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
             animation: qlsPulseDot 1.4s infinite ease-in-out;
           }
 
-          .hero-mobile-discovery-text {
-            font-size: 11.5px;
-            font-weight: 750;
-            color: #0F172A;
-            line-height: 1.22;
+          .hero-mobile-app-label {
+            margin-top: 5px;
+            font-size: 11.2px;
+            font-weight: 600;
+            color: #334155;
+            line-height: 1.24;
             font-family: 'Hind Siliguri', sans-serif;
             letter-spacing: 0;
             text-align: center;
@@ -5487,220 +5496,22 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
           }
 
           @media (max-width: 360px) {
-            .hero-mobile-discovery-row {
-              gap: 6px;
+            .hero-mobile-app-dock {
+              padding: 10px 4px 8px 4px;
+              border-radius: 18px;
             }
-            .hero-mobile-discovery-card {
-              min-height: 72px;
-              padding: 8px 2px 7px 2px;
+            .hero-mobile-app-grid {
+              row-gap: 7px;
             }
-            .hero-mobile-discovery-text {
-              font-size: 10.8px;
+            .hero-mobile-app-squircle {
+              width: 41px;
+              height: 41px;
+              border-radius: 13px;
             }
-          }
-
-          /* ── 4. Quick Action Cards (3-Grid) ── */
-          .hero-mobile-quick-actions {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 8px;
-            margin-top: 12px;
-            width: 100%;
-          }
-
-          .hero-mobile-action-card {
-            background: #FFFFFF;
-            border: 1px solid #E2E8F0;
-            border-radius: 16px;
-            padding: 10px 4px 9px 4px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-            user-select: none;
-            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-            text-align: center;
-            min-height: 82px;
-            position: relative;
-            box-sizing: border-box;
-          }
-
-          .hero-mobile-action-card:active {
-            transform: scale(0.96);
-            background: #F8FAFC;
-          }
-
-          .hero-mobile-action-card.hero-mobile-action-mint:active {
-            border-color: #00B875;
-          }
-          .hero-mobile-action-card.hero-mobile-action-cyan:active {
-            border-color: #0284C7;
-          }
-          .hero-mobile-action-card.hero-mobile-action-orange:active {
-            border-color: #EA580C;
-          }
-
-          .hero-mobile-action-icon-wrapper {
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin-bottom: 5px;
-            transition: transform 0.2s ease;
-            flex-shrink: 0;
-          }
-
-          .hero-mobile-action-card:hover .hero-mobile-action-icon-wrapper {
-            transform: translateY(-2px);
-          }
-
-          .hero-mobile-icon-mint {
-            background: #E8F8F0;
-          }
-
-          .hero-mobile-icon-cyan {
-            background: #E0F2FE;
-          }
-
-          .hero-mobile-icon-orange {
-            background: #FFF4E6;
-          }
-
-          .hero-mobile-live-badge {
-            position: absolute;
-            top: 6px;
-            right: 6px;
-            background: #0284C7;
-            color: #FFFFFF;
-            font-size: 8px;
-            font-weight: 800;
-            padding: 1.5px 5px;
-            border-radius: 999px;
-            display: inline-flex;
-            align-items: center;
-            gap: 3px;
-            letter-spacing: 0.03em;
-            box-shadow: 0 1px 4px rgba(2, 132, 199, 0.3);
-            line-height: 1;
-            z-index: 2;
-          }
-
-          .hero-mobile-live-pulse-dot {
-            width: 4px;
-            height: 4px;
-            background-color: #FFFFFF;
-            border-radius: 50%;
-            display: inline-block;
-            box-shadow: 0 0 4px #FFFFFF;
-            animation: qlsPulseDot 1.4s infinite ease-in-out;
-          }
-
-          .hero-mobile-action-text {
-            font-size: 11.5px;
-            font-weight: 750;
-            color: #0F172A;
-            line-height: 1.25;
-            font-family: 'Hind Siliguri', sans-serif;
-            letter-spacing: 0;
-            text-align: center;
-          }
-
-          /* ── 5. Emergency Banner (Option 2: Modern Vibrant Coral-Red Look) ── */
-          .hero-mobile-emergency-banner {
-            margin-top: 11px;
-            background: linear-gradient(135deg, #FF5252 0%, #E53935 55%, #D32F2F 100%);
-            border-radius: 13px;
-            padding: 7px 11px 7px 9px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            cursor: pointer;
-            box-shadow: 0 3px 10px rgba(229, 57, 53, 0.16);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-            user-select: none;
-            position: relative;
-            overflow: hidden;
-          }
-
-          /* Ambient shine effect on the top-right corner */
-          .hero-mobile-emergency-banner::after {
-            content: '';
-            position: absolute;
-            top: -20px;
-            right: -20px;
-            width: 100px;
-            height: 100px;
-            border-radius: 50%;
-            background: radial-gradient(circle, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 70%);
-            pointer-events: none;
-          }
-
-          .hero-mobile-emergency-banner:active {
-            transform: scale(0.98);
-            box-shadow: 0 2px 8px rgba(229, 57, 53, 0.18);
-          }
-
-          .hero-mobile-emergency-img-box {
-            flex-shrink: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 2;
-          }
-
-          .hero-mobile-ambulance-svg {
-            filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.2));
-            display: block;
-          }
-
-          .hero-mobile-emergency-info {
-            flex: 1;
-            min-width: 0;
-            z-index: 2;
-          }
-
-          .hero-mobile-emergency-title {
-            font-size: 13.5px;
-            font-weight: 900;
-            color: #FFFFFF;
-            line-height: 1.2;
-            font-family: 'Hind Siliguri', sans-serif;
-            letter-spacing: -0.01em;
-            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
-          }
-
-          .hero-mobile-emergency-desc {
-            font-size: 10px;
-            font-weight: 600;
-            color: rgba(255, 255, 255, 0.95);
-            line-height: 1.25;
-            margin-top: 1px;
-            font-family: 'Hind Siliguri', sans-serif;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
-          }
-
-          .hero-mobile-emergency-arrow {
-            width: 28px;
-            height: 28px;
-            border-radius: 50%;
-            background: #FFFFFF;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
-            color: #E53935;
-            transition: transform 0.2s ease, background-color 0.2s ease;
-            z-index: 2;
+            .hero-mobile-app-label {
+              font-size: 10.6px;
+              margin-top: 4.5px;
+            }
           }
 
           .hero-mobile-emergency-banner:hover .hero-mobile-emergency-arrow,

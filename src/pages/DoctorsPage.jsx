@@ -1013,7 +1013,7 @@ function DoctorsPage() {
     if (top10Only) {
       list.push({
         key: 'top_10',
-        label: 'সর্বাধিক ভিজিটেড',
+        label: 'জনপ্রিয় ডাক্তার',
         clear: () => {
           setTop10Only(false)
           updateUrlParams({ top_10: '', top_10_doctor: '' })
