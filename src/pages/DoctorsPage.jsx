@@ -875,6 +875,7 @@ function DoctorsPage() {
   // Voice search modal state & handler
   const [showVoiceModal, setShowVoiceModal] = useState(false)
   const mobileSearchInputRef = useRef(null)
+  const mobileSearchRowRef = useRef(null)
 
   const handleVoiceSearch = () => {
     setShowVoiceModal(true)
@@ -1839,10 +1840,10 @@ function DoctorsPage() {
         padding: '10px 16px',
         boxShadow: '0 4px 16px -2px rgba(15, 23, 42, 0.06)'
       }}>
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-          <div style={{ position: 'relative', flex: 1, margin: 0 }}>
+        <div ref={mobileSearchRowRef} style={{ display: 'flex', gap: 10, alignItems: 'center', position: 'relative' }}>
+          <div style={{ flex: 1, minWidth: 0, margin: 0 }}>
             <form onSubmit={handleSearchSubmit} style={{ margin: 0 }}>
-              <div className={`doc-mobile-search-pill ${searchText.trim() ? 'has-text' : ''}`}>
+              <div className="doc-mobile-search-pill">
                 <IconSearch size={19} className="doc-mobile-search-icon" />
                 <input
                   ref={mobileSearchInputRef}
@@ -1858,25 +1859,15 @@ function DoctorsPage() {
                   style={{ fontFamily: "'Hind Siliguri', 'Inter', sans-serif" }}
                 />
                 {searchText.trim().length > 0 ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={handleClearSearch}
-                      className="doc-mobile-clear-btn"
-                      title="মুছুন"
-                      aria-label="মুছুন"
-                    >
-                      <IconX size={15} stroke={2.2} />
-                    </button>
-                    <button
-                      type="submit"
-                      className="doc-mobile-go-btn"
-                      title="খুঁজুন"
-                      aria-label="খুঁজুন"
-                    >
-                      <IconArrowRight size={16} stroke={2.4} />
-                    </button>
-                  </>
+                  <button
+                    type="button"
+                    onClick={handleClearSearch}
+                    className="doc-mobile-clear-btn"
+                    title="মুছুন"
+                    aria-label="মুছুন"
+                  >
+                    <IconX size={16} stroke={2.2} />
+                  </button>
                 ) : (
                   <button
                     type="button"
@@ -1897,18 +1888,10 @@ function DoctorsPage() {
               onTranscript={(text) => handleSearchChange(text)}
               onComplete={(text) => {
                 handleSearchChange(text)
-                setIsMobileTypeaheadOpen(false)
+                setIsMobileTypeaheadOpen(true)
                 setTimeout(() => mobileSearchInputRef.current?.focus(), 60)
               }}
               hint="যেমন: মেডিসিন বিশেষজ্ঞ, হৃদরোগ ডাক্তার, ঢাকা..."
-            />
-
-            <SearchTypeaheadDropdown
-              query={searchText}
-              isOpen={isMobileTypeaheadOpen}
-              onClose={() => setIsMobileTypeaheadOpen(false)}
-              onSelectSearchAll={handleSelectSearchAll}
-              type="doctor"
             />
           </div>
 
@@ -1926,6 +1909,16 @@ function DoctorsPage() {
               </span>
             )}
           </button>
+
+          <SearchTypeaheadDropdown
+            query={searchText}
+            isOpen={isMobileTypeaheadOpen}
+            onClose={() => setIsMobileTypeaheadOpen(false)}
+            onSelectSearchAll={handleSelectSearchAll}
+            type="doctor"
+            anchorRef={mobileSearchRowRef}
+            className="bbl-typeahead-fullwidth"
+          />
         </div>
       </div>
 

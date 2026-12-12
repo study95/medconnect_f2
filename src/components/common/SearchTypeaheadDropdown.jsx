@@ -6,6 +6,7 @@ import {
   IconBuildingHospital,
   IconLoader2,
   IconArrowRight,
+  IconChevronRight,
   IconAlertCircle
 } from '@tabler/icons-react'
 import useDebounce from '../../hooks/useDebounce'
@@ -128,11 +129,11 @@ export default function SearchTypeaheadDropdown({
     onClose?.()
   }
 
-  // Dynamic header text based on page context
-  const headerActionLabel = (() => {
-    if (type === 'doctor') return `Search all doctors with "${cleanQuery}"`
-    if (type === 'hospital') return `Search all hospitals with "${cleanQuery}"`
-    return `Search for "${cleanQuery}"`
+  // Dynamic Bengali header action copy based on page context
+  const headerActionSuffix = (() => {
+    if (type === 'doctor') return ' দিয়ে সব ডাক্তার খুঁজুন'
+    if (type === 'hospital') return ' দিয়ে সব হাসপাতাল খুঁজুন'
+    return ' লিখে সব ফলাফল খুঁজুন'
   })()
 
   return (
@@ -141,21 +142,23 @@ export default function SearchTypeaheadDropdown({
       className={`bbl-typeahead-container ${className}`}
       style={{
         position: 'absolute',
-        top: 'calc(100% + 6px)',
+        top: 'calc(100% + 8px)',
         left: 0,
+        right: 0,
         width: '100%',
         maxWidth: '560px',
         backgroundColor: '#FFFFFF',
-        borderRadius: '14px',
-        border: '1px solid #E2E8F0',
-        boxShadow: '0 16px 36px -6px rgba(15, 23, 42, 0.16), 0 4px 12px rgba(15, 23, 42, 0.06)',
+        borderRadius: '16px',
+        border: '1px solid rgba(15, 23, 42, 0.08)',
+        boxShadow: '0 20px 44px -8px rgba(15, 23, 42, 0.2), 0 6px 16px -4px rgba(15, 23, 42, 0.08)',
         zIndex: 99999,
         overflow: 'hidden',
         textAlign: 'left',
-        maxHeight: '440px',
+        maxHeight: '420px',
+        fontFamily: "'Hind Siliguri', 'Inter', sans-serif",
       }}
     >
-      <div className="bbl-typeahead-scroll" style={{ maxHeight: '440px', overflowY: 'auto' }}>
+      <div className="bbl-typeahead-scroll" style={{ maxHeight: '420px', overflowY: 'auto' }}>
         {/* ===================== ONLY 1 TOP SEARCH ACTION HEADER ===================== */}
         <div
           onClick={handleTopActionClick}
@@ -164,18 +167,33 @@ export default function SearchTypeaheadDropdown({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            padding: '12px 16px',
+            gap: '10px',
+            padding: '11px 14px',
             cursor: 'pointer',
-            borderBottom: '1px solid #F1F5F9',
-            backgroundColor: '#FAFAFA',
+            borderBottom: '1px solid #ECFDF5',
+            backgroundColor: '#F0FDF4',
             transition: 'background-color 0.15s ease',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', overflow: 'hidden' }}>
-            <IconSearch size={17} color="#64748B" style={{ flexShrink: 0 }} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
+            <div
+              style={{
+                width: '28px',
+                height: '28px',
+                borderRadius: '50%',
+                backgroundColor: '#DCFCE7',
+                color: '#059669',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <IconSearch size={15} stroke={2.4} />
+            </div>
             <span
               style={{
-                fontSize: '14px',
+                fontSize: '13.5px',
                 color: '#334155',
                 fontWeight: 500,
                 whiteSpace: 'nowrap',
@@ -183,11 +201,11 @@ export default function SearchTypeaheadDropdown({
                 textOverflow: 'ellipsis',
               }}
             >
-              {headerActionLabel.slice(0, headerActionLabel.indexOf(`"${cleanQuery}"`))}
-              <strong style={{ color: '#0F172A', fontWeight: 600 }}>&ldquo;{cleanQuery}&rdquo;</strong>
+              <strong style={{ color: '#065F46', fontWeight: 700 }}>&ldquo;{cleanQuery}&rdquo;</strong>
+              {headerActionSuffix}
             </span>
           </div>
-          <IconArrowRight size={15} color="#94A3B8" style={{ flexShrink: 0 }} />
+          <IconArrowRight size={16} color="#059669" stroke={2.2} style={{ flexShrink: 0 }} />
         </div>
 
         {/* Loading Indicator */}
@@ -211,9 +229,10 @@ export default function SearchTypeaheadDropdown({
         {/* ===================== DOCTORS LIST ===================== */}
         {(type === 'all' || type === 'doctor') && doctors.length > 0 && (
           <div>
-            {doctors.map((doctor) => {
+            {doctors.map((doctor, idx) => {
               const palette = getAvatarPalette(doctor.name)
               const initial = getInitialLetter(doctor.name)
+              const isLast = idx === doctors.length - 1
 
               return (
                 <div
@@ -224,21 +243,21 @@ export default function SearchTypeaheadDropdown({
                     display: 'flex',
                     flexDirection: 'row',
                     alignItems: 'center',
-                    gap: '14px',
-                    padding: '11px 16px',
+                    gap: '12px',
+                    padding: '10px 14px',
                     cursor: 'pointer',
-                    borderBottom: '1px solid #F8FAFC',
+                    borderBottom: isLast ? 'none' : '1px solid #F1F5F9',
                     transition: 'background-color 0.15s ease',
                   }}
                 >
                   {/* Left: Avatar / Photo */}
                   <div
                     style={{
-                      width: '42px',
-                      height: '42px',
-                      minWidth: '42px',
-                      minHeight: '42px',
-                      borderRadius: '12px',
+                      width: '40px',
+                      height: '40px',
+                      minWidth: '40px',
+                      minHeight: '40px',
+                      borderRadius: '11px',
                       overflow: 'hidden',
                       display: 'flex',
                       alignItems: 'center',
@@ -246,9 +265,9 @@ export default function SearchTypeaheadDropdown({
                       backgroundColor: palette.bg,
                       color: palette.text,
                       fontWeight: 700,
-                      fontSize: '16px',
+                      fontSize: '15.5px',
                       flexShrink: 0,
-                      border: '1px solid rgba(0, 0, 0, 0.05)',
+                      border: '1px solid rgba(15, 23, 42, 0.06)',
                     }}
                   >
                     {doctor.photo_url ? (
@@ -267,7 +286,7 @@ export default function SearchTypeaheadDropdown({
                     </span>
                   </div>
 
-                  {/* Right: Info */}
+                  {/* Middle: Info */}
                   <div
                     style={{
                       flex: 1,
@@ -275,19 +294,19 @@ export default function SearchTypeaheadDropdown({
                       display: 'flex',
                       flexDirection: 'column',
                       justifyContent: 'center',
-                      gap: '3px',
+                      gap: '2px',
                     }}
                   >
                     <div
                       style={{
-                        fontSize: '14.5px',
+                        fontSize: '14px',
                         fontWeight: 600,
                         color: '#0F172A',
                         lineHeight: '1.25',
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
-                        fontFamily: "'Hind Siliguri', 'Inter', sans-serif",
+                        fontFamily: "'Inter', 'Hind Siliguri', sans-serif",
                       }}
                     >
                       {doctor.name}
@@ -296,8 +315,8 @@ export default function SearchTypeaheadDropdown({
                     {doctor.specialty && (
                       <div
                         style={{
-                          fontSize: '12.5px',
-                          color: '#00B875',
+                          fontSize: '12px',
+                          color: '#059669',
                           fontWeight: 600,
                           lineHeight: '1.2',
                           whiteSpace: 'nowrap',
@@ -310,6 +329,9 @@ export default function SearchTypeaheadDropdown({
                       </div>
                     )}
                   </div>
+
+                  {/* Right: Subtle Chevron */}
+                  <IconChevronRight size={16} color="#CBD5E1" stroke={2.1} style={{ flexShrink: 0 }} />
                 </div>
               )
             })}
@@ -337,8 +359,9 @@ export default function SearchTypeaheadDropdown({
               </div>
             )}
 
-            {hospitals.map((hospital) => {
+            {hospitals.map((hospital, idx) => {
               const addressText = hospital.address || hospital.location
+              const isLast = idx === hospitals.length - 1
 
               return (
                 <div
@@ -349,21 +372,21 @@ export default function SearchTypeaheadDropdown({
                     display: 'flex',
                     flexDirection: 'row',
                     alignItems: 'center',
-                    gap: '14px',
-                    padding: '11px 16px',
+                    gap: '12px',
+                    padding: '10px 14px',
                     cursor: 'pointer',
-                    borderBottom: '1px solid #F8FAFC',
+                    borderBottom: isLast ? 'none' : '1px solid #F1F5F9',
                     transition: 'background-color 0.15s ease',
                   }}
                 >
                   {/* Left: Hospital Logo / Icon */}
                   <div
                     style={{
-                      width: '42px',
-                      height: '42px',
-                      minWidth: '42px',
-                      minHeight: '42px',
-                      borderRadius: '12px',
+                      width: '40px',
+                      height: '40px',
+                      minWidth: '40px',
+                      minHeight: '40px',
+                      borderRadius: '11px',
                       overflow: 'hidden',
                       display: 'flex',
                       alignItems: 'center',
@@ -386,11 +409,11 @@ export default function SearchTypeaheadDropdown({
                       />
                     ) : null}
                     <div style={{ display: hospital.photo_url ? 'none' : 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <IconBuildingHospital size={21} />
+                      <IconBuildingHospital size={20} />
                     </div>
                   </div>
 
-                  {/* Right: Hospital Info */}
+                  {/* Middle: Hospital Info */}
                   <div
                     style={{
                       flex: 1,
@@ -398,12 +421,12 @@ export default function SearchTypeaheadDropdown({
                       display: 'flex',
                       flexDirection: 'column',
                       justifyContent: 'center',
-                      gap: '3px',
+                      gap: '2px',
                     }}
                   >
                     <div
                       style={{
-                        fontSize: '14.5px',
+                        fontSize: '14px',
                         fontWeight: 600,
                         color: '#0F172A',
                         lineHeight: '1.25',
@@ -419,7 +442,7 @@ export default function SearchTypeaheadDropdown({
                     {addressText && (
                       <div
                         style={{
-                          fontSize: '12.5px',
+                          fontSize: '12px',
                           color: '#64748B',
                           lineHeight: '1.2',
                           whiteSpace: 'nowrap',
@@ -432,6 +455,9 @@ export default function SearchTypeaheadDropdown({
                       </div>
                     )}
                   </div>
+
+                  {/* Right: Subtle Chevron */}
+                  <IconChevronRight size={16} color="#CBD5E1" stroke={2.1} style={{ flexShrink: 0 }} />
                 </div>
               )
             })}
@@ -477,10 +503,21 @@ export default function SearchTypeaheadDropdown({
       </div>
 
       <style>{`
-        .bbl-typeahead-header-action:hover {
-          background-color: #F1F5F9 !important;
+        .bbl-typeahead-fullwidth {
+          max-width: none !important;
         }
-        .bbl-typeahead-item:hover {
+        .bbl-typeahead-header-action {
+          -webkit-tap-highlight-color: transparent;
+        }
+        .bbl-typeahead-header-action:hover,
+        .bbl-typeahead-header-action:active {
+          background-color: #DCFCE7 !important;
+        }
+        .bbl-typeahead-item {
+          -webkit-tap-highlight-color: transparent;
+        }
+        .bbl-typeahead-item:hover,
+        .bbl-typeahead-item:active {
           background-color: #F0FDF4 !important;
         }
         .bbl-typeahead-scroll::-webkit-scrollbar {

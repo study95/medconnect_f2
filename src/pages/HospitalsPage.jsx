@@ -228,6 +228,7 @@ function HospitalsPage() {
   // Voice search modal state & handler
   const [showVoiceModal, setShowVoiceModal] = useState(false)
   const mobileSearchInputRef = useRef(null)
+  const mobileSearchRowRef = useRef(null)
 
   const handleVoiceSearch = () => {
     setShowVoiceModal(true)
@@ -1425,10 +1426,10 @@ function HospitalsPage() {
         padding: '10px 16px',
         boxShadow: '0 4px 16px -2px rgba(15, 23, 42, 0.06)'
       }}>
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-          <div style={{ position: 'relative', flex: 1, margin: 0 }}>
+        <div ref={mobileSearchRowRef} style={{ display: 'flex', gap: 10, alignItems: 'center', position: 'relative' }}>
+          <div style={{ flex: 1, minWidth: 0, margin: 0 }}>
             <form onSubmit={handleSearchSubmit} style={{ margin: 0 }}>
-              <div className={`hosp-mobile-search-pill ${searchText.trim() ? 'has-text' : ''}`}>
+              <div className="hosp-mobile-search-pill">
                 <button
                   type="submit"
                   title="সার্চ করুন"
@@ -1456,25 +1457,15 @@ function HospitalsPage() {
                   className="hosp-mobile-search-input"
                 />
                 {searchText.trim().length > 0 ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={handleClearSearch}
-                      className="hosp-mobile-clear-btn"
-                      title="মুছুন"
-                      aria-label="মুছুন"
-                    >
-                      <IconX size={15} stroke={2.2} />
-                    </button>
-                    <button
-                      type="submit"
-                      className="hosp-mobile-go-btn"
-                      title="খুঁজুন"
-                      aria-label="খুঁজুন"
-                    >
-                      <IconArrowRight size={16} stroke={2.4} />
-                    </button>
-                  </>
+                  <button
+                    type="button"
+                    onClick={handleClearSearch}
+                    className="hosp-mobile-clear-btn"
+                    title="মুছুন"
+                    aria-label="মুছুন"
+                  >
+                    <IconX size={16} stroke={2.2} />
+                  </button>
                 ) : (
                   <button
                     type="button"
@@ -1495,18 +1486,10 @@ function HospitalsPage() {
               onTranscript={(text) => handleSearchChange(text)}
               onComplete={(text) => {
                 handleSearchChange(text)
-                setIsMobileTypeaheadOpen(false)
+                setIsMobileTypeaheadOpen(true)
                 setTimeout(() => mobileSearchInputRef.current?.focus(), 60)
               }}
               hint="যেমন: স্কয়ার হাসপাতাল, পপুলার, ঢাকা..."
-            />
-
-            <SearchTypeaheadDropdown
-              query={searchText}
-              isOpen={isMobileTypeaheadOpen}
-              onClose={() => setIsMobileTypeaheadOpen(false)}
-              onSelectSearchAll={handleSelectSearchAll}
-              type="hospital"
             />
           </div>
 
@@ -1524,6 +1507,16 @@ function HospitalsPage() {
               </span>
             )}
           </button>
+
+          <SearchTypeaheadDropdown
+            query={searchText}
+            isOpen={isMobileTypeaheadOpen}
+            onClose={() => setIsMobileTypeaheadOpen(false)}
+            onSelectSearchAll={handleSelectSearchAll}
+            type="hospital"
+            anchorRef={mobileSearchRowRef}
+            className="bbl-typeahead-fullwidth"
+          />
         </div>
       </div>
 
