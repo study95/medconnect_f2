@@ -39,7 +39,11 @@ export default function ImageBannerSlider() {
 
   return (
     <section className="image-banner-slider-section" style={{ padding: '24px 0 10px', background: '#FFFFFF', position: 'relative', overflow: 'hidden' }}>
-      <Container fluid className="px-2 px-md-4">
+      {/* Soft viewport-edge mist overlays (positioned on full-width section, never cutting across peeking cards) */}
+      <div className="image-banner-edge-left" aria-hidden="true" />
+      <div className="image-banner-edge-right" aria-hidden="true" />
+
+      <Container fluid className="px-2 px-md-4" style={{ maxWidth: 'var(--site-max-width, 1380px)', margin: '0 auto' }}>
         
         <div className="image-banner-wrapper" style={{ position: 'relative' }}>
 
@@ -63,76 +67,66 @@ export default function ImageBannerSlider() {
             modules={[Navigation, Pagination, Autoplay]}
             centeredSlides={true}
             loop={banners.length > 2}
-            speed={500}
+            speed={1100}
+            grabCursor={true}
+            watchSlidesProgress={true}
             autoplay={{
-              delay: 2800,
+              delay: 3600,
               disableOnInteraction: false,
-              pauseOnMouseEnter: false
+              pauseOnMouseEnter: true
             }}
             navigation={{
               prevEl: prevRef.current,
               nextEl: nextRef.current,
             }}
-            pagination={{
-              clickable: true,
-              dynamicBullets: false,
-            }}
+            pagination={false}
             onBeforeInit={(swiper) => {
               swiper.params.navigation.prevEl = prevRef.current
               swiper.params.navigation.nextEl = nextRef.current
             }}
-            spaceBetween={20}
-            slidesPerView={1.08}
+            spaceBetween={8}
+            slidesPerView={1.16}
             breakpoints={{
-              576: { slidesPerView: 1.12, spaceBetween: 16 },
-              768: { slidesPerView: 1.18, spaceBetween: 20 },
-              992: { slidesPerView: 1.20, spaceBetween: 22 },
-              1200: { slidesPerView: 1.22, spaceBetween: 24 },
+              576: { slidesPerView: 1.18, spaceBetween: 12 },
+              768: { slidesPerView: 1.22, spaceBetween: 16 },
+              992: { slidesPerView: 1.24, spaceBetween: 20 },
+              1200: { slidesPerView: 1.26, spaceBetween: 22 },
             }}
             className="image-banner-swiper"
           >
             {banners.map((item) => (
               <SwiperSlide key={item.id}>
-                {({ isActive }) => (
-                  <div
-                    onClick={() => navigate(item.link)}
-                    className={`image-slide-card ${isActive ? 'is-active' : 'is-peek'}`}
+                <div
+                  onClick={() => navigate(item.link)}
+                  className="image-slide-card"
+                  style={{
+                    borderRadius: 16,
+                    position: 'relative',
+                    overflow: 'hidden',
+                    cursor: 'pointer',
+                    border: '1px solid #E2E8F0',
+                    aspectRatio: '16 / 6.5',
+                    minHeight: 220,
+                    background: '#F8FAFC',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center'
+                  }}
+                >
+                  <img
+                    src={item.image}
+                    alt={item.alt}
+                    className="image-slide-img"
                     style={{
-                      borderRadius: 16,
-                      position: 'relative',
-                      overflow: 'hidden',
-                      cursor: 'pointer',
-                      boxShadow: '0 4px 16px rgba(0, 0, 0, 0.06)',
-                      border: '1px solid #E2E8F0',
-                      transition: 'all 0.4s ease',
-                      aspectRatio: '16 / 6.5',
-                      minHeight: 220,
-                      background: '#F1F5F9',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center'
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'cover',
+                      display: 'block',
+                      borderRadius: 15
                     }}
-                  >
-                    <img
-                      src={item.image}
-                      alt={item.alt}
-                      style={{
-                        width: '100%',
-                        height: '100%',
-                        objectFit: 'cover',
-                        display: 'block',
-                        borderRadius: 15,
-                        transition: 'transform 0.4s ease'
-                      }}
-                      onMouseEnter={(e) => {
-                        if (isActive) e.currentTarget.style.transform = 'scale(1.015)'
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.transform = 'scale(1)'
-                      }}
-                    />
-                  </div>
-                )}
+                  />
+                  <div className="image-slide-veil" aria-hidden="true" />
+                </div>
               </SwiperSlide>
             ))}
           </Swiper>
@@ -142,32 +136,94 @@ export default function ImageBannerSlider() {
 
       <style>{`
         .image-banner-swiper {
-          padding: 10px 0 !important;
+          padding: 12px 0 !important;
           overflow: visible !important;
         }
 
         .image-banner-swiper .swiper-wrapper {
           align-items: center;
+          transition-timing-function: cubic-bezier(0.25, 0.85, 0.25, 1) !important;
         }
 
-        .image-slide-card {
+        /* Subtle off-white edge fade without hiding peeking blurred banners */
+        .image-banner-edge-left,
+        .image-banner-edge-right {
+          position: absolute;
+          top: 0;
+          bottom: 0;
+          width: 28px;
+          z-index: 12;
+          pointer-events: none;
+        }
+        .image-banner-edge-left {
+          left: 0;
+          background: linear-gradient(to right, rgba(255, 255, 255, 0.85) 0%, transparent 100%);
+        }
+        .image-banner-edge-right {
+          right: 0;
+          background: linear-gradient(to left, rgba(255, 255, 255, 0.85) 0%, transparent 100%);
+        }
+
+        /* Default state (side/peeking slides): soft off-white frosted blur + recessed depth */
+        .image-banner-swiper .swiper-slide .image-slide-card {
           border-radius: 16px !important;
+          transform: scale(0.91);
+          box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+          border-color: rgba(226, 232, 240, 0.65) !important;
+          will-change: transform;
+          transition:
+            transform 1.05s cubic-bezier(0.25, 0.85, 0.25, 1),
+            box-shadow 1.05s cubic-bezier(0.25, 0.85, 0.25, 1),
+            border-color 0.9s ease !important;
         }
 
-        .image-slide-card img {
+        .image-banner-swiper .swiper-slide .image-slide-img {
           border-radius: 15px !important;
+          filter: blur(1.8px) brightness(1.03) saturate(0.88);
+          will-change: filter, transform;
+          transition:
+            filter 1.05s cubic-bezier(0.25, 0.85, 0.25, 1),
+            transform 0.55s cubic-bezier(0.22, 1, 0.36, 1) !important;
         }
 
-        .image-slide-card.is-peek {
-          opacity: 0.88;
-          transform: scale(0.98);
-          filter: brightness(0.92);
-        }
-
-        .image-slide-card.is-active {
+        /* Clean single off-white soft veil (no double backdrop-filter blur) */
+        .image-banner-swiper .swiper-slide .image-slide-veil {
+          position: absolute;
+          inset: 0;
+          border-radius: inherit;
+          pointer-events: none;
+          z-index: 2;
           opacity: 1;
+          background: rgba(248, 250, 252, 0.36);
+          will-change: opacity;
+          transition: opacity 1.05s cubic-bezier(0.25, 0.85, 0.25, 1);
+        }
+
+        /* Active center slide: glides smoothly out of off-white blur into crisp sharp focus */
+        .image-banner-swiper .swiper-slide-active .image-slide-card,
+        .image-banner-swiper .swiper-slide-duplicate-active .image-slide-card {
           transform: scale(1);
-          filter: brightness(1);
+          box-shadow: 0 12px 28px rgba(15, 23, 42, 0.11), 0 2px 6px rgba(15, 23, 42, 0.05);
+          border-color: rgba(226, 232, 240, 0.95) !important;
+        }
+
+        .image-banner-swiper .swiper-slide-active .image-slide-img,
+        .image-banner-swiper .swiper-slide-duplicate-active .image-slide-img {
+          filter: blur(0px) brightness(1) saturate(1);
+        }
+
+        .image-banner-swiper .swiper-slide-active .image-slide-veil,
+        .image-banner-swiper .swiper-slide-duplicate-active .image-slide-veil {
+          opacity: 0;
+        }
+
+        .image-banner-swiper .swiper-slide-active .image-slide-card:hover .image-slide-img {
+          transform: scale(1.015);
+        }
+
+        .image-banner-swiper .swiper-slide-active .image-slide-card:active {
+          transform: scale(0.982);
+          transition-duration: 0.14s !important;
         }
 
         /* Desktop: hide pagination dots, use navigation arrow buttons */
@@ -195,14 +251,14 @@ export default function ImageBannerSlider() {
           transition: all 0.2s ease;
         }
 
-        /* Desktop: 1200px+ (slidesPerView: 1.22 -> center seam line at 9.0%) */
+        /* Desktop: 1200px+ (slidesPerView: 1.26 -> seam line at ~10.3%) */
         .image-banner-prev-btn {
-          left: 9.0%;
+          left: 10.3%;
           transform: translate(-50%, -50%);
         }
 
         .image-banner-next-btn {
-          right: 9.0%;
+          right: 10.3%;
           transform: translate(50%, -50%);
         }
 
@@ -214,77 +270,61 @@ export default function ImageBannerSlider() {
           box-shadow: 0 6px 18px rgba(0, 184, 117, 0.35);
         }
 
-        /* 992px - 1199px (slidesPerView: 1.20 -> center seam line at 8.3%) */
+        /* 992px - 1199px (slidesPerView: 1.24 -> seam line at ~9.7%) */
         @media (max-width: 1199px) and (min-width: 992px) {
-          .image-banner-prev-btn { left: 8.3%; }
-          .image-banner-next-btn { right: 8.3%; }
+          .image-banner-prev-btn { left: 9.7%; }
+          .image-banner-next-btn { right: 9.7%; }
         }
 
-        /* 768px - 991px (slidesPerView: 1.18 -> center seam line at 7.6%) */
+        /* 768px - 991px (slidesPerView: 1.22 -> seam line at ~9.0%) */
         @media (max-width: 991px) and (min-width: 768px) {
-          .image-banner-prev-btn { left: 7.6%; }
-          .image-banner-next-btn { right: 7.6%; }
+          .image-banner-prev-btn { left: 9.0%; }
+          .image-banner-next-btn { right: 9.0%; }
           .image-slide-card { aspect-ratio: 16 / 8 !important; min-height: 180px !important; }
         }
 
-        /* 576px - 767px (slidesPerView: 1.12 -> center seam line at 5.3%) */
+        /* 576px - 767px (slidesPerView: 1.18 -> clean tablet/large-phone ratio) */
         @media (max-width: 767px) and (min-width: 576px) {
-          .image-banner-prev-btn { left: 5.3%; }
-          .image-banner-next-btn { right: 5.3%; }
-          .image-slide-card { aspect-ratio: 16 / 8.5 !important; min-height: 160px !important; }
+          .image-banner-swiper .swiper-slide .image-slide-card { aspect-ratio: 16 / 7.8 !important; min-height: auto !important; }
         }
 
-        /* Mobile View: Clean Minimalist Indicator Dots directly on image (No dark box) */
+        /* Mobile View: Clean App-Style Peeking Slider (No Indicator Dots / Arrows) */
         @media (max-width: 767px) {
+          .image-banner-slider-section {
+            padding: 8px 0 8px !important;
+          }
+          .image-banner-slider-section .container-fluid {
+            padding-left: 0 !important;
+            padding-right: 0 !important;
+          }
+          .image-banner-edge-left,
+          .image-banner-edge-right {
+            width: 10px;
+          }
+          .image-banner-prev-btn,
+          .image-banner-next-btn,
           .image-banner-swiper .swiper-pagination {
-            display: flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            position: absolute !important;
-            bottom: 17px !important;
-            left: 0 !important;
-            right: 0 !important;
-            width: 100% !important;
-            z-index: 20 !important;
-            background: transparent !important;
-            border: none !important;
-            box-shadow: none !important;
-            padding: 0 !important;
-            gap: 6px !important;
+            display: none !important;
           }
-
-          .image-banner-swiper .swiper-pagination-bullet {
-            width: 8px !important;
-            height: 8px !important;
-            background: rgba(255, 255, 255, 0.75) !important;
-            opacity: 1 !important;
-            border-radius: 50% !important;
-            margin: 0 !important;
-            cursor: pointer !important;
-            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45) !important;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
-            border: none !important;
+          .image-banner-swiper {
+            padding: 6px 0 10px !important;
           }
-
-          .image-banner-swiper .swiper-pagination-bullet-active {
-            background: #00B875 !important;
-            width: 22px !important;
-            height: 8px !important;
-            border-radius: 99px !important;
-            box-shadow: 0 2px 8px rgba(0, 184, 117, 0.7), 0 1px 3px rgba(0, 0, 0, 0.4) !important;
+          .image-banner-swiper .swiper-slide .image-slide-card {
+            border-radius: 14px !important;
+            aspect-ratio: 16 / 8 !important;
+            min-height: auto !important;
+          }
+          .image-banner-swiper .swiper-slide-active .image-slide-card,
+          .image-banner-swiper .swiper-slide-duplicate-active .image-slide-card {
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.11), 0 2px 5px rgba(15, 23, 42, 0.05) !important;
+          }
+          .image-banner-swiper .swiper-slide .image-slide-img {
+            border-radius: 13px !important;
           }
         }
 
-        @media (max-width: 991px) {
-          .image-banner-slider-section { padding: 4px 0 10px !important; }
-        }
-
-        @media (max-width: 575px) {
-          .image-banner-slider-section { padding: 4px 0 10px !important; }
-          .image-banner-slider-section .container-fluid { padding-left: 0 !important; padding-right: 0 !important; }
-          .image-banner-prev-btn, .image-banner-next-btn { display: none !important; }
-          .image-slide-card { border-radius: 12px !important; aspect-ratio: 16 / 8.5 !important; min-height: auto !important; }
-          .image-slide-card img { border-radius: 11px !important; }
+        @media (max-width: 991px) and (min-width: 768px) {
+          .image-banner-slider-section { padding: 10px 0 10px !important; }
         }
       `}</style>
     </section>

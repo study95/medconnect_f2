@@ -7,7 +7,7 @@ import {
   LayoutGrid, User, LogOut, Calendar, Phone, Mail, ChevronDown, ChevronUp, 
   CalendarCheck, LogIn, UserPlus, Stethoscope, Building2, 
   ShieldCheck, FileText, HelpCircle, Home, Menu, X,
-  Bell, Search, ChevronRight, Activity, Headphones, Hourglass, Droplet, Store, Ambulance, Briefcase
+  Bell, Search, ChevronRight, ArrowRight, Activity, Headphones, Hourglass, Droplet, Store, Ambulance, Briefcase, Sparkles
 } from 'lucide-react'
 import NotificationDropdown from './NotificationDropdown'
 import { getContent, useSiteSettings } from '../../utils/contentService'
@@ -199,14 +199,17 @@ function AppNavbar() {
   const [mobileServicesOpen, setMobileServicesOpen] = useState(false)
   const userMenuRef = useRef(null)
   const servicesMenuRef = useRef(null)
+  const servicesMegaPanelRef = useRef(null)
   const servicesCloseTimerRef = useRef(null)
   const lastScrollYRef = useRef(0)
 
   const isServicesRouteActive = (pathname) => (
     pathname === '/pharmacies' || pathname.startsWith('/pharmacies/') || pathname === '/pharmacy-register' ||
     pathname === '/blood-donors' || pathname.startsWith('/blood-donors/') ||
-    pathname === '/ambulances' || pathname.startsWith('/ambulances/') ||
-    pathname === '/services' || pathname.startsWith('/services/')
+    pathname === '/ambulances' || pathname.startsWith('/ambulances/') || pathname === '/ambulance-register' ||
+    pathname === '/services' || pathname.startsWith('/services/') ||
+    pathname === '/specialties' || pathname.startsWith('/specialties/') ||
+    pathname === '/packages' || pathname.startsWith('/packages/') || pathname === '/pricing'
   )
   const isAnyServiceActive = isServicesRouteActive(location.pathname)
 
@@ -223,7 +226,7 @@ function AppNavbar() {
     servicesCloseTimerRef.current = setTimeout(() => {
       setServicesMenuOpen(false)
       servicesCloseTimerRef.current = null
-    }, 120)
+    }, 160)
   }
 
   useEffect(() => {
@@ -245,7 +248,9 @@ function AppNavbar() {
       if (userMenuRef.current && !userMenuRef.current.contains(e.target)) {
         setUserMenuOpen(false)
       }
-      if (servicesMenuRef.current && !servicesMenuRef.current.contains(e.target)) {
+      const clickedInsideServicesTrigger = servicesMenuRef.current?.contains(e.target)
+      const clickedInsideServicesPanel = servicesMegaPanelRef.current?.contains(e.target)
+      if (!clickedInsideServicesTrigger && !clickedInsideServicesPanel) {
         setServicesMenuOpen(false)
       }
     }
@@ -585,6 +590,57 @@ function AppNavbar() {
       color: '#0284C7',
       bg: '#F0F9FF',
     },
+    {
+      label: 'প্যাকেজ ও মূল্য',
+      desc: 'ডাক্তার ও হাসপাতাল সাবস্ক্রিপশন প্ল্যান',
+      path: '/packages',
+      matchPaths: ['/packages', '/pricing'],
+      icon: <Sparkles size={17} strokeWidth={2.1} />,
+      color: '#D97706',
+      bg: '#FFFBEB',
+    },
+  ]
+
+  const MEGA_DIRECTORY_ITEMS = SERVICE_DROPDOWN_ITEMS.slice(0, 3)
+
+  const MEGA_PLATFORM_ITEMS = [
+    ...SERVICE_DROPDOWN_ITEMS.slice(3),
+    {
+      label: 'বিশেষজ্ঞতা তালিকা',
+      desc: 'রোগ অনুযায়ী সঠিক বিশেষজ্ঞ বিভাগ খুঁজুন',
+      path: '/specialties',
+      matchPaths: ['/specialties'],
+      icon: <Stethoscope size={17} strokeWidth={2.1} />,
+      color: '#7C3AED',
+      bg: '#F5F3FF',
+    },
+  ]
+
+  const MEGA_COMMUNITY_LINKS = [
+    {
+      label: 'রক্তদাতা হিসেবে নিবন্ধন করুন',
+      sub: 'জরুরি মুহূর্তে জীবন বাঁচাতে যুক্ত হোন',
+      path: '/blood-donors/register',
+      color: '#E11D48',
+      bg: '#FFF1F2',
+      icon: <Droplet size={15} strokeWidth={2.2} />,
+    },
+    {
+      label: 'আপনার ফার্মেসি তালিকাভুক্ত করুন',
+      sub: 'ডিজিটাল ফার্মেসি ডিরেক্টরিতে যুক্ত হোন',
+      path: '/pharmacy-register',
+      color: '#059669',
+      bg: '#ECFDF5',
+      icon: <Store size={15} strokeWidth={2.2} />,
+    },
+    {
+      label: 'অ্যাম্বুলেন্স সার্ভিস যুক্ত করুন',
+      sub: '২৪/৭ জরুরি সেবা নেটওয়ার্কে নিবন্ধন',
+      path: '/ambulance-register',
+      color: '#DC2626',
+      bg: '#FEF2F2',
+      icon: <Ambulance size={15} strokeWidth={2.2} />,
+    },
   ]
 
   const isServiceItemActive = (item) =>
@@ -755,11 +811,13 @@ function AppNavbar() {
           font-weight: 800;
         }
 
-        /* SERVICES DROPDOWN (DESKTOP) */
+        /* SERVICES MEGA MENU (GITHUB-STYLE FULL-WIDTH DESKTOP) */
         .db-services-dropdown-wrap {
           position: relative;
           display: inline-flex;
           align-items: center;
+          padding: 15px 0;
+          margin: -15px 0;
         }
         .db-services-trigger {
           background: transparent;
@@ -770,80 +828,261 @@ function AppNavbar() {
         .db-services-trigger.is-open {
           color: #008754;
           background-color: #ECFDF5;
-          border-color: #D1FAE5;
+          border-color: #C6F6E2;
         }
         .db-services-chevron {
-          transition: transform 0.2s ease;
+          transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
           display: inline-flex;
           align-items: center;
         }
         .db-services-trigger.is-open .db-services-chevron {
           transform: rotate(180deg);
         }
-        .db-services-dropdown-bridge {
+        .db-mega-shell {
           position: absolute;
           top: 100%;
-          left: 50%;
-          transform: translateX(-50%);
-          padding-top: 10px;
-          z-index: 1050;
+          left: 0;
+          right: 0;
+          width: 100%;
+          z-index: 1055;
         }
-        .db-services-dropdown-panel {
-          width: 306px;
+        .db-mega-backdrop {
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          height: 100vh;
+          background: rgba(15, 23, 42, 0.28);
+          backdrop-filter: blur(2px);
+          -webkit-backdrop-filter: blur(2px);
+          animation: dbMegaBackdropFade 0.18s ease-out;
+          z-index: 1;
+        }
+        @keyframes dbMegaBackdropFade {
+          from { opacity: 0; }
+          to { opacity: 1; }
+        }
+        .db-mega-surface {
+          position: relative;
+          z-index: 2;
+          width: 100%;
           background: #FFFFFF;
-          border: 1px solid #E2E8F0;
-          border-radius: 16px;
-          padding: 8px;
-          box-shadow: 0 18px 42px -10px rgba(15, 23, 42, 0.16), 0 4px 14px rgba(15, 23, 42, 0.06);
-          animation: dbServicesFadeIn 0.18s ease-out;
+          border-top: 1px solid #EDF2F7;
+          border-bottom: 1px solid #E2E8F0;
+          box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.14), 0 8px 20px -6px rgba(15, 23, 42, 0.06);
+          animation: dbMegaSlideDown 0.2s cubic-bezier(0.16, 1, 0.3, 1);
           font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
         }
-        @keyframes dbServicesFadeIn {
-          from { opacity: 0; transform: translateY(-6px); }
+        @keyframes dbMegaSlideDown {
+          from { opacity: 0; transform: translateY(-8px); }
           to { opacity: 1; transform: translateY(0); }
         }
-        .db-services-dropdown-item {
+        .db-mega-grid {
+          display: grid;
+          grid-template-columns: 1.12fr 1.12fr 1fr;
+          gap: 28px;
+          padding: 26px 0 24px;
+          align-items: start;
+        }
+        .db-mega-col {
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+          padding-right: 22px;
+          border-right: 1px solid #F1F5F9;
+        }
+        .db-mega-col-heading {
+          font-size: 11.5px;
+          font-weight: 800;
+          letter-spacing: 0.04em;
+          color: #64748B;
+          text-transform: uppercase;
+          padding: 0 12px 10px;
           display: flex;
           align-items: center;
-          gap: 11px;
-          padding: 9px 11px;
+          gap: 7px;
+        }
+        .db-mega-col-dot {
+          width: 6px;
+          height: 6px;
+          border-radius: 50%;
+          background: #00B875;
+          flex-shrink: 0;
+        }
+        .db-mega-item {
+          display: flex;
+          align-items: center;
+          gap: 13px;
+          padding: 11px 12px;
           border-radius: 12px;
           text-decoration: none;
           color: #0F172A;
-          transition: background-color 0.16s ease, transform 0.16s ease;
+          border: 1px solid transparent;
+          transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
         }
-        .db-services-dropdown-item:hover {
+        .db-mega-item:hover {
           background-color: #F8FAFC;
+          border-color: #E2E8F0;
           color: #0F172A;
           transform: translateX(2px);
         }
-        .db-services-dropdown-item.is-active {
+        .db-mega-item.is-active {
           background-color: #ECFDF5;
+          border-color: #C6F6E2;
         }
-        .db-services-dropdown-icon {
-          width: 36px;
-          height: 36px;
+        .db-mega-icon {
+          width: 40px;
+          height: 40px;
+          border-radius: 11px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+          transition: transform 0.16s ease;
+        }
+        .db-mega-item:hover .db-mega-icon {
+          transform: scale(1.05);
+        }
+        .db-mega-title {
+          font-size: 14.5px;
+          font-weight: 800;
+          color: #0F172A;
+          line-height: 1.25;
+        }
+        .db-mega-item.is-active .db-mega-title,
+        .db-mega-item:hover .db-mega-title {
+          color: #008754;
+        }
+        .db-mega-desc {
+          font-size: 12px;
+          font-weight: 500;
+          color: #64748B;
+          line-height: 1.35;
+          margin-top: 2px;
+        }
+        .db-mega-arrow {
+          color: #94A3B8;
+          flex-shrink: 0;
+          opacity: 0.65;
+          transition: transform 0.16s ease, color 0.16s ease, opacity 0.16s ease;
+        }
+        .db-mega-item:hover .db-mega-arrow,
+        .db-mega-item.is-active .db-mega-arrow {
+          color: #008754;
+          opacity: 1;
+          transform: translateX(3px);
+        }
+        .db-mega-rail {
+          background: linear-gradient(180deg, #F8FAFC 0%, #F1F8F5 100%);
+          border: 1px solid #E2E8F0;
+          border-radius: 14px;
+          padding: 16px 16px 14px;
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+        .db-mega-rail-title {
+          font-size: 11.5px;
+          font-weight: 800;
+          letter-spacing: 0.04em;
+          color: #475569;
+          padding: 0 4px 6px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+        .db-mega-rail-badge {
+          font-size: 10px;
+          font-weight: 800;
+          color: #008754;
+          background: #DCFCE7;
+          padding: 2px 8px;
+          border-radius: 99px;
+        }
+        .db-mega-rail-link {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          padding: 8px 10px;
           border-radius: 10px;
+          text-decoration: none;
+          color: #1E293B;
+          background: rgba(255, 255, 255, 0.72);
+          border: 1px solid transparent;
+          transition: all 0.16s ease;
+        }
+        .db-mega-rail-link:hover {
+          background: #FFFFFF;
+          border-color: #CBD5E1;
+          color: #008754;
+          box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+          transform: translateX(2px);
+        }
+        .db-mega-rail-icon {
+          width: 30px;
+          height: 30px;
+          border-radius: 8px;
           display: flex;
           align-items: center;
           justify-content: center;
           flex-shrink: 0;
         }
-        .db-services-dropdown-title {
-          font-size: 14px;
-          font-weight: 800;
-          color: #0F172A;
-          line-height: 1.25;
-        }
-        .db-services-dropdown-item.is-active .db-services-dropdown-title {
+        .db-mega-rail-footer {
+          margin-top: 6px;
+          padding-top: 10px;
+          border-top: 1px solid #E2E8F0;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          text-decoration: none;
           color: #008754;
+          font-size: 12.5px;
+          font-weight: 800;
+          padding-left: 4px;
+          padding-right: 4px;
+          transition: color 0.16s ease;
         }
-        .db-services-dropdown-desc {
-          font-size: 11.5px;
-          font-weight: 500;
+        .db-mega-rail-footer:hover {
+          color: #006B42;
+        }
+        .db-mega-bottom-bar {
+          background: #FAFCFB;
+          border-top: 1px solid #EDF2F7;
+          padding: 11px 0;
+        }
+        .db-mega-bottom-inner {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 16px;
+          flex-wrap: wrap;
+        }
+        .db-mega-trust-note {
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          font-size: 12px;
+          font-weight: 600;
           color: #64748B;
-          line-height: 1.3;
-          margin-top: 1px;
+        }
+        .db-mega-quick-links {
+          display: inline-flex;
+          align-items: center;
+          gap: 18px;
+        }
+        .db-mega-quick-link {
+          font-size: 12.5px;
+          font-weight: 700;
+          color: #334155;
+          text-decoration: none;
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          transition: color 0.15s ease;
+        }
+        .db-mega-quick-link:hover {
+          color: #008754;
         }
 
         /* SERVICES ACCORDION (MOBILE DRAWER) */
@@ -1360,6 +1599,11 @@ function AppNavbar() {
                 <span>আমাদের সম্পর্কে</span>
               </Link>
 
+              <Link to="/packages" className="db-topbar-link">
+                <Sparkles size={14} strokeWidth={2.2} />
+                <span>প্যাকেজ ও মূল্য</span>
+              </Link>
+
               <Link to="/support" className="db-topbar-link">
                 <HelpCircle size={14} strokeWidth={2.2} />
                 <span>সহায়তা কেন্দ্র</span>
@@ -1615,37 +1859,6 @@ function AppNavbar() {
                             <ChevronDown size={15} strokeWidth={2.4} />
                           </span>
                         </button>
-
-                        {servicesMenuOpen && (
-                          <div className="db-services-dropdown-bridge" role="menu">
-                            <div className="db-services-dropdown-panel">
-                              {SERVICE_DROPDOWN_ITEMS.map(sub => {
-                                const subActive = isServiceItemActive(sub)
-                                return (
-                                  <Link
-                                    key={sub.path}
-                                    to={sub.path}
-                                    role="menuitem"
-                                    onClick={() => setServicesMenuOpen(false)}
-                                    className={`db-services-dropdown-item ${subActive ? 'is-active' : ''}`}
-                                  >
-                                    <div
-                                      className="db-services-dropdown-icon"
-                                      style={{ backgroundColor: sub.bg, color: sub.color }}
-                                    >
-                                      {sub.icon}
-                                    </div>
-                                    <div style={{ flex: 1, minWidth: 0 }}>
-                                      <div className="db-services-dropdown-title">{sub.label}</div>
-                                      <div className="db-services-dropdown-desc">{sub.desc}</div>
-                                    </div>
-                                    <ChevronRight size={14} color={subActive ? '#008754' : '#94A3B8'} />
-                                  </Link>
-                                )
-                              })}
-                            </div>
-                          </div>
-                        )}
                       </div>
                     )
                   }
@@ -1675,6 +1888,174 @@ function AppNavbar() {
               </Link>
             </div>
           </Container>
+
+          {/* GITHUB-STYLE FULL-WIDTH SERVICES MEGA MENU */}
+          {servicesMenuOpen && !(isSearchableListing && scrolled) && (
+            <div className="db-mega-shell" role="menu" aria-label="সেবাসমূহ মেগা মেনু">
+              <div
+                className="db-mega-backdrop"
+                onClick={() => setServicesMenuOpen(false)}
+                aria-hidden="true"
+              />
+              <div
+                ref={servicesMegaPanelRef}
+                className="db-mega-surface"
+                onMouseEnter={openServicesMenu}
+                onMouseLeave={scheduleCloseServicesMenu}
+              >
+                <Container>
+                  <div className="db-mega-grid">
+                    {/* Column 1: Emergency & Care Directory */}
+                    <div className="db-mega-col">
+                      <div className="db-mega-col-heading">
+                        <span className="db-mega-col-dot" />
+                        <span>জরুরি ও স্বাস্থ্য ডিরেক্টরি</span>
+                      </div>
+                      {MEGA_DIRECTORY_ITEMS.map(sub => {
+                        const subActive = isServiceItemActive(sub)
+                        return (
+                          <Link
+                            key={sub.path}
+                            to={sub.path}
+                            role="menuitem"
+                            onClick={() => setServicesMenuOpen(false)}
+                            className={`db-mega-item ${subActive ? 'is-active' : ''}`}
+                          >
+                            <div
+                              className="db-mega-icon"
+                              style={{ backgroundColor: sub.bg, color: sub.color }}
+                            >
+                              {sub.icon}
+                            </div>
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <div className="db-mega-title">{sub.label}</div>
+                              <div className="db-mega-desc">{sub.desc}</div>
+                            </div>
+                            <ChevronRight size={15} className="db-mega-arrow" />
+                          </Link>
+                        )
+                      })}
+                    </div>
+
+                    {/* Column 2: Digital Platform & Plans */}
+                    <div className="db-mega-col">
+                      <div className="db-mega-col-heading">
+                        <span className="db-mega-col-dot" style={{ background: '#0284C7' }} />
+                        <span>ডিজিটাল প্ল্যাটফর্ম ও প্ল্যান</span>
+                      </div>
+                      {MEGA_PLATFORM_ITEMS.map(sub => {
+                        const subActive = isServiceItemActive(sub)
+                        return (
+                          <Link
+                            key={sub.path}
+                            to={sub.path}
+                            role="menuitem"
+                            onClick={() => setServicesMenuOpen(false)}
+                            className={`db-mega-item ${subActive ? 'is-active' : ''}`}
+                          >
+                            <div
+                              className="db-mega-icon"
+                              style={{ backgroundColor: sub.bg, color: sub.color }}
+                            >
+                              {sub.icon}
+                            </div>
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <div className="db-mega-title">{sub.label}</div>
+                              <div className="db-mega-desc">{sub.desc}</div>
+                            </div>
+                            <ChevronRight size={15} className="db-mega-arrow" />
+                          </Link>
+                        )
+                      })}
+                    </div>
+
+                    {/* Column 3: Community Registration Highlight Rail */}
+                    <div className="db-mega-rail">
+                      <div className="db-mega-rail-title">
+                        <span>কমিউনিটিতে যুক্ত হোন</span>
+                        <span className="db-mega-rail-badge">ফ্রি নিবন্ধন</span>
+                      </div>
+                      {MEGA_COMMUNITY_LINKS.map(item => (
+                        <Link
+                          key={item.path}
+                          to={item.path}
+                          role="menuitem"
+                          onClick={() => setServicesMenuOpen(false)}
+                          className="db-mega-rail-link"
+                        >
+                          <div
+                            className="db-mega-rail-icon"
+                            style={{ backgroundColor: item.bg, color: item.color }}
+                          >
+                            {item.icon}
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ fontSize: 13.5, fontWeight: 800, lineHeight: 1.25 }}>
+                              {item.label}
+                            </div>
+                            <div style={{ fontSize: 11.5, color: '#64748B', fontWeight: 500, marginTop: 1 }}>
+                              {item.sub}
+                            </div>
+                          </div>
+                          <ChevronRight size={14} color="#94A3B8" style={{ flexShrink: 0 }} />
+                        </Link>
+                      ))}
+                      <Link
+                        to="/support"
+                        role="menuitem"
+                        onClick={() => setServicesMenuOpen(false)}
+                        className="db-mega-rail-footer"
+                      >
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          <HelpCircle size={15} />
+                          সহায়তা কেন্দ্র ও টিকেট ট্র্যাকিং
+                        </span>
+                        <ArrowRight size={14} />
+                      </Link>
+                    </div>
+                  </div>
+                </Container>
+
+                {/* Subtle Enterprise Bottom Utility Strip */}
+                <div className="db-mega-bottom-bar">
+                  <Container>
+                    <div className="db-mega-bottom-inner">
+                      <div className="db-mega-trust-note">
+                        <ShieldCheck size={15} color="#00B875" />
+                        <span>ডাক্তার বুকলেট — যাচাইকৃত ডিজিটাল স্বাস্থ্যসেবা নেটওয়ার্ক</span>
+                      </div>
+                      <div className="db-mega-quick-links">
+                        <Link
+                          to="/doctors"
+                          onClick={() => setServicesMenuOpen(false)}
+                          className="db-mega-quick-link"
+                        >
+                          <span>সকল ডাক্তার</span>
+                          <ArrowRight size={13} />
+                        </Link>
+                        <Link
+                          to="/hospitals"
+                          onClick={() => setServicesMenuOpen(false)}
+                          className="db-mega-quick-link"
+                        >
+                          <span>সকল হাসপাতাল</span>
+                          <ArrowRight size={13} />
+                        </Link>
+                        <Link
+                          to="/careers/agent"
+                          onClick={() => setServicesMenuOpen(false)}
+                          className="db-mega-quick-link"
+                        >
+                          <span>এজেন্ট হিসেবে যোগ দিন</span>
+                          <ArrowRight size={13} />
+                        </Link>
+                      </div>
+                    </div>
+                  </Container>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* MOBILE HEADER (<992px) */}
@@ -1852,6 +2233,10 @@ function AppNavbar() {
               <Link to="/about" onClick={closeMenu} className="mobile-drawer-sub-item">
                 <FileText size={16} color="#0284C7" />
                 <span>আমাদের সম্পর্কে</span>
+              </Link>
+              <Link to="/packages" onClick={closeMenu} className="mobile-drawer-sub-item">
+                <Sparkles size={16} color="#D97706" />
+                <span>প্যাকেজ ও মূল্য</span>
               </Link>
               <Link to="/support" onClick={closeMenu} className="mobile-drawer-sub-item">
                 <HelpCircle size={16} color="#D97706" />

@@ -2,7 +2,7 @@
 // Backend now returns standard Laravel paginator directly:
 // { data: [...], current_page, last_page, total, per_page, ... }
 
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, keepPreviousData } from '@tanstack/react-query'
 import { getHospitals } from '../api/hospitalApi'
 import { getErrorMessage } from '../utils/errorHelper'
 
@@ -17,8 +17,10 @@ function useInfiniteHospitals(filters = {}) {
     isError,
     error,
     refetch,
+    isPlaceholderData,
   } = useInfiniteQuery({
     queryKey: ['hospitals-infinite', filters],
+    placeholderData: keepPreviousData,
     queryFn: async ({ pageParam = 1 }) => {
       const res = await getHospitals({ ...filters, page: pageParam, per_page: 6 })
       const raw = res.data
@@ -59,8 +61,10 @@ function useInfiniteHospitals(filters = {}) {
   return {
     hospitals,
     total,
-    // Instant Back Navigation: only trigger full loading skeleton if no cached items exist
-    loading:      (isLoading || (isFetching && !isFetchingNextPage)) && hospitals.length === 0,
+    // Instant Back Navigation & Smooth Filter Transitions:
+    // keepPreviousData prevents jarring skeleton flash when changing/clearing filters
+    loading:      isLoading && hospitals.length === 0,
+    isUpdating:   isFetching && !isFetchingNextPage && (isPlaceholderData || hospitals.length > 0),
     isBackgroundFetching: isFetching && !isFetchingNextPage && hospitals.length > 0,
     fetchingNext: isFetchingNextPage,
     hasMore:      hasNextPage,

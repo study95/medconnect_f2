@@ -2,11 +2,12 @@
 // Uses useInfiniteQuery to auto-fetch next pages as user scrolls.
 // Per-page is fixed at 6.
 
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, keepPreviousData } from '@tanstack/react-query'
 import { getDoctors } from '../api/doctorApi'
 import { getErrorMessage } from '../utils/errorHelper'
 
-function useInfiniteDoctors(filters = {}) {
+function useInfiniteDoctors(filters = {}, options = {}) {
+  const { enabled = true } = options
   const {
     data,
     isLoading,
@@ -17,10 +18,13 @@ function useInfiniteDoctors(filters = {}) {
     isError,
     error,
     refetch,
+    isPlaceholderData,
   } = useInfiniteQuery({
     queryKey: ['doctors-infinite', filters],
+    enabled,
+    placeholderData: keepPreviousData,
     queryFn: async ({ pageParam = 1 }) => {
-      const res = await getDoctors({ ...filters, page: pageParam, per_page: 6 })
+      const res = await getDoctors({ ...filters, page: pageParam, per_page: 12 })
       const raw = res.data
 
       // Handle both paginated and non-paginated responses
@@ -56,8 +60,10 @@ function useInfiniteDoctors(filters = {}) {
   return {
     doctors,
     total,
-    // Instant Back Navigation: only trigger full loading skeleton if no cached items exist
-    loading: (isLoading || (isFetching && !isFetchingNextPage)) && doctors.length === 0,
+    // Instant Back Navigation & Smooth Filter Transitions:
+    // keepPreviousData prevents jarring skeleton flash when changing/clearing filters
+    loading: isLoading && doctors.length === 0,
+    isUpdating: isFetching && !isFetchingNextPage && (isPlaceholderData || doctors.length > 0),
     isBackgroundFetching: isFetching && !isFetchingNextPage && doctors.length > 0,
     fetchingNext: isFetchingNextPage,
     hasMore: hasNextPage,

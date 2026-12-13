@@ -7,6 +7,7 @@
 
 import React from 'react'
 import ReactDOM from 'react-dom/client'
+import './i18n'
 
 // Bootstrap CSS — must be imported before your own CSS
 // so your custom styles can override Bootstrap if needed

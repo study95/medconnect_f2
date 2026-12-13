@@ -33,6 +33,7 @@ export const updateSpecialty = (id, data) => axiosInstance.put(`/specialties/${i
 export const deleteSpecialty = (id) => axiosInstance.delete(`/specialties/${id}`)
 export const approveSpecialty = (id) => axiosInstance.post(`/specialties/${id}/approve`)
 export const rejectSpecialty = (id, data) => axiosInstance.post(`/specialties/${id}/reject`, data)
+export const seedBangladeshSpecialties = () => axiosInstance.post('/specialties/seed-bangladesh')
 
 // ===== DIVISIONS =====
 export const getDivisions = () => axiosInstance.get('/divisions')

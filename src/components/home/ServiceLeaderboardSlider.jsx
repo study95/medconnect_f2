@@ -136,7 +136,7 @@ export default function ServiceLeaderboardSlider() {
 
   return (
     <section className="service-leaderboard-section" style={{ padding: '24px 0 28px', position: 'relative', overflow: 'hidden' }}>
-      <Container fluid className="px-2 px-md-4">
+      <Container fluid className="px-2 px-md-4" style={{ maxWidth: 'var(--site-max-width, 1380px)', margin: '0 auto' }}>
         
         {/* Section Header with "MOST POPULAR / সর্বাধিক পঠিত" Badge */}
         <div style={{ padding: '0 16px', marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '12px' }}>

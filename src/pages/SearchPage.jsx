@@ -384,7 +384,7 @@ export default function SearchPage() {
                 <Row className="g-4">
                   {hospitals.map((hosp) => (
                     <Col key={hosp.id} xs={12} sm={6} md={4}>
-                      <HospitalCard hospital={hosp} />
+                      <HospitalCard hospital={hosp} viewMode="grid" />
                     </Col>
                   ))}
                 </Row>
@@ -409,7 +409,7 @@ export default function SearchPage() {
           <Row className="g-4">
             {hospitals.map((hosp) => (
               <Col key={hosp.id} xs={12} sm={6} md={4} lg={4}>
-                <HospitalCard hospital={hosp} />
+                <HospitalCard hospital={hosp} viewMode="grid" />
               </Col>
             ))}
           </Row>

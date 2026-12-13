@@ -661,9 +661,11 @@ function UnifiedSpecialtyTab({
   const filtered = activeSpecialtiesList.filter(s => {
     if (!specQuery.trim()) return true
     const q = specQuery.trim().toLowerCase()
+    const slugQ = q.replace(/\s+/g, '-')
     const bn = (s.name_bn || s.title_bn || s.name || '').toLowerCase()
     const en = (s.name_en || s.title_en || s.name || '').toLowerCase()
-    return bn.includes(q) || en.includes(q)
+    const slug = (s.slug || '').toLowerCase()
+    return bn.includes(q) || en.includes(q) || slug.includes(q) || slug.includes(slugQ) || slug.replace(/-/g, ' ').includes(q)
   })
 
   return (
@@ -843,9 +845,40 @@ const HOME_SEARCH_PHRASES_MOBILE = [
   'ডাক্তার বা হাসপাতাল খুঁজুন...'
 ]
 
+const HERO_ROTATING_HEADLINES = [
+  { prefix: '', highlight: 'ডাক্তার অ্যাপয়েন্টমেন্ট', suffix: ' এখন', color: '#0F172A' },
+  { prefix: 'জরুরি ', highlight: 'ব্লাড ডোনার', suffix: ' খোঁজা এখন', color: '#BE123C' },
+  { prefix: 'নিকটস্থ ', highlight: 'ফার্মেসি', suffix: ' খোঁজা এখন', color: '#0F766E' },
+  { prefix: 'জরুরি ', highlight: 'অ্যাম্বুলেন্স সেবা', suffix: ' এখন', color: '#1D4ED8' },
+  { prefix: '', highlight: 'হাসপাতাল ও চেম্বার', suffix: ' খোঁজা এখন', color: '#3730A3' },
+]
+
 // ── Main Hero Section ───────────────────────────────────────────────
-const HeroSection = memo(function HeroSection({ stats: propStats }) {
+const HeroSection = memo(function HeroSection() {
   const navigate = useNavigate()
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 767px)').matches : false
+  )
+  const [activeHeadlineIdx, setActiveHeadlineIdx] = useState(0)
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const mq = window.matchMedia('(max-width: 767px)')
+    const onChange = (e) => setIsMobileViewport(e.matches)
+    setIsMobileViewport(mq.matches)
+    if (mq.addEventListener) {
+      mq.addEventListener('change', onChange)
+      return () => mq.removeEventListener('change', onChange)
+    }
+    mq.addListener(onChange)
+    return () => mq.removeListener(onChange)
+  }, [])
+  useEffect(() => {
+    if (isMobileViewport) return
+    const timer = setInterval(() => {
+      setActiveHeadlineIdx((prev) => (prev + 1) % HERO_ROTATING_HEADLINES.length)
+    }, 3200)
+    return () => clearInterval(timer)
+  }, [isMobileViewport])
   const animatedPlaceholder = useTypewriter(HOME_SEARCH_PHRASES_MOBILE, 70, 35, 1800)
   const [cms, setCms] = useState(getContent())
   useEffect(() => {
@@ -1797,25 +1830,26 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
     setShowVoiceModal(true)
   }
 
-  // Fetch specialties — uses same cache key as useSpecialties() hook
-  // → If useSpecialties() already fetched on this page, this is instant (cache hit)
+  // Fetch specialties only on mobile hero or when filter modal is open
   const specialtiesQuery = useQuery({
     queryKey: ['specialties'],
     queryFn: async () => {
       const res = await getSpecialties()
       return res.data?.data || res.data || []
     },
+    enabled: isMobileViewport || showUnifiedModal,
     staleTime: 2 * 60 * 1000
   })
   const specialties = specialtiesQuery.data || []
 
-  // Fetch hospitals for filter popup
+  // Fetch hospitals only when filter popup is actually opened
   const hospitalsQuery = useQuery({
     queryKey: ['hospitals-hero-list'],
     queryFn: async () => {
       const res = await getHospitals({ per_page: 50 })
       return res.data?.data || res.data || []
     },
+    enabled: showUnifiedModal,
     staleTime: 2 * 60 * 1000
   })
   const hospitals = hospitalsQuery.data || []
@@ -1839,7 +1873,7 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
 
   const { isDoctorFavorite, toggleFavoriteDoctor } = useFavorites()
 
-  // Fetch today's doctors — uses same cache key as TodayDoctorsSection
+  // Fetch today's doctors only on mobile viewport (desktop hero does not render it)
   const todayDoctorsQuery = useQuery({
     queryKey: ['home-today-doctors'],
     queryFn: async () => {
@@ -1847,6 +1881,7 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
       const raw = res.data?.data || res.data || []
       return Array.isArray(raw) ? raw : []
     },
+    enabled: isMobileViewport,
     staleTime: 5 * 60 * 1000
   })
   const todayDoctors = todayDoctorsQuery.data || []
@@ -2264,9 +2299,11 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
   const filteredPopupSpecialties = activeSpecialtiesList.filter(s => {
     if (!specialtySearchQuery.trim()) return true
     const q = specialtySearchQuery.trim().toLowerCase()
+    const slugQ = q.replace(/\s+/g, '-')
     const bn = (s.name_bn || s.title_bn || s.name || '').toLowerCase()
     const en = (s.name_en || s.title_en || s.name || '').toLowerCase()
-    return bn.includes(q) || en.includes(q)
+    const slug = (s.slug || '').toLowerCase()
+    return bn.includes(q) || en.includes(q) || slug.includes(q) || slug.includes(slugQ) || slug.replace(/-/g, ' ').includes(q)
   })
 
   // Handle specialty click: filter doctors and close popup
@@ -2337,13 +2374,18 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
 
   const handleScrollDown = () => {
     const heroSec = document.querySelector('.hero-section-main')
-    if (heroSec) {
-      // Once scrolled (> 20px), fixed header height is 102px (36px topbar + 66px main header)
-      const scrolledFixedHeaderHeight = 102
-      // If currently at top (scrollY <= 20), --header-height is 102px and will shrink to 66px (-36px) on scroll
-      const headerVarShrink = 0
-      const exactSliderSectionTop = heroSec.offsetTop + heroSec.offsetHeight - headerVarShrink
-      const targetTop = exactSliderSectionTop - scrolledFixedHeaderHeight
+    const nextSec = document.querySelector('.image-banner-slider-section') || heroSec?.nextElementSibling
+    const fixedHeader = document.querySelector('header.fixed-top')
+    const siteZoom = parseFloat(getComputedStyle(document.documentElement).zoom) || 1
+    const headerVisualHeight = fixedHeader
+      ? fixedHeader.getBoundingClientRect().height
+      : 102 * siteZoom
+
+    if (nextSec) {
+      const targetTop = window.scrollY + nextSec.getBoundingClientRect().top - headerVisualHeight
+      window.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' })
+    } else if (heroSec) {
+      const targetTop = window.scrollY + heroSec.getBoundingClientRect().bottom - headerVisualHeight
       window.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' })
     } else {
       window.scrollBy({ top: window.innerHeight * 0.85, behavior: 'smooth' })
@@ -2358,16 +2400,6 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
   ]
 
   const heroBgImage = hero.bg_image_url || '/images/city_hero_bg.jpg'
-
-  const exactDoctorsBn =
-    propStats?.total_doctors !== undefined && propStats?.total_doctors !== null
-      ? toBnNumber(Number(propStats.total_doctors).toLocaleString('en-US'))
-      : null
-
-  const exactHospitalsBn =
-    propStats?.total_hospitals !== undefined && propStats?.total_hospitals !== null
-      ? toBnNumber(Number(propStats.total_hospitals).toLocaleString('en-US'))
-      : null
 
   return (
     <section
@@ -2447,145 +2479,27 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
 
       {/* DESKTOP HERO VIEW (>= 992px) — Dynamic Light Healthcare Style */}
       <div className="hero-desktop-wrapper">
-        {/* Background Texture, Animated Healthcare 3D Illustrations & Subtle Wave Layer */}
+        {/* Background Texture, Calm Symmetrical Ambient Icons & Subtle Wave Layer */}
         <div className="sz-hero-decor-layer" aria-hidden="true">
           <div className="sz-dot-matrix-overlay" />
 
-          {/* Healthcare-Themed Animated Background Illustrations */}
+          {/* 2 Serene Frosted-Glass Healthcare Orbs (Diagonal Symmetry, Zero Overlap) */}
           <div className="sz-hero-shapes-layer">
-            {/* Top-Left: 3D Emerald-Teal Medical Shield with Cross */}
-            <svg
-              className="sz-shape sz-shape-med-shield"
-              viewBox="0 0 140 140"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <defs>
-                <linearGradient id="szMedShieldGrad" x1="15%" y1="10%" x2="85%" y2="92%">
-                  <stop offset="0%" stopColor="#34D399" />
-                  <stop offset="55%" stopColor="#059669" />
-                  <stop offset="100%" stopColor="#0D9488" />
-                </linearGradient>
-                <linearGradient id="szMedShieldShine" x1="20%" y1="5%" x2="70%" y2="65%">
-                  <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.45" />
-                  <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
-                </linearGradient>
-              </defs>
-              <path
-                d="M70 14L118 32V68C118 98 97.5 120.5 70 128C42.5 120.5 22 98 22 68V32L70 14Z"
-                fill="url(#szMedShieldGrad)"
-                stroke="rgba(255,255,255,0.85)"
-                strokeWidth="2.5"
-              />
-              <path
-                d="M70 18L113 34.5V67C113 93.5 94.8 113.5 70 121C45.2 113.5 27 93.5 27 67V34.5L70 18Z"
-                fill="url(#szMedShieldShine)"
-              />
-              <rect x="61" y="45" width="18" height="48" rx="6" fill="#FFFFFF" opacity="0.95" />
-              <rect x="46" y="60" width="48" height="18" rx="6" fill="#FFFFFF" opacity="0.95" />
-            </svg>
-
-            {/* Top-Right: 3D Rose-Coral Heart with Live ECG Pulse */}
-            <svg
-              className="sz-shape sz-shape-heart-ecg"
-              viewBox="0 0 140 140"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <defs>
-                <linearGradient id="szHeartGrad" x1="15%" y1="12%" x2="88%" y2="88%">
-                  <stop offset="0%" stopColor="#FDA4AF" />
-                  <stop offset="48%" stopColor="#FB7185" />
-                  <stop offset="100%" stopColor="#E11D48" />
-                </linearGradient>
-              </defs>
-              <path
-                d="M70 120C70 120 20 88.5 20 52.5C20 35.5 33.5 22 49.5 22C59.2 22 66.8 27 70 33.8C73.2 27 80.8 22 90.5 22C106.5 22 120 35.5 120 52.5C120 88.5 70 120 70 120Z"
-                fill="url(#szHeartGrad)"
-                stroke="rgba(255,255,255,0.85)"
-                strokeWidth="2.4"
-              />
-              <path
-                d="M36 66H52L59 50L68 82L76 58L82 66H104"
-                stroke="#FFFFFF"
-                strokeWidth="4.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-
-            {/* Bottom-Right: 3D Sky-Teal Appointment Calendar Card with Checkmark */}
-            <svg
-              className="sz-shape sz-shape-calendar-card"
-              viewBox="0 0 140 140"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <defs>
-                <linearGradient id="szCalBodyGrad" x1="10%" y1="15%" x2="90%" y2="95%">
-                  <stop offset="0%" stopColor="#38BDF8" />
-                  <stop offset="55%" stopColor="#0284C7" />
-                  <stop offset="100%" stopColor="#0D9488" />
-                </linearGradient>
-              </defs>
-              <rect
-                x="20"
-                y="30"
-                width="100"
-                height="92"
-                rx="22"
-                fill="url(#szCalBodyGrad)"
-                stroke="rgba(255,255,255,0.85)"
-                strokeWidth="2.5"
-              />
-              <path
-                d="M22 52C22 41 31 32 42 32H98C109 32 118 41 118 52V58H22V52Z"
-                fill="rgba(255,255,255,0.22)"
-              />
-              <rect x="44" y="18" width="11" height="24" rx="5.5" fill="#E0F2FE" stroke="#0284C7" strokeWidth="2" />
-              <rect x="85" y="18" width="11" height="24" rx="5.5" fill="#E0F2FE" stroke="#0284C7" strokeWidth="2" />
-              <circle cx="70" cy="88" r="21" fill="rgba(255,255,255,0.95)" />
-              <path
-                d="M60 88.5L66.8 95.2L80.5 81.5"
-                stroke="#059669"
-                strokeWidth="4.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-
-            {/* 3 Subtle Healthcare Micro-Accents (Medical Plus & Mini Heart) */}
-            <div className="sz-mini-accent sz-accent-plus-left">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                <rect x="9.5" y="3" width="5" height="18" rx="2.5" />
-                <rect x="3" y="9.5" width="18" height="5" rx="2.5" />
+            {/* Top-Right Soft Frosted Heart-Pulse Orb */}
+            <div className="sz-glass-orb sz-orb-tr">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F43F5E" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572" fill="rgba(244, 63, 94, 0.10)" />
+                <path d="M7 12h2.2l1.4 -2.8l2 5.4l1.4 -2.6h2.2" />
               </svg>
             </div>
-            <div className="sz-mini-accent sz-accent-heart-right">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 21s-7-4.5-9.2-8.5C1.2 9.4 2.8 5.5 6.5 5.1c2.1-.2 3.9.9 5.5 2.8 1.6-1.9 3.4-3 5.5-2.8 3.7.4 5.3 4.3 3.7 7.4C19 16.5 12 21 12 21z" />
-              </svg>
-            </div>
-            <div className="sz-mini-accent sz-accent-plus-bottom">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                <rect x="9.5" y="3" width="5" height="18" rx="2.5" />
-                <rect x="3" y="9.5" width="18" height="5" rx="2.5" />
-              </svg>
-            </div>
-          </div>
 
-          {/* 2 Inner Floating Frosted-Glass Feature Badges (Wide Desktop >= 1360px) */}
-          <div className="sz-inner-badge-wrap sz-inner-left">
-            <div className="sz-inner-badge sz-inner-emerald">
-              <IconShieldCheck size={15} stroke={2.4} />
-              <span>১০০% বিএমডিসি ভেরিফাইড</span>
-            </div>
-          </div>
-
-          <div className="sz-inner-badge-wrap sz-inner-right">
-            <div className="sz-inner-badge sz-inner-sky">
-              <IconActivity size={15} stroke={2.4} />
-              <span>রিয়েল-টাইম কিউ আপডেট</span>
+            {/* Bottom-Left Soft Frosted Medical-Shield Orb */}
+            <div className="sz-glass-orb sz-orb-bl">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 3l7.5 3v5.5c0 4.8 -3.2 8.4 -7.5 9.5c-4.3 -1.1 -7.5 -4.7 -7.5 -9.5V6L12 3z" fill="rgba(16, 185, 129, 0.10)" />
+                <path d="M12 8.5v7" />
+                <path d="M8.5 12h7" />
+              </svg>
             </div>
           </div>
 
@@ -2598,9 +2512,9 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
           >
             <defs>
               <linearGradient id="szWaveGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#10B981" stopOpacity="0.34" />
-                <stop offset="50%" stopColor="#06B6D4" stopOpacity="0.30" />
-                <stop offset="100%" stopColor="#F43F5E" stopOpacity="0.24" />
+                <stop offset="0%" stopColor="#10B981" stopOpacity="0.22" />
+                <stop offset="50%" stopColor="#06B6D4" stopOpacity="0.18" />
+                <stop offset="100%" stopColor="#10B981" stopOpacity="0.14" />
               </linearGradient>
             </defs>
             <path
@@ -2610,60 +2524,29 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
           </svg>
         </div>
 
-        {/* 4 Compact Interactive Floating Pastel Pills (Exact Counts, Razor-Sharp Text) */}
+        {/* 2 Balanced Calm Frosted-Glass Floating Pills (Diagonal Symmetry, Zero Clutter) */}
         <div className="sz-float-layer">
           <div className="sz-float-motion-wrap sz-float-tl">
             <div
-              className="sz-float-badge sz-pill-emerald"
+              className="sz-float-badge sz-pill-calm-emerald"
               onClick={() => navigate('/doctors')}
-              title="বিশেষজ্ঞ ডাক্তার দেখুন"
+              title="যাচাইকৃত বিশেষজ্ঞ ডাক্তার দেখুন"
             >
               <span className="sz-float-pill-icon sz-icon-emerald">
-                <IconUserCheck size={16} stroke={2.4} />
+                <IconShieldCheck size={16} stroke={2.2} />
               </span>
-              <span className="sz-float-pill-label">
-                {exactDoctorsBn !== null ? `${exactDoctorsBn} জন বিশেষজ্ঞ ডাক্তার` : 'বিশেষজ্ঞ ডাক্তার'}
-              </span>
-            </div>
-          </div>
-
-          <div className="sz-float-motion-wrap sz-float-bl">
-            <div
-              className="sz-float-badge sz-pill-amber"
-              onClick={() => navigate('/hospitals')}
-              title="হাসপাতাল ও চেম্বার দেখুন"
-            >
-              <span className="sz-float-pill-icon sz-icon-amber">
-                <IconBuildingHospital size={16} stroke={2.4} />
-              </span>
-              <span className="sz-float-pill-label">
-                {exactHospitalsBn !== null ? `${exactHospitalsBn}টি শীর্ষ হাসপাতাল ও চেম্বার` : 'শীর্ষ হাসপাতাল ও চেম্বার'}
-              </span>
-            </div>
-          </div>
-
-          <div className="sz-float-motion-wrap sz-float-tr">
-            <div
-              className="sz-float-badge sz-pill-rose"
-              onClick={() => setShowLiveSerialModal(true)}
-              title="লাইভ সিরিয়াল ট্র্যাক করুন"
-            >
-              <span className="sz-float-pill-icon sz-icon-rose">
-                <IconBroadcast size={16} stroke={2.4} />
-              </span>
-              <span className="sz-float-pill-label">লাইভ সিরিয়াল ট্র্যাকিং</span>
-              <span className="sz-live-inline-dot" />
+              <span className="sz-float-pill-label">১০০% বিএমডিসি ভেরিফাইড</span>
             </div>
           </div>
 
           <div className="sz-float-motion-wrap sz-float-br">
             <div
-              className="sz-float-badge sz-pill-sky"
+              className="sz-float-badge sz-pill-calm-sky"
               onClick={() => navigate('/quick-appointment')}
               title="দ্রুত অ্যাপয়েন্টমেন্ট নিন"
             >
               <span className="sz-float-pill-icon sz-icon-sky">
-                <IconClock size={16} stroke={2.4} />
+                <IconClock size={16} stroke={2.2} />
               </span>
               <span className="sz-float-pill-label">৩০ সেকেন্ডে দ্রুত বুকিং</span>
             </div>
@@ -2704,9 +2587,34 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
                 </div>
               </div>
 
-              {/* Bold Display Headline with Curved Brush Swoosh (Style 1) */}
+              {/* Bold Display Headline with Rotating Services & Curved Brush Swoosh */}
               <h1 className="sz-hero-h1">
-                <span className="sz-hero-main-line">ডাক্তার অ্যাপয়েন্টমেন্ট এখন</span>{' '}
+                <span className="sz-hero-rotator-window" aria-live="polite">
+                  {HERO_ROTATING_HEADLINES.map((item, idx) => {
+                    const prevIdx =
+                      (activeHeadlineIdx - 1 + HERO_ROTATING_HEADLINES.length) %
+                      HERO_ROTATING_HEADLINES.length
+                    const stateClass =
+                      idx === activeHeadlineIdx
+                        ? 'is-active'
+                        : idx === prevIdx
+                          ? 'is-prev'
+                          : 'is-next'
+                    return (
+                      <span
+                        key={item.highlight}
+                        className={`sz-hero-main-line sz-hero-rotator-item ${stateClass}`}
+                        aria-hidden={idx !== activeHeadlineIdx}
+                      >
+                        <span>
+                          {item.prefix}
+                          <span style={{ color: item.color }}>{item.highlight}</span>
+                          {item.suffix}
+                        </span>
+                      </span>
+                    )
+                  })}
+                </span>
                 <span className="sz-hero-highlight-box">
                   <span className="sz-hero-highlight-text">আরো সহজ ও দ্রুত</span>
                   <svg
@@ -2786,7 +2694,7 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
                     <circle cx="12" cy="12" r="10" />
                     <path d="m9 12 2 2 4-4" />
                   </svg>
-                  {exactDoctorsBn !== null ? `${exactDoctorsBn} জন বিশেষজ্ঞ ডাক্তার` : 'যাচাইকৃত বিশেষজ্ঞ ডাক্তার'}
+                  যাচাইকৃত বিশেষজ্ঞ ডাক্তার
                 </span>
 
                 <span className="sz-trust-pill sz-trust-pill-sky">
@@ -2865,7 +2773,7 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
                       alt={slide.alt || 'Doctor Booklet Banner'}
                       className={`hero-mobile-banner-img ${isLoaded ? 'is-loaded' : ''}`}
                       loading={idx === 0 ? 'eager' : 'lazy'}
-                      fetchPriority={idx === 0 ? 'high' : 'auto'}
+                      fetchpriority={idx === 0 ? 'high' : 'auto'}
                       decoding="async"
                       draggable={false}
                       onLoad={() => setBannerLoadedMap(prev => ({ ...prev, [key]: true }))}
@@ -3142,7 +3050,7 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
                         {meta.icon}
                       </div>
                       <span className="hero-mobile-spec-label" title={meta.name}>
-                        {meta.name}
+                        {cleanSpecialtyName(spec.name_bn || spec.name || meta.name)}
                       </span>
                     </button>
                   )
@@ -3202,7 +3110,7 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
                     const isFav = isDoctorFavorite(doc.id)
                     const photo = doc.photo || doc.photo_url || doc.image || doc.avatar || doc.profile_image
                     const docImg = photo ? getMediaUrl(photo) : '/images/default-doctor.png'
-                    const docName = doc.name_bn || doc.name || doc.doctor_name || 'ডা. বিশেষজ্ঞ'
+                    const docName = doc.name || doc.doctor_name || doc.name_bn || 'Specialist Doctor'
                     const specialty = getDoctorSpecialtyTitle(doc)
                     const hospital = getDoctorHospitalTitle(doc)
                     const rating = getDoctorRating(doc)
@@ -4766,87 +4674,44 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
           z-index: 20;
         }
 
-        /* Animated Healthcare 3D Vector Illustrations */
-        .sz-shape {
+        /* Serene Frosted-Glass Healthcare Orbs (Eye-Soothing Diagonal Balance) */
+        .sz-glass-orb {
           position: absolute;
+          width: 54px;
+          height: 54px;
+          border-radius: 17px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
           pointer-events: none;
+          background: rgba(255, 255, 255, 0.78);
+          backdrop-filter: blur(10px);
+          -webkit-backdrop-filter: blur(10px);
+          box-shadow: 0 10px 28px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
         }
 
-        .sz-shape-med-shield {
-          top: 2%;
-          left: 4.2%;
-          width: 106px;
-          height: 106px;
-          opacity: 0.86;
-          filter: drop-shadow(0 12px 22px rgba(5, 150, 105, 0.22));
-          animation: szShapeShield 7.2s ease-in-out infinite;
+        .sz-orb-tr {
+          top: 20%;
+          right: 8.5%;
+          border: 1px solid rgba(244, 63, 94, 0.16);
+          animation: szCalmDriftB 7.2s ease-in-out infinite;
         }
 
-        .sz-shape-heart-ecg {
-          top: 3%;
-          right: 4.8%;
-          width: 108px;
-          height: 108px;
-          opacity: 0.84;
-          filter: drop-shadow(0 12px 22px rgba(244, 63, 94, 0.22));
-          animation: szShapeHeart 6.4s ease-in-out infinite;
+        .sz-orb-bl {
+          bottom: 22%;
+          left: 8.5%;
+          border: 1px solid rgba(16, 185, 129, 0.18);
+          animation: szCalmDriftA 6.8s ease-in-out infinite;
         }
 
-        .sz-shape-calendar-card {
-          bottom: 10%;
-          right: 4.8%;
-          width: 102px;
-          height: 102px;
-          opacity: 0.86;
-          filter: drop-shadow(0 12px 22px rgba(2, 132, 199, 0.22));
-          animation: szShapeCalendar 7s ease-in-out infinite;
+        @keyframes szCalmDriftA {
+          0%, 100% { transform: translateY(0px); }
+          50% { transform: translateY(-7px); }
         }
 
-        @keyframes szShapeShield {
-          0%, 100% { transform: translateY(0px) rotate(-4deg); }
-          50% { transform: translateY(-14px) rotate(4deg); }
-        }
-
-        @keyframes szShapeHeart {
-          0%, 100% { transform: translateY(0px) scale(1); }
-          50% { transform: translateY(12px) scale(1.05); }
-        }
-
-        @keyframes szShapeCalendar {
-          0%, 100% { transform: translateY(0px) rotate(3deg); }
-          50% { transform: translateY(-11px) rotate(-3deg); }
-        }
-
-        /* 3 Subtle Healthcare Micro-Accents */
-        .sz-mini-accent {
-          position: absolute;
-          pointer-events: none;
-        }
-
-        .sz-accent-plus-left {
-          top: 18%;
-          left: 22.5%;
-          color: #10B981;
-          animation: szAccentPulse 4.2s ease-in-out infinite;
-        }
-
-        .sz-accent-heart-right {
-          top: 22%;
-          right: 21.5%;
-          color: #FB7185;
-          animation: szAccentPulse 3.8s ease-in-out -1.2s infinite;
-        }
-
-        .sz-accent-plus-bottom {
-          bottom: 24%;
-          right: 20.5%;
-          color: #0EA5E9;
-          animation: szAccentPulse 4.6s ease-in-out -2.1s infinite;
-        }
-
-        @keyframes szAccentPulse {
-          0%, 100% { transform: scale(0.92); opacity: 0.52; }
-          50% { transform: scale(1.18); opacity: 0.92; }
+        @keyframes szCalmDriftB {
+          0%, 100% { transform: translateY(0px); }
+          50% { transform: translateY(7px); }
         }
 
         /* Subtle Bottom Pastel Wave */
@@ -4856,65 +4721,12 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
           right: 0;
           bottom: 0;
           width: 100%;
-          height: 72px;
+          height: 68px;
           pointer-events: none;
-          opacity: 0.55;
+          opacity: 0.48;
         }
 
-        /* Inner Floating Frosted-Glass Feature Mini-Badges (Crisp Vertical Drift Only) */
-        .sz-inner-badge-wrap {
-          position: absolute;
-          z-index: 6;
-          pointer-events: none;
-        }
-
-        .sz-inner-left {
-          top: 28%;
-          left: 11%;
-          animation: szCrispFloatA 5.2s ease-in-out infinite;
-        }
-
-        .sz-inner-right {
-          top: 33%;
-          right: 10.5%;
-          animation: szCrispFloatB 5.8s ease-in-out infinite;
-        }
-
-        .sz-inner-badge {
-          display: inline-flex;
-          align-items: center;
-          gap: 7px;
-          padding: 6px 13px;
-          border-radius: 12px;
-          background: rgba(255, 255, 255, 0.92);
-          font-family: 'Hind Siliguri', sans-serif;
-          font-size: 12px;
-          font-weight: 700;
-          box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
-          white-space: nowrap;
-        }
-
-        .sz-inner-emerald {
-          color: #047857;
-          border: 1px solid #D1FAE5;
-        }
-
-        .sz-inner-sky {
-          color: #0369A1;
-          border: 1px solid #BAE6FD;
-        }
-
-        @keyframes szCrispFloatA {
-          0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(-10px); }
-        }
-
-        @keyframes szCrispFloatB {
-          0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(10px); }
-        }
-
-        /* 4 Compact Interactive Floating Pastel Pills (Crisp Text, Zero Blur) */
+        /* 2 Calm Frosted-Glass Floating Pills (Symmetrical, Crisp, Zero Clutter) */
         .sz-float-motion-wrap {
           position: absolute;
           pointer-events: auto;
@@ -4924,23 +4736,45 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
           display: inline-flex;
           align-items: center;
           gap: 9px;
-          padding: 8px 15px 8px 10px;
-          border-radius: 15px;
+          padding: 7px 15px 7px 8px;
+          border-radius: 999px;
           cursor: pointer;
           font-family: 'Hind Siliguri', sans-serif;
-          transition: transform 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease;
+          background: rgba(255, 255, 255, 0.88);
+          backdrop-filter: blur(10px);
+          -webkit-backdrop-filter: blur(10px);
+          box-shadow: 0 8px 24px rgba(15, 23, 42, 0.055), 0 1px 3px rgba(15, 23, 42, 0.03);
+          transition: transform 0.24s ease, box-shadow 0.24s ease, border-color 0.24s ease, background-color 0.24s ease;
           white-space: nowrap;
           user-select: none;
         }
 
         .sz-float-badge:hover {
-          transform: translateY(-4px);
+          transform: translateY(-3px);
+          background: #FFFFFF;
+          box-shadow: 0 12px 28px rgba(15, 23, 42, 0.085);
+        }
+
+        .sz-pill-calm-emerald {
+          border: 1px solid rgba(16, 185, 129, 0.20);
+          color: #1E293B;
+        }
+        .sz-pill-calm-emerald:hover {
+          border-color: rgba(16, 185, 129, 0.42);
+        }
+
+        .sz-pill-calm-sky {
+          border: 1px solid rgba(14, 165, 233, 0.20);
+          color: #1E293B;
+        }
+        .sz-pill-calm-sky:hover {
+          border-color: rgba(14, 165, 233, 0.42);
         }
 
         .sz-float-pill-icon {
-          width: 28px;
-          height: 28px;
-          border-radius: 9px;
+          width: 30px;
+          height: 30px;
+          border-radius: 999px;
           display: inline-flex;
           align-items: center;
           justify-content: center;
@@ -4953,114 +4787,45 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
         }
 
         .sz-float-pill-label {
-          font-size: 12.5px;
-          font-weight: 800;
+          font-size: 12.8px;
+          font-weight: 600;
+          color: #334155;
           letter-spacing: -0.01em;
         }
 
-        .sz-pill-emerald {
-          background: rgba(236, 253, 245, 0.96);
-          color: #065F46;
-          border: 1px solid #A7F3D0;
-          box-shadow: 0 10px 26px rgba(16, 185, 129, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04);
-        }
-        .sz-pill-emerald:hover {
-          background: #FFFFFF;
-          box-shadow: 0 14px 32px rgba(16, 185, 129, 0.22);
-        }
         .sz-icon-emerald {
-          background: #D1FAE5;
+          background: #ECFDF5;
           color: #059669;
         }
 
-        .sz-pill-amber {
-          background: rgba(255, 251, 235, 0.96);
-          color: #92400E;
-          border: 1px solid #FDE68A;
-          box-shadow: 0 10px 26px rgba(245, 158, 11, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04);
-        }
-        .sz-pill-amber:hover {
-          background: #FFFFFF;
-          box-shadow: 0 14px 32px rgba(245, 158, 11, 0.22);
-        }
-        .sz-icon-amber {
-          background: #FEF3C7;
-          color: #D97706;
-        }
-
-        .sz-pill-rose {
-          background: rgba(255, 241, 242, 0.96);
-          color: #9F1239;
-          border: 1px solid #FECDD3;
-          box-shadow: 0 10px 26px rgba(244, 63, 94, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04);
-        }
-        .sz-pill-rose:hover {
-          background: #FFFFFF;
-          box-shadow: 0 14px 32px rgba(244, 63, 94, 0.22);
-        }
-        .sz-icon-rose {
-          background: #FFE4E6;
-          color: #E11D48;
-        }
-
-        .sz-pill-sky {
-          background: rgba(240, 249, 255, 0.96);
-          color: #075985;
-          border: 1px solid #BAE6FD;
-          box-shadow: 0 10px 26px rgba(14, 165, 233, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04);
-        }
-        .sz-pill-sky:hover {
-          background: #FFFFFF;
-          box-shadow: 0 14px 32px rgba(14, 165, 233, 0.22);
-        }
         .sz-icon-sky {
-          background: #E0F2FE;
+          background: #F0F9FF;
           color: #0284C7;
         }
 
-        .sz-live-inline-dot {
-          width: 7px;
-          height: 7px;
-          border-radius: 50%;
-          background: #EF4444;
-          box-shadow: 0 0 8px rgba(239, 68, 68, 0.6);
-          animation: qlsPulseDot 1.5s infinite ease-in-out;
-        }
-
-        /* Positions + Smooth Crisp Vertical Float Keyframes (Zero Text Rotation Blur) */
+        /* Clean Symmetrical Positions (Wide Breathing Space Around Center Headline) */
         .sz-float-tl {
-          top: 11%;
-          left: 3.5%;
-          animation: szCrispFloatA 5.4s ease-in-out infinite;
-        }
-
-        .sz-float-bl {
-          bottom: 22%;
-          left: 4.2%;
-          animation: szCrispFloatB 6.2s ease-in-out infinite;
-        }
-
-        .sz-float-tr {
-          top: 11%;
-          right: 3.5%;
-          animation: szCrispFloatA 5.8s ease-in-out -1.5s infinite;
+          top: 24%;
+          left: 5%;
+          animation: szCalmDriftA 6.4s ease-in-out infinite;
         }
 
         .sz-float-br {
-          bottom: 20%;
-          right: 4.2%;
-          animation: szCrispFloatB 5.6s ease-in-out -2.2s infinite;
+          bottom: 24%;
+          right: 5%;
+          animation: szCalmDriftB 6.8s ease-in-out infinite;
         }
 
-        @media (max-width: 1360px) {
-          .sz-inner-badge-wrap {
-            display: none;
-          }
+        @media (max-width: 1280px) {
+          .sz-float-tl { left: 2.5%; }
+          .sz-float-br { right: 2.5%; }
+          .sz-orb-tr { right: 5%; }
+          .sz-orb-bl { left: 5%; }
         }
 
-        @media (max-width: 1200px) {
+        @media (max-width: 1180px) {
           .sz-float-motion-wrap,
-          .sz-shape {
+          .sz-glass-orb {
             display: none;
           }
         }
@@ -5161,6 +4926,64 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
 
         .sz-hero-main-line {
           color: #0F172A;
+        }
+
+        .sz-hero-rotator-window {
+          position: relative;
+          display: block;
+          width: 100%;
+          height: 1.38em;
+          overflow: hidden;
+          margin-bottom: 2px;
+        }
+
+        .sz-hero-rotator-item {
+          position: absolute;
+          inset: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          white-space: nowrap;
+          will-change: transform, opacity, filter;
+        }
+
+        .sz-hero-rotator-item.is-active {
+          opacity: 1;
+          transform: translateY(0%);
+          filter: blur(0px);
+          transition:
+            transform 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+            opacity 0.62s ease,
+            filter 0.62s ease;
+        }
+
+        .sz-hero-rotator-item.is-prev {
+          opacity: 0;
+          transform: translateY(-48%);
+          filter: blur(3px);
+          pointer-events: none;
+          transition:
+            transform 0.68s cubic-bezier(0.22, 1, 0.36, 1),
+            opacity 0.52s ease,
+            filter 0.52s ease;
+        }
+
+        .sz-hero-rotator-item.is-next {
+          opacity: 0;
+          transform: translateY(52%);
+          filter: blur(3px);
+          pointer-events: none;
+          transition: none;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .sz-hero-rotator-item.is-active,
+          .sz-hero-rotator-item.is-prev,
+          .sz-hero-rotator-item.is-next {
+            transform: translateY(0%) !important;
+            filter: none !important;
+            transition: opacity 0.35s ease !important;
+          }
         }
 
         .sz-hero-highlight-box {
@@ -5391,12 +5214,12 @@ const HeroSection = memo(function HeroSection({ stats: propStats }) {
             display: none !important;
           }
           .hero-section-main {
-            min-height: auto !important;
+            min-height: calc(100vh / var(--site-zoom, 1)) !important;
             display: flex !important;
             flex-direction: column !important;
-            justify-content: flex-start !important;
+            justify-content: center !important;
             padding-top: calc(var(--header-height, 102px) + 22px) !important;
-            padding-bottom: 28px !important;
+            padding-bottom: 36px !important;
           }
           .hero-title-wrapper {
             margin-top: 4px !important;

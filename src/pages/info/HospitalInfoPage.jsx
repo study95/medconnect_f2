@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Container, Row, Col } from 'react-bootstrap'
 import { Link } from 'react-router-dom'
 import HeroBottomWave from '../../components/common/HeroBottomWave'
+import PublicPackagesSection from '../../components/common/PublicPackagesSection'
 import { 
   Building2, Users, Calendar, Clock, Tv, FileText, 
   ShieldCheck, ArrowRight, Sparkles, TrendingUp, CheckCircle2,
@@ -958,6 +959,14 @@ export default function HospitalInfoPage() {
           </div>
         </Container>
       </section>
+
+      {/* ── 6.5. DYNAMIC HOSPITAL SUBSCRIPTION PACKAGES ── */}
+      <PublicPackagesSection
+        entity="hospital"
+        showEntityTabs={false}
+        compactHeader={true}
+        sectionId="hospital-packages"
+      />
 
       {/* ── 7. BOTTOM CTA BANNER ── */}
       <section className="hospital-bottom-cta">

@@ -2,7 +2,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { Check, X, Clock, CheckCircle2, User, Phone, AlertCircle } from 'lucide-react'
+import { Check, X, Clock, CheckCircle2, User, Phone, AlertCircle, Sparkles } from 'lucide-react'
 import { useAuth } from '../../../context/AuthContext'
 import { useAdminSpecialties, useAdminSpecialtyMutations } from '../../../hooks/admin/useAdminSpecialties'
 import DeleteModal from '../../../components/admin/DeleteModal'
@@ -43,8 +43,20 @@ export default function SpecialtyListPage() {
     isDeleting: deleting,
     approveSpecialty,
     rejectSpecialty,
-    isRejecting
+    isRejecting,
+    seedBangladeshSpecialties,
+    isSeedingBangladesh
   } = useAdminSpecialtyMutations()
+
+  const handleSeedBangladesh = async () => {
+    try {
+      const res = await seedBangladeshSpecialties()
+      toast.success(res?.data?.message || 'বাংলাদেশের স্ট্যান্ডার্ড স্পেশালিটিগুলো সফলভাবে লোড হয়েছে!')
+    } catch (err) {
+      console.error('Failed to seed Bangladesh specialties', err)
+      toast.error(getErrorMessage(err, 'স্পেশালিটি লোড করতে ব্যর্থ হয়েছে।'))
+    }
+  }
 
   const approvedCount = useMemo(() => items.filter(i => (i.status || 'approved') === 'approved').length, [items])
   const pendingCount  = useMemo(() => items.filter(i => i.status === 'pending').length, [items])
@@ -197,9 +209,32 @@ export default function SpecialtyListPage() {
         refreshing={refreshing || loading}
         actions={
           isAdmin && (
-            <Link to="/admin/specialties/create" className="admin-btn admin-btn-primary" style={{ height: 38, display: 'inline-flex', alignItems: 'center' }}>
-              + Add Specialty
-            </Link>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="admin-btn admin-btn-outline"
+                onClick={handleSeedBangladesh}
+                disabled={isSeedingBangladesh}
+                title="বাংলাদেশের ৩৮টি স্ট্যান্ডার্ড স্পেশালিটি (বাংলা নাম + ইংরেজি স্লাগ) এক ক্লিকে লোড করুন"
+                style={{
+                  height: 38,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  borderColor: '#10B981',
+                  color: '#047857',
+                  background: '#ECFDF5',
+                  fontWeight: 700,
+                  whiteSpace: 'nowrap'
+                }}
+              >
+                <Sparkles size={15} />
+                <span>{isSeedingBangladesh ? 'লোড হচ্ছে...' : 'Load BD Specialties'}</span>
+              </button>
+              <Link to="/admin/specialties/create" className="admin-btn admin-btn-primary" style={{ height: 38, display: 'inline-flex', alignItems: 'center' }}>
+                + Add Specialty
+              </Link>
+            </div>
           )
         }
       />

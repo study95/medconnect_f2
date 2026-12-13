@@ -528,8 +528,8 @@ export default function SpecialtyDetailPage() {
 
                 <Row className="g-3 g-md-4">
                   {hospitals.slice(0, 3).map((hosp) => (
-                    <Col key={hosp.id} xs={12} md={4}>
-                      <HospitalCard hospital={hosp} />
+                    <Col key={hosp.id} xs={12} md={6} lg={4}>
+                      <HospitalCard hospital={hosp} viewMode="grid" />
                     </Col>
                   ))}
                 </Row>

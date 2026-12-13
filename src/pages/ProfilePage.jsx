@@ -840,7 +840,7 @@ function ProfilePage() {
                   <Row className="g-4">
                     {favoriteHospitals.map((hosp, idx) => (
                       <Col key={hosp.id || idx} md={6} lg={6}>
-                        <HospitalCard hospital={hosp} />
+                        <HospitalCard hospital={hosp} viewMode="grid" />
                       </Col>
                     ))}
                   </Row>

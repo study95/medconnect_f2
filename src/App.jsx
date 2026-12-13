@@ -72,6 +72,7 @@ const LegalPage             = lazy(() => import('./pages/info/LegalPage'))
 const SupportPage           = lazy(() => import('./pages/info/SupportPage'))
 const DoctorInfoPage        = lazy(() => import('./pages/info/DoctorInfoPage'))
 const HospitalInfoPage      = lazy(() => import('./pages/info/HospitalInfoPage'))
+const PublicPackagesPage    = lazy(() => import('./pages/PublicPackagesPage'))
 const PatientInfoPage       = lazy(() => import('./pages/info/PatientInfoPage'))
 const NotFoundPage          = lazy(() => import('./pages/info/NotFoundPage'))
 
@@ -764,6 +765,8 @@ function App() {
                   <Route path="/support"         element={<SupportPage />} />
                   <Route path="/register-doctor"   element={<DoctorInfoPage />} />
                   <Route path="/register-hospital" element={<HospitalInfoPage />} />
+                  <Route path="/packages"          element={<PublicPackagesPage />} />
+                  <Route path="/pricing"           element={<PublicPackagesPage />} />
                   <Route path="/register-patient"  element={<PatientInfoPage />} />
                   <Route path="/register-paitent"  element={<PatientInfoPage />} />
 

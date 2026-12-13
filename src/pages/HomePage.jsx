@@ -2,11 +2,8 @@ import { useNavigate, Link } from 'react-router-dom'
 import { Container, Row, Col, Modal, InputGroup, Form } from 'react-bootstrap'
 import HeroSection from '../components/home/HeroSection'
 import ImageBannerSlider from '../components/home/ImageBannerSlider'
-import MostViewedDoctors from '../components/home/MostViewedDoctors'
-import TodayDoctorsSection from '../components/home/TodayDoctorsSection'
 import TopSpecialtiesSlider from '../components/home/TopSpecialtiesSlider'
 import TopHospitals from '../components/home/TopHospitals'
-import RecentlyAddedSection from '../components/home/RecentlyAddedSection'
 import DoctorCard from '../components/common/DoctorCard'
 import HospitalCard from '../components/common/HospitalCard'
 import OptimizedImage from '../components/common/OptimizedImage'
@@ -29,7 +26,8 @@ import { useQuery } from '@tanstack/react-query'
 import axiosInstance from '../api/axiosInstance'
 import { getContent } from '../utils/contentService'
 import useHomepage from '../hooks/useHomepage'
-import { getMediaUrl } from '../utils/mediaUtils'
+import { getMediaUrl, DEFAULT_HOSPITAL_IMAGE } from '../utils/mediaUtils'
+import { getHospitalUrl } from '../utils/identifierHelper'
 
 // Swiper imports
 import { Swiper, SwiperSlide } from 'swiper/react'
@@ -1551,6 +1549,7 @@ function BrowseByLocationSection({ popularDivisions = [], popularDistricts = [],
       {
         id: 1,
         bnName: 'ঢাকা বিভাগ',
+        bnKey: 'ঢাকা',
         enName: 'Dhaka Division',
         searchKey: 'dhaka',
         img: '/images/dhaka_division_parliament.jpg'
@@ -1558,6 +1557,7 @@ function BrowseByLocationSection({ popularDivisions = [], popularDistricts = [],
       {
         id: 2,
         bnName: 'সিলেট বিভাগ',
+        bnKey: 'সিলেট',
         enName: 'Sylhet Division',
         searchKey: 'sylhet',
         img: '/images/sylhet_division_teagarden.jpg'
@@ -1565,6 +1565,7 @@ function BrowseByLocationSection({ popularDivisions = [], popularDistricts = [],
       {
         id: 5,
         bnName: 'চট্টগ্রাম বিভাগ',
+        bnKey: 'চট্টগ্রাম',
         enName: 'Chattogram Division',
         searchKey: 'chattogram',
         img: '/images/chattogram_division_sunset.jpg'
@@ -1572,37 +1573,28 @@ function BrowseByLocationSection({ popularDivisions = [], popularDistricts = [],
     ]
 
     return configs.map(cfg => {
-      // Find matching dynamic division record from backend
+      // Find matching dynamic division record from backend (supports Bengali & English spellings in either name or bangla_name)
       const divData = popularDivisions?.find(d => {
-        const n = (d.name || '').toLowerCase()
-        const bn = (d.bangla_name || '')
-        return n.includes(cfg.searchKey) ||
-               (cfg.searchKey === 'chattogram' && (n.includes('chhatagram') || n.includes('chittagong'))) ||
-               (bn && cfg.bnName.includes(bn))
+        const rawName = (d.name || '').trim()
+        const rawBn = (d.bangla_name || '').trim()
+        const combinedLower = `${rawName} ${rawBn}`.toLowerCase()
+        return combinedLower.includes(cfg.searchKey) ||
+               rawName.includes(cfg.bnKey) ||
+               rawBn.includes(cfg.bnKey) ||
+               (cfg.searchKey === 'chattogram' && (combinedLower.includes('chattagram') || combinedLower.includes('chhatagram') || combinedLower.includes('chittagong')))
       })
 
-      // Dynamic count: Reflect real hospital/doctor count from database
-      let countText = '০টি হাসপাতাল'
-      let doctorsCountText = 'ডাক্তার সেবা'
-      if (divData) {
-        const hCount = divData.hospitals_count || 0
-        const dCount = divData.doctors_count || 0
-        if (hCount > 0) {
-          countText = `${toBnNum(hCount)}টি হাসপাতাল`
-        } else if (dCount > 0) {
-          countText = `${toBnNum(dCount)}টি ডাক্তার`
-        }
-        if (dCount > 0) {
-          doctorsCountText = `${toBnNum(dCount)}+ ডাক্তার সক্রিয়`
-        } else if (hCount > 0) {
-          doctorsCountText = `${toBnNum(hCount)}+ হাসপাতাল সংযুক্ত`
-        }
-      }
+      // Dynamic counts directly from database (always accurate hospital + doctor counts)
+      const hCount = Number(divData?.hospitals_count || 0)
+      const dCount = Number(divData?.doctors_count || 0)
+      const countText = `${toBnNum(hCount)}টি হাসপাতাল`
+      const doctorsCountText = dCount > 0 ? `${toBnNum(dCount)} জন ডাক্তার` : '০ জন ডাক্তার'
 
       // 100% Dynamic districts strictly from database for this division
       const dbDistricts = (divData?.districts || []).map(d => ({
         name: d.bangla_name || DISTRICT_NAME_BN[(d.slug || d.name || '').toLowerCase()] || d.name,
-        slug: d.slug || (d.name || '').toLowerCase()
+        slug: d.slug || (d.name || '').toLowerCase(),
+        id: d.id,
       }))
 
       const displayDistricts = dbDistricts.slice(0, 2)
@@ -1617,7 +1609,7 @@ function BrowseByLocationSection({ popularDivisions = [], popularDistricts = [],
 
       return {
         id: divData?.id || cfg.id,
-        divId: divData?.id || cfg.id,
+        divId: divData?.id || null,
         bnName: cfg.bnName,
         enName: cfg.enName,
         count: countText,
@@ -1927,7 +1919,7 @@ function BrowseByLocationSection({ popularDivisions = [], popularDistricts = [],
           {mainDivisions.map((div) => (
             <Col key={div.id} xs={12} sm={6} lg={3}>
               <div
-                onClick={() => navigate(`/doctors/${div.searchKey}`)}
+                onClick={() => navigate(div.divId ? `/doctors?division_id=${div.divId}` : `/doctors/${div.searchKey}`)}
                 className="bbl-bento-card"
               >
                 {/* Subtle Location Pin SVG Watermark */}
@@ -1993,7 +1985,7 @@ function BrowseByLocationSection({ popularDivisions = [], popularDistricts = [],
                       <span
                         onClick={(e) => {
                           e.stopPropagation()
-                          navigate(`/doctors/${div.searchKey}`)
+                          navigate(div.divId ? `/doctors?division_id=${div.divId}` : `/doctors/${div.searchKey}`)
                         }}
                         className="bbl-bento-district-pill"
                       >
@@ -2904,6 +2896,73 @@ function BrowseByLocationSection({ popularDivisions = [], popularDistricts = [],
           background: #059669;
           color: #FFFFFF;
           border-color: #059669;
+        }
+
+        /* Compact App-Style Mobile Overrides for BrowseByLocationSection (<768px) */
+        @media (max-width: 767px) {
+          .bbl-bento-card {
+            padding: 13px 12px !important;
+            border-radius: 16px !important;
+            min-height: 126px !important;
+            gap: 8px !important;
+          }
+          .bbl-bento-icon-box {
+            width: 34px !important;
+            height: 34px !important;
+            border-radius: 10px !important;
+          }
+          .bbl-bento-count-badge {
+            padding: 3px 8px !important;
+            font-size: 10.5px !important;
+          }
+          .bbl-bento-title {
+            font-size: 15.5px !important;
+            margin: 2px 0 0 0 !important;
+          }
+          .bbl-bento-subtitle {
+            display: none !important;
+          }
+          .bbl-bento-metrics {
+            margin-top: 4px !important;
+          }
+          .bbl-metric-chip {
+            font-size: 11px !important;
+            padding: 2px 8px !important;
+          }
+          .bbl-bento-bottom {
+            padding-top: 8px !important;
+            margin-top: auto !important;
+          }
+          .bbl-bento-district-pill {
+            font-size: 11px !important;
+            padding: 3px 8px !important;
+          }
+          .bbl-bento-arrow-btn {
+            width: 26px !important;
+            height: 26px !important;
+          }
+          .bbl-bento-all-plus-btn {
+            width: 34px !important;
+            height: 34px !important;
+            border-radius: 10px !important;
+          }
+          .bbl-bento-all-pill {
+            font-size: 10px !important;
+            padding: 3px 8px !important;
+          }
+          .bbl-bento-all-title {
+            font-size: 15.5px !important;
+          }
+          .bbl-bento-all-subtitle {
+            font-size: 11.5px !important;
+          }
+          .bbl-bento-all-meta {
+            display: none !important;
+          }
+          .bbl-bento-all-arrow {
+            width: 26px !important;
+            height: 26px !important;
+          }
         }
 
         /* Header & Link Action Buttons */
@@ -3828,7 +3887,7 @@ function HomepageFaqSection() {
   const faqs = [
     {
       q: 'কিভাবে DoctorBooklet-এ বিশেষজ্ঞ ডাক্তারের অ্যাপয়েন্টমেন্ট বুক করব?',
-      a: 'ওয়েবসাইটে ডাক্তার বা স্পেশালিটি অনুসন্ধান করে আপনার পছন্দের ডাক্তারের প্রোফাইলে প্রবেশ করুন। এরপর আপনার সুবিধাজনক চেম্বার এবং সময় নির্বাচন করে সহজেই অ্যাপয়েন্টমেন্ট নিশ্চিত করুন।'
+      a: 'DoctorBooklet-এ ডাক্তার বা স্পেশালিটি অনুসন্ধান করে আপনার পছন্দের ডাক্তারের প্রোফাইলে প্রবেশ করুন। এরপর আপনার সুবিধাজনক চেম্বার এবং সময় নির্বাচন করে সহজেই অ্যাপয়েন্টমেন্ট নিশ্চিত করুন।'
     },
     {
       q: 'অনলাইন সিরিয়াল বুকিং করতে কোন অতিরিক্ত ফি লাগে?',
@@ -3855,11 +3914,11 @@ function HomepageFaqSection() {
   return (
     <section className="homepage-faq-section" style={{ padding: '36px 0 32px', background: '#F8FAFC' }}>
       <Container style={{ maxWidth: 880 }}>
-        <div className="text-center mb-4">
-          <h2 className="fw-bold text-dark" style={{ fontSize: 'clamp(22px, 3.5vw, 30px)', fontFamily: "'Hind Siliguri', sans-serif", marginBottom: 6 }}>
+        <div className="faq-header-wrap text-center mb-4">
+          <h2 className="faq-header-title fw-bold text-dark" style={{ fontSize: 'clamp(22px, 3.5vw, 30px)', fontFamily: "'Hind Siliguri', sans-serif", marginBottom: 6 }}>
             সাধারণ জিজ্ঞাসা ও উত্তর
           </h2>
-          <p className="text-muted" style={{
+          <p className="faq-header-sub text-muted" style={{
             fontSize: 'clamp(12px, 3.2vw, 14.5px)',
             fontFamily: "'Hind Siliguri', sans-serif",
             margin: '0 auto',
@@ -3870,13 +3929,13 @@ function HomepageFaqSection() {
           </p>
         </div>
 
-        <div className="d-flex flex-column gap-2">
+        <div className="faq-list-wrap d-flex flex-column gap-2">
           {faqs.map((faq, i) => {
             const isOpen = openIndex === i
             return (
               <div
                 key={i}
-                className="bg-white rounded-3 border"
+                className={`faq-card bg-white rounded-3 border${isOpen ? ' is-open' : ''}`}
                 style={{
                   boxShadow: isOpen ? '0 4px 16px rgba(0, 184, 117, 0.08)' : '0 1px 2px rgba(0, 0, 0, 0.03)',
                   borderColor: isOpen ? '#86EFAC' : '#E2E8F0',
@@ -3945,7 +4004,7 @@ function HomepageFaqSection() {
                       animation: 'faqFadeIn 0.3s ease'
                     }}
                   >
-                    <div style={{ height: 1, background: '#F1F5F9', marginBottom: 10 }} />
+                    <div className="faq-answer-divider" style={{ height: 1, background: '#F1F5F9', marginBottom: 10 }} />
                     <p
                       className="text-muted mb-0"
                       style={{
@@ -4018,47 +4077,106 @@ function HomepageFaqSection() {
         @media (max-width: 768px) {
           .homepage-faq-section {
             padding-top: 24px !important;
-            padding-bottom: 86px !important;
+            padding-bottom: 88px !important;
+          }
+          .faq-header-wrap {
+            margin-bottom: 16px !important;
+          }
+          .faq-header-title {
+            font-size: 20px !important;
+            font-weight: 700 !important;
+            letter-spacing: -0.01em;
+            margin-bottom: 4px !important;
+            color: #0F172A !important;
+          }
+          .faq-header-sub {
+            font-size: 12.5px !important;
+            font-weight: 400 !important;
+            color: #64748B !important;
+          }
+          .faq-list-wrap {
+            gap: 9px !important;
+          }
+          .faq-card {
+            border-radius: 14px !important;
+            border-color: #E8EEF5 !important;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.035) !important;
+          }
+          .faq-card.is-open {
+            border-color: #A7F3D0 !important;
+            box-shadow: 0 6px 18px rgba(5, 150, 105, 0.08) !important;
           }
           .faq-toggle-btn {
-            padding: 9px 12px !important;
-            gap: 8px !important;
+            padding: 12px 13px !important;
+            gap: 10px !important;
+            align-items: flex-start !important;
           }
           .faq-q-badge {
             width: 22px !important;
             height: 22px !important;
-            font-size: 11.5px !important;
+            font-size: 11px !important;
+            font-weight: 700 !important;
+            margin-top: 1px;
+            background: #ECFDF5 !important;
+            color: #059669 !important;
+            border-color: #D1FAE5 !important;
+          }
+          .faq-card.is-open .faq-q-badge {
+            background: #059669 !important;
+            color: #FFFFFF !important;
+            border-color: #059669 !important;
           }
           .faq-question-text {
-            font-size: 14px !important;
-            line-height: 1.35 !important;
+            font-size: 13.5px !important;
+            line-height: 1.52 !important;
+            font-weight: 500 !important;
+            color: #1E293B !important;
+            letter-spacing: -0.005em;
+          }
+          .faq-card.is-open .faq-question-text {
             font-weight: 600 !important;
+            color: #047857 !important;
           }
           .faq-toggle-icon {
-            width: 24px !important;
-            height: 24px !important;
+            width: 22px !important;
+            height: 22px !important;
+            margin-top: 1px;
+            background: transparent !important;
+            border: none !important;
+            color: #94A3B8 !important;
+          }
+          .faq-card.is-open .faq-toggle-icon {
+            color: #059669 !important;
           }
           .faq-toggle-icon svg {
-            width: 14px !important;
-            height: 14px !important;
+            width: 16px !important;
+            height: 16px !important;
           }
           .faq-answer-wrap {
-            padding-left: 12px !important;
-            padding-right: 12px !important;
-            padding-bottom: 11px !important;
+            padding: 0 14px 13px 45px !important;
+          }
+          .faq-answer-divider {
+            margin-bottom: 9px !important;
           }
           .faq-answer-wrap p {
-            font-size: 13.5px !important;
-            line-height: 1.55 !important;
+            font-size: 12.8px !important;
+            line-height: 1.65 !important;
+            font-weight: 400 !important;
+            color: #475569 !important;
           }
           .faq-more-btn-wrap {
-            margin-top: 20px !important;
-            margin-bottom: 8px !important;
+            margin-top: 18px !important;
+            margin-bottom: 6px !important;
           }
           .faq-more-btn {
-            font-size: 13.5px !important;
+            font-size: 13px !important;
+            font-weight: 600 !important;
             padding: 9px 18px !important;
-            gap: 8px !important;
+            gap: 7px !important;
+            background: #ECFDF5 !important;
+            color: #047857 !important;
+            border: 1px solid #A7F3D0 !important;
+            box-shadow: none !important;
           }
         }
       `}</style>
@@ -4901,8 +5019,9 @@ function DarkRegistrationSection() {
   )
 }
 
-// ─── OUR HOSPITAL PARTNERS (CONTINUOUS MARQUEE SLOW SCROLLING) ───────────────
+// ─── OUR HOSPITAL PARTNERS (PUBLICLY ADDED HOSPITALS ONLY) ────────────────────
 function HospitalPartnersSection({ hospitals = [] }) {
+  const navigate = useNavigate()
   const [cms, setCms] = useState(getContent())
 
   useEffect(() => {
@@ -4915,25 +5034,57 @@ function HospitalPartnersSection({ hospitals = [] }) {
   const title = sec.title || 'আমাদের সহযোগী হাসপাতালসমূহ'
   const subtitle = sec.subtitle || 'দেশজুড়ে নির্ভরযোগ্য হাসপাতাল ও ক্লিনিক্যাল সেন্টারসমূহ'
 
-  const customItems = (sec.items && sec.items.length > 0) ? sec.items : null
-  const fallbackPartners = [
-    { name: 'Bangladesh Specialized Hospital', logo_url: 'https://img.freepik.com/free-vector/hospital-logo-design-vector-medical-cross_53876-136743.jpg' },
-    { name: 'Chevron Clinical Laboratory', logo_url: 'https://img.freepik.com/free-vector/cross-medical-health-care-logo_23987-136.jpg' },
-    { name: 'Popular Diagnostic Center', logo_url: 'https://img.freepik.com/free-vector/hospital-clinic-logo-design_23-2149544607.jpg' },
-    { name: 'Praava Health', logo_url: 'https://img.freepik.com/free-vector/medical-care-logo-vector_53876-136744.jpg' },
-    { name: 'York Hospital', logo_url: 'https://img.freepik.com/free-vector/medical-cross-logo-vector_53876-136742.jpg' },
-    { name: 'Ibn Sina Hospital', logo_url: 'https://img.freepik.com/free-vector/gradient-medical-logo-template_23-2148995383.jpg' }
-  ]
+  // Strictly show publicly visible hospitals from the database only (no demo/CMS fake logos)
+  const items = Array.isArray(hospitals) ? hospitals.filter((h) => h && (h.id || h.name)) : []
+  if (items.length === 0) return null
 
-  const items = customItems || (hospitals && hospitals.length > 0 ? hospitals : fallbackPartners)
-  // Ensure enough items for seamless infinite looping
-  const slides = items.length < 12 ? [...items, ...items, ...items] : items
+  const useCarousel = items.length >= 6
+  const slides = useCarousel && items.length < 12 ? [...items, ...items] : items
+
+  const renderLogoCard = (hosp, key) => {
+    const rawLogo = hosp.logo_url || hosp.hospital_logo || hosp.logo || ''
+    const finalImg = rawLogo ? getMediaUrl(rawLogo, DEFAULT_HOSPITAL_IMAGE) : DEFAULT_HOSPITAL_IMAGE
+    const targetUrl = hosp.canonical_url || getHospitalUrl(hosp)
+    const displayName = hosp.name || 'হাসপাতাল'
+
+    return (
+      <div
+        key={key}
+        className="partner-logo-card"
+        title={displayName}
+        role="button"
+        tabIndex={0}
+        onClick={() => navigate(targetUrl)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            navigate(targetUrl)
+          }
+        }}
+      >
+        <div className="partner-logo-img-wrap">
+          <img
+            src={finalImg}
+            alt={displayName}
+            loading="lazy"
+            className="partner-logo-img"
+            onError={(e) => {
+              if (e.currentTarget.src !== window.location.origin + DEFAULT_HOSPITAL_IMAGE) {
+                e.currentTarget.src = DEFAULT_HOSPITAL_IMAGE
+              }
+            }}
+          />
+        </div>
+        <span className="partner-logo-name">{displayName}</span>
+      </div>
+    )
+  }
 
   return (
-    <section style={{ padding: '28px 0 30px', background: '#FFFFFF', overflow: 'hidden' }}>
+    <section className="hospital-partners-section" style={{ padding: '28px 0 30px', background: '#FFFFFF', overflow: 'hidden' }}>
       <Container>
-        <div style={{ textAlign: 'center', marginBottom: 28 }}>
-          <h2 style={{
+        <div className="partners-header-wrap" style={{ textAlign: 'center', marginBottom: 24 }}>
+          <h2 className="partners-header-title" style={{
             fontSize: 'clamp(22px, 3.2vw, 34px)',
             fontWeight: 900,
             color: '#0F172A',
@@ -4943,93 +5094,120 @@ function HospitalPartnersSection({ hospitals = [] }) {
           }}>
             {title}
           </h2>
-          <p style={{ fontSize: 13.5, color: '#64748B', fontWeight: 500, margin: 0, fontFamily: "'Hind Siliguri', 'Noto Sans Bengali', sans-serif" }}>
+          <p className="partners-header-sub" style={{ fontSize: 13.5, color: '#64748B', fontWeight: 500, margin: 0, fontFamily: "'Hind Siliguri', 'Noto Sans Bengali', sans-serif" }}>
             {subtitle}
           </p>
         </div>
+
+        {!useCarousel && (
+          <div
+            className={`partners-static-row ${items.length <= 3 ? `partners-grid-${items.length}` : 'partners-mobile-strip'}`}
+          >
+            {items.map((hosp, idx) => renderLogoCard(hosp, hosp.id || idx))}
+          </div>
+        )}
       </Container>
 
-      {/* Interactive Swipeable & Auto-Moving Left-to-Right Slider */}
-      <div className="partner-swiper-wrapper" style={{ position: 'relative', width: '100%', overflow: 'hidden', padding: '10px 0' }}>
-        {/* Left & Right subtle gradient fade overlays */}
-        <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 45, background: 'linear-gradient(to right, #FFFFFF 20%, transparent 100%)', zIndex: 3, pointerEvents: 'none' }} />
-        <div style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 45, background: 'linear-gradient(to left, #FFFFFF 20%, transparent 100%)', zIndex: 3, pointerEvents: 'none' }} />
+      {/* Interactive Swipeable & Auto-Moving Slider (when 6+ public hospitals exist) */}
+      {useCarousel && (
+        <div className="partner-swiper-wrapper" style={{ position: 'relative', width: '100%', overflow: 'hidden', padding: '10px 0' }}>
+          {/* Left & Right subtle gradient fade overlays */}
+          <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 32, background: 'linear-gradient(to right, #FFFFFF 15%, transparent 100%)', zIndex: 3, pointerEvents: 'none' }} />
+          <div style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 32, background: 'linear-gradient(to left, #FFFFFF 15%, transparent 100%)', zIndex: 3, pointerEvents: 'none' }} />
 
-        <Swiper
-          modules={[Autoplay]}
-          spaceBetween={16}
-          slidesPerView={2.3}
-          autoplay={{
-            delay: 2000,
-            disableOnInteraction: false,
-            reverseDirection: false, // Right-to-Left auto moving (ডান থেকে বামে)
-            pauseOnMouseEnter: true
-          }}
-          speed={700}
-          loop={true}
-          grabCursor={true}
-          touchEventsTarget="container"
-          breakpoints={{
-            440: { slidesPerView: 2.8, spaceBetween: 16 },
-            576: { slidesPerView: 3.5, spaceBetween: 18 },
-            768: { slidesPerView: 4.5, spaceBetween: 20 },
-            992: { slidesPerView: 5.5, spaceBetween: 22 },
-            1200: { slidesPerView: 6, spaceBetween: 24 }
-          }}
-          className="partner-swiper"
-        >
-          {slides.map((hosp, idx) => {
-            const imgSrc = hosp.logo_url || hosp.logo || hosp.photo_url || hosp.photo || hosp.image
-            const finalImg = imgSrc ? getMediaUrl(imgSrc) : '/favicon.png'
-
-            return (
-              <SwiperSlide key={idx} style={{ height: 'auto', display: 'flex', justifyContent: 'center' }}>
-                <div className="partner-logo-card">
-                  <img
-                    src={finalImg}
-                    alt={hosp.name || 'Hospital Logo'}
-                    style={{
-                      width: '80px',
-                      height: '50px',
-                      objectFit: 'contain'
-                    }}
-                    onError={(e) => {
-                      e.target.onerror = null
-                      e.target.src = '/favicon.png'
-                    }}
-                  />
-                </div>
+          <Swiper
+            modules={[Autoplay]}
+            spaceBetween={10}
+            slidesPerView={2.75}
+            autoplay={{
+              delay: 2200,
+              disableOnInteraction: false,
+              reverseDirection: false,
+              pauseOnMouseEnter: true
+            }}
+            speed={700}
+            loop={true}
+            grabCursor={true}
+            touchEventsTarget="container"
+            breakpoints={{
+              440: { slidesPerView: 3.1, spaceBetween: 12 },
+              576: { slidesPerView: 3.6, spaceBetween: 16 },
+              768: { slidesPerView: 4.5, spaceBetween: 18 },
+              992: { slidesPerView: 5.5, spaceBetween: 20 },
+              1200: { slidesPerView: 6, spaceBetween: 22 }
+            }}
+            className="partner-swiper"
+          >
+            {slides.map((hosp, idx) => (
+              <SwiperSlide key={`${hosp.id || idx}-${idx}`} style={{ height: 'auto', display: 'flex', justifyContent: 'center' }}>
+                {renderLogoCard(hosp, `${hosp.id || idx}-${idx}`)}
               </SwiperSlide>
-            )
-          })}
-        </Swiper>
-      </div>
+            ))}
+          </Swiper>
+        </div>
+      )}
 
       <style>{`
         .partner-swiper {
           padding: 8px 4px !important;
         }
 
+        .partners-static-row {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: stretch;
+          justify-content: center;
+          gap: 16px;
+          padding: 6px 0;
+        }
+
         .partner-logo-card {
-          width: 100%;
-          max-width: 150px;
-          height: 76px;
+          width: 164px;
+          max-width: 164px;
           background: #FFFFFF;
           border: 1px solid #E2E8F0;
-          border-radius: 14px;
+          border-radius: 16px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          padding: 12px 12px 10px;
+          box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+          transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+          user-select: none;
+          -webkit-user-select: none;
+          cursor: pointer;
+          min-width: 0;
+        }
+
+        .partner-logo-img-wrap {
+          width: 100%;
+          height: 46px;
           display: flex;
           align-items: center;
           justify-content: center;
-          padding: 8px 12px;
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
-          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-          user-select: none;
-          -webkit-user-select: none;
-          cursor: grab;
         }
 
-        .partner-logo-card:active {
-          cursor: grabbing;
+        .partner-logo-img {
+          max-width: 82px;
+          max-height: 44px;
+          width: auto;
+          height: auto;
+          object-fit: contain;
+        }
+
+        .partner-logo-name {
+          width: 100%;
+          text-align: center;
+          font-size: 12px;
+          font-weight: 600;
+          color: #334155;
+          line-height: 1.3;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
         }
 
         .partner-logo-card:hover {
@@ -5038,14 +5216,94 @@ function HospitalPartnersSection({ hospitals = [] }) {
           transform: translateY(-3px);
         }
 
-        @media (max-width: 576px) {
-          .partner-logo-card {
-            height: 68px;
-            border-radius: 12px;
+        .partner-logo-card:hover .partner-logo-name {
+          color: #047857;
+        }
+
+        @media (max-width: 768px) {
+          .hospital-partners-section {
+            padding: 22px 0 24px !important;
           }
-          .partner-logo-card img {
-            width: 72px !important;
-            height: 44px !important;
+          .partners-header-wrap {
+            margin-bottom: 16px !important;
+          }
+          .partners-header-title {
+            font-size: 20px !important;
+            font-weight: 700 !important;
+            margin-bottom: 4px !important;
+          }
+          .partners-header-sub {
+            font-size: 12.5px !important;
+            font-weight: 400 !important;
+          }
+
+          /* 1 to 3 hospitals: clean single equal-width row, never an awkward orphan row */
+          .partners-static-row.partners-grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 9px;
+            padding: 4px 0;
+          }
+          .partners-static-row.partners-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 148px));
+            justify-content: center;
+            gap: 10px;
+            padding: 4px 0;
+          }
+          .partners-static-row.partners-grid-1 {
+            display: flex;
+            justify-content: center;
+            padding: 4px 0;
+          }
+          .partners-static-row.partners-grid-3 .partner-logo-card,
+          .partners-static-row.partners-grid-2 .partner-logo-card {
+            width: 100%;
+            max-width: 100%;
+          }
+
+          /* 4 to 5 hospitals: smooth single-row horizontal swipe strip */
+          .partners-static-row.partners-mobile-strip {
+            display: flex;
+            flex-wrap: nowrap;
+            justify-content: flex-start;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scroll-snap-type: x proximity;
+            gap: 10px;
+            padding: 4px 2px 6px;
+            scrollbar-width: none;
+          }
+          .partners-static-row.partners-mobile-strip::-webkit-scrollbar {
+            display: none;
+          }
+          .partners-static-row.partners-mobile-strip .partner-logo-card {
+            flex: 0 0 112px;
+            width: 112px;
+            max-width: 112px;
+            scroll-snap-align: start;
+          }
+
+          .partner-logo-card {
+            width: 100%;
+            max-width: 140px;
+            padding: 10px 8px 9px;
+            gap: 6px;
+            border-radius: 14px;
+            border-color: #E8EEF5;
+            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+          }
+          .partner-logo-img-wrap {
+            height: 38px;
+          }
+          .partner-logo-img {
+            max-width: 58px;
+            max-height: 36px;
+          }
+          .partner-logo-name {
+            font-size: 11px;
+            font-weight: 600;
+            color: #334155;
           }
         }
       `}</style>
@@ -5061,7 +5319,7 @@ function DoctorBookingPromoBanner() {
       className="doctor-booking-promo-banner d-none d-md-block"
       style={{
         width: '100%',
-        margin: '10px 0 8px',
+        margin: '10px 0 0',
         padding: '32px 0',
         background: 'linear-gradient(105deg, #ECFDF5 0%, #F4FDF8 48%, #E6FAF2 100%)',
         borderTop: '1px solid #D1FAE5',
@@ -5097,12 +5355,12 @@ function DoctorBookingPromoBanner() {
           gap: 32px;
         }
         .live-radar-icon-box {
-          width: 72px;
-          height: 72px;
-          border-radius: 20px;
+          width: 64px;
+          height: 64px;
+          border-radius: 18px;
           background: #FFFFFF;
           border: 1.5px solid #A7F3D0;
-          box-shadow: 0 10px 24px -6px rgba(5, 150, 105, 0.16), 0 2px 6px rgba(15, 23, 42, 0.04);
+          box-shadow: 0 10px 24px -6px rgba(5, 150, 105, 0.15), 0 2px 6px rgba(15, 23, 42, 0.04);
           display: flex;
           align-items: center;
           justify-content: center;
@@ -5201,23 +5459,23 @@ function DoctorBookingPromoBanner() {
         pointerEvents: 'none'
       }} />
 
-      <Container fluid="xl" className="px-3 px-lg-4" style={{ position: 'relative', zIndex: 2 }}>
+      <Container style={{ position: 'relative', zIndex: 2 }}>
         <div className="live-tracker-single-row">
           
-          {/* Left Segment: Spacious 2-Line Headline + Trust Sub-row */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 22, flex: '1 1 540px' }}>
+          {/* Left Segment: Clean, Spacious Headline + Single Calm Subtitle */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 20, flex: '1 1 500px', minWidth: 0 }}>
             
             {/* Glowing Live Radar / Pulse Icon Box */}
             <div className="live-radar-icon-box">
-              <IconActivity size={34} color="#059669" stroke={2.2} />
+              <IconActivity size={30} color="#059669" stroke={2.1} />
               <span
                 className="live-pulse-dot"
                 style={{
                   position: 'absolute',
                   top: -3,
                   right: -3,
-                  width: 13,
-                  height: 13,
+                  width: 12,
+                  height: 12,
                   borderRadius: '50%',
                   background: '#EF4444',
                   border: '2.5px solid #FFFFFF'
@@ -5225,29 +5483,28 @@ function DoctorBookingPromoBanner() {
               />
             </div>
 
-            {/* Spacious Badge, 2-Line Headline & Micro Features */}
-            <div>
-              {/* Single-Line Top Badge + Tagline */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8, flexWrap: 'wrap' }}>
+            {/* Clean 3-Layer Typography (Zero Clutter) */}
+            <div style={{ minWidth: 0 }}>
+              <div style={{ marginBottom: 8 }}>
                 <span style={{
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 6,
-                  padding: '4px 12px',
+                  padding: '3.5px 11px',
                   borderRadius: 99,
                   background: '#FEF2F2',
                   border: '1px solid #FECACA',
                   color: '#DC2626',
-                  fontSize: 12,
-                  fontWeight: 800,
-                  letterSpacing: '0.4px',
+                  fontSize: 11.5,
+                  fontWeight: 700,
+                  letterSpacing: '0.3px',
                   whiteSpace: 'nowrap'
                 }}>
                   <span
                     className="live-pulse-dot"
                     style={{
-                      width: 7,
-                      height: 7,
+                      width: 6.5,
+                      height: 6.5,
                       borderRadius: '50%',
                       background: '#EF4444',
                       display: 'inline-block'
@@ -5255,49 +5512,36 @@ function DoctorBookingPromoBanner() {
                   />
                   LIVE সিরিয়াল ট্র্যাকিং
                 </span>
-                <span style={{ color: '#047857', fontSize: 13.5, fontWeight: 700, whiteSpace: 'nowrap' }}>
-                  • চেম্বারে বসে দীর্ঘ অপেক্ষার দিন শেষ
-                </span>
               </div>
 
-              {/* Clean 2-Line Main Headline */}
               <h3 style={{
-                fontSize: 'clamp(21px, 2.05vw, 27px)',
-                fontWeight: 900,
+                fontSize: 'clamp(20px, 1.9vw, 25px)',
+                fontWeight: 800,
                 color: '#0F172A',
                 margin: 0,
-                lineHeight: 1.35,
+                lineHeight: 1.3,
                 fontFamily: "'Hind Siliguri', sans-serif",
-                letterSpacing: '-0.2px'
+                letterSpacing: '-0.01em'
               }}>
-                ঘরে বসেই <span style={{
-                  background: 'linear-gradient(90deg, #059669 0%, #008754 100%)',
+                ঘরে বসেই{' '}
+                <span style={{
+                  background: 'linear-gradient(90deg, #059669 0%, #047857 100%)',
                   WebkitBackgroundClip: 'text',
                   WebkitTextFillColor: 'transparent'
                 }}>লাইভ সিরিয়াল ট্র্যাক করুন</span>
-                <br />
-                ও পছন্দের ডাক্তারের অ্যাপয়েন্টমেন্ট নিন
               </h3>
 
-              {/* Bottom Micro Trust Pills for Clean Breathing Room */}
-              <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 16,
-                marginTop: 9,
-                fontSize: 12.5,
-                color: '#334155',
-                fontWeight: 600,
-                flexWrap: 'wrap'
+              <p style={{
+                margin: '7px 0 0',
+                fontSize: 14,
+                color: '#475569',
+                fontWeight: 500,
+                lineHeight: 1.55,
+                maxWidth: 490,
+                fontFamily: "'Hind Siliguri', sans-serif"
               }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                  <span style={{ color: '#059669', fontWeight: 900 }}>✓</span> রিয়েল-টাইম চেম্বার আপডেট
-                </span>
-                <span style={{ color: '#CBD5E1' }}>|</span>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                  <span style={{ color: '#059669', fontWeight: 900 }}>✓</span> সঠিক সময়ে চেম্বারে পৌঁছান
-                </span>
-              </div>
+                চেম্বারে বসে দীর্ঘ অপেক্ষা নয়—রিয়েল-টাইম সিরিয়াল দেখে একদম সঠিক সময়ে ডাক্তারের কাছে পৌঁছান।
+              </p>
             </div>
           </div>
 
@@ -5429,6 +5673,254 @@ function DoctorBookingPromoBanner() {
   )
 }
 
+// ─── MOBILE COMPACT ROLE REGISTRATION TAB-SWITCHER CARD (OPTION 1) ────────────
+function MobileRoleRegistrationCard() {
+  const [activeIdx, setActiveIdx] = useState(0)
+  const touchStartXRef = useRef(0)
+  const touchStartYRef = useRef(0)
+
+  const roles = [
+    {
+      key: 'doctor',
+      tabLabel: 'ডাক্তার',
+      title: 'ডাক্তার হিসেবে যোগ দিন',
+      desc: 'চেম্বার পরিচালনা ও ডিজিটাল সেবা প্রদান',
+      features: [
+        'মাল্টি-চেম্বার ও শিফট কন্ট্রোল',
+        'চেম্বার স্মার্ট টিভি ডিসপ্লে বোর্ড',
+        'ডিজিটাল ই-প্রেসক্রিপশন বিল্ডার',
+      ],
+      infoLink: '/register-doctor',
+      registerLink: '/register?role=doctor',
+      TabIcon: IconStethoscope,
+    },
+    {
+      key: 'hospital',
+      tabLabel: 'হাসপাতাল',
+      title: 'হাসপাতাল পার্টনার হোন',
+      desc: 'হাসপাতালের তথ্য ও সার্ভিস পরিচালনা',
+      features: [
+        'সেন্ট্রাল ওপিডি ও টোকেন কাউন্টার',
+        'বিশেষজ্ঞ ডাক্তার প্যানেল ম্যানেজমেন্ট',
+        'লাইভ পেশেন্ট কিউ মনিটর',
+      ],
+      infoLink: '/register-hospital',
+      registerLink: '/register?role=hospital',
+      TabIcon: IconBuildingHospital,
+    },
+    {
+      key: 'patient',
+      tabLabel: 'পেশেন্ট',
+      title: 'পেশেন্ট হিসেবে যুক্ত হোন',
+      desc: 'বিশেষজ্ঞ ডাক্তার ও দ্রুত সিরিয়াল বুকিং',
+      features: [
+        'যাচাইকৃত বিশেষজ্ঞ ডাক্তারের সন্ধান',
+        'তাৎক্ষণিক ডিজিটাল সিরিয়াল বুকিং',
+        'অনলাইন টিকিট ও লাইভ কিউ ট্র্যাক',
+      ],
+      infoLink: '/register-patient',
+      registerLink: '/register?role=patient',
+      TabIcon: IconUserHeart,
+    },
+  ]
+
+  const current = roles[activeIdx] || roles[0]
+  const ActiveIcon = current.TabIcon
+
+  const handleTouchStart = (e) => {
+    if (!e.touches?.[0]) return
+    touchStartXRef.current = e.touches[0].clientX
+    touchStartYRef.current = e.touches[0].clientY
+  }
+
+  const handleTouchEnd = (e) => {
+    if (!e.changedTouches?.[0]) return
+    const dx = e.changedTouches[0].clientX - touchStartXRef.current
+    const dy = e.changedTouches[0].clientY - touchStartYRef.current
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      if (dx < 0 && activeIdx < roles.length - 1) setActiveIdx(activeIdx + 1)
+      else if (dx > 0 && activeIdx > 0) setActiveIdx(activeIdx - 1)
+    }
+  }
+
+  return (
+    <div
+      className="d-md-none"
+      style={{
+        padding: '14px 14px 8px',
+        background: '#FFFFFF',
+        fontFamily: "'Hind Siliguri', sans-serif",
+        WebkitUserSelect: 'none',
+        userSelect: 'none',
+      }}
+    >
+      <div
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        style={{
+          background: '#FFFFFF',
+          border: '1px solid #E2E8F0',
+          borderRadius: 20,
+          padding: '14px',
+          boxShadow: '0 8px 24px -10px rgba(15, 23, 42, 0.1), 0 1px 3px rgba(15, 23, 42, 0.04)',
+        }}
+      >
+        {/* 3-Tab Role Switcher */}
+        <div style={{
+          display: 'flex',
+          gap: 4,
+          background: '#F1F5F9',
+          borderRadius: 13,
+          padding: 4,
+          marginBottom: 14,
+        }}>
+          {roles.map((r, idx) => {
+            const IconComp = r.TabIcon
+            const isActive = idx === activeIdx
+            return (
+              <button
+                key={r.key}
+                type="button"
+                onClick={() => setActiveIdx(idx)}
+                style={{
+                  flex: 1,
+                  height: 35,
+                  borderRadius: 10,
+                  border: 'none',
+                  background: isActive ? '#FFFFFF' : 'transparent',
+                  color: isActive ? '#059669' : '#64748B',
+                  fontSize: 12.5,
+                  fontWeight: isActive ? 700 : 600,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 5,
+                  cursor: 'pointer',
+                  boxShadow: isActive ? '0 2px 8px rgba(15, 23, 42, 0.08)' : 'none',
+                  transition: 'all 0.2s ease',
+                  WebkitTapHighlightColor: 'transparent',
+                  padding: '0 4px',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <IconComp size={15} stroke={isActive ? 2.2 : 1.9} />
+                <span>{r.tabLabel}</span>
+              </button>
+            )
+          })}
+        </div>
+
+        {/* Role Header */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+          <div style={{
+            width: 46,
+            height: 46,
+            borderRadius: 14,
+            background: 'linear-gradient(145deg, #ECFDF5 0%, #D1FAE5 100%)',
+            border: '1px solid #A7F3D0',
+            color: '#059669',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+          }}>
+            <ActiveIcon size={23} stroke={2.1} />
+          </div>
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div style={{ fontSize: 15.5, fontWeight: 800, color: '#0F172A', lineHeight: 1.25 }}>
+              {current.title}
+            </div>
+            <div style={{ fontSize: 12, fontWeight: 500, color: '#64748B', lineHeight: 1.35, marginTop: 2 }}>
+              {current.desc}
+            </div>
+          </div>
+        </div>
+
+        {/* 3 Checkmark Features Box (Matching Desktop Card) */}
+        <div style={{
+          background: '#F8FAFC',
+          border: '1px solid #F1F5F9',
+          borderRadius: 14,
+          padding: '10px 12px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 7,
+          marginBottom: 13,
+        }}>
+          {current.features.map((feat, i) => (
+            <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{
+                width: 18,
+                height: 18,
+                borderRadius: '50%',
+                background: '#DCFCE7',
+                color: '#059669',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}>
+                <IconCheck size={11} stroke={2.8} />
+              </span>
+              <span style={{ fontSize: 12.5, fontWeight: 600, color: '#334155', lineHeight: 1.3 }}>
+                {feat}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        {/* Dual Action Buttons */}
+        <div style={{ display: 'flex', gap: 8 }}>
+          <Link
+            to={current.infoLink}
+            style={{
+              flex: 1,
+              height: 40,
+              borderRadius: 12,
+              background: '#FFFFFF',
+              border: '1.2px solid #A7F3D0',
+              color: '#059669',
+              fontSize: 12.5,
+              fontWeight: 700,
+              textDecoration: 'none',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 4,
+              whiteSpace: 'nowrap',
+            }}
+          >
+            <span>বিস্তারিত সুবিধা</span>
+            <IconArrowUpRight size={14} stroke={2.4} />
+          </Link>
+          <Link
+            to={current.registerLink}
+            style={{
+              flex: 1.15,
+              height: 40,
+              borderRadius: 12,
+              background: 'linear-gradient(135deg, #10B981 0%, #059669 100%)',
+              color: '#FFFFFF',
+              fontSize: 13,
+              fontWeight: 700,
+              textDecoration: 'none',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 5,
+              boxShadow: '0 5px 14px -4px rgba(5, 150, 105, 0.45)',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            <span>নিবন্ধন করুন</span>
+            <IconArrowRight size={15} stroke={2.5} />
+          </Link>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 // ─── HOME PAGE ────────────────────────────────────────────────────────────────
 function HomePage() {
   // SINGLE API CALL: Fetches top doctors, top hospitals, recent entities, locations, specialties, and stats
@@ -5470,7 +5962,7 @@ function HomePage() {
             'name': 'কিভাবে DoctorBooklet-এ বিশেষজ্ঞ ডাক্তারের অ্যাপয়েন্টমেন্ট বুক করব?',
             'acceptedAnswer': {
               '@type': 'Answer',
-              'text': 'ওয়েবসাইটে ডাক্তার বা স্পেশালিটি অনুসন্ধান করে আপনার পছন্দের ডাক্তারের প্রোফাইলে প্রবেশ করুন। এরপর আপনার সুবিধাজনক চেম্বার এবং সময় নির্বাচন করে সহজেই অ্যাপয়েন্টমেন্ট নিশ্চিত করুন।'
+              'text': 'DoctorBooklet-এ ডাক্তার বা স্পেশালিটি অনুসন্ধান করে আপনার পছন্দের ডাক্তারের প্রোফাইলে প্রবেশ করুন। এরপর আপনার সুবিধাজনক চেম্বার এবং সময় নির্বাচন করে সহজেই অ্যাপয়েন্টমেন্ট নিশ্চিত করুন।'
             }
           },
           {
@@ -5494,7 +5986,7 @@ function HomePage() {
         canonicalUrl={window.location.origin}
         schemaData={homeSchema}
       />
-      <HeroSection stats={data?.stats} />
+      <HeroSection />
 
       <ScrollReveal direction="up" distance={28} duration={600}>
         <ImageBannerSlider />
@@ -5502,22 +5994,6 @@ function HomePage() {
 
       <ScrollReveal direction="up" distance={28} duration={600} className="d-none d-md-block" style={{ width: '100%' }}>
         <DoctorBookingPromoBanner />
-      </ScrollReveal>
-
-      <ScrollReveal direction="up" distance={28} duration={600}>
-        <TodayDoctorsSection />
-      </ScrollReveal>
-
-      <ScrollReveal direction="up" distance={28} duration={600}>
-        <MostViewedDoctors doctors={data?.top_doctors} loading={isLoading} />
-      </ScrollReveal>
-
-      <ScrollReveal direction="up" distance={28} duration={600}>
-        <RecentlyAddedSection
-          doctors={data?.recent_doctors}
-          hospitals={data?.recent_hospitals}
-          loading={isLoading}
-        />
       </ScrollReveal>
 
       <ScrollReveal direction="up" distance={28} duration={600}>
@@ -5537,20 +6013,24 @@ function HomePage() {
         <TopHospitals hospitals={data?.top_hospitals} loading={isLoading} />
       </ScrollReveal>
 
-      <ScrollReveal direction="up" distance={28} duration={600}>
+      {/* Desktop Full B2B Registration & Digital Chamber Sections */}
+      <ScrollReveal direction="up" distance={28} duration={600} className="d-none d-md-block">
         <DarkRegistrationSection />
       </ScrollReveal>
 
-      <ScrollReveal direction="up" distance={28} duration={600}>
+      <ScrollReveal direction="up" distance={28} duration={600} className="d-none d-md-block">
         <DigitalDashboardBanner />
       </ScrollReveal>
+
+      {/* Mobile Compact Native-App Tab-Switcher Role Registration Card */}
+      <MobileRoleRegistrationCard />
 
       <ScrollReveal direction="up" distance={28} duration={600}>
         <PatientTestimonialsSection />
       </ScrollReveal>
 
       <ScrollReveal direction="up" distance={28} duration={600}>
-        <HospitalPartnersSection hospitals={data?.top_hospitals} />
+        <HospitalPartnersSection hospitals={data?.partner_hospitals ?? data?.top_hospitals} />
       </ScrollReveal>
 
       <ScrollReveal direction="up" distance={28} duration={600}>

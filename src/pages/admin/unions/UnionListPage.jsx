@@ -8,9 +8,10 @@ import {
   useDivisions, 
   useDistricts, 
   useUpazilas, 
-  useUnions, 
+  usePaginatedUnions, 
   useAdminLocationMutations 
 } from '../../../hooks/admin/useAdminLocations'
+import useDebounce from '../../../hooks/useDebounce'
 import DeleteModal from '../../../components/admin/DeleteModal'
 import ListToolbar from '../../../components/admin/ListToolbar'
 import useTableUrlFilters from '../../../hooks/useTableUrlFilters'
@@ -153,19 +154,29 @@ export default function UnionListPage() {
 
   const [showFilters, setShowFilters] = useState(Boolean(divisionFilter || districtFilter || upazilaFilter))
 
-  // Enterprise TanStack Query Hooks
+  // Enterprise TanStack Query Hooks (Server-Side Paginated for 4,500+ Unions)
+  const debouncedSearch = useDebounce(search, 250)
   const { divisions } = useDivisions()
   const { districts = [] } = useDistricts(divisionFilter || null)
   const { upazilas = [] } = useUpazilas(districtFilter || null)
-  const { unions: items = [], isLoading: loading, refetch: fetchItems } = useUnions(upazilaFilter || null)
+  const { unions: paginatedData = [], total = 0, isLoading: loading, isFetching, refetch: fetchItems } = usePaginatedUnions({
+    page: currentPage,
+    perPage,
+    search: debouncedSearch,
+    divisionId: divisionFilter,
+    districtId: districtFilter,
+    upazilaId: upazilaFilter,
+  })
   const { deleteUnion: saveDeleteUnion, isDeletingUnion: deleting } = useAdminLocationMutations()
 
   const handleDivisionChange = (val) => {
     setFilters({ divisionFilter: val, districtFilter: '', upazilaFilter: '' })
+    setCurrentPage(1)
   }
 
   const handleDistrictChange = (val) => {
     setFilters({ districtFilter: val, upazilaFilter: '' })
+    setCurrentPage(1)
   }
 
   const handleDelete = async () => {
@@ -185,13 +196,8 @@ export default function UnionListPage() {
     setDivisionFilter('')
     setDistrictFilter('')
     setUpazilaFilter('')
+    setCurrentPage(1)
   }
-
-  const filtered = items.filter(i => 
-    i.name?.toLowerCase().includes(search.toLowerCase())
-  )
-
-  const paginatedData = filtered.slice((currentPage - 1) * perPage, currentPage * perPage)
 
   return (
     <div className="admin-container">
@@ -210,7 +216,7 @@ export default function UnionListPage() {
         onSearchChange={setSearch}
         searchPlaceholder="Search union by name..."
         onRefresh={fetchItems}
-        refreshing={loading}
+        refreshing={loading || isFetching}
         showFilters={showFilters}
         onToggleFilters={() => setShowFilters(p => !p)}
         hasActiveFilters={hasActiveFilters}
@@ -235,13 +241,13 @@ export default function UnionListPage() {
         <div className="admin-card-header uni-card-header" style={{ background: 'var(--admin-bg-alt, #F8FAFC)' }}>
           <h3 className="admin-card-title" style={{ margin: 0 }}>Geographic Data Table</h3>
           <span className="uni-count-badge">
-            {filtered.length} Entries
+            {total.toLocaleString()} Entries
           </span>
         </div>
 
         {loading ? (
           <TableSkeleton rowCount={6} columnWidths={['100px', '40%', '35%', '15%']} headers={['ID', 'Union Name', 'Parent Upazila', 'Actions']} />
-        ) : filtered.length === 0 ? (
+        ) : paginatedData.length === 0 ? (
           <EmptyState hasFilters={Boolean(divisionFilter || districtFilter || upazilaFilter || search)} searchQuery={search} onClearFilters={() => { setDivisionFilter(''); setDistrictFilter(''); setUpazilaFilter('') }} onClearSearch={() => setSearch('')} icon="🏡" title="No unions found" description="Try adjusting your filters or add a new union." primaryAction={{ label: '+ Add Union', to: '/admin/unions/create' }} />
         ) : (
           <>
@@ -349,7 +355,7 @@ export default function UnionListPage() {
         )}
 
         <TableFooter
-          total={filtered.length}
+          total={total}
           currentPage={currentPage}
           setCurrentPage={setCurrentPage}
           perPage={perPage}

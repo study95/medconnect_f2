@@ -3,6 +3,8 @@ import axiosInstance from './axiosInstance'
 
 // ===== PUBLIC =====
 export const getSubscriptionPackages = () => axiosInstance.get('/subscription/packages')
+export const getPublicBillingPlans = (entity) =>
+  axiosInstance.get('/billing/public-plans', { params: entity ? { entity } : {} }).then(res => res.data)
 
 // ===== DOCTOR SUBSCRIPTION =====
 export const validatePromoCode = (code) => axiosInstance.post('/subscription/validate-promo', { code })

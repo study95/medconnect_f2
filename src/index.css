@@ -32,6 +32,11 @@
   --mc-glass-border: rgba(255, 255, 255, 0.4);
   --mc-gradient: linear-gradient(135deg, #00A88C 0%, #00C9A7 100%);
   --mc-gradient-dark: linear-gradient(135deg, #008a74 0%, #00A88C 100%);
+
+  /* Unified Desktop & Smart TV Site Container Width */
+  --site-max-width: 1380px;
+  --site-gutter-x: 24px;
+  --site-zoom: 1;
 }
 
 
@@ -85,7 +90,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
   padding-top: 0 !important; /* Force reset for Google Translate */
   top: 0 !important;
-  min-height: 100vh;
+  min-height: calc(100vh / var(--site-zoom, 1));
   position: relative;
 }
 
@@ -875,4 +880,61 @@ img[loading="lazy"] {
   display: inline-block !important;
   transform-origin: 50% 50% !important;
 }
+
+/* =====================================================================
+   UNIFIED SITE CONTAINER WIDTH (LAPTOP, DESKTOP, FULL HD & SMART TV)
+   Aligns Top Header, Menubar, Page Content & Footer on the exact same
+   vertical edges while preserving inline maxWidth on forms/tickets
+   and leaving mobile (<992px) completely untouched.
+   ===================================================================== */
+@media (min-width: 992px) {
+  body .container,
+  body .container-sm,
+  body .container-md,
+  body .container-lg,
+  body .container-xl,
+  body .container-xxl {
+    max-width: var(--site-max-width);
+    padding-left: var(--site-gutter-x);
+    padding-right: var(--site-gutter-x);
+  }
+}
+
+/* Full HD Monitors & 1080p Smart TVs */
+@media (min-width: 1680px) {
+  :root {
+    --site-max-width: 1560px;
+    --site-gutter-x: 32px;
+  }
+}
+
+/* 2K / 4K Large Monitors & Smart TVs (Overscan-safe gutters) */
+@media (min-width: 2100px) {
+  :root {
+    --site-max-width: 1760px;
+    --site-gutter-x: 40px;
+  }
+}
+
+/* Laptop / Standard Desktop 90% Comfortable Scale (1024px – 1679px only)
+   Gives crisp 90%-zoom visual breathing room at normal 100% browser zoom
+   while keeping Mobile (<1024px), Large Monitors/TVs (>=1680px), and Print at 100%. */
+@media (min-width: 1024px) and (max-width: 1679px) {
+  :root {
+    --site-zoom: 0.9;
+  }
+  html {
+    zoom: 0.9;
+  }
+}
+
+@media print {
+  :root {
+    --site-zoom: 1 !important;
+  }
+  html {
+    zoom: 1 !important;
+  }
+}
+
 

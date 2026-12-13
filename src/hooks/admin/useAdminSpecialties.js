@@ -21,6 +21,7 @@ import {
   deleteSpecialty,
   approveSpecialty,
   rejectSpecialty,
+  seedBangladeshSpecialties,
 } from '../../api/adminApi'
 import { getErrorMessage } from '../../utils/errorHelper'
 
@@ -124,6 +125,15 @@ export function useAdminSpecialtyMutations() {
     },
   })
 
+  // One-Click Seed Bangladesh Core Specialties
+  const seedBangladeshMutation = useMutation({
+    mutationFn: () => seedBangladeshSpecialties(),
+    onSuccess: () => {
+      invalidateSpecialties(queryClient)
+      queryClient.invalidateQueries({ queryKey: ['homepage'] })
+    },
+  })
+
   return {
     createSpecialty: createMutation.mutateAsync,
     isCreating: createMutation.isPending,
@@ -135,5 +145,7 @@ export function useAdminSpecialtyMutations() {
     isApproving: approveMutation.isPending,
     rejectSpecialty: rejectMutation.mutateAsync,
     isRejecting: rejectMutation.isPending,
+    seedBangladeshSpecialties: seedBangladeshMutation.mutateAsync,
+    isSeedingBangladesh: seedBangladeshMutation.isPending,
   }
 }

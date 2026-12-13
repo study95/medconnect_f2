@@ -4,6 +4,8 @@ import { Container, Row, Col, Modal } from 'react-bootstrap'
 import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom'
 
 import DoctorCard from '../components/common/DoctorCard'
+import CompactDoctorCard from '../components/common/CompactDoctorCard'
+import DoctorDiscoverySections from '../components/common/DoctorDiscoverySections'
 import CustomCheckbox from '../components/common/CustomCheckbox'
 import ErrorState from '../components/common/ErrorState'
 import { DoctorGridSkeleton } from '../components/common/Skeletons'
@@ -18,6 +20,8 @@ import useSpecialties from '../hooks/useSpecialties'
 import useHospitals from '../hooks/useHospitals'
 import { useQuery } from '@tanstack/react-query'
 import { getHospitalById } from '../api/hospitalApi'
+import { getDoctors, getDoctorsByDivision } from '../api/doctorApi'
+import { useRecentlyViewedDoctors } from '../utils/recentlyViewedDoctors'
 import useDebounce from '../hooks/useDebounce'
 import { useTypewriter } from '../hooks/useTypewriter'
 import { useBottomSheetGestures, animateBottomSheetClose } from '../hooks/useBottomSheetGestures'
@@ -766,7 +770,167 @@ function DoctorsPage() {
     return p
   }, [districtParam, matchedDivision, upazilaParam, selectedDivision, selectedDistrict, selectedUpazila, selectedUnion, selectedSpecialty, selectedHospital, selectedFee, selectedExp, selectedDate, telemedicineOnly, availableToday, top10Only, effectiveSearch, isNearMeActive, userLocation, distanceRadius, sortBy])
 
-  const { doctors, total, loading, fetchingNext, hasMore, fetchMore, error, refresh } = useInfiniteDoctors(appliedFilters)
+  const [showAllFlatGrid, setShowAllFlatGrid] = useState(false)
+
+  // Discovery Mode: show curated & division-wise horizontal sections ONLY when browsing unfiltered /doctors
+  const isDiscoveryMode = Boolean(
+    !showAllFlatGrid &&
+    !districtParam &&
+    !upazilaParam &&
+    !selectedDivision &&
+    !selectedDistrict &&
+    !selectedUpazila &&
+    !selectedUnion &&
+    !selectedSpecialty &&
+    !selectedHospital &&
+    !selectedFee &&
+    !selectedExp &&
+    !selectedDate &&
+    !telemedicineOnly &&
+    !availableToday &&
+    !top10Only &&
+    !effectiveSearch &&
+    !isNearMeActive &&
+    (!sortBy || sortBy === 'relevance')
+  )
+
+  const { doctors, total, loading, isUpdating, fetchingNext, hasMore, fetchMore, error, refresh } =
+    useInfiniteDoctors(appliedFilters, { enabled: !isDiscoveryMode })
+
+  // Responsive viewport flag for crisp 2-column compact grid on mobile (<768px)
+  const [isMobileGridViewport, setIsMobileGridViewport] = useState(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return false
+    return window.matchMedia('(max-width: 767.98px)').matches
+  })
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return
+    const mq = window.matchMedia('(max-width: 767.98px)')
+    const onChange = (e) => setIsMobileGridViewport(e.matches)
+    setIsMobileGridViewport(mq.matches)
+    if (mq.addEventListener) {
+      mq.addEventListener('change', onChange)
+      return () => mq.removeEventListener('change', onChange)
+    }
+    mq.addListener(onChange)
+    return () => mq.removeListener(onChange)
+  }, [])
+
+  // Shared cache with HomePage ('home-today-doctors') → instant 0ms hit when navigating from Home
+  const todayDiscoveryQuery = useQuery({
+    queryKey: ['home-today-doctors'],
+    queryFn: async () => {
+      const res = await getDoctors({ date: 'today', per_page: 8 })
+      const raw = res.data?.data || res.data || []
+      return Array.isArray(raw) ? raw : []
+    },
+    enabled: isDiscoveryMode,
+    staleTime: 5 * 60 * 1000,
+  })
+  const discoveryTodayDoctors = todayDiscoveryQuery.data || []
+  const loadingDiscoveryToday = todayDiscoveryQuery.isLoading
+
+  // Most viewed / popular doctors (top_10=1) — only fetched in Discovery Mode and cached 5 min
+  const popularDiscoveryQuery = useQuery({
+    queryKey: ['doctors-discovery-popular'],
+    queryFn: async () => {
+      const res = await getDoctors({ top_10: 1, per_page: 8 })
+      const raw = res.data?.data || res.data || []
+      return Array.isArray(raw) ? raw : []
+    },
+    enabled: isDiscoveryMode,
+    staleTime: 5 * 60 * 1000,
+  })
+  const discoveryPopularDoctors = popularDiscoveryQuery.data || []
+  const loadingDiscoveryPopular = popularDiscoveryQuery.isLoading
+
+  // Newly added doctors (sort=newest) — only fetched in Discovery Mode and cached 5 min
+  const newestDiscoveryQuery = useQuery({
+    queryKey: ['doctors-discovery-newest'],
+    queryFn: async () => {
+      const res = await getDoctors({ sort: 'newest', per_page: 8 })
+      const raw = res.data?.data || res.data || []
+      return Array.isArray(raw) ? raw : []
+    },
+    enabled: isDiscoveryMode,
+    staleTime: 5 * 60 * 1000,
+  })
+  const discoveryNewestDoctors = newestDiscoveryQuery.data || []
+  const loadingDiscoveryNewest = newestDiscoveryQuery.isLoading
+
+  // Division-wise doctors (single cached backend endpoint, active divisions only)
+  const divisionDiscoveryQuery = useQuery({
+    queryKey: ['doctors-discovery-by-division'],
+    queryFn: async () => {
+      const res = await getDoctorsByDivision({ limit: 10 })
+      const raw = res.data?.data || res.data || []
+      return Array.isArray(raw) ? raw : []
+    },
+    enabled: isDiscoveryMode,
+    staleTime: 5 * 60 * 1000,
+  })
+  const discoveryDivisionSections = divisionDiscoveryQuery.data || []
+  const loadingDiscoveryDivisions = divisionDiscoveryQuery.isLoading
+
+  // Recently viewed doctors (localStorage — 0ms, zero API calls, auto-hides when empty)
+  const {
+    doctors: discoveryRecentDoctors,
+    removeDoctor: removeDiscoveryRecentDoctor,
+    clearAll: clearDiscoveryRecentDoctors,
+  } = useRecentlyViewedDoctors()
+
+  const handleSeeAllToday = useCallback(() => {
+    setShowAllFlatGrid(false)
+    setTop10Only(false)
+    setSelectedDate('today')
+    if (rightPaneRef.current) rightPaneRef.current.scrollTo({ top: 0, behavior: 'smooth' })
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [])
+
+  const handleSeeAllPopular = useCallback(() => {
+    setShowAllFlatGrid(false)
+    setSelectedDate('')
+    setTop10Only(true)
+    if (rightPaneRef.current) rightPaneRef.current.scrollTo({ top: 0, behavior: 'smooth' })
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [])
+
+  const handleSeeAllNewest = useCallback(() => {
+    setShowAllFlatGrid(false)
+    setSelectedDate('')
+    setTop10Only(false)
+    setSortBy('newest')
+    if (rightPaneRef.current) rightPaneRef.current.scrollTo({ top: 0, behavior: 'smooth' })
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [])
+
+  const handleSeeAllDivision = useCallback((div) => {
+    if (!div?.id) return
+    const divIdStr = String(div.id)
+    setShowAllFlatGrid(false)
+    setSelectedDate('')
+    setTop10Only(false)
+    setSelectedDivision(divIdStr)
+    setSelectedDistrict('')
+    setSelectedUpazila('')
+    setSelectedUnion('')
+    updateUrlParams({
+      division_id: divIdStr,
+      district_id: '',
+      upazila_id: '',
+      union_id: '',
+      date: '',
+      top_10: '',
+    })
+    if (rightPaneRef.current) rightPaneRef.current.scrollTo({ top: 0, behavior: 'smooth' })
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [setSelectedDivision, setSelectedDistrict, setSelectedUpazila, setSelectedUnion, updateUrlParams])
+
+  const handleSeeAllDoctors = useCallback(() => {
+    setShowAllFlatGrid(true)
+    if (rightPaneRef.current) rightPaneRef.current.scrollTo({ top: 0, behavior: 'smooth' })
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [])
 
   const sortedDoctors = useMemo(() => {
     let list = [...doctors]
@@ -1004,10 +1168,10 @@ function DoctorsPage() {
         }
       })
     }
-    if (searchText.trim()) {
+    if (appliedSearch.trim()) {
       list.push({
         key: 'search',
-        label: `"${searchText.trim()}"`,
+        label: `"${appliedSearch.trim()}"`,
         clear: handleClearSearch
       })
     }
@@ -1021,7 +1185,7 @@ function DoctorsPage() {
     return list
   }, [
     selectedSpecialty, selectedDivision, selectedDistrict, selectedUpazila, selectedUnion,
-    selectedHospital, selectedHospitalData, selectedFee, selectedExp, selectedDate, telemedicineOnly, availableToday, top10Only, searchText,
+    selectedHospital, selectedHospitalData, selectedFee, selectedExp, selectedDate, telemedicineOnly, availableToday, top10Only, appliedSearch,
     isNearMeActive, distanceRadius, handleToggleNearMe,
     specialties, hospitals, divisions, districts, upazilas, unions, updateUrlParams, handleDateChange, searchParams
   ])
@@ -1030,6 +1194,7 @@ function DoctorsPage() {
 
   const handleClearAllFilters = () => {
     sessionStorage.removeItem('doctors_filter_query')
+    setShowAllFlatGrid(false)
     setSelectedDivision('')
     setSelectedDistrict('')
     setSelectedUpazila('')
@@ -1189,8 +1354,18 @@ function DoctorsPage() {
 
   const filteredSpecialties = useMemo(() => {
     if (!specialtySearch.trim()) return specialties
-    const q = specialtySearch.toLowerCase()
-    return specialties.filter(s => (s.name || '').toLowerCase().includes(q) || (s.name_bn || '').toLowerCase().includes(q))
+    const q = specialtySearch.trim().toLowerCase()
+    const slugQ = q.replace(/\s+/g, '-')
+    return specialties.filter(s => {
+      const slug = (s.slug || '').toLowerCase()
+      return (
+        (s.name || '').toLowerCase().includes(q) ||
+        (s.name_bn || '').toLowerCase().includes(q) ||
+        slug.includes(q) ||
+        slug.includes(slugQ) ||
+        slug.replace(/-/g, ' ').includes(q)
+      )
+    })
   }, [specialties, specialtySearch])
 
   // Dynamic SEO metadata computation for national, district, and upazila doctor listing hubs
@@ -1454,7 +1629,7 @@ function DoctorsPage() {
 
         /* ── Page Layout & Spacings (Desktop & Mobile Responsive) ── */
         .doc-main-container {
-          padding: 20px 24px;
+          padding: 20px var(--site-gutter-x, 24px);
         }
         .doc-heading-row {
           margin-bottom: 16px;
@@ -1583,8 +1758,8 @@ function DoctorsPage() {
           }
           .doc-filter-sidebar,
           .doc-results-scroll-pane {
-            height: calc(100vh - 90px - 20px) !important;
-            max-height: calc(100vh - 90px - 20px) !important;
+            height: calc(100vh / var(--site-zoom, 1) - 90px - 20px) !important;
+            max-height: calc(100vh / var(--site-zoom, 1) - 90px - 20px) !important;
             overflow-y: auto !important;
             overflow-x: hidden !important;
             scrollbar-width: thin;
@@ -1922,7 +2097,7 @@ function DoctorsPage() {
         </div>
       </div>
 
-      <Container fluid className="doc-main-container" style={{ maxWidth: 1380 }}>
+      <Container fluid className="doc-main-container" style={{ maxWidth: 'var(--site-max-width, 1380px)' }}>
         
         {/* ── HEADER BLOCK (Heading, Desktop Search, Chips, Results Bar) ── */}
         <div ref={headerBlockRef} className="doc-header-block">
@@ -1934,7 +2109,15 @@ function DoctorsPage() {
             gap: 8
           }}>
             <h1 className="doc-page-heading" style={{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'nowrap', minWidth: 0 }}>
-              <span style={{ fontFamily: "'Hind Siliguri', sans-serif", whiteSpace: 'nowrap' }}>ডাক্তার তালিকা</span>
+              <span style={{ fontFamily: "'Hind Siliguri', sans-serif", whiteSpace: 'nowrap' }}>
+                {selectedDate === 'today' && !effectiveSearch
+                  ? 'আজকের ডাক্তার'
+                  : top10Only && !effectiveSearch
+                    ? 'জনপ্রিয় ডাক্তার'
+                    : sortBy === 'newest' && !effectiveSearch
+                      ? 'নতুন যুক্ত ডাক্তার'
+                      : 'ডাক্তার তালিকা'}
+              </span>
               <span className="d-lg-none" style={{
                 fontSize: 11.5,
                 fontWeight: 700,
@@ -2244,13 +2427,15 @@ function DoctorsPage() {
 
         {/* ── RESULTS SUMMARY BAR & SORT ── */}
         <div className="doc-results-bar">
-          {/* Desktop Count (≥992px) */}
+          {/* Desktop Count / Discovery Mode Label (≥992px) */}
           <div className="d-none d-lg-flex align-items-center gap-2">
             <span style={{ fontSize: 13.5, color: '#1E293B', fontWeight: 700, fontFamily: "'Hind Siliguri', sans-serif" }}>
-              {(loading && sortedDoctors.length === 0) ? (
+              {isDiscoveryMode ? (
+                'বিভাগ ও ক্যাটাগরি অনুযায়ী ডাক্তার'
+              ) : (loading && sortedDoctors.length === 0) ? (
                 <span style={{ color: '#64748B' }}>লোড হচ্ছে...</span>
               ) : (
-                `${toBengaliNumber(sortedDoctors.length)} জন ডাক্তার`
+                `${toBengaliNumber(total > 0 ? total : sortedDoctors.length)} জন ডাক্তার`
               )}
             </span>
           </div>
@@ -2291,6 +2476,7 @@ function DoctorsPage() {
                   }}
                 >
                   <option value="relevance">প্রাসঙ্গিকতা</option>
+                  <option value="newest">নতুন যুক্ত</option>
                   <option value="nearest">নিকটবর্তী চেম্বার</option>
                   <option value="fee_low">ফি: কম থেকে বেশি</option>
                   <option value="fee_high">ফি: বেশি থেকে কম</option>
@@ -2306,43 +2492,6 @@ function DoctorsPage() {
                   }}
                 />
               </div>
-            </div>
-
-            {/* View Mode Toggle Buttons (Aligned to Right Edge) */}
-            <div className="doc-view-toggle" style={{ display: 'flex', border: '1.5px solid #CBD5E1', borderRadius: 8, overflow: 'hidden', background: 'white', flexShrink: 0 }}>
-              <button
-                type="button"
-                onClick={() => setViewMode('list')}
-                title="List View"
-                style={{
-                  padding: '6px 10px',
-                  background: viewMode === 'list' ? '#00B875' : 'white',
-                  color: viewMode === 'list' ? 'white' : '#64748B',
-                  border: 'none',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center'
-                }}
-              >
-                <IconListDetails size={18} />
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('grid')}
-                title="Grid View"
-                style={{
-                  padding: '6px 10px',
-                  background: viewMode === 'grid' ? '#00B875' : 'white',
-                  color: viewMode === 'grid' ? 'white' : '#64748B',
-                  border: 'none',
-                  borderLeft: '1px solid #CBD5E1',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center'
-                }}
-              >
-                <IconGridDots size={18} />
-              </button>
             </div>
           </div>
         </div>
@@ -2743,45 +2892,104 @@ function DoctorsPage() {
           {/* ── RIGHT COLUMN: DOCTORS GRID / LIST ── */}
           <Col xs={12} lg={9} className="doc-col-right">
             <div ref={rightPaneRef} className="doc-results-scroll-pane">
-              {loading && <DoctorGridSkeleton count={6} />}
-
-              {error && !loading && (
-                <ErrorState
-                  title="ডাক্তারদের তথ্য লোড করা যায়নি"
-                  message={error}
-                  onRetry={refresh}
-                  retryText="পুনরায় চেষ্টা করুন"
-                  onSecondary={handleClearAllFilters}
-                  secondaryText="ফিল্টার রিসেট করুন"
+              {/* Curated & Division-Wise Discovery Carousels (Mobile & Desktop — Auto-hides when filtering/searching/all-list) */}
+              {isDiscoveryMode && (
+                <DoctorDiscoverySections
+                  todayDoctors={discoveryTodayDoctors}
+                  loadingToday={loadingDiscoveryToday}
+                  recentDoctors={discoveryRecentDoctors}
+                  onRemoveRecent={removeDiscoveryRecentDoctor}
+                  onClearRecent={clearDiscoveryRecentDoctors}
+                  popularDoctors={discoveryPopularDoctors}
+                  loadingPopular={loadingDiscoveryPopular}
+                  newestDoctors={discoveryNewestDoctors}
+                  loadingNewest={loadingDiscoveryNewest}
+                  divisionSections={discoveryDivisionSections}
+                  loadingDivisions={loadingDiscoveryDivisions}
+                  onSeeAllToday={handleSeeAllToday}
+                  onSeeAllPopular={handleSeeAllPopular}
+                  onSeeAllNewest={handleSeeAllNewest}
+                  onSeeAllDivision={handleSeeAllDivision}
+                  onSeeAllDoctors={handleSeeAllDoctors}
                 />
               )}
 
-              {!loading && sortedDoctors.length > 0 && (
-                <Row className="g-3">
-                  {sortedDoctors.map(doctor => (
-                    <Col key={doctor.id} xs={12} md={viewMode === 'grid' ? 6 : 12} xl={viewMode === 'grid' ? 4 : 12}>
-                      <DoctorCard doctor={doctor} showBookingButton={true} viewMode={viewMode} userLocation={userLocation} />
-                    </Col>
-                  ))}
-                </Row>
-              )}
+              {/* Unified CompactDoctorCard Grid (Shown when filtering, searching, sorting, or browsing All Doctors) */}
+              {!isDiscoveryMode && (
+                <>
+                  {showAllFlatGrid && activeCount === 0 && (
+                    <div className="doc-all-section-heading">
+                      <div className="doc-disc-title-wrap">
+                        <span className="doc-disc-icon-pill is-mint">
+                          <IconStethoscope size={16} stroke={2.2} />
+                        </span>
+                        <h2 className="doc-disc-title">সকল ডাক্তার</h2>
+                        {!loading && total > 0 && (
+                          <span className="doc-disc-count-pill">
+                            {toBengaliNumber(total)} জন
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        className="doc-disc-see-all"
+                        onClick={() => {
+                          setShowAllFlatGrid(false)
+                          if (rightPaneRef.current) rightPaneRef.current.scrollTo({ top: 0, behavior: 'smooth' })
+                          window.scrollTo({ top: 0, behavior: 'smooth' })
+                        }}
+                      >
+                        <span>← বিভাগ অনুযায়ী দেখুন</span>
+                      </button>
+                    </div>
+                  )}
 
-              {!loading && !error && sortedDoctors.length === 0 && (
-                <div style={{ textAlign: 'center', padding: '60px 20px', background: 'white', borderRadius: 12, border: '1px solid #E2E8F0' }}>
-                  <div style={{ width: 70, height: 70, background: '#F1F5F9', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
-                    <IconStethoscope size={36} color="#64748B" />
-                  </div>
-                  <h3 style={{ fontSize: 18, fontWeight: 800, color: '#0F172A', marginBottom: 8, fontFamily: "'Hind Siliguri', sans-serif" }}>কোনো ডাক্তার পাওয়া যায়নি</h3>
-                  <p style={{ color: '#64748B', fontSize: 14, maxWidth: 360, margin: '0 auto 20px', fontFamily: "'Hind Siliguri', sans-serif" }}>আপনার নির্বাচিত ফিল্টার অনুযায়ী কোনো ডাক্তার খুঁজে পাওয়া যায়নি।</p>
-                  <button onClick={handleClearAllFilters} style={{ background: '#0B192C', color: 'white', border: 'none', borderRadius: 6, padding: '9px 20px', fontWeight: 700, cursor: 'pointer', fontSize: 13, fontFamily: "'Hind Siliguri', sans-serif" }}>
-                    ফিল্টার মুছুন
-                  </button>
-                </div>
-              )}
+                  {loading && <DoctorGridSkeleton count={8} />}
 
-              {/* Infinite scroll sentinel */}
-              <div ref={sentinelRef} style={{ height: 30, marginTop: 20 }} />
-              {fetchingNext && <div style={{ paddingTop: 10 }}><DoctorGridSkeleton count={3} /></div>}
+                  {error && !loading && (
+                    <ErrorState
+                      title="ডাক্তারদের তথ্য লোড করা যায়নি"
+                      message={error}
+                      onRetry={refresh}
+                      retryText="পুনরায় চেষ্টা করুন"
+                      onSecondary={handleClearAllFilters}
+                      secondaryText="ফিল্টার রিসেট করুন"
+                    />
+                  )}
+
+                  {!loading && sortedDoctors.length > 0 && (
+                    <div
+                      className="doc-compact-grid"
+                      style={{
+                        opacity: isUpdating ? 0.62 : 1,
+                        transition: 'opacity 0.18s ease',
+                        pointerEvents: isUpdating ? 'none' : 'auto',
+                      }}
+                    >
+                      {sortedDoctors.map(doctor => (
+                        <CompactDoctorCard key={doctor.id} doctor={doctor} />
+                      ))}
+                    </div>
+                  )}
+
+                  {!loading && !error && sortedDoctors.length === 0 && (
+                    <div style={{ textAlign: 'center', padding: '60px 20px', background: 'white', borderRadius: 12, border: '1px solid #E2E8F0' }}>
+                      <div style={{ width: 70, height: 70, background: '#F1F5F9', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
+                        <IconStethoscope size={36} color="#64748B" />
+                      </div>
+                      <h3 style={{ fontSize: 18, fontWeight: 800, color: '#0F172A', marginBottom: 8, fontFamily: "'Hind Siliguri', sans-serif" }}>কোনো ডাক্তার পাওয়া যায়নি</h3>
+                      <p style={{ color: '#64748B', fontSize: 14, maxWidth: 360, margin: '0 auto 20px', fontFamily: "'Hind Siliguri', sans-serif" }}>আপনার নির্বাচিত ফিল্টার অনুযায়ী কোনো ডাক্তার খুঁজে পাওয়া যায়নি।</p>
+                      <button onClick={handleClearAllFilters} style={{ background: '#0B192C', color: 'white', border: 'none', borderRadius: 6, padding: '9px 20px', fontWeight: 700, cursor: 'pointer', fontSize: 13, fontFamily: "'Hind Siliguri', sans-serif" }}>
+                        ফিল্টার মুছুন
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Infinite scroll sentinel */}
+                  <div ref={sentinelRef} style={{ height: 30, marginTop: 20 }} />
+                  {fetchingNext && <div style={{ paddingTop: 10 }}><DoctorGridSkeleton count={4} /></div>}
+                </>
+              )}
             </div>
           </Col>
         </Row>
@@ -3324,8 +3532,16 @@ function DoctorsPage() {
                 {specialties
                   .filter(s => {
                     if (!modalSpecialtySearch.trim()) return true
-                    const q = modalSpecialtySearch.toLowerCase()
-                    return (s.name || '').toLowerCase().includes(q) || (s.name_bn || '').includes(q)
+                    const q = modalSpecialtySearch.trim().toLowerCase()
+                    const slugQ = q.replace(/\s+/g, '-')
+                    const slug = (s.slug || '').toLowerCase()
+                    return (
+                      (s.name || '').toLowerCase().includes(q) ||
+                      (s.name_bn || '').toLowerCase().includes(q) ||
+                      slug.includes(q) ||
+                      slug.includes(slugQ) ||
+                      slug.replace(/-/g, ' ').includes(q)
+                    )
                   })
                   .map((spec) => {
                     const specId = String(spec.id)

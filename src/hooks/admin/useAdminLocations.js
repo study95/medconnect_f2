@@ -222,6 +222,58 @@ export function useUnions(upazilaId = null) {
 }
 
 /**
+ * Server-side paginated unions hook for Admin UnionListPage (handles 4,500+ unions cleanly & instantly)
+ */
+export function usePaginatedUnions({
+  page = 1,
+  perPage = 15,
+  search = '',
+  divisionId = '',
+  districtId = '',
+  upazilaId = '',
+} = {}) {
+  const params = {
+    page,
+    per_page: perPage,
+  }
+  if (search && search.trim()) params.search = search.trim()
+  if (upazilaId) params.upazila_id = upazilaId
+  else if (districtId) params.district_id = districtId
+  else if (divisionId) params.division_id = divisionId
+
+  const query = useQuery({
+    queryKey: ['admin-unions-paginated', params],
+    queryFn: async () => {
+      const res = await getUnions(params)
+      const payload = res.data?.data ?? res.data
+      if (Array.isArray(payload)) {
+        return { items: payload, total: payload.length }
+      }
+      if (payload && Array.isArray(payload.data)) {
+        return {
+          items: payload.data,
+          total: Number(payload.total ?? payload.data.length),
+        }
+      }
+      return { items: [], total: 0 }
+    },
+    placeholderData: keepPreviousData,
+    staleTime: 10000,
+    refetchOnMount: true,
+  })
+
+  return {
+    unions: query.data?.items || [],
+    total: query.data?.total || 0,
+    isLoading: query.isLoading && !query.data,
+    isFetching: query.isFetching,
+    isError: query.isError,
+    error: query.error ? getErrorMessage(query.error, 'Failed to load unions') : null,
+    refetch: query.refetch,
+  }
+}
+
+/**
  * Hook to fetch single union detail
  */
 export function useUnionDetail(id) {
@@ -347,12 +399,14 @@ export function useAdminLocationMutations() {
     mutationFn: (data) => createUnion(data),
     onSuccess: () => {
       invalidateLocations(queryClient, { type: 'unions' })
+      queryClient.invalidateQueries({ queryKey: ['admin-unions-paginated'] })
     },
   })
   const updateUn = useMutation({
     mutationFn: ({ id, data }) => updateUnion(id, data),
     onSuccess: (_, { id }) => {
       invalidateLocations(queryClient, { type: 'unions' })
+      queryClient.invalidateQueries({ queryKey: ['admin-unions-paginated'] })
       queryClient.invalidateQueries({ queryKey: queryKeys.locations.union(id) })
     },
   })
@@ -360,6 +414,7 @@ export function useAdminLocationMutations() {
     mutationFn: (id) => deleteUnion(id),
     onSuccess: (_, id) => {
       invalidateLocations(queryClient, { type: 'unions' })
+      queryClient.invalidateQueries({ queryKey: ['admin-unions-paginated'] })
       queryClient.invalidateQueries({ queryKey: queryKeys.locations.union(id) })
     },
   })

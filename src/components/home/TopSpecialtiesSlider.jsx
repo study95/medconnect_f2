@@ -1,8 +1,8 @@
 import React, { useEffect, useState, useMemo, memo } from 'react'
 import { Container, Modal, Form, InputGroup, Row, Col } from 'react-bootstrap'
 import { useNavigate } from 'react-router-dom'
-import { getSpecialties } from '../../api/doctorApi'
 import { useTranslation } from 'react-i18next'
+import { getSpecialties } from '../../api/doctorApi'
 import { translateMetadata } from '../../utils/translationUtils'
 import {
   IconStethoscope, IconBrain, IconEye,
@@ -413,7 +413,7 @@ const TopSpecialtiesSlider = memo(function TopSpecialtiesSlider({ specialties: p
   const [searchQuery, setSearchQuery]                 = useState('')
   const navigate   = useNavigate()
   const { t, i18n } = useTranslation()
-  const language = (typeof window !== 'undefined' && (localStorage.getItem('language') === 'en' || localStorage.getItem('i18nextLng') === 'en')) ? 'en' : 'bn'
+  const language = i18n?.language?.startsWith('en') ? 'en' : 'bn'
 
   // Fetch only if not provided from parent HomePage
   useEffect(() => {
@@ -431,12 +431,20 @@ const TopSpecialtiesSlider = memo(function TopSpecialtiesSlider({ specialties: p
   const displayed = useMemo(() => allSpecialties.slice(0, 16), [allSpecialties])
 
   const filteredSpecialties = useMemo(() => {
-    if (!searchQuery) return allSpecialties
-    const lowerQ = searchQuery.toLowerCase()
+    if (!searchQuery.trim()) return allSpecialties
+    const lowerQ = searchQuery.trim().toLowerCase()
+    const slugQ = lowerQ.replace(/\s+/g, '-')
     return allSpecialties.filter(s => {
       const bnName = (s.name_bn || translateMetadata(s.name, 'bn', t) || '').toLowerCase()
       const enName = (s.name || '').toLowerCase()
-      return bnName.includes(lowerQ) || enName.includes(lowerQ)
+      const slug = (s.slug || '').toLowerCase()
+      return (
+        bnName.includes(lowerQ) ||
+        enName.includes(lowerQ) ||
+        slug.includes(lowerQ) ||
+        slug.includes(slugQ) ||
+        slug.replace(/-/g, ' ').includes(lowerQ)
+      )
     })
   }, [allSpecialties, searchQuery, t])
 

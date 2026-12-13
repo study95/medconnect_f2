@@ -532,7 +532,7 @@ function HospitalsPage() {
     return p
   }, [districtParam, matchedDivision, upazilaParam, selectedDivision, selectedDistrict, selectedUpazila, selectedUnion, hospitalType, selectedSpecialty, selectedBeds, emergencyOnly, openTodayOnly, effectiveSearch, isNearMeActive, userLocation, distanceRadius, sortBy])
 
-  const { hospitals, total, loading, fetchingNext, hasMore, fetchMore, error, refresh } = useInfiniteHospitals(appliedFilters)
+  const { hospitals, total, loading, isUpdating, fetchingNext, hasMore, fetchMore, error, refresh } = useInfiniteHospitals(appliedFilters)
 
   const sortedHospitals = useMemo(() => {
     const list = [...hospitals]
@@ -1073,7 +1073,7 @@ function HospitalsPage() {
 
         /* ── Page Layout & Spacings (Desktop & Mobile Responsive) ── */
         .hosp-main-container {
-          padding: 20px 24px;
+          padding: 20px var(--site-gutter-x, 24px);
         }
         .hosp-heading-row {
           display: flex;
@@ -1171,8 +1171,8 @@ function HospitalsPage() {
           }
           .hosp-filter-sidebar,
           .hosp-results-scroll-pane {
-            height: calc(100vh - 90px - 20px) !important;
-            max-height: calc(100vh - 90px - 20px) !important;
+            height: calc(100vh / var(--site-zoom, 1) - 90px - 20px) !important;
+            max-height: calc(100vh / var(--site-zoom, 1) - 90px - 20px) !important;
             overflow-y: auto !important;
             overflow-x: hidden !important;
             scrollbar-width: thin;
@@ -1520,7 +1520,7 @@ function HospitalsPage() {
         </div>
       </div>
 
-      <Container fluid className="hosp-main-container" style={{ maxWidth: 1380 }}>
+      <Container fluid className="hosp-main-container" style={{ maxWidth: 'var(--site-max-width, 1380px)' }}>
         
         {/* ── HEADER BLOCK (Heading, Desktop Search, Results Bar) ── */}
         <div ref={headerBlockRef} className="hosp-header-block">
@@ -2170,7 +2170,11 @@ function HospitalsPage() {
                 )}
 
                 {!loading && sortedHospitals.length > 0 && (
-                  <>
+                  <div style={{
+                    opacity: isUpdating ? 0.62 : 1,
+                    transition: 'opacity 0.18s ease',
+                    pointerEvents: isUpdating ? 'none' : 'auto',
+                  }}>
                     {viewMode === 'grid' ? (
                       <Row className="g-3">
                         {sortedHospitals.map((h, i) => (
@@ -2187,7 +2191,7 @@ function HospitalsPage() {
                         ))}
                       </div>
                     )}
-                  </>
+                  </div>
                 )}
 
                 {!loading && !error && sortedHospitals.length === 0 && (
