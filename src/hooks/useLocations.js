@@ -32,14 +32,14 @@ function useLocations(initialState = {}) {
     gcTime: 60 * 60 * 1000,
   })
 
-  // Districts — cached by division, only fetches when a division is selected
+  // Districts — cached by division; also loads all districts when navigated directly via ?district_id=X without division_id
   const districtsQuery = useQuery({
-    queryKey: queryKeys.locations.districts(selectedDivision || null),
+    queryKey: queryKeys.locations.districts(selectedDivision || 'all'),
     queryFn: async () => {
-      const res = await getDistricts({ division_id: selectedDivision })
+      const res = await getDistricts(selectedDivision ? { division_id: selectedDivision } : {})
       return res.data?.data || res.data || []
     },
-    enabled: !!selectedDivision,
+    enabled: Boolean(selectedDivision || selectedDistrict),
     staleTime: 30 * 60 * 1000,
     gcTime: 60 * 60 * 1000,
   })

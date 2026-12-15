@@ -247,6 +247,75 @@ export default function QuickAppointmentPage() {
     return getBangladeshTodayStr()
   }, [dateMode, customDate])
 
+  // Smart Auto-Snap: picking Today or Tomorrow from custom calendar activates the matching card instead of duplicating it
+  const handleCustomDateSelect = useCallback((pickedDate) => {
+    const todayStr = getBangladeshTodayStr()
+    const tomorrowStr = getBangladeshTomorrowStr()
+    if (!pickedDate || pickedDate === todayStr) {
+      setCustomDate('')
+      setDateMode('today')
+      setSelectedAppointmentDate(todayStr)
+      return
+    }
+    if (pickedDate === tomorrowStr) {
+      setCustomDate('')
+      setDateMode('tomorrow')
+      setSelectedAppointmentDate(tomorrowStr)
+      return
+    }
+    setCustomDate(pickedDate)
+    setDateMode('custom')
+    setSelectedAppointmentDate(pickedDate)
+  }, [])
+
+  // Custom Bengali Calendar Sheet state (Mobile bottom sheet + Desktop centered popup)
+  const [calendarMonthCursor, setCalendarMonthCursor] = useState(() => {
+    const [y, m] = getBangladeshTodayStr().split('-').map(Number)
+    return { year: y, month: (m || 1) - 1 }
+  })
+
+  const openDatePickerSheet = useCallback(() => {
+    const baseStr = (dateMode === 'custom' && customDate) ? customDate : selectedDateStr || getBangladeshTodayStr()
+    const [y, m] = baseStr.split('-').map(Number)
+    if (y && m) {
+      setCalendarMonthCursor({ year: y, month: m - 1 })
+    }
+    setIsDatePickerOpen(true)
+  }, [dateMode, customDate, selectedDateStr])
+
+  useEffect(() => {
+    if (!isDatePickerOpen) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setIsDatePickerOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [isDatePickerOpen])
+
+  const calendarGridDays = useMemo(() => {
+    const { year, month } = calendarMonthCursor
+    const firstWeekday = new Date(year, month, 1).getDay() // 0 = Sunday
+    const daysInMonth = new Date(year, month + 1, 0).getDate()
+    const cells = []
+    for (let i = 0; i < firstWeekday; i++) {
+      cells.push(null)
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      const mm = String(month + 1).padStart(2, '0')
+      const dd = String(d).padStart(2, '0')
+      cells.push({
+        day: d,
+        dateStr: `${year}-${mm}-${dd}`,
+      })
+    }
+    return cells
+  }, [calendarMonthCursor])
+
   // Helper to format custom date string to Bengali (e.g. 2026-10-15 -> ১৫ অক্টোবর)
   const formatCustomDateBn = (dateStr) => {
     if (!dateStr) return 'তারিখ দিন'
@@ -396,7 +465,7 @@ export default function QuickAppointmentPage() {
     if (doctorsCacheRef.current.has(cacheKey)) {
       setDoctorsList(doctorsCacheRef.current.get(cacheKey))
       setLoadingDoctors(false)
-    } else if (doctorsList.length === 0) {
+    } else {
       setLoadingDoctors(true)
     }
 
@@ -2107,6 +2176,7 @@ export default function QuickAppointmentPage() {
                 <button
                   type="button"
                   onClick={() => {
+                    setCustomDate('')
                     setDateMode('today')
                     const todayStr = getBangladeshTodayStr()
                     setSelectedAppointmentDate(todayStr)
@@ -2152,6 +2222,7 @@ export default function QuickAppointmentPage() {
                 <button
                   type="button"
                   onClick={() => {
+                    setCustomDate('')
                     setDateMode('tomorrow')
                     const tomorrowStr = getBangladeshTomorrowStr()
                     setSelectedAppointmentDate(tomorrowStr)
@@ -2193,90 +2264,54 @@ export default function QuickAppointmentPage() {
                   </span>
                 </button>
 
-                {/* 3. Custom Date Picker Card (Direct Calendar Picker) */}
-                <div style={{ position: 'relative', width: '100%', height: '100%' }}>
-                  <button
-                    type="button"
-                    style={{
-                      width: '100%',
-                      height: '100%',
-                      background: dateMode === 'custom' ? '#00B875' : '#FFFFFF',
-                      border: dateMode === 'custom' ? '1.5px solid #00B875' : '1.5px solid #E2E8F0',
-                      borderRadius: 10,
-                      padding: '6px 4px',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      cursor: 'pointer',
-                      boxShadow: dateMode === 'custom' ? '0 4px 14px rgba(0, 184, 117, 0.32)' : 'none',
-                      transition: 'all 0.18s ease',
-                      outline: 'none',
-                      minHeight: 46
-                    }}
-                  >
-                    <span style={{
-                      fontSize: 13.5,
-                      fontWeight: dateMode === 'custom' ? 800 : 700,
-                      color: dateMode === 'custom' ? '#FFFFFF' : '#0F172A',
-                      fontFamily: "'Hind Siliguri', sans-serif",
-                      lineHeight: 1.15
-                    }}>
-                      অন্য তারিখ
-                    </span>
-                    <span style={{
-                      fontSize: 11,
-                      fontWeight: dateMode === 'custom' ? 700 : 500,
-                      color: dateMode === 'custom' ? '#E6F9F0' : '#64748B',
-                      marginTop: 2,
-                      fontFamily: "'Hind Siliguri', sans-serif",
-                      lineHeight: 1.15,
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      maxWidth: '100%',
-                      padding: '0 4px'
-                    }}>
-                      {dateMode === 'custom' && customDate ? formatCustomDateBn(customDate) : 'পছন্দ করুন'}
-                    </span>
-                  </button>
-
-                  {/* Native HTML5 Datepicker overlay for instant 1-click native calendar popup */}
-                  <input
-                    ref={customDateInputRef}
-                    type="date"
-                    min={getBangladeshTodayStr()}
-                    value={customDate}
-                    onClick={(e) => {
-                      try {
-                        if (e.target.showPicker) {
-                          e.target.showPicker()
-                        }
-                      } catch {
-                        // handled by native click
-                      }
-                    }}
-                    onChange={(e) => {
-                      if (e.target.value) {
-                        setCustomDate(e.target.value)
-                        setDateMode('custom')
-                        setSelectedAppointmentDate(e.target.value)
-                      }
-                    }}
-                    style={{
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      width: '100%',
-                      height: '100%',
-                      opacity: 0,
-                      cursor: 'pointer',
-                      zIndex: 10
-                    }}
-                    title="তারিখ নির্বাচন ক্যালেন্ডার"
-                    aria-label="তারিখ নির্বাচন ক্যালেন্ডার"
-                  />
-                </div>
+                {/* 3. Custom Date Picker Card (Opens Custom Bengali Calendar Bottom Sheet / Modal) */}
+                <button
+                  type="button"
+                  onClick={openDatePickerSheet}
+                  aria-label="অন্য তারিখ নির্বাচন করুন"
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    background: dateMode === 'custom' ? '#00B875' : '#FFFFFF',
+                    border: dateMode === 'custom' ? '1.5px solid #00B875' : '1.5px solid #E2E8F0',
+                    borderRadius: 10,
+                    padding: '6px 4px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    boxShadow: dateMode === 'custom' ? '0 4px 14px rgba(0, 184, 117, 0.32)' : 'none',
+                    transition: 'all 0.18s ease',
+                    outline: 'none',
+                    minHeight: 46
+                  }}
+                >
+                  <span style={{
+                    fontSize: 13.5,
+                    fontWeight: dateMode === 'custom' ? 800 : 700,
+                    color: dateMode === 'custom' ? '#FFFFFF' : '#0F172A',
+                    fontFamily: "'Hind Siliguri', sans-serif",
+                    lineHeight: 1.15
+                  }}>
+                    অন্য তারিখ
+                  </span>
+                  <span style={{
+                    fontSize: 11,
+                    fontWeight: dateMode === 'custom' ? 700 : 500,
+                    color: dateMode === 'custom' ? '#E6F9F0' : '#64748B',
+                    marginTop: 2,
+                    fontFamily: "'Hind Siliguri', sans-serif",
+                    lineHeight: 1.15,
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    maxWidth: '100%',
+                    padding: '0 4px'
+                  }}>
+                    {dateMode === 'custom' && customDate ? formatCustomDateBn(customDate) : 'পছন্দ করুন'}
+                  </span>
+                </button>
               </div>
             </div>
 
@@ -2511,8 +2546,58 @@ export default function QuickAppointmentPage() {
                           <span>ডাক্তার লোড হচ্ছে...</span>
                         </div>
                       ) : filteredDoctorsList.length === 0 ? (
-                        <div style={{ padding: 12, textAlign: 'center', fontSize: 13, color: '#64748B', fontFamily: "'Hind Siliguri', sans-serif" }}>
-                          কোনো ডাক্তার পাওয়া যায়নি।
+                        <div style={{ padding: '14px 12px', textAlign: 'center', fontFamily: "'Hind Siliguri', sans-serif" }}>
+                          <div style={{ fontSize: 13, fontWeight: 600, color: '#475569', marginBottom: 10, lineHeight: 1.45 }}>
+                            {doctorSearch.trim()
+                              ? `${formatCustomDateBn(selectedDateStr)} তারিখে "${doctorSearch.trim()}" নামে কোনো ডাক্তারের চেম্বার খোলা নেই।`
+                              : `${formatCustomDateBn(selectedDateStr)} তারিখে কোনো ডাক্তারের চেম্বার খোলা নেই।`}
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
+                            {dateMode !== 'tomorrow' && (
+                              <button
+                                type="button"
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => {
+                                  setDateMode('tomorrow')
+                                  setIsDoctorDropdownOpen(true)
+                                }}
+                                style={{
+                                  padding: '5px 12px',
+                                  borderRadius: 999,
+                                  border: '1px solid #A7F3D0',
+                                  background: '#ECFDF5',
+                                  color: '#047857',
+                                  fontSize: 12,
+                                  fontWeight: 700,
+                                  cursor: 'pointer',
+                                  fontFamily: 'inherit'
+                                }}
+                              >
+                                আগামীকাল দেখুন ({dateLabels.tomorrow})
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => {
+                                setIsDoctorDropdownOpen(false)
+                                openDatePickerSheet()
+                              }}
+                              style={{
+                                padding: '5px 12px',
+                                borderRadius: 999,
+                                border: '1px solid #CBD5E1',
+                                background: '#F8FAFC',
+                                color: '#334155',
+                                fontSize: 12,
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                                fontFamily: 'inherit'
+                              }}
+                            >
+                              অন্য তারিখ বেছে নিন
+                            </button>
+                          </div>
                         </div>
                       ) : (
                         filteredDoctorsList.map(doc => {
@@ -3038,74 +3123,449 @@ export default function QuickAppointmentPage() {
         </div>
       </Container>
 
-      {/* ── CUSTOM DATE PICKER MODAL ── */}
-      <Modal show={isDatePickerOpen} onHide={() => setIsDatePickerOpen(false)} centered>
-        <Modal.Header closeButton>
-          <Modal.Title style={{ fontSize: 16, fontWeight: 800, fontFamily: "'Hind Siliguri', sans-serif" }}>
-            তারিখ নির্বাচন করুন
-          </Modal.Title>
-        </Modal.Header>
-        <Modal.Body style={{ padding: 20 }}>
-          <input
-            type="date"
-            min={getBangladeshTodayStr()}
-            value={customDate}
-            onChange={(e) => {
-              setCustomDate(e.target.value)
-              setDateMode('custom')
-              setSelectedAppointmentDate(e.target.value)
-              setIsDatePickerOpen(false)
-            }}
-            style={{ width: '100%', padding: '10px 14px', borderRadius: 8, border: '1.5px solid #CBD5E1', fontSize: 15 }}
-          />
-        </Modal.Body>
-      </Modal>
+      {/* ── CUSTOM BENGALI CALENDAR POPUP (Bottom Sheet on Mobile, Centered Modal on Desktop) ── */}
+      {isDatePickerOpen && typeof document !== 'undefined' && createPortal(
+        (() => {
+          const todayStr = getBangladeshTodayStr()
+          const tomorrowStr = getBangladeshTomorrowStr()
+          const [todayY, todayM] = todayStr.split('-').map(Number)
+          const isPrevMonthDisabled =
+            calendarMonthCursor.year < todayY ||
+            (calendarMonthCursor.year === todayY && calendarMonthCursor.month <= (todayM - 1))
+          const isNextMonthDisabled =
+            (calendarMonthCursor.year - todayY) * 12 + (calendarMonthCursor.month - (todayM - 1)) >= 12
+          const bnWeekdays = ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহঃ', 'শুক্র', 'শনি']
 
-      {/* ── ALL SPECIALTIES MOBILE BOTTOM SHEET (Portal to body) ── */}
+          const goPrevMonth = () => {
+            if (isPrevMonthDisabled) return
+            setCalendarMonthCursor((prev) =>
+              prev.month === 0
+                ? { year: prev.year - 1, month: 11 }
+                : { year: prev.year, month: prev.month - 1 }
+            )
+          }
+
+          const goNextMonth = () => {
+            if (isNextMonthDisabled) return
+            setCalendarMonthCursor((prev) =>
+              prev.month === 11
+                ? { year: prev.year + 1, month: 0 }
+                : { year: prev.year, month: prev.month + 1 }
+            )
+          }
+
+          const pickDateAndClose = (dateStr) => {
+            handleCustomDateSelect(dateStr)
+            setIsDatePickerOpen(false)
+          }
+
+          return (
+            <div
+              className="quick-date-overlay"
+              onClick={() => setIsDatePickerOpen(false)}
+              role="dialog"
+              aria-modal="true"
+              aria-label="অ্যাপয়েন্টমেন্টের তারিখ নির্বাচন করুন"
+            >
+              <div
+                className="quick-date-sheet"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {/* Mobile Drag Handle Pill */}
+                <div className="quick-date-drag-bar-wrap d-lg-none" onClick={() => setIsDatePickerOpen(false)}>
+                  <div className="quick-date-drag-bar" />
+                </div>
+
+                {/* Header */}
+                <div className="quick-date-header">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <div className="quick-date-header-icon">
+                      <IconCalendarEvent size={19} stroke={2} />
+                    </div>
+                    <div>
+                      <h5 className="quick-date-title">তারিখ নির্বাচন করুন</h5>
+                      <p className="quick-date-subtitle">যেকোনো তারিখে ট্যাপ করলেই সিলেক্ট হয়ে যাবে</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsDatePickerOpen(false)}
+                    aria-label="বন্ধ করুন"
+                    className="quick-date-close-btn"
+                  >
+                    <IconX size={18} stroke={2.2} />
+                  </button>
+                </div>
+
+                {/* Month Navigation Row */}
+                <div className="quick-date-month-nav">
+                  <button
+                    type="button"
+                    onClick={goPrevMonth}
+                    disabled={isPrevMonthDisabled}
+                    aria-label="আগের মাস"
+                    className="quick-date-nav-btn"
+                  >
+                    <IconChevronLeft size={18} stroke={2.2} />
+                  </button>
+
+                  <div className="quick-date-month-label">
+                    {bnMonths[calendarMonthCursor.month]} {toBengaliNumber(calendarMonthCursor.year)}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={goNextMonth}
+                    disabled={isNextMonthDisabled}
+                    aria-label="পরের মাস"
+                    className="quick-date-nav-btn"
+                  >
+                    <IconChevronRight size={18} stroke={2.2} />
+                  </button>
+                </div>
+
+                {/* Weekday Header + Day Grid */}
+                <div className="quick-date-body">
+                  <div className="quick-date-weekdays">
+                    {bnWeekdays.map((wd, idx) => (
+                      <div
+                        key={wd}
+                        className={`quick-date-weekday ${idx === 5 ? 'is-friday' : ''}`}
+                      >
+                        {wd}
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="quick-date-grid">
+                    {calendarGridDays.map((cell, idx) => {
+                      if (!cell) {
+                        return <div key={`empty-${idx}`} className="quick-date-cell-empty" />
+                      }
+                      const isPast = cell.dateStr < todayStr
+                      const isToday = cell.dateStr === todayStr
+                      const isSelected = cell.dateStr === selectedDateStr
+
+                      return (
+                        <button
+                          key={cell.dateStr}
+                          type="button"
+                          disabled={isPast}
+                          onClick={() => !isPast && pickDateAndClose(cell.dateStr)}
+                          aria-label={`${toBengaliNumber(cell.day)} ${bnMonths[calendarMonthCursor.month]}`}
+                          aria-pressed={isSelected}
+                          className={`quick-date-day-btn${isSelected ? ' is-selected' : ''}${isToday ? ' is-today' : ''}${isPast ? ' is-past' : ''}`}
+                        >
+                          <span>{toBengaliNumber(cell.day)}</span>
+                          {isToday && <span className="quick-date-today-dot" aria-hidden="true" />}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                {/* Quick Footer Shortcuts (Today / Tomorrow) */}
+                <div className="quick-date-footer">
+                  <button
+                    type="button"
+                    onClick={() => pickDateAndClose(todayStr)}
+                    className={`quick-date-shortcut-btn ${selectedDateStr === todayStr ? 'is-active' : ''}`}
+                  >
+                    আজ ({dateLabels.today})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => pickDateAndClose(tomorrowStr)}
+                    className={`quick-date-shortcut-btn ${selectedDateStr === tomorrowStr ? 'is-active' : ''}`}
+                  >
+                    আগামীকাল ({dateLabels.tomorrow})
+                  </button>
+                </div>
+              </div>
+
+              <style dangerouslySetInnerHTML={{ __html: `
+                .quick-date-overlay {
+                  position: fixed;
+                  inset: 0;
+                  z-index: 10000;
+                  background: rgba(15, 23, 42, 0.52);
+                  backdrop-filter: blur(3px);
+                  -webkit-backdrop-filter: blur(3px);
+                  display: flex;
+                  flex-direction: column;
+                  justify-content: flex-end;
+                  align-items: center;
+                  animation: quickDateFadeIn 0.2s ease-out;
+                  font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+                }
+                .quick-date-sheet {
+                  width: 100%;
+                  max-width: 440px;
+                  background: #FFFFFF;
+                  border-radius: 20px 20px 0 0;
+                  overflow: hidden;
+                  box-shadow: 0 -12px 44px rgba(15, 23, 42, 0.25);
+                  animation: quickDateSlideUp 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+                  padding-bottom: env(safe-area-inset-bottom, 0px);
+                }
+                .quick-date-drag-bar-wrap {
+                  padding: 11px 0 6px;
+                  display: flex;
+                  justify-content: center;
+                  cursor: pointer;
+                }
+                .quick-date-drag-bar {
+                  width: 44px;
+                  height: 4.5px;
+                  border-radius: 999px;
+                  background: #CBD5E1;
+                }
+                .quick-date-header {
+                  display: flex;
+                  align-items: center;
+                  justify-content: space-between;
+                  gap: 12px;
+                  padding: 8px 18px 14px;
+                  border-bottom: 1px solid #F1F5F9;
+                }
+                .quick-date-header-icon {
+                  width: 38px;
+                  height: 38px;
+                  border-radius: 11px;
+                  background: #ECFDF5;
+                  border: 1px solid #A7F3D0;
+                  color: #059669;
+                  display: inline-flex;
+                  align-items: center;
+                  justify-content: center;
+                  flex-shrink: 0;
+                }
+                .quick-date-title {
+                  margin: 0;
+                  font-size: 16.5px;
+                  font-weight: 800;
+                  color: #0F172A;
+                  line-height: 1.2;
+                }
+                .quick-date-subtitle {
+                  margin: 2px 0 0;
+                  font-size: 12px;
+                  font-weight: 500;
+                  color: #64748B;
+                  line-height: 1.25;
+                }
+                .quick-date-close-btn {
+                  width: 34px;
+                  height: 34px;
+                  border-radius: 50%;
+                  border: 1px solid #E2E8F0;
+                  background: #F8FAFC;
+                  color: #475569;
+                  display: inline-flex;
+                  align-items: center;
+                  justify-content: center;
+                  cursor: pointer;
+                  padding: 0;
+                  transition: all 0.15s ease;
+                }
+                .quick-date-close-btn:hover {
+                  background: #E2E8F0;
+                  color: #0F172A;
+                }
+                .quick-date-month-nav {
+                  display: flex;
+                  align-items: center;
+                  justify-content: space-between;
+                  padding: 12px 18px 8px;
+                }
+                .quick-date-month-label {
+                  font-size: 15.5px;
+                  font-weight: 800;
+                  color: #0F172A;
+                }
+                .quick-date-nav-btn {
+                  width: 34px;
+                  height: 34px;
+                  border-radius: 10px;
+                  border: 1px solid #E2E8F0;
+                  background: #F8FAFC;
+                  color: #0F172A;
+                  display: inline-flex;
+                  align-items: center;
+                  justify-content: center;
+                  cursor: pointer;
+                  padding: 0;
+                  transition: all 0.15s ease;
+                }
+                .quick-date-nav-btn:hover:not(:disabled) {
+                  background: #ECFDF5;
+                  border-color: #A7F3D0;
+                  color: #059669;
+                }
+                .quick-date-nav-btn:disabled {
+                  opacity: 0.35;
+                  cursor: not-allowed;
+                }
+                .quick-date-body {
+                  padding: 6px 16px 14px;
+                }
+                .quick-date-weekdays {
+                  display: grid;
+                  grid-template-columns: repeat(7, minmax(0, 1fr));
+                  gap: 4px;
+                  margin-bottom: 6px;
+                }
+                .quick-date-weekday {
+                  text-align: center;
+                  font-size: 12px;
+                  font-weight: 700;
+                  color: #64748B;
+                  padding: 4px 0;
+                }
+                .quick-date-weekday.is-friday {
+                  color: #DC2626;
+                }
+                .quick-date-grid {
+                  display: grid;
+                  grid-template-columns: repeat(7, minmax(0, 1fr));
+                  gap: 5px;
+                }
+                .quick-date-cell-empty {
+                  height: 40px;
+                }
+                .quick-date-day-btn {
+                  position: relative;
+                  height: 40px;
+                  border-radius: 11px;
+                  border: 1px solid transparent;
+                  background: #FFFFFF;
+                  color: #0F172A;
+                  font-size: 14px;
+                  font-weight: 700;
+                  display: inline-flex;
+                  flex-direction: column;
+                  align-items: center;
+                  justify-content: center;
+                  cursor: pointer;
+                  padding: 0;
+                  transition: all 0.14s ease;
+                  font-family: inherit;
+                }
+                .quick-date-day-btn:hover:not(:disabled) {
+                  background: #ECFDF5;
+                  border-color: #A7F3D0;
+                  color: #047857;
+                }
+                .quick-date-day-btn.is-today:not(.is-selected) {
+                  border-color: #00B875;
+                  background: #F0FDF4;
+                  color: #047857;
+                }
+                .quick-date-day-btn.is-selected {
+                  background: linear-gradient(135deg, #00B875 0%, #059669 100%);
+                  color: #FFFFFF;
+                  border-color: transparent;
+                  box-shadow: 0 5px 14px -2px rgba(0, 184, 117, 0.42);
+                }
+                .quick-date-day-btn.is-past {
+                  color: #94A3B8;
+                  opacity: 0.4;
+                  cursor: not-allowed;
+                  background: transparent;
+                }
+                .quick-date-today-dot {
+                  position: absolute;
+                  bottom: 4px;
+                  width: 4px;
+                  height: 4px;
+                  border-radius: 50%;
+                  background: #00B875;
+                }
+                .quick-date-day-btn.is-selected .quick-date-today-dot {
+                  background: #FFFFFF;
+                }
+                .quick-date-footer {
+                  display: flex;
+                  align-items: center;
+                  gap: 8px;
+                  padding: 12px 16px 16px;
+                  border-top: 1px solid #F1F5F9;
+                  background: #FAFCFB;
+                }
+                .quick-date-shortcut-btn {
+                  flex: 1 1 0%;
+                  padding: 8px 10px;
+                  border-radius: 10px;
+                  border: 1px solid #E2E8F0;
+                  background: #FFFFFF;
+                  color: #334155;
+                  font-size: 12.5px;
+                  font-weight: 700;
+                  cursor: pointer;
+                  white-space: nowrap;
+                  transition: all 0.15s ease;
+                  font-family: inherit;
+                }
+                .quick-date-shortcut-btn:hover,
+                .quick-date-shortcut-btn.is-active {
+                  background: #ECFDF5;
+                  border-color: #00B875;
+                  color: #047857;
+                }
+
+                @media (min-width: 992px) {
+                  .quick-date-overlay {
+                    justify-content: center !important;
+                    align-items: center !important;
+                    padding: 24px !important;
+                  }
+                  .quick-date-sheet {
+                    max-width: 400px !important;
+                    border-radius: 18px !important;
+                    border: 1px solid #E2E8F0;
+                    box-shadow: 0 24px 64px -12px rgba(15, 23, 42, 0.28) !important;
+                    animation: quickDatePopIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+                    padding-bottom: 0 !important;
+                  }
+                  .quick-date-header {
+                    padding: 16px 20px 14px !important;
+                  }
+                }
+
+                @keyframes quickDateFadeIn {
+                  from { opacity: 0; }
+                  to { opacity: 1; }
+                }
+                @keyframes quickDateSlideUp {
+                  from { transform: translateY(100%); }
+                  to { transform: translateY(0); }
+                }
+                @keyframes quickDatePopIn {
+                  from { opacity: 0; transform: scale(0.95) translateY(8px); }
+                  to { opacity: 1; transform: scale(1) translateY(0); }
+                }
+              `}} />
+            </div>
+          )
+        })(),
+        document.body
+      )}
+
+      {/* ── ALL SPECIALTIES RESPONSIVE MODAL (Centered Dialog on Desktop, Bottom Sheet on Mobile) ── */}
       {isAllSpecialtiesModalOpen && typeof document !== 'undefined' && createPortal(
         <div
           ref={allSpecOverlayRef}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 9999,
-            backgroundColor: 'rgba(15, 23, 42, 0.55)',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'flex-end',
-            alignItems: 'center',
-            animation: 'quickSheetFadeIn 0.24s ease-out',
-            touchAction: 'none',
-            overscrollBehavior: 'none',
-            overscrollBehaviorY: 'none'
-          }}
+          className="quick-spec-overlay"
           onClick={closeAllSpecialtiesSheet}
         >
           <div
             ref={allSpecSheetRef}
             className={`quick-spec-sheet ${isAllSpecExpanded ? 'is-expanded' : ''}`}
-            style={{
-              background: '#FFFFFF',
-              width: '100%',
-              maxWidth: 540,
-              height: isAllSpecExpanded ? '92dvh' : '70dvh',
-              maxHeight: isAllSpecExpanded ? '92dvh' : '70dvh',
-              borderRadius: '16px 16px 0 0',
-              display: 'flex',
-              flexDirection: 'column',
-              overflow: 'hidden',
-              boxShadow: '0 -12px 48px rgba(0, 0, 0, 0.28)',
-              animation: 'quickSheetSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
-              position: 'relative',
-              touchAction: 'pan-y',
-              overscrollBehavior: 'none',
-              overscrollBehaviorY: 'none'
-            }}
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Top Drag Indicator Handle Bar (Swipe down to dismiss, tap to expand/collapse) */}
+            {/* Top Drag Indicator Handle Bar (Mobile Only — Swipe down to dismiss, tap to expand/collapse) */}
             <div
-              className="quick-spec-sheet-drag-zone"
+              className="quick-spec-sheet-drag-zone d-lg-none"
               style={{
                 padding: '12px 0 8px',
                 display: 'flex',
@@ -3130,178 +3590,371 @@ export default function QuickAppointmentPage() {
               <div style={{ width: 44, height: 4.5, borderRadius: 3, background: '#CBD5E1', pointerEvents: 'none' }} />
             </div>
 
-            {/* Header with Title and YouTube-style circular Close button (Also draggable) */}
-            <div
-              className="quick-spec-sheet-header"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '4px 18px 14px',
-                borderBottom: '1px solid #F1F5F9',
-                touchAction: 'none',
-                userSelect: 'none'
-              }}
-            >
-              <div style={{ pointerEvents: 'none' }}>
-                <h5 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: '#0F172A', fontFamily: "'Hind Siliguri', sans-serif" }}>
-                  সকল বিশেষজ্ঞ বিভাগ ({toBengaliNumber(specialties?.length || 0)})
-                </h5>
-                <p style={{ margin: '2px 0 0', fontSize: 12, fontWeight: 500, color: '#64748B', fontFamily: "'Hind Siliguri', sans-serif" }}>
-                  আপনার পছন্দের বিশেষজ্ঞ বিভাগ নির্বাচন করুন
-                </p>
+            {/* Header */}
+            <div className="quick-spec-sheet-header">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, pointerEvents: 'none', minWidth: 0 }}>
+                <div
+                  className="d-none d-sm-flex"
+                  style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: 12,
+                    background: '#ECFDF5',
+                    border: '1px solid #A7F3D0',
+                    color: '#059669',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0
+                  }}
+                >
+                  <IconStethoscope size={21} stroke={2} />
+                </div>
+                <div style={{ minWidth: 0 }}>
+                  <h5 style={{ margin: 0, fontSize: 17.5, fontWeight: 800, color: '#0F172A', fontFamily: "'Hind Siliguri', sans-serif", lineHeight: 1.25 }}>
+                    সকল বিশেষজ্ঞ বিভাগ ({toBengaliNumber(specialties?.length || 0)})
+                  </h5>
+                  <p style={{ margin: '2px 0 0', fontSize: 12.5, fontWeight: 500, color: '#64748B', fontFamily: "'Hind Siliguri', sans-serif" }}>
+                    আপনার পছন্দের বিশেষজ্ঞ বিভাগ নির্বাচন করুন
+                  </p>
+                </div>
               </div>
               <button
                 type="button"
                 onClick={closeAllSpecialtiesSheet}
                 onPointerDown={(e) => e.stopPropagation()}
                 onTouchStart={(e) => e.stopPropagation()}
-                aria-label="Close"
-                style={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: '50%',
-                  border: 'none',
-                  background: '#F1F5F9',
-                  color: '#475569',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                  flexShrink: 0,
-                  padding: 0,
-                  transition: 'all 0.15s ease'
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.background = '#E2E8F0'
-                  e.currentTarget.style.color = '#0F172A'
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.background = '#F1F5F9'
-                  e.currentTarget.style.color = '#475569'
-                }}
+                aria-label="বন্ধ করুন"
+                className="quick-spec-close-btn"
               >
-                <IconX size={19} stroke={2.2} />
+                <IconX size={18} stroke={2.2} />
               </button>
             </div>
 
             {/* Search Input Bar */}
-            <div style={{ padding: '12px 18px', borderBottom: '1px solid #F1F5F9' }}>
-              <div style={{ position: 'relative' }}>
+            <div className="quick-spec-search-bar">
+              <div className="quick-spec-search-wrap">
+                <IconSearch size={18} color="#94A3B8" style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
                 <input
                   type="text"
-                  placeholder="বিশেষজ্ঞ বিভাগের নাম দিয়ে খুঁজুন..."
+                  placeholder="বিশেষজ্ঞ বিভাগের নাম দিয়ে খুঁজুন... (যেমন: মেডিসিন, হৃদরোগ, শিশু)"
                   value={modalSpecialtySearch}
                   onChange={(e) => setModalSpecialtySearch(e.target.value)}
-                  style={{
-                    width: '100%',
-                    height: 42,
-                    borderRadius: 10,
-                    border: '1.5px solid #CBD5E1',
-                    padding: '0 36px 0 14px',
-                    fontSize: 14,
-                    color: '#0F172A',
-                    fontWeight: 600,
-                    outline: 'none',
-                    fontFamily: "'Hind Siliguri', sans-serif",
-                    boxSizing: 'border-box'
-                  }}
+                  className="quick-spec-search-input"
                 />
-                {modalSpecialtySearch ? (
+                {modalSpecialtySearch && (
                   <button
                     type="button"
                     onClick={() => setModalSpecialtySearch('')}
-                    style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#64748B', cursor: 'pointer', padding: 0 }}
+                    aria-label="অনুসন্ধান মুছুন"
+                    style={{
+                      position: 'absolute',
+                      right: 10,
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      width: 26,
+                      height: 26,
+                      borderRadius: '50%',
+                      background: '#F1F5F9',
+                      border: 'none',
+                      color: '#64748B',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                      padding: 0
+                    }}
                   >
-                    <IconX size={18} />
+                    <IconX size={15} stroke={2.2} />
                   </button>
-                ) : (
-                  <span style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', color: '#94A3B8', pointerEvents: 'none' }}>
-                    <IconSearch size={18} />
-                  </span>
                 )}
               </div>
             </div>
 
-            {/* Specialties List */}
+            {/* Specialties Grid */}
             <div
               ref={allSpecBodyRef}
-              style={{
-                flex: 1,
-                overflowY: 'auto',
-                padding: '14px 18px calc(18px + env(safe-area-inset-bottom))',
-                overscrollBehavior: 'none',
-                overscrollBehaviorY: 'none',
-                WebkitOverflowScrolling: 'touch'
-              }}
+              className="quick-spec-body"
             >
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 10 }}>
-                {specialties
-                  ?.filter(spec => {
-                    if (!modalSpecialtySearch.trim()) return true
-                    const q = modalSpecialtySearch.toLowerCase()
-                    return (spec.name || '').toLowerCase().includes(q) || (spec.name_bn || '').includes(q)
-                  })
-                  .map(spec => {
-                    const isSelected = String(spec.id) === String(selectedSpecialtyId)
-                    const docCount = spec.doctors_count ?? spec.doctor_count ?? (Array.isArray(spec.doctors) ? spec.doctors.length : 0)
-                    return (
+              {(() => {
+                const filteredModalSpecs = (specialties || []).filter(spec => {
+                  if (!modalSpecialtySearch.trim()) return true
+                  const q = modalSpecialtySearch.toLowerCase().trim()
+                  return (
+                    (spec.name || '').toLowerCase().includes(q) ||
+                    (spec.name_bn || '').toLowerCase().includes(q) ||
+                    (spec.bangla_name || '').toLowerCase().includes(q) ||
+                    (spec.slug || '').toLowerCase().includes(q)
+                  )
+                })
+
+                if (filteredModalSpecs.length === 0) {
+                  return (
+                    <div style={{ textAlign: 'center', padding: '36px 16px', fontFamily: "'Hind Siliguri', sans-serif" }}>
+                      <div style={{ fontSize: 14.5, fontWeight: 700, color: '#334155', marginBottom: 6 }}>
+                        "{modalSpecialtySearch}" দিয়ে কোনো বিভাগ পাওয়া যায়নি
+                      </div>
                       <button
-                        key={spec.id}
                         type="button"
-                        onClick={() => {
-                          setSelectedSpecialtyId(String(spec.id))
-                          closeAllSpecialtiesSheet()
-                        }}
+                        onClick={() => setModalSpecialtySearch('')}
                         style={{
-                          background: isSelected ? '#F0FDF4' : 'white',
-                          border: isSelected ? '2px solid #00B875' : '1px solid #E2E8F0',
-                          borderRadius: 10,
-                          padding: '10px 14px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: 8,
+                          marginTop: 6,
+                          padding: '6px 16px',
+                          borderRadius: 999,
+                          border: '1px solid #A7F3D0',
+                          background: '#ECFDF5',
+                          color: '#047857',
+                          fontSize: 12.5,
+                          fontWeight: 700,
                           cursor: 'pointer',
-                          fontFamily: "'Hind Siliguri', sans-serif",
-                          transition: 'all 0.15s ease',
-                          textAlign: 'left'
+                          fontFamily: 'inherit'
                         }}
                       >
-                        <span style={{
-                          fontWeight: 700,
-                          fontSize: 13.5,
-                          color: isSelected ? '#00B875' : '#1E293B',
-                          textAlign: 'left'
-                        }}>
-                          {spec.name_bn || spec.name}
-                        </span>
-                        <span style={{
-                          fontSize: 11.5,
-                          fontWeight: 600,
-                          color: isSelected ? '#00B875' : '#64748B',
-                          background: isSelected ? '#DCFCE7' : '#F1F5F9',
-                          padding: '3px 8px',
-                          borderRadius: 12,
-                          flexShrink: 0
-                        }}>
-                          {toBengaliNumber(docCount)} জন
-                        </span>
+                        সব বিভাগ দেখুন
                       </button>
-                    )
-                  })}
-              </div>
+                    </div>
+                  )
+                }
+
+                return (
+                  <div className="quick-spec-grid">
+                    {filteredModalSpecs.map(spec => {
+                      const isSelected = String(spec.id) === String(selectedSpecialtyId)
+                      const docCount = Number(spec.doctors_count ?? spec.doctor_count ?? (Array.isArray(spec.doctors) ? spec.doctors.length : 0)) || 0
+                      return (
+                        <button
+                          key={spec.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedSpecialtyId(String(spec.id))
+                            closeAllSpecialtiesSheet()
+                          }}
+                          className={`quick-spec-item ${isSelected ? 'is-selected' : ''}`}
+                        >
+                          <span className="quick-spec-item-name">
+                            {spec.bangla_name || spec.name_bn || spec.name}
+                          </span>
+                          <span className={`quick-spec-item-count ${docCount > 0 ? 'has-docs' : ''} ${isSelected ? 'is-selected' : ''}`}>
+                            {toBengaliNumber(docCount)} জন
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                )
+              })()}
             </div>
           </div>
 
           <style dangerouslySetInnerHTML={{ __html: `
+            .quick-spec-overlay {
+              position: fixed;
+              inset: 0;
+              z-index: 9999;
+              background-color: rgba(15, 23, 42, 0.52);
+              backdrop-filter: blur(3px);
+              -webkit-backdrop-filter: blur(3px);
+              display: flex;
+              flex-direction: column;
+              justify-content: flex-end;
+              align-items: center;
+              animation: quickSheetFadeIn 0.22s ease-out;
+              touch-action: none;
+              overscroll-behavior: none;
+            }
+            .quick-spec-sheet {
+              background: #FFFFFF;
+              width: 100%;
+              max-width: 540px;
+              height: 70dvh;
+              max-height: 70dvh;
+              border-radius: 18px 18px 0 0;
+              display: flex;
+              flex-direction: column;
+              overflow: hidden;
+              box-shadow: 0 -12px 48px rgba(15, 23, 42, 0.26);
+              animation: quickSheetSlideUp 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+              position: relative;
+              touch-action: pan-y;
+              overscroll-behavior: none;
+            }
+            .quick-spec-sheet.is-expanded {
+              height: 92dvh;
+              max-height: 92dvh;
+            }
+            .quick-spec-sheet-header {
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              gap: 12px;
+              padding: 4px 18px 14px;
+              border-bottom: 1px solid #F1F5F9;
+              background: #FFFFFF;
+              touch-action: none;
+              user-select: none;
+              flex-shrink: 0;
+            }
+            .quick-spec-close-btn {
+              width: 34px;
+              height: 34px;
+              border-radius: 50%;
+              border: 1px solid #E2E8F0;
+              background: #F8FAFC;
+              color: #475569;
+              display: inline-flex;
+              align-items: center;
+              justify-content: center;
+              cursor: pointer;
+              flex-shrink: 0;
+              padding: 0;
+              transition: all 0.15s ease;
+            }
+            .quick-spec-close-btn:hover {
+              background: #E2E8F0;
+              color: #0F172A;
+            }
+            .quick-spec-search-bar {
+              padding: 12px 18px;
+              background: #FAFCFB;
+              border-bottom: 1px solid #F1F5F9;
+              flex-shrink: 0;
+            }
+            .quick-spec-search-wrap {
+              position: relative;
+            }
+            .quick-spec-search-input {
+              width: 100%;
+              height: 42px;
+              border-radius: 11px;
+              border: 1.5px solid #CBD5E1;
+              background: #FFFFFF;
+              padding: 0 38px 0 40px;
+              font-size: 13.5px;
+              color: #0F172A;
+              font-weight: 600;
+              outline: none;
+              font-family: 'Hind Siliguri', sans-serif;
+              box-sizing: border-box;
+              transition: border-color 0.16s ease, box-shadow 0.16s ease;
+            }
+            .quick-spec-search-input:focus {
+              border-color: #00B875;
+              box-shadow: 0 0 0 3px rgba(0, 184, 117, 0.12);
+            }
+            .quick-spec-body {
+              flex: 1;
+              overflow-y: auto;
+              padding: 14px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+              overscroll-behavior: contain;
+              -webkit-overflow-scrolling: touch;
+            }
+            .quick-spec-grid {
+              display: grid;
+              grid-template-columns: repeat(2, minmax(0, 1fr));
+              gap: 10px;
+            }
+            @media (max-width: 440px) {
+              .quick-spec-grid {
+                grid-template-columns: 1fr;
+              }
+            }
+            .quick-spec-item {
+              background: #FFFFFF;
+              border: 1px solid #E2E8F0;
+              border-radius: 11px;
+              padding: 11px 13px;
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              gap: 8px;
+              cursor: pointer;
+              font-family: 'Hind Siliguri', sans-serif;
+              transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease, transform 0.14s ease;
+              text-align: left;
+              width: 100%;
+              min-width: 0;
+            }
+            .quick-spec-item:hover {
+              border-color: #00B875;
+              background: #F0FDF4;
+              box-shadow: 0 4px 12px -4px rgba(0, 184, 117, 0.18);
+              transform: translateY(-1px);
+            }
+            .quick-spec-item.is-selected {
+              background: #ECFDF5;
+              border: 1.5px solid #00B875;
+              box-shadow: 0 4px 12px -4px rgba(0, 184, 117, 0.22);
+            }
+            .quick-spec-item-name {
+              font-weight: 700;
+              font-size: 13.5px;
+              color: #1E293B;
+              line-height: 1.3;
+              text-align: left;
+              min-width: 0;
+            }
+            .quick-spec-item.is-selected .quick-spec-item-name {
+              color: #047857;
+            }
+            .quick-spec-item-count {
+              font-size: 11px;
+              font-weight: 700;
+              color: #64748B;
+              background: #F1F5F9;
+              padding: 3px 8px;
+              border-radius: 999px;
+              flex-shrink: 0;
+              white-space: nowrap;
+            }
+            .quick-spec-item-count.has-docs,
+            .quick-spec-item-count.is-selected {
+              background: #D1FAE5;
+              color: #047857;
+            }
+
+            /* ── Desktop Centered Enterprise Modal (>= 992px) ── */
+            @media (min-width: 992px) {
+              .quick-spec-overlay {
+                justify-content: center !important;
+                align-items: center !important;
+                padding: 28px !important;
+              }
+              .quick-spec-sheet,
+              .quick-spec-sheet.is-expanded {
+                max-width: 860px !important;
+                width: 100% !important;
+                height: auto !important;
+                max-height: 82vh !important;
+                border-radius: 18px !important;
+                border: 1px solid #E2E8F0;
+                box-shadow: 0 24px 64px -12px rgba(15, 23, 42, 0.28) !important;
+                animation: quickModalPopIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+              }
+              .quick-spec-sheet-header {
+                padding: 18px 24px 16px !important;
+              }
+              .quick-spec-search-bar {
+                padding: 14px 24px !important;
+              }
+              .quick-spec-body {
+                padding: 18px 24px 24px !important;
+              }
+              .quick-spec-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+                gap: 11px !important;
+              }
+            }
+
             @keyframes quickSheetFadeIn {
-              from { background-color: rgba(15, 23, 42, 0); }
-              to { background-color: rgba(15, 23, 42, 0.55); }
+              from { opacity: 0; }
+              to { opacity: 1; }
             }
             @keyframes quickSheetSlideUp {
               from { transform: translateY(100%); }
               to { transform: translateY(0); }
+            }
+            @keyframes quickModalPopIn {
+              from { opacity: 0; transform: scale(0.96) translateY(8px); }
+              to { opacity: 1; transform: scale(1) translateY(0); }
             }
           `}} />
         </div>,

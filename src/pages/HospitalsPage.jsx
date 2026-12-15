@@ -584,13 +584,13 @@ function HospitalsPage() {
     return list
   }, [hospitals, sortBy, userLocation])
 
-  // Helper for location display name
+  // Helper for location display name (prefers Bengali name)
   const getLocName = (item, fallback) => {
     if (!item) return fallback
     if (typeof item.name === 'object' && item.name !== null) {
       return item.name.bn || item.name.en || fallback
     }
-    return item.name || item.name_bn || item.bangla_name || fallback
+    return item.bangla_name || item.name_bn || item.name || fallback
   }
 
   const handleSearchChange = (val) => {
@@ -708,38 +708,67 @@ function HospitalsPage() {
       const item = divisions.find(d => String(d.id) === String(selectedDivision))
       list.push({
         key: 'division',
-        label: getLocName(item, 'Division'),
+        label: getLocName(item, 'বিভাগ'),
         clear: () => {
           setSelectedDivision('')
           setSelectedDistrict('')
           setSelectedUpazila('')
           setSelectedUnion('')
-          updateUrlParams({ division_id: '', district_id: '', upazila_id: '', union_id: '' })
+          if (districtParam || upazilaParam) {
+            const next = new URLSearchParams(searchParams)
+            ;['division_id', 'district_id', 'upazila_id', 'union_id'].forEach(k => next.delete(k))
+            const qs = next.toString()
+            prevParamsRef.current = qs
+            navigate(qs ? `/hospitals?${qs}` : '/hospitals', { replace: true })
+          } else {
+            updateUrlParams({ division_id: '', district_id: '', upazila_id: '', union_id: '' })
+          }
         }
       })
     }
     if (selectedDistrict) {
-      const item = districts.find(d => String(d.id) === String(selectedDistrict))
+      const item =
+        districts.find(d => String(d.id) === String(selectedDistrict)) ||
+        hospitals.find(h => String(h.district?.id) === String(selectedDistrict))?.district
       list.push({
         key: 'district',
-        label: getLocName(item, 'District'),
+        label: getLocName(item, 'জেলা'),
         clear: () => {
           setSelectedDistrict('')
           setSelectedUpazila('')
           setSelectedUnion('')
-          updateUrlParams({ district_id: '', upazila_id: '', union_id: '' })
+          if (districtParam || upazilaParam) {
+            const next = new URLSearchParams(searchParams)
+            ;['district_id', 'upazila_id', 'union_id'].forEach(k => next.delete(k))
+            const qs = next.toString()
+            prevParamsRef.current = qs
+            navigate(qs ? `/hospitals?${qs}` : '/hospitals', { replace: true })
+          } else {
+            updateUrlParams({ district_id: '', upazila_id: '', union_id: '' })
+          }
         }
       })
     }
     if (selectedUpazila) {
-      const item = upazilas.find(u => String(u.id) === String(selectedUpazila))
+      const item =
+        upazilas.find(u => String(u.id) === String(selectedUpazila)) ||
+        hospitals.find(h => String(h.upazila?.id) === String(selectedUpazila))?.upazila
       list.push({
         key: 'upazila',
-        label: getLocName(item, 'Upazila'),
+        label: getLocName(item, 'উপজেলা'),
         clear: () => {
           setSelectedUpazila('')
           setSelectedUnion('')
-          updateUrlParams({ upazila_id: '', union_id: '' })
+          if (upazilaParam) {
+            const next = new URLSearchParams(searchParams)
+            ;['upazila_id', 'union_id'].forEach(k => next.delete(k))
+            const qs = next.toString()
+            prevParamsRef.current = qs
+            const basePath = districtParam ? `/hospitals/${districtParam}` : '/hospitals'
+            navigate(qs ? `${basePath}?${qs}` : basePath, { replace: true })
+          } else {
+            updateUrlParams({ upazila_id: '', union_id: '' })
+          }
         }
       })
     }
@@ -747,7 +776,7 @@ function HospitalsPage() {
       const item = unions.find(u => String(u.id) === String(selectedUnion))
       list.push({
         key: 'union',
-        label: getLocName(item, 'Union'),
+        label: getLocName(item, 'ইউনিয়ন'),
         clear: () => {
           setSelectedUnion('')
           updateUrlParams({ union_id: '' })
@@ -816,7 +845,8 @@ function HospitalsPage() {
   }, [
     selectedDivision, selectedDistrict, selectedUpazila, selectedUnion,
     hospitalType, selectedSpecialty, selectedBeds, emergencyOnly, openTodayOnly, appliedSearch,
-    divisions, districts, upazilas, unions, specialties, updateUrlParams,
+    divisions, districts, upazilas, unions, specialties, hospitals, updateUrlParams,
+    districtParam, upazilaParam, searchParams, navigate,
     isNearMeActive, userLocation, distanceRadius, sortBy
   ])
 
@@ -841,7 +871,11 @@ function HospitalsPage() {
     setDistanceRadius('')
     if (sortBy === 'nearest') setSortBy('newest')
     prevParamsRef.current = ''
-    setSearchParams({}, { replace: true })
+    if (districtParam || upazilaParam) {
+      navigate('/hospitals', { replace: true })
+    } else {
+      setSearchParams({}, { replace: true })
+    }
   }
 
   // Dual-scroll and layout refs
@@ -1269,30 +1303,85 @@ function HospitalsPage() {
             background: #94A3B8;
           }
 
-          .hosp-desktop-search-btn {
-            background: #00B875;
-            color: white;
+          .hosp-desktop-search {
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+          }
+          .hosp-desktop-search:focus-within,
+          .hosp-desktop-search.has-query {
+            border-color: #00B875 !important;
+            box-shadow: 0 0 0 4px rgba(0, 184, 117, 0.12), 0 6px 20px -6px rgba(0, 184, 117, 0.14) !important;
+          }
+          .hosp-desktop-search:focus-within .hosp-search-lead-icon,
+          .hosp-desktop-search.has-query .hosp-search-lead-icon {
+            color: #00B875 !important;
+          }
+          .hosp-search-icon-action {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
             border: none;
-            border-radius: 6px;
-            padding: 10px 24px;
-            font-weight: 800;
-            font-size: 14px;
-            cursor: pointer;
-            font-family: 'Inter', sans-serif;
+            background: transparent;
+            color: #64748B;
             display: inline-flex;
             align-items: center;
-            gap: 8px;
-            transition: all 0.15s ease;
-            box-shadow: 0 2px 6px rgba(0, 184, 117, 0.3);
+            justify-content: center;
+            cursor: pointer;
+            padding: 0;
+            flex-shrink: 0;
+            transition: background-color 0.15s ease, color 0.15s ease;
+          }
+          .hosp-search-icon-action:hover {
+            background: #ECFDF5;
+            color: #059669;
+          }
+          .hosp-search-icon-action.is-clear {
+            width: 28px;
+            height: 28px;
+            background: #F1F5F9;
+          }
+          .hosp-search-icon-action.is-clear:hover {
+            background: #E2E8F0;
+            color: #0F172A;
+          }
+          .hosp-desktop-search-btn {
+            background: #ECFDF5;
+            color: #047857;
+            border: 1px solid #A7F3D0;
+            border-radius: 10px;
+            padding: 9px 22px;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+            font-family: 'Hind Siliguri', 'Inter', sans-serif;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            white-space: nowrap;
+            transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+            box-shadow: none;
           }
           .hosp-desktop-search-btn:hover {
-            background: #009E64 !important;
+            background: #D1FAE5;
+            border-color: #6EE7B7;
+            color: #065F46;
+          }
+          .hosp-desktop-search-btn.is-active {
+            background: linear-gradient(135deg, #00B875 0%, #059669 100%);
+            color: #FFFFFF;
+            border-color: transparent;
+            font-weight: 800;
+            box-shadow: 0 6px 16px -3px rgba(0, 184, 117, 0.44);
+          }
+          .hosp-desktop-search-btn.is-active:hover {
+            background: linear-gradient(135deg, #00B875 0%, #059669 100%);
+            color: #FFFFFF;
+            filter: brightness(1.05);
             transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(0, 184, 117, 0.4) !important;
+            box-shadow: 0 8px 20px -3px rgba(0, 184, 117, 0.52);
           }
           .hosp-desktop-search-btn:active {
-            transform: scale(0.95) !important;
-            background: #008754 !important;
+            transform: scale(0.97);
           }
           .hosp-desktop-search-btn:disabled {
             opacity: 0.82 !important;
@@ -1668,31 +1757,38 @@ function HospitalsPage() {
 
           {/* ── DESKTOP FULL WIDTH SEARCH BAR (≥992px) ── */}
           <div style={{ position: 'relative', marginBottom: 20 }}>
-            <form onSubmit={handleSearchSubmit} className="hosp-desktop-search" style={{
-              background: 'white',
-              borderRadius: 8,
-              border: '1px solid #CBD5E1',
-              padding: '4px 6px 4px 16px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 12,
-              boxShadow: '0 1px 2px rgba(0,0,0,0.03)',
-              marginBottom: 0
-            }}>
+            <form
+              onSubmit={handleSearchSubmit}
+              className={`hosp-desktop-search${searchText.trim() ? ' has-query' : ''}`}
+              style={{
+                background: '#FFFFFF',
+                borderRadius: 14,
+                border: '1.5px solid #E2E8F0',
+                padding: '5px 6px 5px 16px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+                boxShadow: '0 4px 18px -6px rgba(15, 23, 42, 0.08)',
+                marginBottom: 0
+              }}
+            >
               <button
                 type="submit"
                 title="সার্চ করুন"
+                className="hosp-search-lead-icon"
                 style={{
                   background: 'none',
                   border: 'none',
                   padding: 0,
                   cursor: 'pointer',
-                  display: 'flex',
+                  display: 'inline-flex',
                   alignItems: 'center',
-                  color: '#94A3B8'
+                  color: '#94A3B8',
+                  transition: 'color 0.2s ease',
+                  flexShrink: 0
                 }}
               >
-                <IconSearch size={18} />
+                <IconSearch size={19} stroke={2.1} />
               </button>
               <input
                 type="text"
@@ -1707,11 +1803,12 @@ function HospitalsPage() {
                   flex: 1,
                   border: 'none',
                   outline: 'none',
-                  fontSize: 14,
+                  fontSize: 14.5,
                   color: '#0F172A',
                   fontWeight: 500,
                   background: 'transparent',
-                  padding: '10px 0'
+                  padding: '9px 0',
+                  fontFamily: "'Hind Siliguri', 'Inter', sans-serif"
                 }}
               />
               {searchText && (
@@ -1722,27 +1819,27 @@ function HospitalsPage() {
                     e.stopPropagation()
                     handleClearSearch()
                   }}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    cursor: 'pointer',
-                    color: '#94A3B8',
-                    padding: '6px',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    borderRadius: '50%'
-                  }}
+                  className="hosp-search-icon-action is-clear"
                   title="মুছে ফেলুন"
+                  aria-label="অনুসন্ধান মুছুন"
                 >
-                  <IconX size={16} />
+                  <IconX size={15} stroke={2.2} />
                 </button>
               )}
               <button
+                type="button"
+                onClick={handleVoiceSearch}
+                className="hosp-search-icon-action"
+                title="ভয়েস সার্চ"
+                aria-label="ভয়েস সার্চ"
+              >
+                <IconMicrophone size={18} stroke={1.9} />
+              </button>
+              <span style={{ width: 1, height: 22, background: '#E2E8F0', flexShrink: 0 }} aria-hidden="true" />
+              <button
                 type="submit"
                 disabled={isSearching}
-                className="hosp-desktop-search-btn"
-                style={{ fontFamily: "'Hind Siliguri', sans-serif" }}
+                className={`hosp-desktop-search-btn${(searchText.trim() || isSearching) ? ' is-active' : ''}`}
               >
                 {isSearching ? (
                   <>
@@ -1750,7 +1847,10 @@ function HospitalsPage() {
                     <span>খুঁজছেন...</span>
                   </>
                 ) : (
-                  <span>খুঁজুন</span>
+                  <>
+                    {searchText.trim() && <IconSearch size={15} stroke={2.4} />}
+                    <span>খুঁজুন</span>
+                  </>
                 )}
               </button>
             </form>
@@ -2142,8 +2242,8 @@ function HospitalsPage() {
                         <select
                           value={selectedDistrict}
                           onChange={e => { setSelectedDistrict(e.target.value); setSelectedUpazila(''); setSelectedUnion('') }}
-                          disabled={!selectedDivision}
-                          style={{ width: '100%', padding: '6px 10px', borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 13, color: '#0F172A', outline: 'none', background: !selectedDivision ? '#F1F5F9' : 'white' }}
+                          disabled={!selectedDivision && !selectedDistrict}
+                          style={{ width: '100%', padding: '6px 10px', borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 13, color: '#0F172A', outline: 'none', background: (!selectedDivision && !selectedDistrict) ? '#F1F5F9' : 'white' }}
                         >
                           <option value="">সকল জেলা</option>
                           {districts.map(d => (

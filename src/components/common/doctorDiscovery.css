@@ -159,8 +159,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 4px;
   line-height: 1;
+  margin-top: auto;
   white-space: nowrap;
 }
 

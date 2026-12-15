@@ -255,14 +255,18 @@ function DoctorDetailPageContent() {
   }, [reviewsData?.summary, doctorReviewsList])
 
   const averageRating = useMemo(() => {
+    if (reviewsData?.summary && typeof reviewsData.summary.total === 'number') {
+      const avg = Number(reviewsData.summary.average) || 0
+      return reviewsData.summary.total > 0 && avg > 0 ? avg.toFixed(1) : '0.0'
+    }
     if (ratingSummary.total > 0 && ratingSummary.average > 0) {
       return ratingSummary.average.toFixed(1)
     }
     if (doctor?.rating_avg && Number(doctor.rating_avg) > 0) {
       return Number(doctor.rating_avg).toFixed(1)
     }
-    return ratingSummary.total > 0 ? '0.0' : (doctor?.rating_avg ? Number(doctor.rating_avg).toFixed(1) : '5.0')
-  }, [ratingSummary, doctor?.rating_avg])
+    return '0.0'
+  }, [reviewsData?.summary, ratingSummary, doctor?.rating_avg])
 
   const totalReviewsCount = useMemo(() => {
     if (reviewsData?.summary && typeof reviewsData.summary.total === 'number') {
@@ -1436,7 +1440,8 @@ function DoctorDetailPageContent() {
                           {/* Visiting Schedules list */}
                           <div className="d-flex flex-column gap-2">
                             {group.schedules.map((sch, sIdx) => {
-                              const feeBn = sch?.fee_formatted_bn || (sch?.fee ? toBnNum(sch.fee) : (doctor?.fee ? toBnNum(doctor.fee) : ''))
+                              const rawFeeBn = sch?.fee_formatted_bn || (sch?.fee ? toBnNum(sch.fee) : (doctor?.fee ? toBnNum(doctor.fee) : ''))
+                              const feeDisplay = rawFeeBn ? (String(rawFeeBn).includes('৳') ? String(rawFeeBn) : `৳${rawFeeBn}`) : ''
                               const dayBn = sch?.day_bn || sch?.day || (sch?.day ? translateMetadata(sch.day, language, t) : 'সাপ্তাহিক দিন')
                               const timeDisplay = sch?.formatted_time || (sch?.start_time ? `${sch.start_time} - ${sch.end_time}` : '')
                               
@@ -1473,24 +1478,27 @@ function DoctorDetailPageContent() {
                                       className="doc-today-badge"
                                       style={{
                                         position: 'absolute',
-                                        top: '-9px',
-                                        background: '#00B875',
+                                        top: '-11px',
+                                        background: '#059669',
                                         color: '#FFFFFF',
-                                        fontSize: '10.5px',
-                                        fontWeight: 800,
-                                        padding: '2px 9px',
-                                        borderRadius: '99px',
+                                        fontSize: '11.5px',
+                                        fontWeight: 600,
+                                        lineHeight: 1.3,
+                                        padding: '3px 10px',
+                                        borderRadius: '999px',
                                         display: 'inline-flex',
                                         alignItems: 'center',
-                                        gap: '4px',
-                                        boxShadow: '0 2px 6px rgba(0, 184, 117, 0.3)',
+                                        gap: '5px',
+                                        boxShadow: '0 2px 6px rgba(5, 150, 105, 0.28)',
                                         fontFamily: "'Hind Siliguri', sans-serif",
-                                        letterSpacing: '0.2px',
+                                        letterSpacing: '0.01em',
+                                        whiteSpace: 'nowrap',
+                                        WebkitFontSmoothing: 'antialiased',
                                         zIndex: 2
                                       }}
                                     >
-                                      <span style={{ width: 5, height: 5, borderRadius: '50%', background: '#FFFFFF', display: 'inline-block' }} />
-                                      আজ চেম্বার খোলা
+                                      <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#A7F3D0', display: 'inline-block', flexShrink: 0 }} />
+                                      <span>আজ খোলা</span>
                                     </div>
                                   )}
 
@@ -1513,9 +1521,9 @@ function DoctorDetailPageContent() {
                                     )}
 
                                     {/* Fee Tag on Desktop */}
-                                    {feeBn && (
+                                    {feeDisplay && (
                                       <span className="doc-schedule-fee d-none d-sm-inline-flex">
-                                        ৳{feeBn} ফি
+                                        {feeDisplay} ফি
                                       </span>
                                     )}
                                   </div>
@@ -1523,9 +1531,9 @@ function DoctorDetailPageContent() {
                                   {/* Bottom / Right Group: Mobile Fee + Booking Button */}
                                   <div className="doc-schedule-right">
                                     {/* Fee Tag on Mobile */}
-                                    {feeBn ? (
+                                    {feeDisplay ? (
                                       <span className="doc-schedule-fee d-inline-flex d-sm-none">
-                                        ৳{feeBn} ফি
+                                        {feeDisplay} ফি
                                       </span>
                                     ) : <div className="d-sm-none" />}
 

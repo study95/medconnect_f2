@@ -116,7 +116,7 @@ function extractRating(doc) {
     const num = Number(r)
     if (!Number.isNaN(num) && num > 0) return num.toFixed(1)
   }
-  return null
+  return '0.0'
 }
 
 function extractReviewsCount(doc) {
@@ -133,7 +133,7 @@ function extractReviewsCount(doc) {
   return 0
 }
 
-function CompactDoctorCard({ doctor, className = '', viewedAtText = null, onRemove = null, badgeType = null }) {
+function CompactDoctorCard({ doctor, className = '', viewedAtText = null, onRemove = null }) {
   const navigate = useNavigate()
   const { isDoctorFavorite, toggleFavoriteDoctor } = useFavorites()
   const prefetchTimerRef = useRef(null)
@@ -149,10 +149,8 @@ function CompactDoctorCard({ doctor, className = '', viewedAtText = null, onRemo
   const specialty = extractSpecialty(doctor)
   const degree = extractDegree(doctor)
   const hospital = extractHospital(doctor)
-  const feeAmount = extractFee(doctor)
   const rating = extractRating(doctor)
   const reviewsCount = extractReviewsCount(doctor)
-  const hasRealReviews = Boolean(rating && reviewsCount > 0)
   const profileUrl = doctor.url || getDoctorUrl(doctor)
   const bookingUrl = doctor.booking_url || getBookingUrl(doctor)
 
@@ -260,24 +258,10 @@ function CompactDoctorCard({ doctor, className = '', viewedAtText = null, onRemo
             <span>{viewedAtText}</span>
           </div>
         ) : (
-          <div className="compact-doc-meta-row">
-            {hasRealReviews ? (
-              <span className="compact-doc-rating">
-                <IconStarFilled size={13} color="#F59E0B" />
-                <span className="compact-doc-rating-val">{toBnNum(rating)}</span>
-                <span className="compact-doc-rating-cnt">({toBnNum(reviewsCount)})</span>
-              </span>
-            ) : (
-              <span className={`compact-doc-status-pill ${badgeType === 'today' ? 'is-today' : ''}`}>
-                {badgeType === 'today' ? 'আজ বসবেন' : badgeType === 'new' ? 'নতুন যুক্ত' : 'ভেরিফায়েড'}
-              </span>
-            )}
-            {feeAmount && (
-              <>
-                <span className="compact-doc-meta-sep" aria-hidden="true">•</span>
-                <span className="compact-doc-fee">৳{toBnNum(feeAmount)}</span>
-              </>
-            )}
+          <div className="compact-doc-rating">
+            <IconStarFilled size={14} color="#F59E0B" />
+            <span className="compact-doc-rating-val">{toBnNum(rating)}</span>
+            <span className="compact-doc-rating-cnt">({toBnNum(reviewsCount)})</span>
           </div>
         )}
       </div>

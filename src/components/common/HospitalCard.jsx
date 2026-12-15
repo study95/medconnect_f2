@@ -2,7 +2,7 @@ import { memo, useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getMediaUrl, DEFAULT_HOSPITAL_IMAGE } from '../../utils/mediaUtils'
 import { getHospitalUrl } from '../../utils/identifierHelper'
-import { IconMapPin, IconPhone, IconMail, IconWorld, IconShieldCheck, IconHeart, IconPlus, IconShare, IconCamera, IconEye, IconCalendarEvent, IconCheck, IconNavigation, IconDirections, IconStethoscope } from '@tabler/icons-react'
+import { IconMapPin, IconPhone, IconMail, IconWorld, IconShieldCheck, IconHeart, IconPlus, IconShare, IconCamera, IconEye, IconCalendarEvent, IconCheck, IconNavigation, IconDirections, IconStethoscope, IconStarFilled } from '@tabler/icons-react'
 import { toast } from 'react-hot-toast'
 import OptimizedImage from './OptimizedImage'
 import { useFavorites } from '../../context/FavoritesContext'
@@ -240,6 +240,12 @@ function HospitalCard({ hospital, index = 0, viewMode = 'list', userLocation = n
     (Array.isArray(hospital.doctors) ? hospital.doctors.length : 0)
   ) || 0
   const doctorsText = doctorsCount > 0 ? `${toBengaliNumerals(doctorsCount)} জন ডাক্তার` : 'অভিজ্ঞ ডাক্তার সুবিধা'
+
+  // Dynamic rating computation (0.0 (0) when no reviews yet — never fake 5.0)
+  const ratingAvgNum = Number(hospital.rating_avg ?? hospital.rating ?? hospital.average_rating ?? 0)
+  const ratingValueBn = toBengaliNumerals(!Number.isNaN(ratingAvgNum) && ratingAvgNum > 0 ? ratingAvgNum.toFixed(1) : '0.0')
+  const reviewCountNum = Number(hospital.review_count ?? hospital.rating_count ?? hospital.total_reviews ?? hospital.reviews_count ?? 0) || 0
+  const reviewCountBn = toBengaliNumerals(reviewCountNum)
 
   // Clean Bengali Hospital Type Label (replaces raw English "Private Hospital" / "ACTIVE")
   const hospitalTypeBn = (() => {
@@ -595,6 +601,11 @@ function HospitalCard({ hospital, index = 0, viewMode = 'list', userLocation = n
                       <IconStethoscope size={14} color="#00A88C" style={{ flexShrink: 0 }} />
                       <span>{doctorsText}</span>
                     </span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                      <IconStarFilled size={13.5} color="#F59E0B" style={{ flexShrink: 0 }} />
+                      <span style={{ fontWeight: 800, color: '#0F172A' }}>{ratingValueBn}</span>
+                      <span style={{ fontWeight: 500, color: '#64748B', fontSize: 12 }}>({reviewCountBn})</span>
+                    </span>
                     {(hospital.hotline || hospital.phone) && (
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#475569' }}>
                         <IconPhone size={13.5} color="#00A88C" style={{ flexShrink: 0 }} />
@@ -824,19 +835,19 @@ function HospitalCard({ hospital, index = 0, viewMode = 'list', userLocation = n
             <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{doctorsText}</span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'nowrap', overflow: 'hidden', marginTop: 1 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'nowrap', overflow: 'hidden', marginTop: 1 }}>
             <span style={{
-              background: '#F1F5F9',
-              color: '#475569',
-              fontSize: 11,
-              fontWeight: 700,
-              padding: '2px 8px',
-              borderRadius: 999,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 3,
+              fontSize: 12,
+              lineHeight: 1,
               whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis'
+              flexShrink: 0
             }}>
-              {hospitalTypeBn}
+              <IconStarFilled size={13} color="#F59E0B" style={{ flexShrink: 0 }} />
+              <span style={{ fontWeight: 800, color: '#0F172A' }}>{ratingValueBn}</span>
+              <span style={{ fontWeight: 500, color: '#64748B' }}>({reviewCountBn})</span>
             </span>
             {hospital.has_emergency && (
               <span style={{

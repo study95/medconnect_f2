@@ -236,14 +236,18 @@ function HospitalDetailPage() {
   }, [reviewsData?.summary, hospitalReviewsList])
 
   const averageRating = useMemo(() => {
+    if (reviewsData?.summary && typeof reviewsData.summary.total === 'number') {
+      const avg = Number(reviewsData.summary.average) || 0
+      return reviewsData.summary.total > 0 && avg > 0 ? avg.toFixed(1) : '0.0'
+    }
     if (ratingSummary.total > 0 && ratingSummary.average > 0) {
       return ratingSummary.average.toFixed(1)
     }
     if (hospital?.rating_avg && Number(hospital.rating_avg) > 0) {
       return Number(hospital.rating_avg).toFixed(1)
     }
-    return ratingSummary.total > 0 ? '0.0' : (hospital?.rating_avg ? Number(hospital.rating_avg).toFixed(1) : '5.0')
-  }, [ratingSummary, hospital?.rating_avg])
+    return '0.0'
+  }, [reviewsData?.summary, ratingSummary, hospital?.rating_avg])
 
   const totalReviewsCount = useMemo(() => {
     if (reviewsData?.summary && typeof reviewsData.summary.total === 'number') {

@@ -275,12 +275,33 @@ export default function VoiceSearchModal({
           from { transform: translateY(100%); }
           to { transform: translateY(0); }
         }
+        @keyframes voicePopIn {
+          from { opacity: 0; transform: translateY(12px) scale(0.96); }
+          to { opacity: 1; transform: translateY(0) scale(1); }
+        }
         .voice-sheet-drag-bar {
           width: 38px;
           height: 4px;
           border-radius: 999px;
           background: #CBD5E1;
           margin-bottom: 10px;
+        }
+        @media (min-width: 768px) {
+          .voice-sheet-overlay {
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+          }
+          .voice-sheet-card {
+            max-width: 440px;
+            border-radius: 24px;
+            padding: 22px 24px 24px 24px;
+            box-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.28), 0 0 0 1px rgba(15, 23, 42, 0.06);
+            animation: voicePopIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+          }
+          .voice-sheet-drag-bar {
+            display: none;
+          }
         }
         .voice-sheet-header {
           width: 100%;
@@ -291,7 +312,7 @@ export default function VoiceSearchModal({
         }
         .voice-sheet-title {
           font-size: 16px;
-          font-weight: 800;
+          font-weight: 700;
           color: #0F172A;
           display: flex;
           align-items: center;
@@ -309,9 +330,14 @@ export default function VoiceSearchModal({
           justify-content: center;
           cursor: pointer;
           padding: 0;
+          transition: background 0.15s ease, color 0.15s ease;
+        }
+        .voice-sheet-close:hover {
+          background: #E2E8F0;
+          color: #0F172A;
         }
         .voice-sheet-close:active {
-          background: #E2E8F0;
+          background: #CBD5E1;
         }
         .voice-lang-switch {
           display: inline-flex;
@@ -376,6 +402,9 @@ export default function VoiceSearchModal({
           cursor: pointer;
           color: #FFFFFF;
           transition: transform 0.16s ease, box-shadow 0.2s ease, background 0.2s ease;
+        }
+        .voice-orb-btn:hover {
+          transform: scale(1.04);
         }
         .voice-orb-btn:active {
           transform: scale(0.94);
@@ -486,6 +515,12 @@ export default function VoiceSearchModal({
           align-items: center;
           justify-content: center;
           gap: 6px;
+          transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+        }
+        .voice-btn-secondary:hover {
+          background: #F1F5F9;
+          border-color: #CBD5E1;
+          color: #0F172A;
         }
         .voice-btn-primary {
           flex: 1.3;
@@ -503,6 +538,12 @@ export default function VoiceSearchModal({
           justify-content: center;
           gap: 6px;
           box-shadow: 0 6px 16px -4px rgba(5, 150, 105, 0.42);
+          transition: filter 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .voice-btn-primary:hover {
+          filter: brightness(1.04);
+          transform: translateY(-1px);
+          box-shadow: 0 10px 20px -4px rgba(5, 150, 105, 0.48);
         }
       `}</style>
 
