@@ -15,7 +15,7 @@ import ErrorBoundary from '../components/common/ErrorBoundary'
 import { useQuery } from '@tanstack/react-query'
 import { getAppointments } from '../api/appointmentApi'
 import { ReviewList, ReviewReplyModal, ReviewReportModal, ReviewFormModal } from '../components/reviews'
-import { useDeleteReview, useDoctorReviews } from '../features/reviews/useReviews'
+import { useDeleteReview, useDoctorReviews, DEFAULT_PUBLIC_REVIEW_PARAMS } from '../features/reviews/useReviews'
 import { getReviewErrorMessage, calculateRatingSummary } from '../features/reviews/mappers'
 import { useDialog } from '../hooks/useDialog'
 import { DIALOG_MESSAGES, DIALOG_BUTTONS } from '../utils/dialogMessages'
@@ -83,6 +83,24 @@ function DoctorDetailPageContent() {
 
   // Active tab state: 'about', 'chamber', 'experience', 'reviews'
   const [activeTab, setActiveTab] = useState('about')
+  const [isMobileHeaderScrolled, setIsMobileHeaderScrolled] = useState(false)
+
+  useEffect(() => {
+    let rafId = null
+    const onScroll = () => {
+      if (rafId) return
+      rafId = requestAnimationFrame(() => {
+        rafId = null
+        setIsMobileHeaderScrolled(window.scrollY > 90)
+      })
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    onScroll()
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      if (rafId) cancelAnimationFrame(rafId)
+    }
+  }, [])
 
   // Record this doctor in user's recently viewed history once loaded
   useEffect(() => {
@@ -214,16 +232,27 @@ function DoctorDetailPageContent() {
   }
 
   const doctorDbId = doctor?.id || doctor?.public_id || id
-  const { data: reviewsData } = useDoctorReviews(doctorDbId, {}, { enabled: Boolean(doctorDbId) })
+  // Shares exact same Query Key as ReviewList Page 1 -> zero duplicate network request
+  const { data: reviewsData } = useDoctorReviews(doctorDbId, DEFAULT_PUBLIC_REVIEW_PARAMS, { enabled: Boolean(doctorDbId) })
 
   const doctorReviewsList = useMemo(() => {
     if (!reviewsData) return Array.isArray(doctor?.reviews) ? doctor.reviews : []
     return Array.isArray(reviewsData) ? reviewsData : (reviewsData.data || [])
   }, [reviewsData, doctor?.reviews])
 
+  const effectiveUserExistingReview = useMemo(() => {
+    return userExistingReview || reviewsData?.my_review || null
+  }, [userExistingReview, reviewsData?.my_review])
+
   const ratingSummary = useMemo(() => {
+    if (reviewsData?.summary && typeof reviewsData.summary.total === 'number') {
+      return {
+        total: Number(reviewsData.summary.total) || 0,
+        average: Number(reviewsData.summary.average) || 0,
+      }
+    }
     return calculateRatingSummary(doctorReviewsList)
-  }, [doctorReviewsList])
+  }, [reviewsData?.summary, doctorReviewsList])
 
   const averageRating = useMemo(() => {
     if (ratingSummary.total > 0 && ratingSummary.average > 0) {
@@ -236,14 +265,17 @@ function DoctorDetailPageContent() {
   }, [ratingSummary, doctor?.rating_avg])
 
   const totalReviewsCount = useMemo(() => {
-    if (ratingSummary.total > 0) {
-      return ratingSummary.total
+    if (reviewsData?.summary && typeof reviewsData.summary.total === 'number') {
+      return Number(reviewsData.summary.total) || 0
+    }
+    if (reviewsData?.meta?.total !== undefined && reviewsData?.meta?.total !== null) {
+      return Number(reviewsData.meta.total) || 0
     }
     if (doctor?.rating_count || doctor?.reviews_count) {
       return Number(doctor.rating_count || doctor.reviews_count)
     }
-    return 0
-  }, [ratingSummary, doctor?.rating_count, doctor?.reviews_count])
+    return ratingSummary.total || 0
+  }, [reviewsData?.summary, reviewsData?.meta?.total, ratingSummary, doctor?.rating_count, doctor?.reviews_count])
 
   // Total experience label from backend SSOT
   const totalExpLabel = doctor?.total_experience?.label_bn || doctor?.stats?.experience?.label_bn || (doctor?.experience ? `${toBnNum(doctor.experience)}+ বছর` : 'অভিজ্ঞ')
@@ -265,23 +297,20 @@ function DoctorDetailPageContent() {
 
   const handleTabChange = (tabKey) => {
     setActiveTab(tabKey)
-    // Smoothly focus/align the top of right card when menu item is clicked
+    // On desktop, the right card sits right below the top breadcrumb.
+    // Never scroll to a half-offset that slices the breadcrumb under the fixed navbar:
+    // if already near the top, keep position; if scrolled far down, scroll cleanly to top (0).
+    if (window.innerWidth >= 992) {
+      if (window.scrollY > 120) {
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+      }
+      return
+    }
+
+    // Mobile: align top of right card cleanly below the 50px mobile app bar
     const rightCard = document.querySelector('.right-main-card')
     if (rightCard) {
-      const topbar = document.querySelector('.db-topbar')
-      const mainHeader = document.querySelector('.db-main-header') || document.querySelector('.navbar')
-      let totalHeaderHeight = 0
-      if (topbar && window.getComputedStyle(topbar).display !== 'none') {
-        totalHeaderHeight += topbar.offsetHeight
-      }
-      if (mainHeader) {
-        totalHeaderHeight += mainHeader.offsetHeight
-      }
-      if (totalHeaderHeight === 0) {
-        totalHeaderHeight = 102
-      }
-
-      const offset = totalHeaderHeight + 20
+      const offset = 62
       const elementPosition = rightCard.getBoundingClientRect().top + window.scrollY
       const offsetPosition = elementPosition - offset
 
@@ -387,34 +416,111 @@ function DoctorDetailPageContent() {
         schemaData={structuredSchema}
       />
       
-      {/* MOBILE APP BAR TOP HEADER (SHOWS ON MOBILE ONLY — MATCHING IMAGE 2) */}
+      {/* MOBILE APP BAR TOP HEADER (FROSTED NATIVE APP BAR — DYNAMIC SCROLL-AWARE TITLE) */}
       <div 
-        className="d-flex d-lg-none align-items-center justify-content-between px-3 bg-white border-bottom" 
+        className="d-grid d-lg-none align-items-center px-3" 
         style={{ 
           position: 'fixed',
           top: 0,
           left: 0,
           right: 0,
           zIndex: 1060, 
-          height: 50,
-          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)',
+          height: 54,
+          gridTemplateColumns: '78px minmax(0, 1fr) 78px',
+          background: isMobileHeaderScrolled ? 'rgba(255, 255, 255, 0.94)' : '#FFFFFF',
+          backdropFilter: 'blur(12px)',
+          WebkitBackdropFilter: 'blur(12px)',
+          borderBottom: isMobileHeaderScrolled ? '1px solid #E2E8F0' : '1px solid #F1F5F9',
+          boxShadow: isMobileHeaderScrolled ? '0 4px 16px rgba(15, 23, 42, 0.06)' : 'none',
+          transition: 'background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease',
           transform: 'translateZ(0)',
           WebkitTransform: 'translateZ(0)'
         }}
       >
-        <button 
-          type="button"
-          onClick={handleBack} 
-          aria-label="ফিরে যান"
-          style={{ width: 36, height: 36, background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: '#0F172A', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-        >
-          <IconArrowLeft size={22} stroke={2.5} />
-        </button>
-        <h1 style={{ fontSize: 17, fontWeight: 900, color: '#0F172A', margin: 0, fontFamily: 'inherit' }}>
-          Profile
-        </h1>
-        {/* Right Actions: Favorite (Left) + Share (Right) */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        {/* Left: Back Button */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start' }}>
+          <button 
+            type="button"
+            onClick={handleBack} 
+            aria-label="ফিরে যান"
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: '50%',
+              background: '#F8FAFC',
+              border: '1px solid #E2E8F0',
+              padding: 0,
+              cursor: 'pointer',
+              color: '#0F172A',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              transition: 'background-color 0.15s ease'
+            }}
+          >
+            <IconArrowLeft size={19} stroke={2.3} />
+          </button>
+        </div>
+
+        {/* Center: Mathematically Centered Title (Transitions to Doctor Name on Scroll) */}
+        <div style={{ minWidth: 0, textAlign: 'center', padding: '0 4px' }}>
+          {isMobileHeaderScrolled && doctor?.name ? (
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 0 }}>
+              <span
+                style={{
+                  fontSize: 14.5,
+                  fontWeight: 800,
+                  color: '#0F172A',
+                  lineHeight: 1.2,
+                  maxWidth: '100%',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                  display: 'block'
+                }}
+              >
+                {doctor.name}
+              </span>
+              {specialtyName && (
+                <span
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 600,
+                    color: '#059669',
+                    lineHeight: 1.2,
+                    maxWidth: '100%',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                    display: 'block'
+                  }}
+                >
+                  {specialtyName}
+                </span>
+              )}
+            </div>
+          ) : (
+            <h1
+              style={{
+                fontSize: 15.5,
+                fontWeight: 800,
+                color: '#0F172A',
+                margin: 0,
+                lineHeight: 1.2,
+                letterSpacing: '-0.01em',
+                fontFamily: 'inherit',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap'
+              }}
+            >
+              ডাক্তার প্রোফাইল
+            </h1>
+          )}
+        </div>
+
+        {/* Right Actions: Favorite + Share */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}>
           {/* Favorite Button */}
           <button 
             type="button"
@@ -422,21 +528,24 @@ function DoctorDetailPageContent() {
             aria-label={isFav ? "পছন্দ তালিকা থেকে সরান" : "পছন্দ তালিকায় যুক্ত করুন"}
             style={{ 
               width: 36, 
-              height: 36, 
-              background: 'none', 
-              border: 'none', 
+              height: 36,
+              borderRadius: '50%',
+              background: isFav ? '#FEF2F2' : '#F8FAFC',
+              border: isFav ? '1px solid #FECACA' : '1px solid #E2E8F0',
               padding: 0, 
               cursor: 'pointer', 
-              color: isFav ? '#EF4444' : '#0F172A', 
+              color: isFav ? '#EF4444' : '#334155', 
               display: 'flex', 
               alignItems: 'center', 
-              justifyContent: 'center' 
+              justifyContent: 'center',
+              transition: 'all 0.15s ease'
             }}
           >
             <IconHeart 
-              size={20} 
+              size={18} 
+              stroke={2}
               fill={isFav ? '#EF4444' : 'none'} 
-              color={isFav ? '#EF4444' : '#0F172A'} 
+              color={isFav ? '#EF4444' : '#334155'}
             />
           </button>
 
@@ -452,27 +561,29 @@ function DoctorDetailPageContent() {
             aria-label="শেয়ার করুন"
             style={{ 
               width: 36, 
-              height: 36, 
-              background: 'none', 
-              border: 'none', 
+              height: 36,
+              borderRadius: '50%',
+              background: '#F8FAFC',
+              border: '1px solid #E2E8F0',
               padding: 0, 
               cursor: 'pointer', 
-              color: '#0F172A', 
+              color: '#334155', 
               display: 'flex', 
               alignItems: 'center', 
-              justifyContent: 'center' 
+              justifyContent: 'center',
+              transition: 'all 0.15s ease'
             }}
           >
-            <IconShare size={20} />
+            <IconShare size={18} stroke={2} />
           </button>
         </div>
       </div>
 
-      {/* Spacer for fixed mobile app header (50px) so top doctor info is never cut off */}
-      <div className="d-block d-lg-none" style={{ height: 50, width: '100%', flexShrink: 0 }} aria-hidden="true" />
+      {/* Spacer for fixed mobile app header (54px) so top doctor info is never cut off */}
+      <div className="d-block d-lg-none" style={{ height: 54, width: '100%', flexShrink: 0 }} aria-hidden="true" />
 
-      {/* 1. Top Breadcrumb Line (Desktop Only) */}
-      <div className="doc-detail-breadcrumb d-none d-lg-block" style={{ background: '#FFFFFF', borderBottom: `1px solid ${cardBorderColor}`, padding: '12px 0' }}>
+      {/* 1. Top Breadcrumb Line (Desktop Only — Seamless on page background) */}
+      <div className="doc-detail-breadcrumb d-none d-lg-block" style={{ background: 'transparent', padding: '16px 0 6px' }}>
         <Container>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700 }}>
             <span style={{ color: primaryGreen, cursor: 'pointer' }} onClick={() => navigate('/')}>হোম</span>
@@ -500,7 +611,7 @@ function DoctorDetailPageContent() {
       </div>
 
       {/* 2. Main Page Center Container (Left & Right Split) */}
-      <Container className="py-0 py-lg-5 doc-detail-container">
+      <Container className="py-0 pt-lg-3 pb-lg-5 doc-detail-container">
 
         {/* MOBILE COMPACT DOCTOR PROFILE CARD (SHOWS ON MOBILE ONLY — MATCHING IMAGE 2 EXACTLY) */}
         <div className="d-block d-lg-none bg-white p-3 mb-2 doc-detail-mobile-card-inner">
@@ -711,7 +822,9 @@ function DoctorDetailPageContent() {
                       ভিজিট ফি
                     </span>
                     <span style={{ fontSize: 18, fontWeight: 950, color: primaryGreen }}>
-                      {doctor?.fees?.formatted_bn ? `৳${doctor.fees.formatted_bn}` : (lowestFee ? `৳${toBnNum(lowestFee)}` : 'ফি উল্লেখ নেই')}
+                      {doctor?.fees?.formatted_bn
+                        ? (String(doctor.fees.formatted_bn).includes('৳') ? doctor.fees.formatted_bn : `৳${doctor.fees.formatted_bn}`)
+                        : (lowestFee ? `৳${toBnNum(lowestFee)}` : 'ফি উল্লেখ নেই')}
                     </span>
                   </Col>
 
@@ -1594,14 +1707,14 @@ function DoctorDetailPageContent() {
                       currentUser={user}
                       isLoggedIn={Boolean(isLoggedIn)}
                       isEligible={Boolean(eligibleAppointment)}
-                      hasReviewed={Boolean(userExistingReview)}
+                      hasReviewed={Boolean(effectiveUserExistingReview)}
                       onWriteReview={() => {
                         if (!isLoggedIn) {
                           navigate('/login', { state: { from: window.location.pathname } })
                           return
                         }
-                        if (userExistingReview) {
-                          setSelectedReviewForEdit(userExistingReview)
+                        if (effectiveUserExistingReview) {
+                          setSelectedReviewForEdit(effectiveUserExistingReview)
                         } else if (eligibleAppointment) {
                           setSelectedAppointmentForReview(eligibleAppointment)
                         }
@@ -1609,7 +1722,7 @@ function DoctorDetailPageContent() {
                       onLoginClick={() => navigate('/login', { state: { from: window.location.pathname } })}
                       onReply={(rev) => setSelectedReviewForReply(rev)}
                       onReport={(rev) => setSelectedReviewForReport(rev)}
-                      onEdit={(rev) => setSelectedReviewForEdit((rev && (rev.id || rev.public_id) ? rev : null) || userExistingReview)}
+                      onEdit={(rev) => setSelectedReviewForEdit((rev && (rev.id || rev.public_id) ? rev : null) || effectiveUserExistingReview)}
                       onDelete={handleDeleteReview}
                     />
                   </div>
@@ -1726,47 +1839,64 @@ function DoctorDetailPageContent() {
         )}
       </Container>
 
-      {/* STICKY MOBILE BOTTOM BAR (CRISP CARD STYLING & BENGALI TEXT) */}
+      {/* STICKY MOBILE BOTTOM DOCK (OPTION 1 — NATIVE APP DOCK) */}
       <div className="d-block d-lg-none" style={{
         position: 'fixed',
         bottom: 0,
         left: 0,
         right: 0,
-        zIndex: 1000,
-        background: '#FFFFFF',
-        borderTop: '1px solid #E2E8F0',
-        padding: '12px 18px',
-        boxShadow: '0 -6px 25px rgba(0, 0, 0, 0.12)'
+        zIndex: 1050,
+        background: 'rgba(255, 255, 255, 0.96)',
+        backdropFilter: 'blur(12px)',
+        WebkitBackdropFilter: 'blur(12px)',
+        borderTop: '1px solid rgba(226, 232, 240, 0.95)',
+        borderRadius: '18px 18px 0 0',
+        padding: '10px 16px calc(10px + env(safe-area-inset-bottom, 0px))',
+        boxShadow: '0 -8px 28px rgba(15, 23, 42, 0.08)'
       }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14 }}>
-          <div>
-            <span style={{ fontSize: 12, fontWeight: 800, color: '#475569', display: 'block', marginBottom: 2 }}>চেম্বার ফি</span>
-            <span style={{ fontSize: 20, fontWeight: 950, color: primaryGreen }}>
-              {doctor?.fees?.formatted_bn ? `৳${doctor.fees.formatted_bn}` : (lowestFee ? `৳${toBnNum(lowestFee)}` : 'ফি উল্লেখ নেই')}
+          <div style={{ minWidth: 0 }}>
+            <span style={{ fontSize: 11, fontWeight: 700, color: '#64748B', display: 'block', lineHeight: 1.15, marginBottom: 2 }}>
+              চেম্বার ফি
             </span>
+            {doctor?.fees?.formatted_bn || lowestFee ? (
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 3 }}>
+                <span style={{ fontSize: 19, fontWeight: 900, color: '#0F172A', lineHeight: 1.15, letterSpacing: '-0.02em' }}>
+                  {doctor?.fees?.formatted_bn
+                    ? (String(doctor.fees.formatted_bn).includes('৳') ? doctor.fees.formatted_bn : `৳${doctor.fees.formatted_bn}`)
+                    : `৳${toBnNum(lowestFee)}`}
+                </span>
+                <span style={{ fontSize: 11.5, fontWeight: 600, color: '#64748B' }}>/ভিজিট</span>
+              </div>
+            ) : (
+              <span style={{ fontSize: 13.5, fontWeight: 700, color: '#64748B' }}>ফি উল্লেখ নেই</span>
+            )}
           </div>
           <button
             type="button"
             onClick={() => handleBook()}
             style={{
               flex: 1,
-              maxWidth: 220,
-              background: primaryGreen,
-              color: 'white',
+              maxWidth: 230,
+              height: 46,
+              background: 'linear-gradient(135deg, #00B875 0%, #059669 100%)',
+              color: '#FFFFFF',
               border: 'none',
-              borderRadius: 12,
-              padding: '12px 20px',
-              fontSize: 15,
-              fontWeight: 900,
+              borderRadius: 14,
+              padding: '0 18px',
+              fontSize: 14.5,
+              fontWeight: 800,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               gap: 8,
-              boxShadow: '0 4px 14px rgba(0, 184, 117, 0.35)',
-              fontFamily: 'inherit'
+              boxShadow: '0 6px 18px -3px rgba(0, 184, 117, 0.42)',
+              fontFamily: 'inherit',
+              whiteSpace: 'nowrap',
+              cursor: 'pointer'
             }}
           >
-            <IconCalendarEvent size={19} color="white" />
+            <IconCalendarEvent size={18} stroke={2.2} color="#FFFFFF" />
             <span>অ্যাপয়েন্টমেন্ট নিন</span>
           </button>
         </div>

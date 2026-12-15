@@ -310,7 +310,7 @@ export default function AppointmentViewPage() {
                   </div>
                 </div>
               </div>
-              <Link to={`/admin/doctors/view/${appt.doctor_public_id || appt.doctor_id}`} className="admin-btn admin-btn-outline admin-btn-sm" style={{ width: '100%', borderRadius: 10 }}>View Full Profile</Link>
+              <Link to={`/admin/doctors/view/${appt.doctor_public_id || appt.doctor_id}`} className="admin-btn admin-btn-outline admin-btn-sm" style={{ width: '100%', borderRadius: 10, justifyContent: 'center', textAlign: 'center', fontWeight: 700 }}>View Full Profile</Link>
             </div>
           </div>
 
@@ -374,11 +374,30 @@ export default function AppointmentViewPage() {
             if (prescId) {
               return (
                 <button 
+                  type="button"
                   onClick={() => navigate(`/admin/prescriptions/view/${prescId}`)}
-                  className="admin-btn admin-btn-primary" 
-                  style={{ padding: '16px', borderRadius: 16, fontWeight: 800, fontSize: 15, background: 'var(--admin-primary)', boxShadow: 'var(--admin-shadow-lg)' }}
+                  className="admin-btn admin-btn-primary avp-rx-cta" 
+                  style={{
+                    width: '100%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 8,
+                    padding: '14px 20px',
+                    borderRadius: 14,
+                    fontWeight: 800,
+                    fontSize: 15,
+                    letterSpacing: '0.01em',
+                    textAlign: 'center',
+                    background: 'linear-gradient(135deg, #00B875 0%, #059669 100%)',
+                    border: 'none',
+                    color: '#FFFFFF',
+                    boxShadow: '0 8px 20px rgba(0, 184, 117, 0.28)',
+                    cursor: 'pointer'
+                  }}
                 >
-                  👁️ View Prescription
+                  <span>👁️</span>
+                  <span>View Prescription</span>
                 </button>
               )
             }
@@ -386,13 +405,20 @@ export default function AppointmentViewPage() {
             if (isFuture) {
               return (
                 <button 
+                  type="button"
                   disabled
-                  className="admin-btn" 
+                  className="admin-btn avp-rx-cta" 
                   style={{ 
-                    padding: '16px', 
-                    borderRadius: 16, 
+                    width: '100%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 8,
+                    textAlign: 'center',
+                    padding: '14px 18px', 
+                    borderRadius: 14, 
                     fontWeight: 700, 
-                    fontSize: 14, 
+                    fontSize: 13.5, 
                     background: '#f1f5f9', 
                     color: '#64748b', 
                     border: '1.5px dashed #cbd5e1', 
@@ -407,11 +433,30 @@ export default function AppointmentViewPage() {
 
             return (
               <button 
+                type="button"
                 onClick={() => navigate(`/admin/prescriptions/create?appointment_id=${appt.public_id || appt.id}`)}
-                className="admin-btn admin-btn-primary" 
-                style={{ padding: '16px', borderRadius: 16, fontWeight: 800, fontSize: 15, background: 'var(--admin-primary)', boxShadow: 'var(--admin-shadow-lg)' }}
+                className="admin-btn admin-btn-primary avp-rx-cta" 
+                style={{
+                  width: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 8,
+                  padding: '14px 20px',
+                  borderRadius: 14,
+                  fontWeight: 800,
+                  fontSize: 15,
+                  letterSpacing: '0.01em',
+                  textAlign: 'center',
+                  background: 'linear-gradient(135deg, #00B875 0%, #059669 100%)',
+                  border: 'none',
+                  color: '#FFFFFF',
+                  boxShadow: '0 8px 20px rgba(0, 184, 117, 0.28)',
+                  cursor: 'pointer'
+                }}
               >
-                ✍️ Write Prescription
+                <span>✍️</span>
+                <span>Write Prescription</span>
               </button>
             )
           })()}

@@ -37,6 +37,7 @@ export default function PrescriptionViewPage() {
   const navigate = useNavigate()
   const returnTo = searchParams.get('return_to') || '/admin/prescriptions'
   const [hideAll, setHideAll] = useState(false)
+  const [mobilePreviewMode, setMobilePreviewMode] = useState('mobile') // 'mobile' | 'a4'
   const paperRef = useRef(null)
 
   const { data: prescription = null, isLoading: loading } = useQuery({
@@ -322,11 +323,14 @@ export default function PrescriptionViewPage() {
         onclone: (clonedDoc) => {
           const clonedPaper = clonedDoc.querySelector('.rx-paper');
           if (clonedPaper) {
+             clonedPaper.classList.add('rx-force-a4');
              clonedPaper.style.width = '210mm';
              clonedPaper.style.height = '297mm';
              clonedPaper.style.margin = '0';
              clonedPaper.style.boxShadow = 'none';
              clonedPaper.style.border = 'none';
+             clonedPaper.style.zoom = '1';
+             clonedPaper.style.transform = 'none';
           }
           const style = clonedDoc.createElement('style');
           style.innerHTML = `
@@ -445,6 +449,24 @@ export default function PrescriptionViewPage() {
               <span>Hide Pad Header/Footer</span>
             </label>
 
+            {/* Mobile-only Readable vs Exact A4 Toggle */}
+            <div className="dr-mob-preview-toggle rxv-mode-toggle">
+              <button
+                type="button"
+                className={mobilePreviewMode === 'mobile' ? 'active' : ''}
+                onClick={() => setMobilePreviewMode('mobile')}
+              >
+                📱 Mobile View
+              </button>
+              <button
+                type="button"
+                className={mobilePreviewMode === 'a4' ? 'active' : ''}
+                onClick={() => setMobilePreviewMode('a4')}
+              >
+                📄 A4 Paper
+              </button>
+            </div>
+
             <div className="rxv-action-btns" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
               <button 
                 type="button" 
@@ -542,7 +564,7 @@ export default function PrescriptionViewPage() {
 
         {/* Prescription Paper Display */}
         <div 
-          className="dr-preview-body rxv-paper-wrap" 
+          className={`dr-preview-body rxv-paper-wrap ${mobilePreviewMode === 'a4' ? 'is-a4-mode' : ''}`} 
           style={{ 
             background: '#f8fafc', 
             padding: '24px 16px 60px', 
@@ -553,7 +575,9 @@ export default function PrescriptionViewPage() {
             maxHeight: 'none'
           }}
         >
-          <PrescriptionPaper ref={paperRef} prescription={prescription} template={selectedTemplate} hideAll={hideAll} />
+          <div className={`dr-rx-scale-stage ${mobilePreviewMode === 'a4' ? 'is-a4-zoom' : ''}`}>
+            <PrescriptionPaper ref={paperRef} prescription={prescription} template={selectedTemplate} hideAll={hideAll} forceA4={mobilePreviewMode === 'a4'} />
+          </div>
         </div>
       </div>
 

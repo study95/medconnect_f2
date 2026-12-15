@@ -9,6 +9,7 @@ import { Sparkles, Users, Clock } from 'lucide-react'
  */
 const RatingBreakdown = memo(function RatingBreakdown({
   reviews = [],
+  serverSummary = null,
   ratingAvg = null,
   reviewCount = null,
   selectedStar = null,
@@ -16,7 +17,23 @@ const RatingBreakdown = memo(function RatingBreakdown({
   isHospital = false,
   className = '',
 }) {
-  const summary = useMemo(() => calculateRatingSummary(reviews), [reviews])
+  const clientSummary = useMemo(() => calculateRatingSummary(reviews), [reviews])
+
+  // Prefer authoritative cached backend aggregate across ALL reviews (accurate for 100-10,000+ reviews)
+  const summary = useMemo(() => {
+    if (serverSummary && typeof serverSummary.total === 'number') {
+      return {
+        total: Number(serverSummary.total) || 0,
+        average: Number(serverSummary.average) || 0,
+        distribution: serverSummary.distribution || { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 },
+        percentages: serverSummary.percentages || { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 },
+        cleanlinessAverage: Number(serverSummary.cleanliness_average ?? serverSummary.cleanlinessAverage) || 0,
+        staffAverage: Number(serverSummary.staff_average ?? serverSummary.staffAverage) || 0,
+        waitTimeAverage: Number(serverSummary.wait_time_average ?? serverSummary.waitTimeAverage) || 0,
+      }
+    }
+    return clientSummary
+  }, [serverSummary, clientSummary])
 
   const displayAverage = ratingAvg !== null ? Number(ratingAvg) : summary.average
   const displayTotal = reviewCount !== null ? Number(reviewCount) : summary.total
@@ -71,8 +88,8 @@ const RatingBreakdown = memo(function RatingBreakdown({
                       aria-valuemax="100"
                     />
                   </div>
-                  <span className="text-muted text-end fw-semibold" style={{ width: '26px', fontSize: '11px' }}>
-                    {count}
+                  <span className="text-muted text-end fw-semibold" style={{ minWidth: '34px', fontSize: '11px' }}>
+                    {count.toLocaleString()}
                   </span>
                 </button>
               )

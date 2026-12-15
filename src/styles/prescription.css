@@ -3966,199 +3966,706 @@
 }
 
 /* ===================================================================
-   MOBILE VIEW POLISH (SCREEN ONLY ≤ 640px) — Rx Workspace & Rx Paper
-   Strict `@media screen` guarantees zero impact on A4 `@media print`
+   MOBILE APP WORKSPACE (SCREEN ONLY ≤ 640px) — Rx App Experience
+   Desktop (> 640px) & A4 Print (@media print) remain 100% untouched.
    =================================================================== */
+
+/* Desktop defaults: hide mobile-only UI elements */
+.dr-mob-appbar,
+.dr-mob-patient-strip,
+.dr-backlog-compact-line,
+.dr-mob-quick-chips,
+.dr-mob-stepper,
+.dr-mob-edge-swipe-zone,
+.dr-mob-edge-handle,
+.dr-mob-drawer-backdrop,
+.dr-mob-bottom-bar,
+.dr-med-type-short,
+.dr-mob-med-pills-wrap,
+.dr-mob-sheet-close-btn,
+.dr-mob-picker-trigger,
+.dr-mob-picker-backdrop,
+.dr-mob-preview-toggle {
+  display: none;
+}
+
+.dr-rx-scale-stage {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+@media print {
+  .dr-mob-appbar,
+  .dr-mob-patient-strip,
+  .dr-mob-quick-chips,
+  .dr-mob-stepper,
+  .dr-mob-edge-swipe-zone,
+  .dr-mob-edge-handle,
+  .dr-mob-drawer-backdrop,
+  .dr-mob-bottom-bar,
+  .dr-mob-med-pills-wrap,
+  .dr-mob-picker-trigger,
+  .dr-mob-picker-backdrop,
+  .dr-mob-preview-toggle {
+    display: none !important;
+    visibility: hidden !important;
+  }
+}
+
+@keyframes drMobSlideInRight {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes drMobSlideUpSheet {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes drMobPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
 @media screen and (max-width: 640px) {
-  /* 1. Rx Paper Mobile Readability */
-  .rx-paper {
+  /* 1. Rx Paper Mobile Readable Mode (Scoped to :not(.rx-force-a4) so A4 PDF/Print stays 100% A4) */
+  .dr-rx-scale-stage {
+    width: 100% !important;
+    display: block !important;
+  }
+  .dr-rx-scale-stage.is-a4-zoom {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    display: flex !important;
+    justify-content: center !important;
+    padding: 4px 0 8px !important;
+  }
+  .dr-rx-scale-stage.is-a4-zoom .rx-paper.rx-force-a4 {
+    zoom: 0.415;
+    flex-shrink: 0 !important;
+    border-radius: 6px !important;
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.14) !important;
+    margin: 0 auto !important;
+  }
+
+  /* Guarantee exact 2-column A4 fidelity whenever .rx-force-a4 is active (A4 toggle & PDF export) */
+  .rx-paper.rx-force-a4 {
+    width: 210mm !important;
+    min-width: 210mm !important;
+    max-width: 210mm !important;
+    min-height: 297mm !important;
+    margin: 0 auto !important;
+  }
+  .rx-paper.rx-force-a4 .rx-header,
+  .rx-paper.rx-force-a4 .rx-header-classic-bilingual {
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    align-items: flex-start !important;
+    padding: 6mm 12mm 4mm 18mm !important;
+    gap: 14px !important;
+    min-height: 55mm !important;
+  }
+  .rx-paper.rx-force-a4 .rx-header-left {
+    flex: 1.2 !important;
+    text-align: left !important;
+  }
+  .rx-paper.rx-force-a4 .rx-header-right {
+    flex: 1.2 !important;
+    text-align: right !important;
+  }
+  .rx-paper.rx-force-a4 .rx-header-right .rx-degrees {
+    align-items: flex-end !important;
+  }
+  .rx-paper.rx-force-a4 .rx-patient-bar {
+    padding: 3mm 12mm 3mm 18mm !important;
+  }
+  .rx-paper.rx-force-a4 .rx-patient-field {
+    flex-basis: auto !important;
+    white-space: nowrap !important;
+  }
+  .rx-paper.rx-force-a4 .rx-body {
+    flex-direction: row !important;
+  }
+  .rx-paper.rx-force-a4 .rx-body-left {
+    width: 32% !important;
+    min-width: 65mm !important;
+    max-width: 65mm !important;
+    padding: 6mm 4mm 6mm 18mm !important;
+    border-right: 1.5px solid #D1D9E6 !important;
+    border-bottom: none !important;
+  }
+  .rx-paper.rx-force-a4 .rx-body-right {
+    width: 68% !important;
+    padding: 6mm 12mm 6mm 8mm !important;
+  }
+  .rx-paper.rx-force-a4 .rx-footer {
+    flex-direction: row !important;
+    align-items: center !important;
+    padding: 3mm 12mm 4mm 18mm !important;
+  }
+  .rx-paper.rx-force-a4 .rx-footer-right {
+    text-align: right !important;
+  }
+
+  .rx-paper:not(.rx-force-a4) {
     margin: 0 !important;
     width: 100% !important;
+    min-width: 0 !important;
     max-width: 100% !important;
     min-height: auto !important;
-    border-radius: 10px !important;
-    overflow: hidden;
+    border-radius: 14px !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06) !important;
+    overflow: hidden !important;
   }
-  .rx-header {
-    padding: 14px 14px 12px !important;
+
+  /* Compact 2-Column Doctor + QR Header */
+  .rx-paper:not(.rx-force-a4) .rx-header {
+    padding: 14px !important;
     gap: 10px !important;
     min-height: auto !important;
   }
-  .rx-patient-bar {
-    flex-wrap: wrap !important;
-    padding: 10px 14px !important;
-    gap: 6px 12px !important;
-  }
-  .rx-patient-field {
-    font-size: 12px !important;
-    white-space: normal !important;
-  }
-  .rx-patient-field .rx-field-sep {
-    display: none !important;
-  }
-  .rx-body-left,
-  .rx-body-right {
+  .rx-paper:not(.rx-force-a4) .rx-header-classic-bilingual {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    align-items: start !important;
+    gap: 8px 10px !important;
     padding: 14px !important;
+    min-height: auto !important;
   }
-  .rx-clinical-section {
-    margin-bottom: 14px !important;
+  .rx-paper:not(.rx-force-a4) .rx-header-classic-bilingual .rx-header-left {
+    grid-column: 1 / 2 !important;
+    grid-row: 1 !important;
+    text-align: left !important;
   }
-  .rx-clinical-content {
-    padding-left: 12px !important;
-    font-size: 12.5px !important;
+  .rx-paper:not(.rx-force-a4) .rx-header-classic-bilingual .rx-header-qr {
+    grid-column: 2 / 3 !important;
+    grid-row: 1 / 3 !important;
+    border-left: 1px dashed #e2e8f0 !important;
+    border-right: none !important;
+    padding: 0 0 0 10px !important;
+    align-self: center !important;
   }
-  .rx-symbol {
-    font-size: 24px !important;
-    margin-bottom: 12px !important;
+  .rx-paper:not(.rx-force-a4) .rx-header-classic-bilingual .rx-header-right {
+    grid-column: 1 / 2 !important;
+    grid-row: 2 !important;
+    text-align: left !important;
+    padding-top: 8px !important;
+    border-top: 1px dashed #e2e8f0 !important;
   }
-  .rx-medicine-list {
-    padding-left: 6px !important;
+  .rx-paper:not(.rx-force-a4) .rx-header-classic-bilingual .rx-header-right > div {
+    align-items: flex-start !important;
   }
-  .rx-medicine-details {
-    padding-left: 18px !important;
+  .rx-paper:not(.rx-force-a4) .rx-header h1,
+  .rx-paper:not(.rx-force-a4) .rx-doctor-name {
+    font-size: 16px !important;
+    line-height: 1.25 !important;
   }
-  .rx-dosage-line {
-    flex-wrap: wrap !important;
-    gap: 4px 8px !important;
+  .rx-paper:not(.rx-force-a4) .rx-header p {
+    font-size: 11.5px !important;
   }
-  .rx-instructions {
-    display: block !important;
-    margin-left: 0 !important;
-    margin-top: 2px !important;
+
+  /* Clean 2x2 Patient Info Bar — Zero Clipping */
+  .rx-paper:not(.rx-force-a4) .rx-patient-bar {
+    padding: 10px 14px !important;
+    background: #f8fafc !important;
   }
-  .rx-signature {
-    margin-top: 18px !important;
-  }
-  .rx-footer {
-    padding: 12px 14px !important;
-    gap: 10px !important;
-  }
-  .rx-footer-left .rx-chamber-name {
-    font-size: 17px !important;
-  }
-  .rx-footer-contact {
+  .rx-paper:not(.rx-force-a4) .rx-patient-row {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     flex-wrap: wrap !important;
     gap: 6px 10px !important;
   }
-
-  /* 2. Rx Workspace Root & Top Header */
-  .dr-workspace-root {
-    padding: 10px 10px 136px !important;
-  }
-  .dr-top-header {
-    flex-direction: column !important;
-    align-items: stretch !important;
-    gap: 10px !important;
-    margin-bottom: 12px !important;
-  }
-  .dr-header-left {
+  .rx-paper:not(.rx-force-a4) .rx-patient-field {
+    font-size: 12px !important;
+    white-space: normal !important;
+    display: flex !important;
     flex-wrap: wrap !important;
-    gap: 6px 8px !important;
-    width: 100% !important;
+    gap: 3px !important;
+    line-height: 1.3 !important;
   }
-  .dr-header-title {
-    font-size: 17px !important;
+  .rx-paper:not(.rx-force-a4) .rx-patient-field .rx-field-label,
+  .rx-paper:not(.rx-force-a4) .rx-patient-field .rx-field-value {
+    font-size: 12px !important;
   }
-  .dr-status-pill {
-    margin-left: 0 !important;
-    font-size: 11px !important;
-    padding: 3px 9px !important;
-  }
-  .dr-hide-mobile-kbd {
+  .rx-paper:not(.rx-force-a4) .rx-patient-field .rx-field-sep {
     display: none !important;
   }
-  .dr-header-actions {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 6px !important;
-    width: 100% !important;
-  }
-  .dr-header-actions > *,
-  .dr-header-actions .dr-dropdown-container > button {
-    width: 100% !important;
-    justify-content: center !important;
-    padding: 7px 8px !important;
-    font-size: 11.5px !important;
-    white-space: nowrap !important;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    box-sizing: border-box;
-  }
-  .dr-custom-dropdown-menu {
-    width: calc(100vw - 24px) !important;
-    max-width: calc(100vw - 24px) !important;
-    left: auto !important;
-    right: 0 !important;
-  }
 
-  /* 3. Patient Demographic Banner */
-  .dr-patient-banner {
-    padding: 12px !important;
-    gap: 10px !important;
-    margin-bottom: 12px !important;
+  /* Stacked Clean Body — Hide Empty Clinical Sidebar! */
+  .rx-paper:not(.rx-force-a4) .rx-body {
+    flex-direction: column !important;
+    min-height: auto !important;
+  }
+  .rx-paper:not(.rx-force-a4) .rx-body-left {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    padding: 12px 14px !important;
+    border-right: none !important;
+    border-bottom: 1.5px solid #e2e8f0 !important;
+  }
+  .rx-paper:not(.rx-force-a4) .rx-body-left.rx-body-left-empty {
+    display: none !important;
+  }
+  .rx-paper:not(.rx-force-a4) .rx-body-right {
+    width: 100% !important;
+    padding: 14px !important;
+  }
+  .rx-paper:not(.rx-force-a4) .rx-clinical-section {
+    margin-bottom: 10px !important;
+  }
+  .rx-paper:not(.rx-force-a4) .rx-clinical-content {
+    padding-left: 10px !important;
+    font-size: 12.5px !important;
+  }
+  .rx-paper:not(.rx-force-a4) .rx-symbol {
+    font-size: 22px !important;
+    margin-bottom: 0 !important;
+  }
+  .rx-paper:not(.rx-force-a4) .rx-medicine-list {
+    padding-left: 0 !important;
+  }
+  .rx-paper:not(.rx-force-a4) .rx-medicine-name {
+    flex-wrap: wrap !important;
+    gap: 5px !important;
+  }
+  .rx-paper:not(.rx-force-a4) .rx-medicine-details {
+    padding-left: 16px !important;
+    flex-wrap: wrap !important;
+    gap: 4px 10px !important;
+  }
+  .rx-paper:not(.rx-force-a4) .rx-dosage-line {
+    flex-wrap: wrap !important;
+    gap: 4px 6px !important;
+    font-size: 12.5px !important;
+  }
+  .rx-paper:not(.rx-force-a4) .rx-instructions {
+    margin-left: 0 !important;
+    font-size: 12px !important;
+  }
+  .rx-paper:not(.rx-force-a4) .rx-followup-sig-row {
     flex-direction: column !important;
     align-items: stretch !important;
+    gap: 12px !important;
+    margin-top: 14px !important;
   }
-  .dr-patient-avatar-box {
-    width: 38px !important;
-    height: 38px !important;
-    font-size: 14px !important;
+  .rx-paper:not(.rx-force-a4) .rx-followup-sig-row > div:last-child {
+    align-self: flex-end !important;
   }
-  .dr-patient-badges-group {
+  .rx-paper:not(.rx-force-a4) .rx-footer {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    padding: 12px 14px !important;
+    gap: 10px !important;
+  }
+  .rx-paper:not(.rx-force-a4) .rx-footer-left .rx-hospital-name {
+    font-size: 15.5px !important;
+  }
+  .rx-paper:not(.rx-force-a4) .rx-footer-right {
+    justify-content: center !important;
+  }
+
+  /* Mobile Preview Mode Segmented Toggle (📱 Mobile | 📄 A4) */
+  .dr-mob-preview-toggle {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px;
+    background: #e2e8f0;
+    padding: 3px;
+    border-radius: 9px;
+  }
+  .dr-mob-preview-toggle button {
+    border: none;
+    background: transparent;
+    color: #475569;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 5px 8px;
+    border-radius: 7px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+  }
+  .dr-mob-preview-toggle button.active {
+    background: #ffffff;
+    color: #0f172a;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+  }
+  .dr-preview-title-row {
+    width: 100% !important;
+  }
+  .dr-preview-close-desk {
+    display: none !important;
+  }
+  .dr-preview-close-mob {
+    display: inline-flex !important;
+  }
+  .dr-preview-modal-actions {
+    width: 100% !important;
+    display: grid !important;
+    grid-template-columns: 1fr auto !important;
+    gap: 8px !important;
+    align-items: center !important;
+  }
+  .dr-preview-tpl-wrap {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+  }
+  .dr-preview-tpl-wrap select {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+  .dr-preview-print-btn {
+    padding: 7px 14px !important;
+    font-size: 12.5px !important;
+    white-space: nowrap !important;
+  }
+
+  /* 2. Mobile App Root — Zero Desktop Chrome Clutter */
+  .dr-workspace-root {
+    padding: 6px 10px 88px !important;
+    background: #f1f5f9 !important;
+    min-height: 100vh !important;
+  }
+  .dr-top-header,
+  .dr-nav-tabs,
+  .dr-bottom-dock {
+    display: none !important;
+  }
+
+  /* 3. Slim Sticky Mobile App Top Bar (~48px) */
+  .dr-mob-appbar {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 7px 9px;
+    margin-bottom: 8px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    position: sticky;
+    top: 4px;
+    z-index: 40;
+  }
+  .dr-mob-icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #334155;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .dr-mob-menu-pill-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    border: 1px solid #a7f3d0;
+    background: #ecfdf5;
+    color: #059669;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    box-shadow: 0 1px 3px rgba(5, 150, 105, 0.1);
+  }
+  .dr-mob-menu-pill-btn:active {
+    background: #d1fae5;
+  }
+  .dr-mob-appbar-center {
+    flex: 1 1 auto;
+    min-width: 0;
+    background: transparent;
+    border: none;
+    padding: 0 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    text-align: center;
+  }
+  .dr-mob-appbar-title-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+  }
+  .dr-mob-appbar-sec {
+    font-size: 14px;
+    font-weight: 800;
+    color: #0f172a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dr-mob-appbar-sub {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #64748b;
+    margin-top: 1px;
+  }
+  .dr-mob-save-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .dr-mob-save-dot.is-saved { background: #10b981; }
+  .dr-mob-save-dot.is-unsaved { background: #f59e0b; }
+  .dr-mob-save-dot.is-saving { background: #2563eb; animation: drMobPulse 1s infinite; }
+  .dr-mob-appbar-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  /* 4. Compact Expandable Patient Strip */
+  .dr-mob-patient-strip {
+    display: block !important;
+    margin-bottom: 8px;
+  }
+  .dr-mob-walkin-cta {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    background: #eff6ff;
+    border: 1.5px dashed #3b82f6;
+    border-radius: 12px;
+    cursor: pointer;
+  }
+  .dr-mob-walkin-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #2563eb;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .dr-mob-walkin-badge {
+    font-size: 11px;
+    font-weight: 800;
+    color: #ffffff;
+    background: #2563eb;
+    padding: 5px 10px;
+    border-radius: 8px;
+    white-space: nowrap;
+  }
+  .dr-mob-patient-bar-inner {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 8px 10px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+  }
+  .dr-mob-patient-summary {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    cursor: pointer;
+  }
+  .dr-mob-patient-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: rgba(99, 102, 241, 0.12);
+    color: #4f46e5;
+    font-weight: 800;
+    font-size: 13.5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .dr-mob-patient-name-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .dr-mob-patient-name {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #0f172a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dr-mob-pid-chip {
+    font-size: 10px;
+    font-weight: 700;
+    color: #0284c7;
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    padding: 1px 5px;
+    border-radius: 5px;
+    flex-shrink: 0;
+  }
+  .dr-mob-patient-meta-line {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #64748b;
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dr-mob-expand-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 5px 8px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #334155;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+
+  /* Desktop full Patient Banner: collapsed by default on mobile; shown cleanly when expanded */
+  .dr-patient-banner {
+    display: none !important;
+  }
+  .dr-workspace-root.dr-mob-patient-open .dr-patient-banner {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    padding: 12px !important;
+    margin: 0 0 10px 0 !important;
+    border-radius: 12px !important;
+    white-space: normal !important;
+    overflow: visible !important;
+  }
+  .dr-workspace-root.dr-mob-patient-open .dr-patient-avatar-box,
+  .dr-workspace-root.dr-mob-patient-open .dr-patient-primary-info {
+    display: none !important;
+  }
+  .dr-workspace-root.dr-mob-patient-open .dr-patient-meta-block {
+    border-left: none !important;
+    padding: 6px 8px !important;
+    background: #f8fafc;
+    border: 1px solid #f1f5f9;
+    border-radius: 8px;
+    min-width: 0 !important;
+    margin: 0 !important;
+  }
+  .dr-workspace-root.dr-mob-patient-open .dr-patient-badges-group {
+    grid-column: 1 / -1 !important;
     margin-left: 0 !important;
     width: 100% !important;
-    flex-wrap: wrap !important;
-    gap: 6px !important;
+    justify-content: stretch !important;
   }
-  .dr-allergy-tag,
-  .dr-interaction-tag,
-  .dr-view-profile-btn {
-    font-size: 11px !important;
-    padding: 4px 9px !important;
-  }
-
-  /* 4. 3x2 Sub-Navigation Tabs Grid (Zero Clipping) */
-  .dr-nav-tabs {
-    display: grid !important;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    gap: 4px !important;
-    background: #ffffff !important;
-    border: 1px solid #e2e8f0 !important;
-    border-radius: 12px !important;
-    padding: 5px !important;
-    overflow: visible !important;
-    margin-bottom: 12px !important;
-  }
-  .dr-tab-btn {
+  .dr-workspace-root.dr-mob-patient-open .dr-view-profile-btn {
+    width: 100% !important;
     justify-content: center !important;
-    padding: 7px 4px !important;
-    font-size: 11px !important;
-    gap: 4px !important;
-    border-bottom: none !important;
-    border-radius: 8px !important;
-  }
-  .dr-tab-btn.active {
-    background: #eff6ff !important;
-    color: #2563eb !important;
-    border-bottom: none !important;
-  }
-  .dr-tab-badge {
-    min-width: 15px !important;
-    height: 15px !important;
-    font-size: 10px !important;
-    padding: 0 4px !important;
+    padding: 8px 12px !important;
   }
 
-  /* 5. Cards & Section Toolbars */
+  /* 5. Slim 1-Line Compact Backlog Banner */
+  .dr-backlog-banner {
+    margin: 0 0 8px 0 !important;
+    padding: 7px 10px !important;
+    border-radius: 10px !important;
+    gap: 8px !important;
+    cursor: pointer;
+    flex-wrap: wrap !important;
+  }
+  .dr-backlog-banner .dr-backlog-text {
+    display: none !important;
+  }
+  .dr-backlog-banner.is-expanded .dr-backlog-text {
+    display: block !important;
+    flex: 1 1 100% !important;
+    font-size: 11.5px !important;
+    padding-top: 4px;
+    border-top: 1px dashed rgba(180, 83, 9, 0.25);
+  }
+  .dr-backlog-compact-line {
+    display: flex !important;
+    align-items: center;
+    gap: 5px;
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 11.5px;
+    color: #92400e;
+  }
+
+  /* 6. STRICT SINGLE-SECTION ROUTING (All 10 Sections Separate!) */
   .dr-workspace-grid {
-    gap: 12px !important;
+    display: block !important;
+    gap: 0 !important;
   }
   .dr-main-column {
-    gap: 12px !important;
+    gap: 10px !important;
   }
+
+  /* Hide all desktop rx-tab cards & sidebar cards on mobile by default, then show ONLY active section */
+  .dr-mob-sec-medicines .dr-sec-diagnosis,
+  .dr-mob-sec-medicines .dr-sec-rx-subgrid,
+  .dr-mob-sec-medicines .dr-sidebar-column {
+    display: none !important;
+  }
+  .dr-mob-sec-diagnosis .dr-sec-medicines,
+  .dr-mob-sec-diagnosis .dr-sec-rx-subgrid,
+  .dr-mob-sec-diagnosis .dr-sidebar-column {
+    display: none !important;
+  }
+  .dr-mob-sec-clinical .dr-sidebar-column,
+  .dr-mob-sec-investigations .dr-sidebar-column,
+  .dr-mob-sec-advice .dr-sidebar-column,
+  .dr-mob-sec-followup .dr-sidebar-column,
+  .dr-mob-sec-notes .dr-sidebar-column {
+    display: none !important;
+  }
+  .dr-mob-sec-vitals .dr-main-column,
+  .dr-mob-sec-vitals .dr-sec-templates,
+  .dr-mob-sec-vitals .dr-sec-history {
+    display: none !important;
+  }
+  .dr-mob-sec-templates .dr-main-column,
+  .dr-mob-sec-templates .dr-sec-vitals,
+  .dr-mob-sec-templates .dr-sec-history {
+    display: none !important;
+  }
+  .dr-mob-sec-history .dr-main-column,
+  .dr-mob-sec-history .dr-sec-vitals,
+  .dr-mob-sec-history .dr-sec-templates {
+    display: none !important;
+  }
+
+  /* 7. Card & Section Polish */
   .dr-card {
     padding: 12px !important;
-    border-radius: 12px !important;
+    border-radius: 14px !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
   }
   .dr-card-header {
     flex-direction: column !important;
@@ -4166,7 +4673,11 @@
     gap: 8px !important;
     margin-bottom: 10px !important;
   }
+  .dr-section-title {
+    font-size: 14.5px !important;
+  }
   .dr-header-tool-btns {
+    display: flex !important;
     flex-wrap: wrap !important;
     gap: 6px !important;
     width: 100% !important;
@@ -4174,10 +4685,180 @@
   .dr-btn-blue-outline,
   .dr-btn-amber-outline {
     font-size: 11.5px !important;
-    padding: 5px 9px !important;
+    padding: 6px 9px !important;
+    border-radius: 8px !important;
+  }
+  .dr-btn-icon-square {
+    display: none !important;
+  }
+  .dr-custom-dropdown-menu {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    top: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 70vh !important;
+    overflow-y: auto !important;
+    z-index: 2100 !important;
+    border-radius: 22px 22px 0 0 !important;
+    padding: 10px 16px calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+    border: none !important;
+    border-top: 1px solid #e2e8f0 !important;
+    background: #ffffff !important;
+    box-shadow: 0 -10px 36px rgba(15, 23, 42, 0.22), 0 0 0 100vmax rgba(15, 23, 42, 0.42) !important;
+    animation: drMobSlideUpSheet 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .dr-custom-dropdown-menu::before {
+    content: "";
+    display: block;
+    width: 40px;
+    height: 4px;
+    border-radius: 999px;
+    background: #cbd5e1;
+    margin: 0 auto 12px;
+  }
+  .dr-custom-dropdown-menu .dr-menu-header {
+    padding: 0 2px 10px !important;
+    margin-bottom: 10px !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+  }
+  .dr-mob-new-bundle-btn {
+    background: #eff6ff !important;
+    color: #1d4ed8 !important;
+    border: 1px solid #bfdbfe !important;
+    border-radius: 999px !important;
+    padding: 4px 10px !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    text-decoration: none !important;
+  }
+  .dr-mob-sheet-close-btn {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #475569;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .dr-custom-dropdown-menu .dr-menu-item {
+    padding: 10px 12px !important;
+    border-radius: 12px !important;
+    border: 1px solid #e2e8f0 !important;
+    background: #f8fafc !important;
+    margin-bottom: 8px !important;
+  }
+  .dr-custom-dropdown-menu .dr-menu-footer-actions {
+    margin-top: 10px !important;
+    padding-top: 10px !important;
+    border-top: 1px solid #f1f5f9 !important;
+  }
+  .dr-custom-dropdown-menu .dr-dropdown-action-btn {
+    width: 100% !important;
+    justify-content: center !important;
+    padding: 10px 14px !important;
+    border-radius: 12px !important;
+    background: #ecfdf5 !important;
+    border: 1px solid #a7f3d0 !important;
+    color: #047857 !important;
+    font-weight: 700 !important;
+    font-size: 12.5px !important;
+  }
+  .dr-diagnosis-row {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+  .dr-diagnosis-row > button {
+    width: 100% !important;
+    justify-content: center !important;
+    padding: 9px 12px !important;
+  }
+  .dr-followup-controls {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  .dr-followup-controls .dr-date-badge-box {
+    grid-column: 1 / -1 !important;
+    justify-content: center !important;
   }
 
-  /* 6. Responsive Medicine Table -> Native Mobile Medicine Cards */
+  /* 8. Horizontal Swipeable Native Mobile Medicine Cards + Top Pill Switcher */
+  .dr-mob-med-pills-wrap {
+    display: block !important;
+    margin-bottom: 8px;
+  }
+  .dr-mob-med-pills-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 5px 2px 6px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .dr-mob-med-pills-bar::-webkit-scrollbar {
+    display: none;
+  }
+  .dr-mob-med-pill {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 30px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #475569;
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1;
+    box-sizing: border-box;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .dr-mob-med-pill.filled {
+    border-color: #93c5fd;
+    background: #f0f9ff;
+    color: #0369a1;
+  }
+  .dr-mob-med-pill.active {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+  }
+  .dr-mob-med-pill-add {
+    background: #ecfdf5;
+    border: 1px dashed #10b981;
+    color: #047857;
+  }
+  .dr-mob-med-swipe-hint {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10.5px;
+    color: #64748b;
+    padding: 2px 4px 0;
+  }
+  .dr-mob-med-swipe-hint strong {
+    color: #2563eb;
+    font-weight: 800;
+  }
+
   .dr-table-wrapper {
     border: none !important;
     background: transparent !important;
@@ -4193,18 +4874,46 @@
   }
   .dr-table tbody {
     display: flex !important;
-    flex-direction: column !important;
-    gap: 10px !important;
+    flex-direction: row !important;
+    overflow-x: auto !important;
+    scroll-snap-type: x mandatory !important;
+    -webkit-overflow-scrolling: touch !important;
+    gap: 12px !important;
+    padding: 4px 2px 10px !important;
+    scrollbar-width: none !important;
+  }
+  .dr-table tbody::-webkit-scrollbar {
+    display: none !important;
   }
   .dr-table tbody tr {
+    position: relative !important;
+    overflow: hidden !important;
+    flex: 0 0 92% !important;
+    width: 92% !important;
+    scroll-snap-align: center !important;
+    scroll-snap-stop: always !important;
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 8px !important;
-    padding: 11px !important;
-    background: #f8fafc !important;
-    border: 1px solid #e2e8f0 !important;
-    border-left: 3px solid #2563eb !important;
-    border-radius: 10px !important;
+    gap: 9px !important;
+    padding: 15px 13px 13px !important;
+    background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%) !important;
+    border: 1.5px solid #dbeafe !important;
+    border-radius: 16px !important;
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.07), 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+    box-sizing: border-box !important;
+  }
+  .dr-table tbody tr::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3.5px;
+    background: linear-gradient(90deg, #00B875 0%, #2563eb 100%);
+  }
+  .dr-table tbody tr:only-child {
+    flex: 0 0 100% !important;
+    width: 100% !important;
   }
   .dr-table tbody td {
     display: block !important;
@@ -4215,21 +4924,29 @@
   }
   .dr-table tbody td.dr-td-num {
     grid-column: 1 / 2 !important;
+    grid-row: 1 !important;
+    justify-self: start !important;
     text-align: left !important;
-    font-size: 11px !important;
+    font-size: 11.5px !important;
     font-weight: 800 !important;
-    color: #2563eb !important;
-    display: flex !important;
+    color: #1d4ed8 !important;
+    background: #eff6ff !important;
+    border: 1px solid #dbeafe !important;
+    padding: 3px 9px !important;
+    border-radius: 999px !important;
+    display: inline-flex !important;
     align-items: center !important;
+    width: fit-content !important;
   }
   .dr-table tbody td.dr-td-num::before {
-    content: "Medicine #";
+    content: "Rx #";
     font-weight: 700;
-    color: #64748b;
+    color: #2563eb;
     margin-right: 2px;
   }
   .dr-table tbody td.dr-td-actions {
     grid-column: 2 / 3 !important;
+    grid-row: 1 !important;
     justify-self: end !important;
     text-align: right !important;
   }
@@ -4237,153 +4954,659 @@
     grid-column: 1 / -1 !important;
   }
   .dr-table tbody td.dr-td-med-cell .dr-med-input-title {
-    height: 38px !important;
-    font-size: 13.5px !important;
+    height: 42px !important;
+    font-size: 14px !important;
+    border-radius: 10px !important;
+    padding: 0 12px !important;
+  }
+  .dr-table tbody td.dr-td-freq {
+    grid-column: 1 / -1 !important;
   }
   .dr-table tbody td.dr-td-freq::before {
-    content: "Frequency";
+    content: "মাত্রা / Frequency";
     display: block;
-    font-size: 10px;
+    font-size: 10.5px;
     font-weight: 700;
     color: #64748b;
-    text-transform: uppercase;
-    margin-bottom: 3px;
+    margin-bottom: 4px;
+  }
+  .dr-table tbody td.dr-td-dur {
+    grid-column: 1 / -1 !important;
   }
   .dr-table tbody td.dr-td-dur::before {
-    content: "Duration";
+    content: "মেয়াদ / Duration";
     display: block;
-    font-size: 10px;
+    font-size: 10.5px;
     font-weight: 700;
     color: #64748b;
-    text-transform: uppercase;
-    margin-bottom: 3px;
+    margin-bottom: 4px;
   }
   .dr-table tbody td.dr-td-meal {
     grid-column: 1 / -1 !important;
   }
   .dr-table tbody td.dr-td-meal::before {
-    content: "Meal / Timing";
+    content: "খাওয়ার নিয়ম / Meal";
     display: block;
-    font-size: 10px;
+    font-size: 10.5px;
     font-weight: 700;
     color: #64748b;
-    text-transform: uppercase;
-    margin-bottom: 3px;
+    margin-bottom: 4px;
   }
   .dr-table tbody td.dr-td-notes {
     grid-column: 1 / -1 !important;
   }
   .dr-table tbody td.dr-td-notes::before {
-    content: "Instruction / Notes";
+    content: "বিশেষ নির্দেশনা / Notes";
     display: block;
-    font-size: 10px;
+    font-size: 10.5px;
     font-weight: 700;
     color: #64748b;
-    text-transform: uppercase;
-    margin-bottom: 3px;
+    margin-bottom: 4px;
   }
   .dr-table tbody .dr-select-box,
   .dr-table tbody .dr-input-text-cell {
-    height: 36px !important;
-    font-size: 12.5px !important;
-  }
-  .dr-med-autocomplete-card {
-    width: 100% !important;
-    max-width: 100% !important;
-    left: 0 !important;
-    right: 0 !important;
-  }
-  .dr-add-row-bar {
-    margin-top: 8px !important;
-    border: 1.5px dashed #cbd5e1 !important;
-    border-radius: 10px !important;
-    padding: 8px !important;
+    height: 38px !important;
+    font-size: 13px !important;
+    border-radius: 9px !important;
   }
 
-  /* 7. Bottom Sticky Command Dock */
-  .dr-bottom-dock {
-    padding: 8px 10px !important;
-  }
-  .dr-kbd-hint,
-  .dr-kbd-hint-light {
+  /* Clean Mobile Single-Column Picker Trigger (replaces native select + inline chips) */
+  .dr-table tbody .dr-desktop-med-select {
     display: none !important;
   }
-  .dr-dock-container {
-    flex-direction: column !important;
-    align-items: stretch !important;
-    gap: 6px !important;
-  }
-  .dr-dock-left {
-    display: grid !important;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    gap: 6px !important;
-    width: 100% !important;
-  }
-  .dr-dock-left button {
-    width: 100% !important;
-    justify-content: center !important;
-    padding: 6px 6px !important;
-    font-size: 11px !important;
-    white-space: nowrap !important;
-  }
-  .dr-dock-right {
+  .dr-mob-picker-trigger {
     display: flex !important;
-    gap: 6px !important;
-    width: 100% !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    height: 40px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #94a3b8;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.15s ease;
   }
-  .dr-dock-btn-primary {
-    flex: 1 1 auto !important;
-    justify-content: center !important;
-    padding: 9px 12px !important;
-    font-size: 12.5px !important;
-    white-space: nowrap !important;
+  .dr-mob-picker-trigger.has-val {
+    color: #0f172a;
+    font-weight: 700;
+    border-color: #93c5fd;
+    background: #f8fbff;
   }
-  .dr-dock-btn-green {
-    flex: 0 0 auto !important;
-    justify-content: center !important;
-    padding: 8px 10px !important;
-    font-size: 11.5px !important;
-    white-space: nowrap !important;
+  .dr-mob-picker-trigger span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  /* 8. Modals & Live Preview Modal Mobile Polish */
-  .dr-modal-backdrop {
-    padding: 8px !important;
+  /* Native App Bottom-Sheet Picker */
+  .dr-mob-picker-backdrop {
+    display: flex !important;
+    align-items: flex-end;
+    justify-content: center;
+    position: fixed;
+    inset: 0;
+    z-index: 2500;
+    background: rgba(15, 23, 42, 0.48);
+    backdrop-filter: blur(2px);
   }
-  .dr-modal-card,
+  .dr-mob-picker-sheet {
+    width: 100%;
+    max-height: 70vh;
+    background: #ffffff;
+    border-radius: 22px 22px 0 0;
+    padding: 10px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 -10px 36px rgba(15, 23, 42, 0.24);
+    animation: drMobSlideUpSheet 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .dr-mob-picker-drag {
+    width: 40px;
+    height: 4px;
+    border-radius: 999px;
+    background: #cbd5e1;
+    margin: 0 auto 12px;
+    flex-shrink: 0;
+  }
+  .dr-mob-picker-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid #f1f5f9;
+    flex-shrink: 0;
+  }
+  .dr-mob-picker-title {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #0f172a;
+  }
+  .dr-mob-picker-sub {
+    font-size: 11px;
+    font-weight: 600;
+    color: #64748b;
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dr-mob-picker-clear {
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid #fecaca;
+    background: #fef2f2;
+    color: #dc2626;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .dr-mob-picker-grid {
+    display: grid;
+    gap: 8px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+  }
+  .dr-mob-picker-grid.is-compact {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dr-mob-picker-grid.is-meal {
+    grid-template-columns: 1fr;
+  }
+  .dr-mob-picker-opt {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 11px 13px;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #1e293b;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .dr-mob-picker-opt.active {
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    border-color: #1d4ed8;
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
+  }
+
+  /* Keyboard-safe Portal Autocomplete Card — Ultra Clean 2-Line Mobile Design */
+  .dr-med-autocomplete-card {
+    max-height: 245px !important;
+    border-radius: 14px !important;
+    border: 1px solid #dbe4f0 !important;
+    padding: 5px !important;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16), 0 2px 8px rgba(15, 23, 42, 0.06) !important;
+  }
+  .dr-med-autocomplete-item {
+    padding: 9px 10px !important;
+    gap: 3px !important;
+    border-radius: 9px !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+  }
+  .dr-med-autocomplete-item:active {
+    background: #eff6ff !important;
+  }
+  .dr-med-item-top {
+    gap: 8px !important;
+    align-items: center !important;
+  }
+  .dr-med-item-name {
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    color: #0f172a !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    line-height: 1.3 !important;
+  }
+  .dr-med-item-badges {
+    gap: 4px !important;
+  }
+  .dr-med-type-full {
+    display: none !important;
+  }
+  .dr-med-type-short {
+    display: inline !important;
+  }
+  .dr-med-item-type-badge {
+    font-size: 10px !important;
+    font-weight: 800 !important;
+    padding: 2px 7px !important;
+    border-radius: 999px !important;
+    background: #eff6ff !important;
+    color: #1d4ed8 !important;
+    border: 1px solid #dbeafe !important;
+    letter-spacing: 0.01em;
+  }
+  .dr-med-item-strength {
+    font-size: 10px !important;
+    padding: 2px 6px !important;
+    border-radius: 999px !important;
+    max-width: 78px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  .dr-med-item-bottom {
+    gap: 6px !important;
+    align-items: center !important;
+  }
+  .dr-med-item-generic-wrap {
+    max-width: 62% !important;
+  }
+  .dr-med-item-generic {
+    font-size: 11px !important;
+    color: #64748b !important;
+  }
+  .dr-med-item-company {
+    font-size: 10.5px !important;
+    color: #94a3b8 !important;
+    max-width: 36% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  .dr-add-row-bar {
+    margin-top: 10px !important;
+    border: 1.5px dashed #3b82f6 !important;
+    background: #eff6ff !important;
+    border-radius: 12px !important;
+    padding: 4px !important;
+  }
+  .dr-add-row-btn {
+    width: 100% !important;
+    justify-content: center !important;
+    padding: 9px 12px !important;
+    font-size: 13px !important;
+  }
+
+  /* 9. Section Stepper (Prev | Next) */
+  .dr-mob-stepper {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .dr-mob-step-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 10px 10px;
+    border-radius: 12px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dr-mob-step-next {
+    background: #eff6ff;
+    border-color: #93c5fd;
+    color: #1d4ed8;
+  }
+
+  /* 10. Full-Height Right-Edge Swipe Zone + Ultra-Slim Handle */
+  .dr-mob-edge-swipe-zone {
+    display: block !important;
+    position: fixed;
+    right: 0;
+    top: 64px;
+    bottom: 64px;
+    width: 22px;
+    z-index: 940;
+    background: transparent;
+    touch-action: pan-y;
+  }
+  .dr-mob-edge-handle {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    right: 0;
+    top: 64%;
+    transform: translateY(-50%);
+    z-index: 950;
+    width: 15px;
+    height: 38px;
+    padding: 0;
+    border: none;
+    border-radius: 6px 0 0 6px;
+    background: linear-gradient(180deg, #00B875 0%, #059669 100%);
+    color: #ffffff;
+    box-shadow: -2px 2px 8px rgba(5, 150, 105, 0.28);
+    cursor: pointer;
+    touch-action: pan-y;
+    opacity: 0.9;
+    transition: width 0.15s ease, opacity 0.15s ease;
+  }
+  .dr-mob-edge-handle:active {
+    width: 19px;
+    opacity: 1;
+  }
+
+  /* 11. Right-Side Slide-Out Clinical Drawer */
+  .dr-mob-drawer-backdrop {
+    display: flex !important;
+    justify-content: flex-end;
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    background: rgba(15, 23, 42, 0.52);
+    backdrop-filter: blur(2px);
+  }
+  .dr-mob-drawer {
+    width: 84vw;
+    max-width: 310px;
+    height: 100%;
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    box-shadow: -10px 0 32px rgba(15, 23, 42, 0.22);
+    animation: drMobSlideInRight 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .dr-mob-drawer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 14px 14px 12px;
+    border-bottom: 1px solid #e2e8f0;
+    background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+    flex-shrink: 0;
+  }
+  .dr-mob-drawer-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: #0f172a;
+  }
+  .dr-mob-drawer-sub {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #64748b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dr-mob-drawer-close {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    color: #475569;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .dr-mob-drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .dr-mob-drawer-group-lbl {
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 7px;
+    padding-left: 2px;
+  }
+  .dr-mob-drawer-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .dr-mob-drawer-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: 11px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    color: #0f172a;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.14s ease;
+  }
+  .dr-mob-drawer-item.active {
+    background: #eff6ff;
+    border-color: #2563eb;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.12);
+  }
+  .dr-mob-drawer-item-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: #f1f5f9;
+    color: #475569;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .dr-mob-drawer-item.active .dr-mob-drawer-item-icon {
+    background: #2563eb;
+    color: #ffffff;
+  }
+  .dr-mob-drawer-item-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .dr-mob-drawer-item-text strong {
+    font-size: 13px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.2;
+  }
+  .dr-mob-drawer-item.active .dr-mob-drawer-item-text strong {
+    color: #1d4ed8;
+  }
+  .dr-mob-drawer-item-text small {
+    font-size: 10.5px;
+    color: #64748b;
+    margin-top: 2px;
+  }
+  .dr-mob-drawer-badge {
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: #ecfdf5;
+    color: #059669;
+    border: 1px solid #a7f3d0;
+    font-size: 11px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .dr-mob-drawer-badge.active {
+    background: #2563eb;
+    color: #ffffff;
+    border-color: #2563eb;
+  }
+  .dr-mob-drawer-tools-box {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-bottom: 16px;
+  }
+  .dr-mob-tool-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 9px 10px;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #1e293b;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .dr-mob-tool-danger {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #b91c1c;
+  }
+  .dr-mob-tpl-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+  }
+  .dr-mob-tpl-opt {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 7px 8px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: #334155;
+    font-size: 11.5px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+  }
+  .dr-mob-tpl-opt.active {
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-weight: 800;
+  }
+
+  /* 12. Slim 1-Row Mobile Sticky Bottom Action Bar (~56px) */
+  .dr-mob-bottom-bar {
+    display: flex !important;
+    align-items: center;
+    gap: 8px;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 900;
+    background: #ffffff;
+    border-top: 1px solid #e2e8f0;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+  }
+  .dr-mob-draft-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 42px;
+    padding: 0 14px;
+    border-radius: 11px;
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .dr-mob-draft-btn.is-unsaved {
+    border-color: #f59e0b;
+    background: #fffbeb;
+    color: #b45309;
+  }
+  .dr-mob-complete-btn {
+    flex: 1 1 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 42px;
+    padding: 0 16px;
+    border-radius: 11px;
+    border: none;
+    background: linear-gradient(135deg, #00B875 0%, #059669 100%);
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 184, 117, 0.3);
+    white-space: nowrap;
+  }
+  .dr-mob-complete-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  /* 13. Native Bottom-Sheet Modals on Mobile */
+  .dr-modal-backdrop {
+    padding: 0 !important;
+    align-items: flex-end !important;
+  }
+  .dr-modal-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 88vh !important;
+    border-radius: 20px 20px 0 0 !important;
+    animation: drMobSlideUpSheet 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  }
   .dr-preview-modal-card {
     max-height: 94vh !important;
-    border-radius: 14px !important;
-    width: 100% !important;
+    border-radius: 16px 16px 0 0 !important;
   }
   .dr-modal-header {
-    padding: 12px !important;
+    padding: 13px 14px !important;
     flex-wrap: wrap !important;
     gap: 8px !important;
   }
   .dr-modal-title {
-    font-size: 14px !important;
-  }
-  .dr-preview-modal-actions {
-    width: 100% !important;
-    flex-wrap: wrap !important;
-    gap: 6px !important;
-  }
-  .dr-preview-modal-actions > div {
-    flex: 1 1 100% !important;
-  }
-  .dr-preview-modal-actions select {
-    flex: 1 1 auto !important;
-    min-width: 0 !important;
-  }
-  .dr-preview-modal-actions .dr-btn-primary {
-    flex: 1 1 auto !important;
-    justify-content: center !important;
+    font-size: 14.5px !important;
   }
   .dr-modal-body {
-    padding: 12px !important;
+    padding: 14px !important;
   }
   .dr-preview-body {
     padding: 10px 8px 24px !important;
+  }
+  .dr-modal-footer {
+    padding: 10px 14px !important;
+    display: flex !important;
+    gap: 8px !important;
+  }
+  .dr-modal-footer > button {
+    flex: 1 1 0 !important;
+    justify-content: center !important;
   }
 }

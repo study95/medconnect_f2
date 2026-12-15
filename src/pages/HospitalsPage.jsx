@@ -11,6 +11,7 @@ import SeoHead from '../components/common/SeoHead'
 import HospitalDetailPage from './HospitalDetailPage'
 import SearchTypeaheadDropdown from '../components/common/SearchTypeaheadDropdown'
 import VoiceSearchModal from '../components/common/VoiceSearchModal'
+import SortSelector from '../components/common/SortSelector'
 import { getHospitalUrl } from '../utils/identifierHelper'
 import useLocations from '../hooks/useLocations'
 import useSpecialties from '../hooks/useSpecialties'
@@ -42,8 +43,43 @@ import {
   IconAdjustmentsHorizontal, IconX, IconCheck, IconTrash, IconMapPin,
   IconChevronUp, IconChevronDown, IconStethoscope, IconAlertTriangle,
   IconCalendarCheck, IconStar, IconListDetails, IconGridDots,
-  IconCurrentLocation, IconNavigation, IconLoader2, IconMicrophone, IconRefresh, IconArrowRight
+  IconCurrentLocation, IconNavigation, IconLoader2, IconMicrophone, IconRefresh, IconArrowRight, IconArrowUp, IconArrowDown
 } from '@tabler/icons-react'
+
+const HOSPITAL_SORT_OPTIONS = [
+  {
+    value: 'newest',
+    label: 'সর্বশেষ যুক্ত',
+    desc: 'সম্প্রতি যুক্ত হাসপাতাল আগে',
+    icon: IconClock,
+    color: '#059669',
+    bg: '#ECFDF5',
+  },
+  {
+    value: 'nearest',
+    label: 'নিকটবর্তী হাসপাতাল',
+    desc: 'আপনার কাছের হাসপাতাল আগে',
+    icon: IconMapPin,
+    color: '#E11D48',
+    bg: '#FFF1F2',
+  },
+  {
+    value: 'name_asc',
+    label: 'নাম (A - Z)',
+    desc: 'বর্ণানুক্রমে শুরু থেকে',
+    icon: IconArrowUp,
+    color: '#0284C7',
+    bg: '#F0F9FF',
+  },
+  {
+    value: 'name_desc',
+    label: 'নাম (Z - A)',
+    desc: 'বর্ণানুক্রমে শেষ থেকে',
+    icon: IconArrowDown,
+    color: '#D97706',
+    bg: '#FFFBEB',
+  },
+]
 
 const HOSPITAL_TYPES = [
   { id: 'Private Hospital', label: 'বেসরকারি হাসপাতাল (Private)', icon: '🏥' },
@@ -158,9 +194,9 @@ function HospitalsPage() {
   const [viewMode, setViewModeState] = useState(() => {
     try {
       const saved = localStorage.getItem('hospitals_view_mode')
-      return (saved === 'grid' || saved === 'list') ? saved : 'list'
+      return (saved === 'grid' || saved === 'list') ? saved : 'grid'
     } catch {
-      return 'list'
+      return 'grid'
     }
   })
 
@@ -828,23 +864,44 @@ function HospitalsPage() {
   }, [hasMore, fetchingNext, fetchMore])
 
   // Desktop wheel coordination for the dual-pane layout:
-  //  - Scrolling DOWN over either pane: first scroll the page until the header block is hidden
-  //    (panes then rest just below the navbar), after that the pane itself scrolls.
-  //  - Scrolling UP: the pane scrolls first; once it reaches its top, the browser naturally
-  //    chains the scroll to the page and the header block is revealed again.
+  //  - Uses documentElement.clientHeight (same CSS coordinate space as scrollHeight under zoom: 0.9)
+  //  - Uses behavior: 'instant' so global `html { scroll-behavior: smooth }` never delays wheel ticks
+  //  - Scrolling DOWN over either pane: scrolls page header away first, then scrolls the pane
+  //  - Scrolling UP over either pane: scrolls pane to top, then immediately chains into page scroll (zero Chrome latch delay)
   useEffect(() => {
     const handleWheel = (e) => {
-      if (window.innerWidth < 992 || e.deltaY <= 0) return
+      if (window.innerWidth < 992 || e.deltaY === 0) return
       const leftEl = leftPaneRef.current
       const rightEl = rightPaneRef.current
-      const overPane = (leftEl && leftEl.contains(e.target)) || (rightEl && rightEl.contains(e.target))
-      if (!overPane) return
+      const activePane = (leftEl && leftEl.contains(e.target))
+        ? leftEl
+        : (rightEl && rightEl.contains(e.target))
+          ? rightEl
+          : null
+      if (!activePane) return
 
-      const maxPageScroll = document.documentElement.scrollHeight - window.innerHeight
-      const remaining = maxPageScroll - window.scrollY
-      if (remaining > 1) {
-        e.preventDefault()
-        window.scrollBy({ top: Math.min(e.deltaY, remaining), behavior: 'auto' })
+      const maxPageScroll = Math.max(0, document.documentElement.scrollHeight - document.documentElement.clientHeight)
+
+      if (e.deltaY > 0) {
+        const remaining = maxPageScroll - window.scrollY
+        if (remaining > 1) {
+          e.preventDefault()
+          const step = Math.min(e.deltaY, remaining)
+          window.scrollBy({ top: step, behavior: 'instant' })
+        }
+      } else {
+        // Scrolling UP
+        if (window.scrollY > 0) {
+          if (activePane.scrollTop <= 1) {
+            e.preventDefault()
+            window.scrollBy({ top: Math.max(e.deltaY, -window.scrollY), behavior: 'instant' })
+          } else if (activePane.scrollTop + e.deltaY < 0) {
+            e.preventDefault()
+            const overshoot = activePane.scrollTop + e.deltaY
+            activePane.scrollTop = 0
+            window.scrollBy({ top: Math.max(overshoot, -window.scrollY), behavior: 'instant' })
+          }
+        }
       }
     }
 
@@ -1159,7 +1216,7 @@ function HospitalsPage() {
             padding-right: 12px !important;
           }
           .hosp-col-right {
-            padding-left: 12px !important;
+            padding-left: 6px !important;
             padding-right: 0 !important;
           }
           /* ── Desktop dual-pane layout ──
@@ -1196,8 +1253,7 @@ function HospitalsPage() {
           }
 
           .hosp-results-scroll-pane {
-            padding-right: 8px;
-            padding-bottom: 24px;
+            padding: 4px 10px 24px 6px;
           }
           .hosp-results-scroll-pane::-webkit-scrollbar {
             width: 6px;
@@ -1721,91 +1777,71 @@ function HospitalsPage() {
               </span>
             </div>
 
-            <div className="hosp-results-controls" style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-              {/* Sort Dropdown */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                <span style={{ fontSize: 13, color: '#64748B', fontWeight: 600, whiteSpace: 'nowrap', fontFamily: "'Hind Siliguri', sans-serif" }}>সাজান:</span>
-                <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
-                  <select
-                    value={sortBy}
-                    onChange={e => handleSortChange(e.target.value)}
-                    style={{
-                      appearance: 'none',
-                      WebkitAppearance: 'none',
-                      MozAppearance: 'none',
-                      background: '#FFFFFF',
-                      border: '1.5px solid #CBD5E1',
-                      borderRadius: 8,
-                      padding: '6px 28px 6px 10px',
-                      fontSize: 13,
-                      fontWeight: 600,
-                      color: '#0F172A',
-                      outline: 'none',
-                      cursor: 'pointer',
-                      fontFamily: "'Hind Siliguri', sans-serif",
-                      boxShadow: '0 1px 2px rgba(0, 0, 0, 0.04)',
-                      transition: 'all 0.15s ease'
-                    }}
-                    onFocus={e => {
-                      e.target.style.borderColor = '#00B875'
-                      e.target.style.boxShadow = '0 0 0 3px rgba(0, 184, 117, 0.12)'
-                    }}
-                    onBlur={e => {
-                      e.target.style.borderColor = '#CBD5E1'
-                      e.target.style.boxShadow = '0 1px 2px rgba(0, 0, 0, 0.04)'
-                    }}
-                  >
-                    <option value="newest">সর্বশেষ যুক্ত</option>
-                    <option value="nearest">নিকটবর্তী হাসপাতাল</option>
-                    <option value="name_asc">নাম (A - Z)</option>
-                    <option value="name_desc">নাম (Z - A)</option>
-                  </select>
-                  <IconChevronDown
-                    size={15}
-                    color="#64748B"
-                    style={{
-                      position: 'absolute',
-                      right: 8,
-                      pointerEvents: 'none'
-                    }}
-                  />
-                </div>
-              </div>
+            <div className="hosp-results-controls" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              {/* Unified Sort Selector (Zero native double-arrow bug, desktop popover + mobile sheet) */}
+              <SortSelector
+                value={sortBy}
+                onChange={handleSortChange}
+                options={HOSPITAL_SORT_OPTIONS}
+                title="হাসপাতাল সাজান"
+              />
 
-              {/* View Mode Toggle Buttons (List :== , Grid :::) */}
-              <div className="hosp-view-toggle" style={{ display: 'flex', border: '1.5px solid #CBD5E1', borderRadius: 8, overflow: 'hidden', background: 'white', flexShrink: 0 }}>
+              {/* View Mode Toggle Buttons (Unified pill capsule matching DoctorsPage) */}
+              <div
+                className="hosp-view-toggle"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  background: '#FFFFFF',
+                  border: '1px solid #E2E8F0',
+                  borderRadius: 10,
+                  padding: 3,
+                  gap: 2,
+                  boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
+                  flexShrink: 0
+                }}
+              >
                 <button
                   type="button"
                   onClick={() => setViewMode('list')}
-                  title="List View"
+                  title="লিস্ট ভিউ"
+                  aria-label="লিস্ট ভিউ"
                   style={{
-                    padding: '6px 10px',
-                    background: viewMode === 'list' ? '#00B875' : 'white',
-                    color: viewMode === 'list' ? 'white' : '#64748B',
+                    width: 32,
+                    height: 30,
+                    borderRadius: 7,
+                    background: viewMode === 'list' ? '#00B875' : 'transparent',
+                    color: viewMode === 'list' ? '#FFFFFF' : '#64748B',
                     border: 'none',
                     cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center'
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    transition: 'all 0.15s ease'
                   }}
                 >
-                  <IconListDetails size={18} />
+                  <IconListDetails size={17} />
                 </button>
                 <button
                   type="button"
                   onClick={() => setViewMode('grid')}
-                  title="Grid View"
+                  title="গ্রিড ভিউ"
+                  aria-label="গ্রিড ভিউ"
                   style={{
-                    padding: '6px 10px',
-                    background: viewMode === 'grid' ? '#00B875' : 'white',
-                    color: viewMode === 'grid' ? 'white' : '#64748B',
+                    width: 32,
+                    height: 30,
+                    borderRadius: 7,
+                    background: viewMode === 'grid' ? '#00B875' : 'transparent',
+                    color: viewMode === 'grid' ? '#FFFFFF' : '#64748B',
                     border: 'none',
-                    borderLeft: '1px solid #CBD5E1',
                     cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center'
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    transition: 'all 0.15s ease'
                   }}
                 >
-                  <IconGridDots size={18} />
+                  <IconGridDots size={17} />
                 </button>
               </div>
             </div>
@@ -1819,16 +1855,16 @@ function HospitalsPage() {
             <Col xs={12} lg={3} className="d-none d-lg-block hosp-col-left">
               <div ref={leftPaneRef} className="hosp-filter-sidebar" style={{
                 background: 'white',
-                borderRadius: 8,
+                borderRadius: 14,
                 border: '1px solid #E2E8F0',
                 padding: '16px',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.03)'
+                boxShadow: '0 2px 10px rgba(15, 23, 42, 0.035)'
               }}>
                 {/* Filter Sidebar Header */}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, paddingBottom: 12, borderBottom: '1px solid #F1F5F9' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     <IconAdjustmentsHorizontal size={18} color="#0F172A" />
-                    <h3 style={{ fontSize: 16, fontWeight: 800, color: '#0F172A', margin: 0 }}>Filters</h3>
+                    <h3 style={{ fontSize: 16, fontWeight: 800, color: '#0F172A', margin: 0, fontFamily: "'Hind Siliguri', sans-serif" }}>ফিল্টার</h3>
                     {activeCount > 0 && total !== undefined && total !== null && (
                       <span style={{
                         fontSize: 11.5,
@@ -1857,7 +1893,7 @@ function HospitalsPage() {
                 {activeCount > 0 && (
                   <div style={{ marginBottom: 16, paddingBottom: 12, borderBottom: '1px solid #F1F5F9' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                      <span style={{ fontSize: 12, fontWeight: 700, color: '#0F172A' }}>Applied filters</span>
+                      <span style={{ fontSize: 12, fontWeight: 700, color: '#0F172A', fontFamily: "'Hind Siliguri', sans-serif" }}>সক্রিয় ফিল্টার</span>
                       <button
                         type="button"
                         onClick={(e) => {
@@ -1865,9 +1901,9 @@ function HospitalsPage() {
                           e.stopPropagation()
                           handleClearAllFilters()
                         }}
-                        style={{ background: 'none', border: 'none', color: '#EF4444', fontSize: 11, fontWeight: 700, cursor: 'pointer', padding: '2px 4px' }}
+                        style={{ background: 'none', border: 'none', color: '#EF4444', fontSize: 11.5, fontWeight: 700, cursor: 'pointer', padding: '2px 4px', fontFamily: "'Hind Siliguri', sans-serif" }}
                       >
-                        Clear All ✕
+                        সব মুছুন ✕
                       </button>
                     </div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
@@ -2056,7 +2092,7 @@ function HospitalsPage() {
                 {/* Accordion 1: Make / Hospital Type */}
                 <div style={{ marginBottom: 14, borderBottom: '1px solid #F1F5F9', paddingBottom: 12 }}>
                   <div onClick={() => toggleAccordion('type')} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', padding: '4px 0' }}>
-                    <span style={{ fontSize: 14, fontWeight: 700, color: '#0F172A' }}>Make / Hospital Type</span>
+                    <span style={{ fontSize: 14, fontWeight: 700, color: '#0F172A', fontFamily: "'Hind Siliguri', sans-serif" }}>হাসপাতালের ধরন</span>
                     {openAccordions.type ? <IconChevronUp size={16} color="#64748B" /> : <IconChevronDown size={16} color="#64748B" />}
                   </div>
                   {openAccordions.type && (
@@ -2080,7 +2116,7 @@ function HospitalsPage() {
                 {/* Accordion 2: Location */}
                 <div id="hosp-location-accordion-desktop" style={{ marginBottom: 4 }}>
                   <div onClick={() => toggleAccordion('location')} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', padding: '4px 0' }}>
-                    <span style={{ fontSize: 14, fontWeight: 700, color: '#0F172A' }}>Location</span>
+                    <span style={{ fontSize: 14, fontWeight: 700, color: '#0F172A', fontFamily: "'Hind Siliguri', sans-serif" }}>অবস্থান</span>
                     {openAccordions.location ? <IconChevronUp size={16} color="#64748B" /> : <IconChevronDown size={16} color="#64748B" />}
                   </div>
                   {openAccordions.location && (
@@ -2174,6 +2210,7 @@ function HospitalsPage() {
                     opacity: isUpdating ? 0.62 : 1,
                     transition: 'opacity 0.18s ease',
                     pointerEvents: isUpdating ? 'none' : 'auto',
+                    paddingTop: 4,
                   }}>
                     {viewMode === 'grid' ? (
                       <Row className="g-3">

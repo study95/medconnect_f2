@@ -1,6 +1,16 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import reviewApi from '../../api/reviewApi'
 import { reviewQueryKeys } from './queryKeys'
+
+/**
+ * Shared default public review list params so Detail pages and ReviewList
+ * hit the exact same TanStack Query cache entry (0 duplicate API requests).
+ */
+export const DEFAULT_PUBLIC_REVIEW_PARAMS = Object.freeze({
+  page: 1,
+  sort: 'newest',
+  per_page: 8,
+})
 
 /**
  * React Query Hook for fetching Doctor's public reviews
@@ -14,6 +24,7 @@ export function useDoctorReviews(doctorId, filters = {}, options = {}) {
     },
     enabled: Boolean(doctorId),
     staleTime: 1000 * 60 * 2, // 2 minutes
+    placeholderData: keepPreviousData,
     ...options,
   })
 }
@@ -30,8 +41,35 @@ export function useHospitalReviews(hospitalId, filters = {}, options = {}) {
     },
     enabled: Boolean(hospitalId),
     staleTime: 1000 * 60 * 2,
+    placeholderData: keepPreviousData,
     ...options,
   })
+}
+
+/**
+ * Prefetch a specific review page (used for next-page & hover-page instant 0ms navigation)
+ */
+export function prefetchReviewPage(queryClient, { doctorId = null, hospitalId = null, filters = {} }) {
+  if (!queryClient || (!doctorId && !hospitalId)) return
+  if (doctorId) {
+    queryClient.prefetchQuery({
+      queryKey: reviewQueryKeys.doctor(doctorId, filters),
+      queryFn: async () => {
+        const res = await reviewApi.getReviews({ doctor_id: doctorId, review_type: 'doctor', ...filters })
+        return res.data
+      },
+      staleTime: 1000 * 60 * 2,
+    })
+  } else if (hospitalId) {
+    queryClient.prefetchQuery({
+      queryKey: reviewQueryKeys.hospital(hospitalId, filters),
+      queryFn: async () => {
+        const res = await reviewApi.getReviews({ hospital_id: hospitalId, review_type: 'hospital', ...filters })
+        return res.data
+      },
+      staleTime: 1000 * 60 * 2,
+    })
+  }
 }
 
 /**

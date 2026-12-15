@@ -9,7 +9,8 @@ import {
   Search, Plus, X, Copy, Trash2, ChevronDown, CheckCircle2,
   AlertTriangle, Star, Zap, BookOpen, History, ExternalLink, HelpCircle,
   Eye, Keyboard, MoreHorizontal, ShieldCheck, Maximize2, Minimize2, Sparkles, HeartPulse,
-  Thermometer, BedDouble, AlertOctagon, Share2, Printer, Download, RefreshCw, PenLine, Edit2, Lock
+  Thermometer, BedDouble, AlertOctagon, Share2, Printer, Download, RefreshCw, PenLine, Edit2, Lock,
+  ChevronLeft, ChevronRight, Menu
 } from 'lucide-react'
 import { useAuth } from '../../../context/AuthContext'
 import { 
@@ -210,6 +211,113 @@ export default function PrescriptionFormPage() {
   }, [dynamicDurationTimings])
 
   const [activeTab, setActiveTab] = useState('prescription')
+  // Mobile App Workspace State (strictly active on ≤ 640px — desktop layout untouched)
+  const [mobileSection, setMobileSection] = useState('medicines')
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
+  const [mobilePatientExpanded, setMobilePatientExpanded] = useState(false)
+  const [mobileBacklogExpanded, setMobileBacklogExpanded] = useState(false)
+  const [mobilePrintLayoutOpen, setMobilePrintLayoutOpen] = useState(false)
+  const [mobileActiveMedIdx, setMobileActiveMedIdx] = useState(0)
+  const [mobilePicker, setMobilePicker] = useState(null) // { index, field: 'dosage' | 'duration' | 'meal' }
+  const [mobilePreviewMode, setMobilePreviewMode] = useState('mobile') // 'mobile' | 'a4'
+  const medicineRowRefs = useRef([])
+  const medicineTbodyRef = useRef(null)
+  const medLastScrollLeftRef = useRef(0)
+  const mobileEdgeTouchRef = useRef({ startX: 0, startY: 0 })
+
+  const scrollToMobileMedicine = (idx) => {
+    setMobileActiveMedIdx(idx)
+    if (typeof window === 'undefined' || window.innerWidth > 640) return
+    const container = medicineTbodyRef.current
+    const card = medicineRowRefs.current[idx]
+    if (!container || !card) return
+    const targetLeft = Math.max(0, card.offsetLeft - Math.max(0, (container.clientWidth - card.offsetWidth) / 2))
+    container.scrollTo({ left: targetLeft, behavior: 'smooth' })
+  }
+
+  const handleMobileMedCarouselScroll = (e) => {
+    if (typeof window === 'undefined' || window.innerWidth > 640) return
+    const el = e.currentTarget
+    const dx = Math.abs(el.scrollLeft - medLastScrollLeftRef.current)
+    medLastScrollLeftRef.current = el.scrollLeft
+    if (dx > 10 && activeMedicineIndex !== null) {
+      setActiveMedicineIndex(null)
+    }
+    const center = el.scrollLeft + el.clientWidth / 2
+    let closestIdx = 0
+    let minDist = Infinity
+    medicineRowRefs.current.forEach((rowEl, i) => {
+      if (!rowEl) return
+      const rowCenter = rowEl.offsetLeft + rowEl.offsetWidth / 2
+      const dist = Math.abs(rowCenter - center)
+      if (dist < minDist) {
+        minDist = dist
+        closestIdx = i
+      }
+    })
+    if (closestIdx !== mobileActiveMedIdx) {
+      setMobileActiveMedIdx(closestIdx)
+    }
+  }
+  const mobileDrawerTouchRef = useRef({ startX: 0, startY: 0 })
+
+  const MOBILE_SECTIONS = [
+    { id: 'medicines', label: 'Rx (Medicines)', shortLabel: 'Rx', sub: 'ওষুধ ও মাত্রা লিখুন', tab: 'prescription', group: 'clinical' },
+    { id: 'diagnosis', label: 'Diagnosis', shortLabel: 'Diagnosis', sub: 'রোগ নির্ণয় (ICD-10)', tab: 'prescription', group: 'clinical' },
+    { id: 'clinical', label: 'Clinical Info', shortLabel: 'C/C & O/E', sub: 'C/C, O/E, MH, OH', tab: 'clinical', group: 'clinical' },
+    { id: 'investigations', label: 'Investigations', shortLabel: 'Tests', sub: 'পরীক্ষা-নিরীক্ষা', tab: 'investigations', group: 'clinical' },
+    { id: 'advice', label: 'Advice', shortLabel: 'Advice', sub: 'রোগীর পরামর্শ', tab: 'advice', group: 'clinical' },
+    { id: 'followup', label: 'Follow Up', shortLabel: 'Follow Up', sub: 'পরবর্তী সাক্ষাৎ', tab: 'followup', group: 'clinical' },
+    { id: 'notes', label: 'Private Notes', shortLabel: 'Notes', sub: 'ডাক্তারের গোপন নোট', tab: 'notes', group: 'clinical' },
+    { id: 'vitals', label: 'Vitals', shortLabel: 'Vitals', sub: 'BP, Pulse, Temp, Weight', tab: 'prescription', group: 'tools' },
+    { id: 'templates', label: 'Quick Templates', shortLabel: 'Templates', sub: 'সেভ করা প্রিসেট Rx', tab: 'prescription', group: 'tools' },
+    { id: 'history', label: 'Patient History', shortLabel: 'History', sub: 'আগের প্রেসক্রিপশন', tab: 'prescription', group: 'tools' },
+  ]
+
+  const handleSelectMobileSection = (secId) => {
+    const target = MOBILE_SECTIONS.find(s => s.id === secId)
+    if (!target) return
+    setMobileSection(secId)
+    setActiveTab(target.tab)
+    setMobileDrawerOpen(false)
+    try {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    } catch (e) {}
+  }
+
+  const handleMobileEdgeTouchStart = (e) => {
+    const t = e.touches?.[0]
+    if (!t) return
+    mobileEdgeTouchRef.current = { startX: t.clientX, startY: t.clientY }
+  }
+
+  const handleMobileEdgeTouchEnd = (e) => {
+    const t = e.changedTouches?.[0]
+    if (!t) return
+    const dx = t.clientX - mobileEdgeTouchRef.current.startX
+    const dy = Math.abs(t.clientY - mobileEdgeTouchRef.current.startY)
+    // Pull left on handle opens drawer
+    if (dx < -24 && dy < 80) {
+      setMobileDrawerOpen(true)
+    }
+  }
+
+  const handleMobileDrawerTouchStart = (e) => {
+    const t = e.touches?.[0]
+    if (!t) return
+    mobileDrawerTouchRef.current = { startX: t.clientX, startY: t.clientY }
+  }
+
+  const handleMobileDrawerTouchEnd = (e) => {
+    const t = e.changedTouches?.[0]
+    if (!t) return
+    const dx = t.clientX - mobileDrawerTouchRef.current.startX
+    const dy = Math.abs(t.clientY - mobileDrawerTouchRef.current.startY)
+    // Swipe right on drawer closes it
+    if (dx > 50 && dy < 90) {
+      setMobileDrawerOpen(false)
+    }
+  }
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const location = useLocation()
@@ -1158,6 +1266,16 @@ export default function PrescriptionFormPage() {
   const handleMedicineFocus = (index) => {
     setActiveMedicineIndex(index)
     setHighlightedSuggestion(-1)
+    if (typeof window !== 'undefined' && window.innerWidth <= 640) {
+      const el = medicineInputRefs.current[index]
+      if (el && typeof el.scrollIntoView === 'function') {
+        setTimeout(() => {
+          try {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+          } catch (e) {}
+        }, 120)
+      }
+    }
     const currentVal = form.medicines[index]?.medicine_name || ''
     if (currentVal.trim().length >= 1) {
       handleMedicineSearch(currentVal, index)
@@ -1212,14 +1330,17 @@ export default function PrescriptionFormPage() {
       const inputEl = medicineInputRefs.current[activeMedicineIndex]
       if (!inputEl) return
       const rect = inputEl.getBoundingClientRect()
+      const isMobileViewport = window.innerWidth <= 640
       const spaceBelow = window.innerHeight - rect.bottom
-      const openUpward = spaceBelow < 280 && rect.top > 280
+      const openUpward = isMobileViewport
+        ? (spaceBelow < 200 && rect.top > 220)
+        : (spaceBelow < 280 && rect.top > 280)
 
       setDropdownCoords({
         top: openUpward ? 'auto' : `${rect.bottom + 4}px`,
         bottom: openUpward ? `${window.innerHeight - rect.top + 4}px` : 'auto',
-        left: `${rect.left}px`,
-        width: `${Math.max(rect.width, 360)}px`
+        left: isMobileViewport ? '10px' : `${rect.left}px`,
+        width: isMobileViewport ? `${Math.max(window.innerWidth - 20, 260)}px` : `${Math.max(rect.width, 360)}px`
       })
     }
 
@@ -3510,13 +3631,17 @@ export default function PrescriptionFormPage() {
   }
 
   const addMedicineRow = () => {
+    const nextIdx = form.medicines.length
     setForm(prev => ({
       ...prev,
       medicines: [...prev.medicines, emptyMedicine()]
     }))
     setTimeout(() => {
-      medicineInputRefs.current[form.medicines.length]?.focus()
-    }, 50)
+      if (typeof window !== 'undefined' && window.innerWidth <= 640) {
+        scrollToMobileMedicine(nextIdx)
+      }
+      medicineInputRefs.current[nextIdx]?.focus()
+    }, 80)
   }
 
   const duplicateMedicineRow = async (index) => {
@@ -4444,7 +4569,147 @@ export default function PrescriptionFormPage() {
   }
 
   return (
-    <div className={`dr-workspace-root ${isZenMode ? 'dr-zen-mode' : ''}`}>
+    <div className={`dr-workspace-root ${isZenMode ? 'dr-zen-mode' : ''} dr-mob-sec-${mobileSection} ${mobilePatientExpanded ? 'dr-mob-patient-open' : ''}`}>
+
+      {/* ── MOBILE APP TOP BAR (≤ 640px ONLY) ── */}
+      {(() => {
+        const currentSecObj = MOBILE_SECTIONS.find(s => s.id === mobileSection) || MOBILE_SECTIONS[0]
+        const filledSectionsCount =
+          (activeMedicinesCount > 0 ? 1 : 0) +
+          (diagnosisList.length > 0 ? 1 : 0) +
+          (activeClinicalCount > 0 ? 1 : 0) +
+          (activeInvestigationsCount > 0 ? 1 : 0) +
+          (activeAdviceCount > 0 ? 1 : 0) +
+          (form.follow_up_date ? 1 : 0) +
+          ((noteList.length > 0 || form.notes?.trim()) ? 1 : 0)
+
+        return (
+          <div className="dr-mob-appbar">
+            <Link to={returnTo} className="dr-mob-icon-btn" title="Back to Appointments" aria-label="Back">
+              <ArrowLeft size={17} />
+            </Link>
+
+            <button
+              type="button"
+              className="dr-mob-appbar-center"
+              onClick={() => setMobileDrawerOpen(true)}
+              title="Tap to switch section"
+            >
+              <div className="dr-mob-appbar-title-row">
+                <span className="dr-mob-appbar-sec">{currentSecObj.label}</span>
+                <ChevronDown size={13} color="#2563eb" />
+              </div>
+              <div className="dr-mob-appbar-sub">
+                <span
+                  className={`dr-mob-save-dot ${autoSaveStatus === 'saving' ? 'is-saving' : hasUnsavedChanges ? 'is-unsaved' : 'is-saved'}`}
+                />
+                <span>
+                  {autoSaveStatus === 'saving'
+                    ? 'Saving...'
+                    : hasUnsavedChanges
+                    ? 'Unsaved'
+                    : 'Saved'} • {filledSectionsCount}/7 পূরণ
+                </span>
+              </div>
+            </button>
+
+            <div className="dr-mob-appbar-right">
+              <button
+                type="button"
+                className="dr-mob-icon-btn"
+                onClick={() => setShowPreviewModal(true)}
+                title="Live Preview"
+                aria-label="Preview"
+              >
+                <Eye size={17} color="#2563eb" />
+              </button>
+              <button
+                type="button"
+                className="dr-mob-menu-pill-btn"
+                onClick={() => setMobileDrawerOpen(true)}
+                title="Open Rx Sections Menu"
+                aria-label="Sections Menu"
+              >
+                <Menu size={16} />
+              </button>
+            </div>
+          </div>
+        )
+      })()}
+
+      {/* ── MOBILE COMPACT PATIENT STRIP (≤ 640px ONLY) ── */}
+      {!appointmentLoading && !appointmentError && (
+        <div className="dr-mob-patient-strip">
+          {isWalkIn && !walkInPatientInfo ? (
+            <button
+              type="button"
+              className="dr-mob-walkin-cta"
+              onClick={() => {
+                setWalkInErrors({})
+                setShowWalkInModal(true)
+              }}
+            >
+              <span className="dr-mob-walkin-icon"><User size={16} /></span>
+              <span style={{ flex: 1, textAlign: 'left' }}>
+                <strong style={{ display: 'block', fontSize: 13, color: '#0f172a' }}>Walk-in রোগীর তথ্য যুক্ত করুন</strong>
+                <span style={{ fontSize: 11, color: '#64748b' }}>নাম, বয়স ও মোবাইল নম্বর দিতে এখানে ট্যাপ করুন</span>
+              </span>
+              <span className="dr-mob-walkin-badge">+ যুক্ত করুন</span>
+            </button>
+          ) : (
+            <div className="dr-mob-patient-bar-inner">
+              <div
+                className="dr-mob-patient-summary"
+                onClick={() => setMobilePatientExpanded(prev => !prev)}
+              >
+                <div className="dr-mob-patient-avatar">
+                  {patientPhoto && !patientAvatarError ? (
+                    <img
+                      src={getMediaUrl(patientPhoto)}
+                      alt={patientName}
+                      className="dr-patient-avatar-img"
+                      onError={() => setPatientAvatarError(true)}
+                    />
+                  ) : (
+                    <span>{(patientName || 'P').trim().charAt(0).toUpperCase()}</span>
+                  )}
+                </div>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div className="dr-mob-patient-name-row">
+                    <span className="dr-mob-patient-name">{patientName}</span>
+                    {patientPublicId && <span className="dr-mob-pid-chip">{patientPublicId}</span>}
+                  </div>
+                  <div className="dr-mob-patient-meta-line">
+                    <span>{patientAge && patientAge !== '—' ? `${patientAge}Y` : 'Age —'}</span>
+                    <span>•</span>
+                    <span>{patientSex && patientSex !== '—' ? patientSex : 'Male'}</span>
+                    {patientPhone && patientPhone !== '—' && (
+                      <>
+                        <span>•</span>
+                        <span>{patientPhone}</span>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="dr-mob-expand-btn"
+                  aria-expanded={mobilePatientExpanded}
+                >
+                  <span>{mobilePatientExpanded ? 'বন্ধ' : 'তথ্য'}</span>
+                  <ChevronDown
+                    size={13}
+                    style={{
+                      transform: mobilePatientExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
+                      transition: 'transform 0.2s ease'
+                    }}
+                  />
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
       
       {/* 1. TOP APP HEADER BAR */}
       <header className="dr-top-header">
@@ -4620,21 +4885,29 @@ export default function PrescriptionFormPage() {
 
       {/* PAST APPOINTMENT BACKLOG BANNER */}
       {isPastAppointment && !isFutureAppointment && (
-        <div style={{
-          background: 'linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)',
-          border: '1px solid #fde68a',
-          borderLeft: '4px solid #f59e0b',
-          borderRadius: 10,
-          padding: '8px 16px',
-          margin: '10px 24px 12px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 12,
-          color: '#92400e',
-          fontSize: 12.5,
-          fontWeight: 600,
-          boxShadow: '0 1px 3px rgba(245, 158, 11, 0.08)'
-        }}>
+        <div
+          className={`dr-backlog-banner ${mobileBacklogExpanded ? 'is-expanded' : ''}`}
+          onClick={() => {
+            if (typeof window !== 'undefined' && window.innerWidth <= 640) {
+              setMobileBacklogExpanded(prev => !prev)
+            }
+          }}
+          style={{
+            background: 'linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)',
+            border: '1px solid #fde68a',
+            borderLeft: '4px solid #f59e0b',
+            borderRadius: 10,
+            padding: '8px 16px',
+            margin: '10px 24px 12px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            color: '#92400e',
+            fontSize: 12.5,
+            fontWeight: 600,
+            boxShadow: '0 1px 3px rgba(245, 158, 11, 0.08)'
+          }}
+        >
           <div style={{
             width: 26,
             height: 26,
@@ -4648,13 +4921,25 @@ export default function PrescriptionFormPage() {
           }}>
             <AlertTriangle size={14} />
           </div>
-          <div style={{ lineHeight: 1.45, flex: 1, fontSize: 12.5 }}>
+          <div className="dr-backlog-text" style={{ lineHeight: 1.45, flex: 1, fontSize: 12.5 }}>
             <strong style={{ color: '#b45309', marginRight: 6 }}>
               Retrospective / Backlog Prescription (অতীতের সাক্ষাতের প্রেসক্রিপশন):
             </strong>
             <span>
               This appointment was scheduled for <strong>{formattedApptDate}</strong>. The prescription encounter date will be recorded as the scheduled consultation day.
             </span>
+          </div>
+          <div className="dr-backlog-compact-line">
+            <strong style={{ color: '#b45309' }}>অতীতের তারিখ:</strong> {formattedApptDate}
+            <ChevronDown
+              size={13}
+              style={{
+                marginLeft: 'auto',
+                flexShrink: 0,
+                transform: mobileBacklogExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
+                transition: 'transform 0.2s'
+              }}
+            />
           </div>
         </div>
       )}
@@ -5224,7 +5509,7 @@ export default function PrescriptionFormPage() {
           {activeTab === 'prescription' && (
             <>
               {/* 1. Diagnosis Section */}
-              <div className="dr-card dr-section-card">
+              <div className="dr-card dr-section-card dr-sec-diagnosis">
                 <div className="dr-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <h3 className="dr-section-title">
                     1. Diagnosis (ICD-10)
@@ -5350,7 +5635,7 @@ export default function PrescriptionFormPage() {
               </div>
 
               {/* 2. Medicines Section (Marked Actions Toolbar) */}
-              <div className="dr-card dr-section-card">
+              <div className="dr-card dr-section-card dr-sec-medicines">
                 <div className="dr-card-header">
                   <h3 className="dr-section-title">
                     2. Medicines {activeMedicinesCount > 0 && (
@@ -5388,16 +5673,26 @@ export default function PrescriptionFormPage() {
 
                       {showQuickAddDropdown && (
                         <div className="dr-custom-dropdown-menu" style={{ width: 280, padding: 6 }}>
-                          <div className="dr-menu-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <div className="dr-menu-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                             <span>Quick Medicine Bundles</span>
-                            <button 
-                              type="button" 
-                              className="dr-sidebar-link-btn" 
-                              style={{ fontSize: 11, color: '#2563eb' }}
-                              onClick={handleOpenCreateBundleModal}
-                            >
-                              + New Bundle
-                            </button>
+                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                              <button 
+                                type="button" 
+                                className="dr-sidebar-link-btn dr-mob-new-bundle-btn" 
+                                style={{ fontSize: 11, color: '#2563eb' }}
+                                onClick={handleOpenCreateBundleModal}
+                              >
+                                + New Bundle
+                              </button>
+                              <button
+                                type="button"
+                                className="dr-mob-sheet-close-btn"
+                                onClick={() => setShowQuickAddDropdown(false)}
+                                aria-label="Close"
+                              >
+                                <X size={15} />
+                              </button>
+                            </div>
                           </div>
 
                           {quickCombos.length === 0 ? (
@@ -5498,6 +5793,42 @@ export default function PrescriptionFormPage() {
                   </div>
                 </div>
 
+                {/* Mobile Quick Medicine Switcher Pill Bar (≤ 640px ONLY) */}
+                <div className="dr-mob-med-pills-wrap">
+                  <div className="dr-mob-med-pills-bar">
+                    {form.medicines.map((med, idx) => {
+                      const isCurr = mobileActiveMedIdx === idx
+                      const shortName = (med.medicine_name || '').trim()
+                      const displayLabel = shortName
+                        ? `${idx + 1}. ${shortName.length > 14 ? `${shortName.slice(0, 14)}…` : shortName}`
+                        : `Rx #${idx + 1}`
+                      return (
+                        <button
+                          key={med._id || idx}
+                          type="button"
+                          className={`dr-mob-med-pill ${isCurr ? 'active' : ''} ${shortName ? 'filled' : ''}`}
+                          onClick={() => scrollToMobileMedicine(idx)}
+                        >
+                          {displayLabel}
+                        </button>
+                      )
+                    })}
+                    <button
+                      type="button"
+                      className="dr-mob-med-pill dr-mob-med-pill-add"
+                      onClick={addMedicineRow}
+                    >
+                      <Plus size={12} /> নতুন
+                    </button>
+                  </div>
+                  {form.medicines.length > 1 && (
+                    <div className="dr-mob-med-swipe-hint">
+                      <span>← ডানে-বামে স্লাইড করুন →</span>
+                      <strong>{Math.min(mobileActiveMedIdx + 1, form.medicines.length)} / {form.medicines.length}</strong>
+                    </div>
+                  )}
+                </div>
+
                 {/* Structured Medicines Table */}
                 <div className="dr-table-wrapper">
                   <table className="dr-table">
@@ -5512,9 +5843,9 @@ export default function PrescriptionFormPage() {
                         <th className="dr-td-actions">Action</th>
                       </tr>
                     </thead>
-                    <tbody>
+                    <tbody ref={medicineTbodyRef} onScroll={handleMobileMedCarouselScroll}>
                       {form.medicines.map((med, index) => (
-                        <tr key={med._id || index}>
+                        <tr key={med._id || index} ref={el => { medicineRowRefs.current[index] = el }}>
                           <td className="dr-td-num">{index + 1}</td>
                           
                           <td className="dr-td-med-cell">
@@ -5569,6 +5900,30 @@ export default function PrescriptionFormPage() {
                                   const medStrength = item.strength || ''
                                   const medGeneric = item.generic_name || ''
                                   const medDose = item.dosage || item.frequency || ''
+                                  const showStrengthBadge = Boolean(
+                                    medStrength &&
+                                    !medName.toLowerCase().replace(/\s+/g, '').includes(medStrength.toLowerCase().replace(/\s+/g, ''))
+                                  )
+                                  const shortMedType = (() => {
+                                    const t = String(medType || '').trim()
+                                    if (!t) return ''
+                                    const low = t.toLowerCase()
+                                    if (low.includes('tablet')) return 'Tab'
+                                    if (low.includes('capsule')) return 'Cap'
+                                    if (low.includes('suspension')) return 'Susp'
+                                    if (low.includes('syrup')) return 'Syp'
+                                    if (low.includes('injection')) return 'Inj'
+                                    if (low.includes('drop')) return 'Drop'
+                                    if (low.includes('ointment')) return 'Oint'
+                                    if (low.includes('cream')) return 'Cream'
+                                    if (low.includes('gel')) return 'Gel'
+                                    if (low.includes('inhaler')) return 'Inh'
+                                    if (low.includes('suppository')) return 'Supp'
+                                    if (low.includes('spray')) return 'Spray'
+                                    if (low.includes('solution')) return 'Sol'
+                                    if (low.includes('powder')) return 'Pwd'
+                                    return t.length > 8 ? `${t.slice(0, 7)}…` : t
+                                  })()
 
                                   return (
                                     <div
@@ -5577,21 +5932,24 @@ export default function PrescriptionFormPage() {
                                       onClick={() => selectMedicine(index, item)}
                                     >
                                       <div className="dr-med-item-top">
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                                        <div className="dr-med-item-name-wrap" style={{ display: 'flex', alignItems: 'center', gap: 5, minWidth: 0, flex: 1 }}>
                                           {item.is_favorite && (
-                                            <Star size={11} color="#f59e0b" fill="#f59e0b" title="Doctor Favorite" />
+                                            <Star size={11} color="#f59e0b" fill="#f59e0b" style={{ flexShrink: 0 }} title="Doctor Favorite" />
                                           )}
                                           <span className="dr-med-item-name">{medName}</span>
                                         </div>
                                         <div className="dr-med-item-badges">
                                           {medType && (
-                                            <span className="dr-med-item-type-badge">{medType}</span>
+                                            <span className="dr-med-item-type-badge" title={medType}>
+                                              <span className="dr-med-type-full">{medType}</span>
+                                              <span className="dr-med-type-short">{shortMedType}</span>
+                                            </span>
                                           )}
-                                          {medStrength && (
+                                          {showStrengthBadge && (
                                             <span className="dr-med-item-strength">{medStrength}</span>
                                           )}
                                           {medDose && (
-                                            <span style={{ fontSize: '10px', background: '#ecfdf5', color: '#059669', padding: '1px 5px', borderRadius: 4, fontWeight: 700 }} title="Auto-fill Dosage">
+                                            <span className="dr-med-item-dose" style={{ fontSize: '10px', background: '#ecfdf5', color: '#059669', padding: '1px 5px', borderRadius: 4, fontWeight: 700 }} title="Auto-fill Dosage">
                                               {medDose}
                                             </span>
                                           )}
@@ -5639,7 +5997,7 @@ export default function PrescriptionFormPage() {
 
                           <td className="dr-td-freq">
                             <select 
-                              className="dr-select-box"
+                              className="dr-select-box dr-desktop-med-select"
                               value={matchOptionValue(FREQUENCY_OPTIONS, med.dosage)}
                               onChange={(e) => handleMedicineChange(index, 'dosage', e.target.value)}
                               onKeyDown={(e) => {
@@ -5670,11 +6028,27 @@ export default function PrescriptionFormPage() {
                                 </>
                               )}
                             </select>
+                            <button
+                              type="button"
+                              className={`dr-mob-picker-trigger ${med.dosage ? 'has-val' : ''}`}
+                              onClick={() => setMobilePicker({ index, field: 'dosage' })}
+                            >
+                              <span>
+                                {med.dosage
+                                  ? (tableLanguage === 'bn' && FREQUENCY_OPTIONS_EN.includes(med.dosage)
+                                      ? (FREQUENCY_TRANSLATION_EN_TO_BN[med.dosage] || toBanglaDigits(med.dosage) || med.dosage)
+                                      : tableLanguage === 'en' && FREQUENCY_OPTIONS_BN.includes(med.dosage)
+                                      ? (FREQUENCY_TRANSLATION_BN_TO_EN[med.dosage] || toEnglishDigits(med.dosage) || med.dosage)
+                                      : med.dosage)
+                                  : (tableLanguage === 'bn' ? '— মাত্রা নির্বাচন করুন —' : '— Select Frequency —')}
+                              </span>
+                              <ChevronDown size={15} color="#64748b" />
+                            </button>
                           </td>
 
                           <td className="dr-td-dur">
                             <select 
-                              className="dr-select-box"
+                              className="dr-select-box dr-desktop-med-select"
                               value={matchOptionValue(DURATION_OPTIONS, med.duration)}
                               onChange={(e) => handleMedicineChange(index, 'duration', e.target.value)}
                               onKeyDown={(e) => {
@@ -5701,11 +6075,27 @@ export default function PrescriptionFormPage() {
                                 </>
                               )}
                             </select>
+                            <button
+                              type="button"
+                              className={`dr-mob-picker-trigger ${med.duration ? 'has-val' : ''}`}
+                              onClick={() => setMobilePicker({ index, field: 'duration' })}
+                            >
+                              <span>
+                                {med.duration
+                                  ? (tableLanguage === 'bn' && DURATION_OPTIONS_EN.includes(med.duration)
+                                      ? (DURATION_TRANSLATION_EN_TO_BN[med.duration] || med.duration)
+                                      : tableLanguage === 'en' && DURATION_OPTIONS_BN.includes(med.duration)
+                                      ? (DURATION_TRANSLATION_BN_TO_EN[med.duration] || med.duration)
+                                      : med.duration)
+                                  : (tableLanguage === 'bn' ? '— মেয়াদ নির্বাচন করুন —' : '— Select Duration —')}
+                              </span>
+                              <ChevronDown size={15} color="#64748b" />
+                            </button>
                           </td>
 
                           <td className="dr-td-meal">
                             <select 
-                              className="dr-select-box"
+                              className="dr-select-box dr-desktop-med-select"
                               value={matchOptionValue(MEAL_OPTIONS, med.meal)}
                               onChange={(e) => handleMedicineChange(index, 'meal', e.target.value)}
                               onKeyDown={(e) => {
@@ -5732,6 +6122,22 @@ export default function PrescriptionFormPage() {
                                 </>
                               )}
                             </select>
+                            <button
+                              type="button"
+                              className={`dr-mob-picker-trigger ${med.meal ? 'has-val' : ''}`}
+                              onClick={() => setMobilePicker({ index, field: 'meal' })}
+                            >
+                              <span>
+                                {med.meal
+                                  ? (tableLanguage === 'bn' && MEAL_OPTIONS_EN.includes(med.meal)
+                                      ? (MEAL_TRANSLATION_EN_TO_BN[med.meal] || med.meal)
+                                      : tableLanguage === 'en' && MEAL_OPTIONS_BN.includes(med.meal)
+                                      ? (MEAL_TRANSLATION_BN_TO_EN[med.meal] || med.meal)
+                                      : med.meal)
+                                  : (tableLanguage === 'bn' ? '— খাওয়ার নিয়ম নির্বাচন করুন —' : '— Select Meal —')}
+                              </span>
+                              <ChevronDown size={15} color="#64748b" />
+                            </button>
                           </td>
 
                           <td className="dr-td-notes">
@@ -5798,7 +6204,7 @@ export default function PrescriptionFormPage() {
               </div>
 
               {/* 3. Investigations & 4. Advice Sub-Grid */}
-              <div className="dr-sub-grid">
+              <div className="dr-sub-grid dr-sec-rx-subgrid">
                 
                 {/* 3. Investigations */}
                 <div className="dr-card dr-sub-card">
@@ -5901,7 +6307,7 @@ export default function PrescriptionFormPage() {
               </div>
 
               {/* 5. Follow Up & 6. Notes Sub-Grid */}
-              <div className="dr-sub-grid">
+              <div className="dr-sub-grid dr-sec-rx-subgrid">
                 
                 {/* 5. Follow Up */}
                 <div className="dr-card dr-sub-card">
@@ -7104,7 +7510,7 @@ export default function PrescriptionFormPage() {
           <aside className="dr-sidebar-column">
             
             {/* Vitals Card (Marked in Image - Interactive Edit) */}
-            <div className="dr-card dr-vitals-card">
+            <div className="dr-card dr-vitals-card dr-sec-vitals">
               <div className="dr-card-header">
                 <h4 className="dr-sidebar-card-title">
                   Vitals {vitals.recorded_at ? <span className="dr-vitals-subdate">({vitals.recorded_at})</span> : null}
@@ -7178,7 +7584,7 @@ export default function PrescriptionFormPage() {
             </div>
 
             {/* Quick Templates (Doctor-Scoped & Reusable) */}
-            <div className="dr-card dr-sidebar-card">
+            <div className="dr-card dr-sidebar-card dr-sec-templates">
               <div className="dr-card-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <div>
                   <h4 className="dr-sidebar-card-title" style={{ margin: 0 }}>Quick Templates</h4>
@@ -7250,7 +7656,7 @@ export default function PrescriptionFormPage() {
             </div>
 
             {/* Clinical Timeline (EMR/HIS) */}
-            <div className="dr-card dr-sidebar-card">
+            <div className="dr-card dr-sidebar-card dr-sec-history">
               <div className="dr-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <h4 className="dr-sidebar-card-title" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <History size={15} color="#2563eb" /> Patient Clinical Timeline
@@ -7387,6 +7793,374 @@ export default function PrescriptionFormPage() {
         )}
       </form>
 
+      {/* ── MOBILE SECTION STEPPER (← Prev | Next →) (≤ 640px ONLY) ── */}
+      {(() => {
+        const clinicalFlow = MOBILE_SECTIONS.filter(s => s.group === 'clinical')
+        const idx = clinicalFlow.findIndex(s => s.id === mobileSection)
+        const prevSec = idx > 0 ? clinicalFlow[idx - 1] : null
+        const nextSec = idx >= 0 && idx < clinicalFlow.length - 1 ? clinicalFlow[idx + 1] : null
+        return (
+          <div className="dr-mob-stepper">
+            {prevSec ? (
+              <button
+                type="button"
+                className="dr-mob-step-btn"
+                onClick={() => handleSelectMobileSection(prevSec.id)}
+              >
+                <ChevronLeft size={15} />
+                <span>{prevSec.shortLabel}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="dr-mob-step-btn dr-mob-step-menu"
+                onClick={() => setMobileDrawerOpen(true)}
+              >
+                <Menu size={14} />
+                <span>সব সেকশন</span>
+              </button>
+            )}
+
+            {nextSec ? (
+              <button
+                type="button"
+                className="dr-mob-step-btn dr-mob-step-next"
+                onClick={() => handleSelectMobileSection(nextSec.id)}
+              >
+                <span>পরবর্তী: {nextSec.shortLabel}</span>
+                <ChevronRight size={15} />
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="dr-mob-step-btn dr-mob-step-next"
+                onClick={() => handleSelectMobileSection('medicines')}
+              >
+                <span>Rx-এ ফিরুন</span>
+                <ChevronRight size={15} />
+              </button>
+            )}
+          </div>
+        )
+      })()}
+
+      {/* ── FULL-HEIGHT RIGHT-EDGE SWIPE ZONE + ULTRA-SLIM HANDLE (≤ 640px ONLY) ── */}
+      {!mobileDrawerOpen && (
+        <>
+          <div
+            className="dr-mob-edge-swipe-zone"
+            onTouchStart={handleMobileEdgeTouchStart}
+            onTouchEnd={handleMobileEdgeTouchEnd}
+            aria-hidden="true"
+          />
+          <button
+            type="button"
+            className="dr-mob-edge-handle"
+            onClick={() => setMobileDrawerOpen(true)}
+            onTouchStart={handleMobileEdgeTouchStart}
+            onTouchEnd={handleMobileEdgeTouchEnd}
+            aria-label="Open Clinical Sections Menu"
+            title="টানুন বা ট্যাপ করুন — সব সেকশন"
+          >
+            <ChevronLeft size={13} strokeWidth={2.8} />
+          </button>
+        </>
+      )}
+
+      {/* ── RIGHT-SIDE SLIDE-OUT CLINICAL DRAWER (≤ 640px ONLY) ── */}
+      {mobileDrawerOpen && (
+        <div
+          className="dr-mob-drawer-backdrop"
+          onClick={() => setMobileDrawerOpen(false)}
+        >
+          <aside
+            className="dr-mob-drawer"
+            onClick={e => e.stopPropagation()}
+            onTouchStart={handleMobileDrawerTouchStart}
+            onTouchEnd={handleMobileDrawerTouchEnd}
+          >
+            <div className="dr-mob-drawer-header">
+              <div style={{ minWidth: 0 }}>
+                <div className="dr-mob-drawer-title">প্রেসক্রিপশন মেনু</div>
+                <div className="dr-mob-drawer-sub">{patientName}</div>
+              </div>
+              <button
+                type="button"
+                className="dr-mob-drawer-close"
+                onClick={() => setMobileDrawerOpen(false)}
+                aria-label="Close Menu"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="dr-mob-drawer-body">
+              <div className="dr-mob-drawer-group-lbl">ক্লিনিক্যাল সেকশন (একটি বেছে নিন)</div>
+              <div className="dr-mob-drawer-list">
+                {MOBILE_SECTIONS.filter(s => s.group === 'clinical').map(sec => {
+                  const isActive = mobileSection === sec.id
+                  const badge =
+                    sec.id === 'medicines' ? (activeMedicinesCount > 0 ? activeMedicinesCount : null)
+                    : sec.id === 'diagnosis' ? (diagnosisList.length > 0 ? diagnosisList.length : null)
+                    : sec.id === 'clinical' ? (activeClinicalCount > 0 ? activeClinicalCount : null)
+                    : sec.id === 'investigations' ? (activeInvestigationsCount > 0 ? activeInvestigationsCount : null)
+                    : sec.id === 'advice' ? (activeAdviceCount > 0 ? activeAdviceCount : null)
+                    : sec.id === 'followup' ? (form.follow_up_date ? '✓' : null)
+                    : sec.id === 'notes' ? ((noteList.length > 0 || form.notes?.trim()) ? '✓' : null)
+                    : null
+                  const IconComp =
+                    sec.id === 'medicines' ? Pill
+                    : sec.id === 'diagnosis' ? Stethoscope
+                    : sec.id === 'clinical' ? ClipboardList
+                    : sec.id === 'investigations' ? FlaskConical
+                    : sec.id === 'advice' ? CheckCircle2
+                    : sec.id === 'followup' ? Calendar
+                    : FileText
+
+                  return (
+                    <button
+                      key={sec.id}
+                      type="button"
+                      className={`dr-mob-drawer-item ${isActive ? 'active' : ''}`}
+                      onClick={() => handleSelectMobileSection(sec.id)}
+                    >
+                      <span className="dr-mob-drawer-item-icon">
+                        <IconComp size={16} />
+                      </span>
+                      <span className="dr-mob-drawer-item-text">
+                        <strong>{sec.label}</strong>
+                        <small>{sec.sub}</small>
+                      </span>
+                      {badge !== null && (
+                        <span className={`dr-mob-drawer-badge ${isActive ? 'active' : ''}`}>
+                          {badge}
+                        </span>
+                      )}
+                    </button>
+                  )
+                })}
+              </div>
+
+              <div className="dr-mob-drawer-group-lbl" style={{ marginTop: 14 }}>কুইক টুলস ও হিস্ট্রি</div>
+              <div className="dr-mob-drawer-list">
+                {MOBILE_SECTIONS.filter(s => s.group === 'tools').map(sec => {
+                  const isActive = mobileSection === sec.id
+                  const hasVitals = Boolean(vitals.bp_systolic || vitals.pulse || vitals.temp || vitals.weight)
+                  const badge =
+                    sec.id === 'vitals' ? (hasVitals ? '✓' : null)
+                    : sec.id === 'templates' ? (quickTemplates.length > 0 ? quickTemplates.length : null)
+                    : sec.id === 'history' ? (clinicalTimeline.length > 0 ? clinicalTimeline.length : null)
+                    : null
+                  const IconComp =
+                    sec.id === 'vitals' ? HeartPulse
+                    : sec.id === 'templates' ? Zap
+                    : History
+
+                  return (
+                    <button
+                      key={sec.id}
+                      type="button"
+                      className={`dr-mob-drawer-item ${isActive ? 'active' : ''}`}
+                      onClick={() => handleSelectMobileSection(sec.id)}
+                    >
+                      <span className="dr-mob-drawer-item-icon">
+                        <IconComp size={16} />
+                      </span>
+                      <span className="dr-mob-drawer-item-text">
+                        <strong>{sec.label}</strong>
+                        <small>{sec.sub}</small>
+                      </span>
+                      {badge !== null && (
+                        <span className={`dr-mob-drawer-badge ${isActive ? 'active' : ''}`}>
+                          {badge}
+                        </span>
+                      )}
+                    </button>
+                  )
+                })}
+              </div>
+
+              {/* Print Layout Selector inside Drawer */}
+              <div className="dr-mob-drawer-group-lbl" style={{ marginTop: 14 }}>প্রিন্ট ডিজাইন ও অ্যাকশন</div>
+              <div className="dr-mob-drawer-tools-box">
+                <button
+                  type="button"
+                  className="dr-mob-tool-row"
+                  onClick={() => setMobilePrintLayoutOpen(prev => !prev)}
+                >
+                  <FileText size={15} color="#2563eb" />
+                  <span style={{ flex: 1, textAlign: 'left' }}>প্রিন্ট টেমপ্লেট পরিবর্তন</span>
+                  <ChevronDown
+                    size={14}
+                    style={{
+                      transform: mobilePrintLayoutOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                      transition: 'transform 0.2s'
+                    }}
+                  />
+                </button>
+                {mobilePrintLayoutOpen && (
+                  <div className="dr-mob-tpl-list">
+                    {DIGITAL_PRESCRIPTION_TEMPLATES.map(tpl => {
+                      const isSel = selectedTemplate === tpl.id
+                      return (
+                        <button
+                          key={tpl.id}
+                          type="button"
+                          className={`dr-mob-tpl-opt ${isSel ? 'active' : ''}`}
+                          onClick={() => {
+                            handleSelectTemplate(tpl.id, tpl.name)
+                            setMobilePrintLayoutOpen(false)
+                          }}
+                        >
+                          <span>{tpl.name}</span>
+                          {isSel && <Check size={14} />}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  className="dr-mob-tool-row"
+                  onClick={() => {
+                    setMobileDrawerOpen(false)
+                    setShowPreviewModal(true)
+                  }}
+                >
+                  <Eye size={15} color="#059669" />
+                  <span style={{ flex: 1, textAlign: 'left' }}>লাইভ প্রিভিউ দেখুন</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="dr-mob-tool-row dr-mob-tool-danger"
+                  onClick={() => {
+                    setMobileDrawerOpen(false)
+                    if (confirm('Are you sure you want to clear all form entries?')) {
+                      setForm(prev => ({ ...prev, diagnosis: '', advice: '', medicines: [emptyMedicine()] }))
+                    }
+                  }}
+                >
+                  <Trash2 size={15} color="#dc2626" />
+                  <span style={{ flex: 1, textAlign: 'left' }}>সব তথ্য মুছুন (Clear All)</span>
+                </button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* ── MOBILE MEDICINE OPTION BOTTOM-SHEET PICKER (≤ 640px ONLY) ── */}
+      {mobilePicker && (() => {
+        const { index, field } = mobilePicker
+        const targetMed = form.medicines[index] || {}
+        const currentVal = targetMed[field] || ''
+        const isBn = tableLanguage === 'bn'
+        const sheetTitle =
+          field === 'dosage'
+            ? (isBn ? 'মাত্রা নির্বাচন করুন (Frequency)' : 'Select Frequency')
+            : field === 'duration'
+            ? (isBn ? 'মেয়াদ নির্বাচন করুন (Duration)' : 'Select Duration')
+            : (isBn ? 'খাওয়ার নিয়ম নির্বাচন করুন (Meal)' : 'Select Meal Timing')
+        const rawOptions =
+          field === 'dosage'
+            ? (isBn ? activeFrequencyListBN : activeFrequencyListEN)
+            : field === 'duration'
+            ? (isBn ? activeDurationListBN : activeDurationListEN)
+            : (isBn ? activeMealListBN : activeMealListEN)
+        const allMaster =
+          field === 'dosage' ? FREQUENCY_OPTIONS : field === 'duration' ? DURATION_OPTIONS : MEAL_OPTIONS
+        const matchedCurr = matchOptionValue(allMaster, currentVal)
+        const uniqueOptions = Array.from(new Set(rawOptions.filter(Boolean)))
+        const gridColsClass = field === 'meal' ? 'is-meal' : 'is-compact'
+
+        return createPortal(
+          <div className="dr-mob-picker-backdrop" onClick={() => setMobilePicker(null)}>
+            <div className="dr-mob-picker-sheet" onClick={e => e.stopPropagation()}>
+              <div className="dr-mob-picker-drag" />
+              <div className="dr-mob-picker-header">
+                <div style={{ minWidth: 0 }}>
+                  <div className="dr-mob-picker-title">{sheetTitle}</div>
+                  {targetMed.medicine_name && (
+                    <div className="dr-mob-picker-sub">Rx #{index + 1} • {targetMed.medicine_name}</div>
+                  )}
+                </div>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                  {currentVal && (
+                    <button
+                      type="button"
+                      className="dr-mob-picker-clear"
+                      onClick={() => {
+                        handleMedicineChange(index, field, '')
+                        setMobilePicker(null)
+                      }}
+                    >
+                      মুছুন
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="dr-mob-sheet-close-btn"
+                    onClick={() => setMobilePicker(null)}
+                    aria-label="Close"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+              </div>
+
+              <div className={`dr-mob-picker-grid ${gridColsClass}`}>
+                {uniqueOptions.map(opt => {
+                  const isSelected = matchedCurr === opt || currentVal === opt
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      className={`dr-mob-picker-opt ${isSelected ? 'active' : ''}`}
+                      onClick={() => {
+                        handleMedicineChange(index, field, opt)
+                        setMobilePicker(null)
+                      }}
+                    >
+                      <span>{opt}</span>
+                      {isSelected && <Check size={14} style={{ flexShrink: 0 }} />}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          </div>,
+          document.body
+        )
+      })()}
+
+      {/* ── SLIM 1-ROW MOBILE STICKY BOTTOM ACTION BAR (≤ 640px ONLY) ── */}
+      <div className="dr-mob-bottom-bar">
+        <button
+          type="button"
+          className={`dr-mob-draft-btn ${hasUnsavedChanges ? 'is-unsaved' : ''}`}
+          onClick={() => performSaveDraft(false)}
+        >
+          {autoSaveStatus === 'saving' ? (
+            <RefreshCw size={15} className="dr-spin" />
+          ) : (
+            <FileText size={15} />
+          )}
+          <span>{autoSaveStatus === 'saving' ? 'Saving' : 'Draft'}</span>
+        </button>
+
+        <button
+          type="button"
+          className="dr-mob-complete-btn"
+          onClick={handleSubmit}
+          disabled={saving || isFutureAppointment}
+        >
+          <CheckCircle2 size={16} />
+          <span>{saving ? 'Completing...' : 'Complete & Print'}</span>
+        </button>
+      </div>
+
       {/* 5. BOTTOM STICKY COMMAND DOCK */}
       <footer className="dr-bottom-dock">
         <div className="dr-dock-container">
@@ -7492,11 +8266,21 @@ export default function PrescriptionFormPage() {
         <div className="dr-modal-backdrop" onClick={() => setShowPreviewModal(false)}>
           <div className="dr-modal-card dr-preview-modal-card" onClick={e => e.stopPropagation()} style={{ maxWidth: 920 }}>
             <div className="dr-modal-header dr-preview-modal-header">
-              <div className="dr-modal-title">
-                <Eye size={18} color="#2563eb" /> Live Digital Prescription Preview
+              <div className="dr-preview-title-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <div className="dr-modal-title">
+                  <Eye size={18} color="#2563eb" /> Live Prescription Preview
+                </div>
+                <button
+                  type="button"
+                  className="dr-mob-sheet-close-btn dr-preview-close-mob"
+                  onClick={() => setShowPreviewModal(false)}
+                  aria-label="Close Preview"
+                >
+                  <X size={16} />
+                </button>
               </div>
               <div className="dr-preview-modal-actions" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: '#f8fafc', padding: '3px 8px', borderRadius: 6, border: '1px solid #e2e8f0' }}>
+                <div className="dr-preview-tpl-wrap" style={{ display: 'flex', alignItems: 'center', gap: 6, background: '#f8fafc', padding: '3px 8px', borderRadius: 6, border: '1px solid #e2e8f0' }}>
                   <span style={{ fontSize: 11, fontWeight: 700, color: '#475569' }}>Template:</span>
                   <select 
                     className="dr-select-box"
@@ -7509,18 +8293,39 @@ export default function PrescriptionFormPage() {
                     ))}
                   </select>
                 </div>
-                <button type="button" className="dr-btn-primary" onClick={handlePrintNow}>
+
+                {/* Mobile-only Readable vs Exact A4 Toggle */}
+                <div className="dr-mob-preview-toggle">
+                  <button
+                    type="button"
+                    className={mobilePreviewMode === 'mobile' ? 'active' : ''}
+                    onClick={() => setMobilePreviewMode('mobile')}
+                  >
+                    📱 Mobile
+                  </button>
+                  <button
+                    type="button"
+                    className={mobilePreviewMode === 'a4' ? 'active' : ''}
+                    onClick={() => setMobilePreviewMode('a4')}
+                  >
+                    📄 A4
+                  </button>
+                </div>
+
+                <button type="button" className="dr-btn-primary dr-preview-print-btn" onClick={handlePrintNow}>
                   <Printer size={14} /> Print Now
                 </button>
-                <button type="button" className="dr-chip-remove" onClick={() => setShowPreviewModal(false)}>
+                <button type="button" className="dr-chip-remove dr-preview-close-desk" onClick={() => setShowPreviewModal(false)}>
                   <X size={18} />
                 </button>
               </div>
             </div>
-            <div className="dr-modal-body dr-preview-body">
+            <div className={`dr-modal-body dr-preview-body ${mobilePreviewMode === 'a4' ? 'is-a4-mode' : ''}`}>
+              <div className={`dr-rx-scale-stage ${mobilePreviewMode === 'a4' ? 'is-a4-zoom' : ''}`}>
               <PrescriptionPaper 
                 ref={previewPaperRef}
                 template={selectedTemplate}
+                forceA4={mobilePreviewMode === 'a4'}
                 prescription={{
                   ...form,
                   template: selectedTemplate,
@@ -7587,6 +8392,7 @@ export default function PrescriptionFormPage() {
                 }}
                 hideAll={false}
               />
+              </div>
             </div>
           </div>
         </div>

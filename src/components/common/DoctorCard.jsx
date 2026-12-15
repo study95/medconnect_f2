@@ -154,11 +154,15 @@ function DoctorCard({ doctor, index = 0, showBookingButton = true, viewMode = 'g
 
   const formattedRatingText = `${toBnNum(ratingValue)} (${toBnNum(reviewCountValue)})`
 
-  const degrees = doctor.degree || doctor.qualifications || 'MBBS, MD'
+  const degrees = doctor.degree || doctor.qualifications || ''
 
   // Contextual chamber matching: if matched_chamber is returned, prioritize it
   const matchedChamber = doctor?.matched_chamber || null
-  const fee = toBnNum(matchedChamber?.fee ?? doctor?.fee ?? doctor?.fees?.consultation ?? doctor?.fees?.min ?? '৫০০')
+  const rawFee = matchedChamber?.fee ?? doctor?.fee ?? doctor?.fees?.consultation ?? doctor?.fees?.min ?? null
+  const numericFee = rawFee !== null && rawFee !== undefined && rawFee !== ''
+    ? Number(String(rawFee).replace(/[^0-9.]/g, ''))
+    : NaN
+  const fee = !Number.isNaN(numericFee) && numericFee > 0 ? toBnNum(Math.round(numericFee)) : null
 
   // Check if doctor is available today (from backend flag or matched chamber day)
   const isAvailableToday = Boolean(
@@ -383,8 +387,8 @@ function DoctorCard({ doctor, index = 0, showBookingButton = true, viewMode = 'g
             align-items: center;
           }
           .doc-list-image-box {
-            width: 240px;
-            min-width: 240px;
+            width: 184px;
+            min-width: 184px;
             align-self: stretch;
             position: relative;
             background: #F1F5F9;
@@ -406,8 +410,8 @@ function DoctorCard({ doctor, index = 0, showBookingButton = true, viewMode = 'g
           }
           .doc-btn-detail,
           .doc-btn-book {
-            height: 40px;
-            border-radius: 8px;
+            height: 39px;
+            border-radius: 10px;
             font-size: 13px;
             font-weight: 700;
             cursor: pointer;
@@ -424,22 +428,24 @@ function DoctorCard({ doctor, index = 0, showBookingButton = true, viewMode = 'g
             background: #FFFFFF;
             color: #0F172A;
             border: 1.5px solid #CBD5E1;
-            padding: 0 16px;
+            padding: 0 15px;
           }
           .doc-btn-detail:hover {
             border-color: #00B875;
             color: #00B875;
+            background: #F0FDF4;
           }
           .doc-btn-book {
-            background: #00B875;
+            background: linear-gradient(135deg, #00B875 0%, #059669 100%);
             color: #FFFFFF;
             border: none;
             padding: 0 18px;
             font-weight: 800;
-            box-shadow: 0 4px 12px rgba(0, 184, 117, 0.25);
+            box-shadow: 0 4px 12px rgba(0, 184, 117, 0.26);
           }
           .doc-btn-book:hover {
-            background: #009E64;
+            filter: brightness(1.04);
+            box-shadow: 0 6px 16px rgba(0, 184, 117, 0.34);
           }
           @media (max-width: 767px) {
             .doc-list-card {
@@ -491,35 +497,35 @@ function DoctorCard({ doctor, index = 0, showBookingButton = true, viewMode = 'g
           className="doc-list-card"
           style={{
             background: 'white',
-            borderRadius: 8,
+            borderRadius: 14,
             border: '1px solid #E2E8F0',
             padding: 0,
             cursor: 'pointer',
-            transition: 'all 0.25s ease',
+            transition: 'all 0.22s ease',
             position: 'relative',
             overflow: 'hidden',
             display: 'flex',
             flexDirection: 'row',
             alignItems: 'stretch',
-            boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-            marginBottom: 16
+            boxShadow: '0 2px 10px rgba(15, 23, 42, 0.035)',
+            marginBottom: 14
           }}
           onMouseEnter={e => {
-            e.currentTarget.style.borderColor = '#94A3B8'
-            e.currentTarget.style.boxShadow = '0 6px 20px rgba(15, 23, 42, 0.08)'
+            e.currentTarget.style.borderColor = '#00B875'
+            e.currentTarget.style.boxShadow = '0 10px 24px -6px rgba(0, 184, 117, 0.14)'
             handleMouseEnter()
           }}
           onMouseLeave={e => {
             e.currentTarget.style.borderColor = '#E2E8F0'
-            e.currentTarget.style.boxShadow = '0 1px 3px rgba(0,0,0,0.04)'
+            e.currentTarget.style.boxShadow = '0 2px 10px rgba(15, 23, 42, 0.035)'
             handleMouseLeave()
           }}
           onTouchStart={handleTouchStart}
         >
           {/* Featured Image Box */}
           <div className="doc-list-image-box" style={{
-            width: 240,
-            minWidth: 240,
+            width: 184,
+            minWidth: 184,
             alignSelf: 'stretch',
             position: 'relative',
             background: '#F1F5F9',
@@ -540,7 +546,7 @@ function DoctorCard({ doctor, index = 0, showBookingButton = true, viewMode = 'g
               style={{ objectFit: 'cover', objectPosition: 'top center', width: '100%', height: '100%', minHeight: '100%', flex: 1 }}
             />
 
-            {/* Verified Blue Badge Icon (Top Right of Doctor Image) */}
+            {/* Verified Badge Icon (Top Right of Doctor Image) */}
             <div style={{
               position: 'absolute',
               top: 8,
@@ -551,29 +557,31 @@ function DoctorCard({ doctor, index = 0, showBookingButton = true, viewMode = 'g
               justifyContent: 'center',
               filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.2))'
             }}>
-              <VerifiedBlueBadge size={22} />
+              <VerifiedBlueBadge size={21} />
             </div>
 
-            {/* Rating Badge (Bottom Right of Image) */}
-            <div style={{
-              position: 'absolute',
-              bottom: 8,
-              right: 8,
-              background: 'rgba(15, 23, 42, 0.8)',
-              color: 'white',
-              borderRadius: 4,
-              padding: '3px 8px',
-              fontSize: 11.5,
-              fontWeight: 700,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 4,
-              zIndex: 5,
-              backdropFilter: 'blur(4px)'
-            }}>
-              <IconStarFilled size={12} color="#FBBF24" />
-              <span>{formattedRatingText}</span>
-            </div>
+            {/* Rating Badge (Bottom Right of Image — shown only when reviews exist) */}
+            {reviewCountValue > 0 && (
+              <div style={{
+                position: 'absolute',
+                bottom: 8,
+                right: 8,
+                background: 'rgba(15, 23, 42, 0.82)',
+                color: 'white',
+                borderRadius: 6,
+                padding: '3px 8px',
+                fontSize: 11.5,
+                fontWeight: 700,
+                display: 'flex',
+                alignItems: 'center',
+                gap: 4,
+                zIndex: 5,
+                backdropFilter: 'blur(4px)'
+              }}>
+                <IconStarFilled size={12} color="#FBBF24" />
+                <span>{formattedRatingText}</span>
+              </div>
+            )}
           </div>
 
           {/* Right Details Box */}
@@ -713,8 +721,45 @@ function DoctorCard({ doctor, index = 0, showBookingButton = true, viewMode = 'g
               </div>
             </div>
 
-            {/* Bottom Action Buttons */}
-            <div className="doc-card-bottom" style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 14 }}>
+            {/* Bottom Fee Info + Action Buttons */}
+            <div
+              className="doc-card-bottom"
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 12,
+                marginTop: 14,
+                paddingTop: 12,
+                borderTop: '1px solid #F1F5F9',
+                flexWrap: 'wrap'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                {fee && (
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
+                    <span style={{ fontSize: 11.5, fontWeight: 600, color: '#64748B', fontFamily: "'Hind Siliguri', sans-serif" }}>চেম্বার ফি:</span>
+                    <span style={{ fontSize: 16, fontWeight: 800, color: '#0F172A', fontFamily: "'Hind Siliguri', sans-serif" }}>৳{fee}</span>
+                  </div>
+                )}
+                {nearestChamberInfo?.formattedDistance && (
+                  <span style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4,
+                    background: '#ECFDF5',
+                    color: '#059669',
+                    border: '1px solid #A7F3D0',
+                    borderRadius: 999,
+                    padding: '2px 8px',
+                    fontSize: 11,
+                    fontWeight: 700
+                  }}>
+                    <IconNavigation size={11} />
+                    <span>{nearestChamberInfo.formattedDistance}</span>
+                  </span>
+                )}
+              </div>
               <div className="doc-card-actions">
                 <button
                   type="button"
@@ -843,13 +888,13 @@ function DoctorCard({ doctor, index = 0, showBookingButton = true, viewMode = 'g
           <div style={{ marginTop: 2, marginBottom: 2, display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
             <span style={{
               display: 'inline-block',
-              background: '#00B875',
-              color: 'white',
+              background: '#ECFDF5',
+              color: '#047857',
+              border: '1px solid #A7F3D0',
               fontSize: 11.5,
               fontWeight: 700,
-              padding: '2px 10px 2px 8px',
-              borderRadius: '4px 2px 2px 4px',
-              clipPath: 'polygon(0 0, calc(100% - 6px) 0, 100% 50%, calc(100% - 6px) 100%, 0 100%)',
+              padding: '2px 9px',
+              borderRadius: 999,
               fontFamily: "'Hind Siliguri', sans-serif",
               maxWidth: '100%',
               overflow: 'hidden',

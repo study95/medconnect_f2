@@ -11,7 +11,7 @@ import PrescriptionBarcode from './PrescriptionBarcode';
  * - 'classic-pad': Traditional Bangladeshi hardcopy layout with QR
  * - 'minimal-digital': Minimalist clean layout with e-verification
  */
-const PrescriptionPaper = React.forwardRef(({ prescription, hideAll, template }, ref) => {
+const PrescriptionPaper = React.forwardRef(({ prescription, hideAll, template, forceA4 = false }, ref) => {
   if (!prescription) return null;
   const rx = prescription;
   const storedTemplate = typeof window !== 'undefined' ? localStorage.getItem('dr_rx_template') : null;
@@ -278,7 +278,7 @@ const PrescriptionPaper = React.forwardRef(({ prescription, hideAll, template },
 
   return (
     <div 
-      className={`rx-paper rx-template-${activeTemplate} ${isPadPrint ? 'rx-pad-print-mode' : ''}`} 
+      className={`rx-paper rx-template-${activeTemplate} ${isPadPrint ? 'rx-pad-print-mode' : ''} ${forceA4 ? 'rx-force-a4' : ''}`} 
       ref={ref} 
       style={{ 
         width: '210mm', 
@@ -355,7 +355,7 @@ const PrescriptionPaper = React.forwardRef(({ prescription, hideAll, template },
           </div>
 
           {/* Center (Compact): QR Code & Verification Badge */}
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '0 10px', borderLeft: '1px dashed #cbd5e1', borderRight: '1px dashed #cbd5e1', flexShrink: 0 }}>
+          <div className="rx-header-qr" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '0 10px', borderLeft: '1px dashed #cbd5e1', borderRight: '1px dashed #cbd5e1', flexShrink: 0 }}>
             <PrescriptionQRCode 
               value={verificationUrl} 
               size={54} 
@@ -498,7 +498,7 @@ const PrescriptionPaper = React.forwardRef(({ prescription, hideAll, template },
           overflow: 'hidden'
         }}
       >
-        <div style={{ 
+        <div className="rx-patient-row" style={{ 
           display: 'flex', 
           flexWrap: 'nowrap', 
           justifyContent: 'space-between', 
@@ -523,7 +523,7 @@ const PrescriptionPaper = React.forwardRef(({ prescription, hideAll, template },
       <div className="rx-body" style={{ flex: 1, display: 'flex', flexDirection: 'row', width: '100%', minHeight: 0 }}>
         {/* Left Column: Clinical info, Investigations & Diagnosis */}
         <div 
-          className="rx-body-left" 
+          className={`rx-body-left ${allDisplaySections.length === 0 && !rx.diagnosis ? 'rx-body-left-empty' : ''}`} 
           style={{ 
             width: '32%', 
             minWidth: '65mm', 
@@ -655,7 +655,7 @@ const PrescriptionPaper = React.forwardRef(({ prescription, hideAll, template },
           )}
 
           {/* Follow-up / Next Visit & Signature Row */}
-          <div style={{ marginTop: rx.advice ? 10 : 'auto', paddingTop: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+          <div className="rx-followup-sig-row" style={{ marginTop: rx.advice ? 10 : 'auto', paddingTop: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
             <div>
               {rx.follow_up_date && (
                 <div style={{ fontSize: 11, color: '#334155', fontWeight: 600 }}>

@@ -14,6 +14,7 @@ import DoctorDetailPage from './DoctorDetailPage'
 import AvailabilityDateFilter from '../components/common/AvailabilityDateFilter'
 import SearchTypeaheadDropdown from '../components/common/SearchTypeaheadDropdown'
 import VoiceSearchModal from '../components/common/VoiceSearchModal'
+import SortSelector from '../components/common/SortSelector'
 import useInfiniteDoctors from '../hooks/useInfiniteDoctors'
 import useLocations from '../hooks/useLocations'
 import useSpecialties from '../hooks/useSpecialties'
@@ -1306,23 +1307,44 @@ function DoctorsPage() {
   }, [hasMore, fetchingNext, fetchMore])
 
   // Desktop wheel coordination for the dual-pane layout:
-  //  - Scrolling DOWN over either pane: first scroll the page until the header block is hidden
-  //    (panes then rest just below the navbar), after that the pane itself scrolls.
-  //  - Scrolling UP: the pane scrolls first; once it reaches its top, the browser naturally
-  //    chains the scroll to the page and the header block is revealed again.
+  //  - Uses documentElement.clientHeight (same CSS coordinate space as scrollHeight under zoom: 0.9)
+  //  - Uses behavior: 'instant' so global `html { scroll-behavior: smooth }` never delays wheel ticks
+  //  - Scrolling DOWN over either pane: scrolls page header away first, then scrolls the pane
+  //  - Scrolling UP over either pane: scrolls pane to top, then immediately chains into page scroll (zero Chrome latch delay)
   useEffect(() => {
     const handleWheel = (e) => {
-      if (window.innerWidth < 992 || e.deltaY <= 0) return
+      if (window.innerWidth < 992 || e.deltaY === 0) return
       const leftEl = leftPaneRef.current
       const rightEl = rightPaneRef.current
-      const overPane = (leftEl && leftEl.contains(e.target)) || (rightEl && rightEl.contains(e.target))
-      if (!overPane) return
+      const activePane = (leftEl && leftEl.contains(e.target))
+        ? leftEl
+        : (rightEl && rightEl.contains(e.target))
+          ? rightEl
+          : null
+      if (!activePane) return
 
-      const maxPageScroll = document.documentElement.scrollHeight - window.innerHeight
-      const remaining = maxPageScroll - window.scrollY
-      if (remaining > 1) {
-        e.preventDefault()
-        window.scrollBy({ top: Math.min(e.deltaY, remaining), behavior: 'auto' })
+      const maxPageScroll = Math.max(0, document.documentElement.scrollHeight - document.documentElement.clientHeight)
+
+      if (e.deltaY > 0) {
+        const remaining = maxPageScroll - window.scrollY
+        if (remaining > 1) {
+          e.preventDefault()
+          const step = Math.min(e.deltaY, remaining)
+          window.scrollBy({ top: step, behavior: 'instant' })
+        }
+      } else {
+        // Scrolling UP
+        if (window.scrollY > 0) {
+          if (activePane.scrollTop <= 1) {
+            e.preventDefault()
+            window.scrollBy({ top: Math.max(e.deltaY, -window.scrollY), behavior: 'instant' })
+          } else if (activePane.scrollTop + e.deltaY < 0) {
+            e.preventDefault()
+            const overshoot = activePane.scrollTop + e.deltaY
+            activePane.scrollTop = 0
+            window.scrollBy({ top: Math.max(overshoot, -window.scrollY), behavior: 'instant' })
+          }
+        }
       }
     }
 
@@ -1694,37 +1716,95 @@ function DoctorsPage() {
 
         @media (max-width: 991px) {
           .doc-main-container {
-            padding: 8px 16px 20px !important;
+            padding: 6px 14px 20px !important;
           }
           .doc-heading-row {
-            margin-bottom: 8px !important;
+            margin-bottom: 6px !important;
           }
           .doc-page-heading {
-            font-size: 20px !important;
+            font-size: 17.5px !important;
             margin-bottom: 0 !important;
+          }
+          .doc-desktop-search-wrap {
+            display: none !important;
           }
           .doc-chips-wrapper {
             display: block !important;
             margin-bottom: 8px !important;
           }
           .doc-chips-scroll {
-            padding-top: 4px !important;
-            padding-bottom: 8px !important;
+            gap: 8px !important;
+            padding-top: 2px !important;
+            padding-bottom: 6px !important;
             padding-left: 2px !important;
-            padding-right: 2px !important;
+            padding-right: 14px !important;
+          }
+          .doc-spec-chip {
+            height: 34px !important;
+            padding: 0 13px !important;
+            font-size: 12px !important;
+            font-weight: 700 !important;
+            border-radius: 999px !important;
+            gap: 6px !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            line-height: 1 !important;
+            text-align: center !important;
+          }
+          .doc-spec-chip-icon {
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            line-height: 1 !important;
+            flex-shrink: 0 !important;
+          }
+          .doc-spec-chip-label {
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            line-height: 1 !important;
+          }
+          .doc-spec-chip svg {
+            width: 14px !important;
+            height: 14px !important;
+            display: block !important;
           }
           .doc-results-bar {
             margin-bottom: 10px !important;
+          }
+          .doc-sort-wrap {
+            width: 100% !important;
+            justify-content: space-between !important;
+            background: #F8FAFC;
+            border: 1px solid #E2E8F0;
+            border-radius: 12px;
+            padding: 6px 8px 6px 12px;
+          }
+          .doc-sort-select-wrap {
+            flex: 1 1 auto !important;
+            max-width: 220px !important;
+          }
+          .doc-sort-select {
+            width: 100% !important;
+            max-width: 100% !important;
+            height: 34px !important;
+            padding: 0 30px 0 16px !important;
+            border-radius: 999px !important;
+            text-align: center !important;
+            text-align-last: center !important;
+            font-size: 12.5px !important;
+            font-weight: 700 !important;
           }
           .doc-desktop-search {
             display: none !important;
           }
           .doc-mobile-search-bar {
             display: block !important;
-            padding: 10px 16px !important;
+            padding: 8px 14px !important;
             background: #FFFFFF !important;
-            border-bottom: 1px solid #E2E8F0 !important;
-            box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.06) !important;
+            border-bottom: 1px solid #F1F5F9 !important;
+            box-shadow: 0 2px 10px -2px rgba(15, 23, 42, 0.05) !important;
             top: var(--mobile-search-top, 0px) !important;
           }
           .doc-chip-scroll-btn {
@@ -1746,7 +1826,7 @@ function DoctorsPage() {
             padding-right: 12px !important;
           }
           .doc-col-right {
-            padding-left: 12px !important;
+            padding-left: 4px !important;
             padding-right: 0 !important;
           }
           /* ── Desktop dual-pane layout ──
@@ -1783,8 +1863,7 @@ function DoctorsPage() {
           }
 
           .doc-results-scroll-pane {
-            padding-right: 8px;
-            padding-bottom: 24px;
+            padding: 6px 10px 24px 10px;
           }
           .doc-results-scroll-pane::-webkit-scrollbar {
             width: 6px;
@@ -2101,13 +2180,16 @@ function DoctorsPage() {
         
         {/* ── HEADER BLOCK (Heading, Desktop Search, Chips, Results Bar) ── */}
         <div ref={headerBlockRef} className="doc-header-block">
-          {/* ── HEADING TITLE + INLINE AVAILABILITY DATE FILTER BAR (DESKTOP) ── */}
-          <div className="doc-heading-row" style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 8
-          }}>
+          {/* ── HEADING TITLE + INLINE AVAILABILITY DATE FILTER BAR (DESKTOP; hidden on mobile Discovery Mode for native app feel) ── */}
+          <div
+            className={`doc-heading-row${isDiscoveryMode ? ' d-none d-lg-flex' : ''}`}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8
+            }}
+          >
             <h1 className="doc-page-heading" style={{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'nowrap', minWidth: 0 }}>
               <span style={{ fontFamily: "'Hind Siliguri', sans-serif", whiteSpace: 'nowrap' }}>
                 {selectedDate === 'today' && !effectiveSearch
@@ -2142,7 +2224,7 @@ function DoctorsPage() {
                     <span style={{ fontSize: 11 }}>লোড হচ্ছে...</span>
                   </>
                 ) : (
-                  `${toBengaliNumber(sortedDoctors.length)} জন ডাক্তার`
+                  `${toBengaliNumber(total > 0 ? total : sortedDoctors.length)} জন ডাক্তার`
                 )}
               </span>
             </h1>
@@ -2204,7 +2286,7 @@ function DoctorsPage() {
           )}
 
           {/* ── DESKTOP FULL WIDTH SEARCH BAR (≥992px) ── */}
-          <div style={{ position: 'relative', marginBottom: 20 }}>
+          <div className="doc-desktop-search-wrap" style={{ position: 'relative', marginBottom: 20 }}>
             <form onSubmit={handleSearchSubmit} className="doc-desktop-search" style={{
               background: 'white',
               borderRadius: 8,
@@ -2367,29 +2449,34 @@ function DoctorsPage() {
                 <button
                   key={spec.id}
                   type="button"
+                  className="doc-spec-chip"
                   onClick={() => setSelectedSpecialty(isSelected ? '' : specId)}
                   style={{
-                    background: isSelected ? '#00B875' : 'white',
-                    color: isSelected ? 'white' : '#334155',
-                    border: isSelected ? '1px solid #00B875' : '1px solid #CBD5E1',
-                    borderRadius: 20,
-                    padding: '6px 14px',
-                    height: 36,
+                    background: isSelected ? 'linear-gradient(135deg, #00B875 0%, #059669 100%)' : '#FFFFFF',
+                    color: isSelected ? '#FFFFFF' : '#1E293B',
+                    border: isSelected ? '1px solid #059669' : '1px solid #E2E8F0',
+                    borderRadius: 999,
+                    padding: '0 13px',
+                    height: 34,
                     fontSize: 12.5,
                     fontWeight: 700,
-                    display: 'flex',
+                    display: 'inline-flex',
                     alignItems: 'center',
+                    justifyContent: 'center',
                     gap: 6,
+                    lineHeight: 1,
                     cursor: 'pointer',
                     whiteSpace: 'nowrap',
                     fontFamily: "'Hind Siliguri', sans-serif",
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-                    transition: 'all 0.2s ease',
+                    boxShadow: isSelected
+                      ? '0 3px 10px rgba(0, 184, 117, 0.28)'
+                      : '0 1px 4px rgba(15, 23, 42, 0.06)',
+                    transition: 'all 0.18s ease',
                     flexShrink: 0
                   }}
                 >
-                  <span>{getSpecialtyIcon(displayName, spec.slug, isSelected)}</span>
-                  <span>{displayName}</span>
+                  <span className="doc-spec-chip-icon" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1 }}>{getSpecialtyIcon(displayName, spec.slug, isSelected)}</span>
+                  <span className="doc-spec-chip-label" style={{ display: 'inline-flex', alignItems: 'center', lineHeight: 1 }}>{displayName}</span>
                 </button>
               )
             })}
@@ -2398,35 +2485,38 @@ function DoctorsPage() {
             {specialties?.length > 0 && (
               <button
                 type="button"
+                className="doc-spec-chip"
                 onClick={() => setIsAllSpecialtiesModalOpen(true)}
                 style={{
-                  background: '#F0FDF4',
-                  color: '#00B875',
-                  border: '1.5px dashed #00B875',
-                  borderRadius: 20,
-                  padding: '6px 14px',
-                  height: 36,
+                  background: '#ECFDF5',
+                  color: '#047857',
+                  border: '1px solid #A7F3D0',
+                  borderRadius: 999,
+                  padding: '0 13px',
+                  height: 34,
                   fontSize: 12.5,
-                  fontWeight: 800,
-                  display: 'flex',
+                  fontWeight: 700,
+                  display: 'inline-flex',
                   alignItems: 'center',
+                  justifyContent: 'center',
                   gap: 4,
+                  lineHeight: 1,
                   cursor: 'pointer',
                   whiteSpace: 'nowrap',
                   fontFamily: "'Hind Siliguri', sans-serif",
-                  boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
-                  transition: 'all 0.2s ease',
+                  boxShadow: '0 1px 3px rgba(5, 150, 105, 0.08)',
+                  transition: 'all 0.18s ease',
                   flexShrink: 0
                 }}
               >
-                <span>সকল বিভাগ ❯</span>
+                <span className="doc-spec-chip-label" style={{ display: 'inline-flex', alignItems: 'center', lineHeight: 1 }}>সকল বিভাগ ❯</span>
               </button>
             )}
           </div>
         </div>
 
-        {/* ── RESULTS SUMMARY BAR & SORT ── */}
-        <div className="doc-results-bar">
+        {/* ── RESULTS SUMMARY BAR & SORT (Hidden on mobile Discovery Mode; shown when filtering/searching/all-list) ── */}
+        <div className={`doc-results-bar${isDiscoveryMode ? ' d-none d-lg-flex' : ''}`}>
           {/* Desktop Count / Discovery Mode Label (≥992px) */}
           <div className="d-none d-lg-flex align-items-center gap-2">
             <span style={{ fontSize: 13.5, color: '#1E293B', fontWeight: 700, fontFamily: "'Hind Siliguri', sans-serif" }}>
@@ -2440,59 +2530,68 @@ function DoctorsPage() {
             </span>
           </div>
 
-          <div className="doc-results-controls" style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-            {/* Sort Dropdown */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-              <span style={{ fontSize: 13, color: '#64748B', fontWeight: 600, whiteSpace: 'nowrap', fontFamily: "'Hind Siliguri', sans-serif" }}>সাজান:</span>
-              <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
-                <select
-                  value={sortBy}
-                  onChange={e => handleSortChange(e.target.value)}
+          <div className="doc-results-controls" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <SortSelector
+              value={sortBy}
+              onChange={handleSortChange}
+              title="ডাক্তার সাজান"
+            />
+            {!isDiscoveryMode && (
+              <div
+                className="d-none d-lg-inline-flex align-items-center"
+                style={{
+                  background: '#FFFFFF',
+                  border: '1px solid #E2E8F0',
+                  borderRadius: 10,
+                  padding: 3,
+                  gap: 2,
+                  boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)'
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setViewMode('list')}
+                  title="লিস্ট ভিউ"
+                  aria-label="লিস্ট ভিউ"
                   style={{
-                    appearance: 'none',
-                    WebkitAppearance: 'none',
-                    MozAppearance: 'none',
-                    background: '#FFFFFF',
-                    border: '1.5px solid #CBD5E1',
-                    borderRadius: 8,
-                    padding: '6px 28px 6px 10px',
-                    fontSize: 13,
-                    fontWeight: 600,
-                    color: '#0F172A',
-                    outline: 'none',
+                    width: 32,
+                    height: 30,
+                    borderRadius: 7,
+                    border: 'none',
+                    background: viewMode === 'list' ? '#00B875' : 'transparent',
+                    color: viewMode === 'list' ? '#FFFFFF' : '#64748B',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
                     cursor: 'pointer',
-                    maxWidth: 180,
-                    fontFamily: "'Hind Siliguri', sans-serif",
-                    boxShadow: '0 1px 2px rgba(0, 0, 0, 0.04)',
                     transition: 'all 0.15s ease'
                   }}
-                  onFocus={e => {
-                    e.target.style.borderColor = '#00B875'
-                    e.target.style.boxShadow = '0 0 0 3px rgba(0, 184, 117, 0.12)'
-                  }}
-                  onBlur={e => {
-                    e.target.style.borderColor = '#CBD5E1'
-                    e.target.style.boxShadow = '0 1px 2px rgba(0, 0, 0, 0.04)'
+                >
+                  <IconListDetails size={17} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('grid')}
+                  title="গ্রিড ভিউ"
+                  aria-label="গ্রিড ভিউ"
+                  style={{
+                    width: 32,
+                    height: 30,
+                    borderRadius: 7,
+                    border: 'none',
+                    background: viewMode !== 'list' ? '#00B875' : 'transparent',
+                    color: viewMode !== 'list' ? '#FFFFFF' : '#64748B',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    transition: 'all 0.15s ease'
                   }}
                 >
-                  <option value="relevance">প্রাসঙ্গিকতা</option>
-                  <option value="newest">নতুন যুক্ত</option>
-                  <option value="nearest">নিকটবর্তী চেম্বার</option>
-                  <option value="fee_low">ফি: কম থেকে বেশি</option>
-                  <option value="fee_high">ফি: বেশি থেকে কম</option>
-                  <option value="exp_high">অভিজ্ঞতা: বেশি থেকে কম</option>
-                </select>
-                <IconChevronDown
-                  size={15}
-                  color="#64748B"
-                  style={{
-                    position: 'absolute',
-                    right: 8,
-                    pointerEvents: 'none'
-                  }}
-                />
+                  <IconGridDots size={17} />
+                </button>
               </div>
-            </div>
+            )}
           </div>
         </div>
         </div>
@@ -2504,16 +2603,16 @@ function DoctorsPage() {
           <Col xs={12} lg={3} className="d-none d-lg-block doc-col-left">
             <div ref={leftPaneRef} className="doc-filter-sidebar" style={{
               background: 'white',
-              borderRadius: 8,
+              borderRadius: 14,
               border: '1px solid #E2E8F0',
               padding: '16px',
-              boxShadow: '0 1px 3px rgba(0,0,0,0.03)'
+              boxShadow: '0 2px 10px rgba(15, 23, 42, 0.035)'
             }}>
               {/* Filter Sidebar Header */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, paddingBottom: 12, borderBottom: '1px solid #F1F5F9' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <IconAdjustmentsHorizontal size={18} color="#0F172A" />
-                  <h3 style={{ fontSize: 16, fontWeight: 800, color: '#0F172A', margin: 0 }}>Filters</h3>
+                  <h3 style={{ fontSize: 16, fontWeight: 800, color: '#0F172A', margin: 0, fontFamily: "'Hind Siliguri', sans-serif" }}>ফিল্টার</h3>
                   {activeCount > 0 && total !== undefined && total !== null && (
                     <span style={{
                       fontSize: 11.5,
@@ -2542,7 +2641,7 @@ function DoctorsPage() {
               {activeCount > 0 && (
                 <div style={{ marginBottom: 16, paddingBottom: 12, borderBottom: '1px solid #F1F5F9' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                    <span style={{ fontSize: 12, fontWeight: 700, color: '#0F172A' }}>Applied filters</span>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: '#0F172A', fontFamily: "'Hind Siliguri', sans-serif" }}>সক্রিয় ফিল্টার</span>
                     <button
                       type="button"
                       onClick={(e) => {
@@ -2550,9 +2649,9 @@ function DoctorsPage() {
                         e.stopPropagation()
                         handleClearAllFilters()
                       }}
-                      style={{ background: 'none', border: 'none', color: '#EF4444', fontSize: 11, fontWeight: 700, cursor: 'pointer', padding: '2px 4px' }}
+                      style={{ background: 'none', border: 'none', color: '#EF4444', fontSize: 11.5, fontWeight: 700, cursor: 'pointer', padding: '2px 4px', fontFamily: "'Hind Siliguri', sans-serif" }}
                     >
-                      Clear All ✕
+                      সব মুছুন ✕
                     </button>
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
@@ -2741,7 +2840,7 @@ function DoctorsPage() {
                 {/* Accordion 1: Department / Specialty */}
                 <div style={{ marginBottom: 14, borderBottom: '1px solid #F1F5F9', paddingBottom: 12 }}>
                   <div onClick={() => toggleAccordion('specialty')} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', padding: '4px 0' }}>
-                    <span style={{ fontSize: 14, fontWeight: 700, color: '#0F172A' }}>Department / Specialty</span>
+                    <span style={{ fontSize: 14, fontWeight: 700, color: '#0F172A', fontFamily: "'Hind Siliguri', sans-serif" }}>বিভাগ ও বিশেষজ্ঞতা</span>
                     {openAccordions.specialty ? <IconChevronUp size={16} color="#64748B" /> : <IconChevronDown size={16} color="#64748B" />}
                   </div>
                   {openAccordions.specialty && (
@@ -2775,7 +2874,7 @@ function DoctorsPage() {
                 {/* Accordion 2: Hospital */}
                 <div style={{ marginBottom: 14, borderBottom: '1px solid #F1F5F9', paddingBottom: 12 }}>
                   <div onClick={() => toggleAccordion('hospital')} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', padding: '4px 0' }}>
-                    <span style={{ fontSize: 14, fontWeight: 700, color: '#0F172A' }}>Hospital / হাসপাতাল</span>
+                    <span style={{ fontSize: 14, fontWeight: 700, color: '#0F172A', fontFamily: "'Hind Siliguri', sans-serif" }}>হাসপাতাল</span>
                     {openAccordions.hospital ? <IconChevronUp size={16} color="#64748B" /> : <IconChevronDown size={16} color="#64748B" />}
                   </div>
                   {openAccordions.hospital && (
@@ -2820,7 +2919,7 @@ function DoctorsPage() {
                 {/* Accordion 3: Location */}
                 <div id="doc-location-accordion-desktop" style={{ marginBottom: 4 }}>
                   <div onClick={() => toggleAccordion('location')} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', padding: '4px 0' }}>
-                    <span style={{ fontSize: 14, fontWeight: 700, color: '#0F172A' }}>Location</span>
+                    <span style={{ fontSize: 14, fontWeight: 700, color: '#0F172A', fontFamily: "'Hind Siliguri', sans-serif" }}>অবস্থান</span>
                     {openAccordions.location ? <IconChevronUp size={16} color="#64748B" /> : <IconChevronDown size={16} color="#64748B" />}
                   </div>
                 {openAccordions.location && (
@@ -2958,18 +3057,56 @@ function DoctorsPage() {
                   )}
 
                   {!loading && sortedDoctors.length > 0 && (
-                    <div
-                      className="doc-compact-grid"
-                      style={{
-                        opacity: isUpdating ? 0.62 : 1,
-                        transition: 'opacity 0.18s ease',
-                        pointerEvents: isUpdating ? 'none' : 'auto',
-                      }}
-                    >
-                      {sortedDoctors.map(doctor => (
-                        <CompactDoctorCard key={doctor.id} doctor={doctor} />
-                      ))}
-                    </div>
+                    viewMode === 'list' ? (
+                      <>
+                        {/* Desktop Detailed List View */}
+                        <div
+                          className="d-none d-lg-block"
+                          style={{
+                            opacity: isUpdating ? 0.62 : 1,
+                            transition: 'opacity 0.18s ease',
+                            pointerEvents: isUpdating ? 'none' : 'auto',
+                            padding: '2px 2px 8px 2px',
+                          }}
+                        >
+                          {sortedDoctors.map((doctor, idx) => (
+                            <DoctorCard
+                              key={doctor.id}
+                              doctor={doctor}
+                              index={idx}
+                              viewMode="list"
+                              userLocation={userLocation}
+                            />
+                          ))}
+                        </div>
+                        {/* Mobile Always Uses Clean 2-Col Compact Grid */}
+                        <div
+                          className="doc-compact-grid d-lg-none"
+                          style={{
+                            opacity: isUpdating ? 0.62 : 1,
+                            transition: 'opacity 0.18s ease',
+                            pointerEvents: isUpdating ? 'none' : 'auto',
+                          }}
+                        >
+                          {sortedDoctors.map(doctor => (
+                            <CompactDoctorCard key={doctor.id} doctor={doctor} />
+                          ))}
+                        </div>
+                      </>
+                    ) : (
+                      <div
+                        className="doc-compact-grid"
+                        style={{
+                          opacity: isUpdating ? 0.62 : 1,
+                          transition: 'opacity 0.18s ease',
+                          pointerEvents: isUpdating ? 'none' : 'auto',
+                        }}
+                      >
+                        {sortedDoctors.map(doctor => (
+                          <CompactDoctorCard key={doctor.id} doctor={doctor} />
+                        ))}
+                      </div>
+                    )
                   )}
 
                   {!loading && !error && sortedDoctors.length === 0 && (

@@ -275,13 +275,33 @@ function AppNavbar() {
       const deltaY = currentScrollY - lastScrollYRef.current
 
       if (isSearchableListing) {
-        // Desktop topbar
-        if (currentScrollY <= 40) {
+        // Desktop zero-duplicate smart handoff:
+        // Only reveal the sticky navbar search bar once the page's own desktop search bar
+        // has scrolled behind the navbar (prevents two search bars appearing simultaneously).
+        if (currentScrollY <= 10) {
           setTopbarVisible(true)
           setScrolled(false)
         } else {
-          setTopbarVisible(false)
-          setScrolled(true)
+          const pageSearchEl = document.querySelector('.doc-desktop-search, .hosp-desktop-search')
+          const rect = pageSearchEl ? pageSearchEl.getBoundingClientRect() : null
+          if (rect && rect.height > 0) {
+            const zoomRaw = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--site-zoom'))
+            const siteZoom = Number.isFinite(zoomRaw) && zoomRaw > 0 ? zoomRaw : 1
+            const scrolledNavBottom = 66 * siteZoom
+            if (rect.bottom <= scrolledNavBottom + 4) {
+              setTopbarVisible(false)
+              setScrolled(true)
+            } else if (rect.bottom >= scrolledNavBottom + 14) {
+              setTopbarVisible(true)
+              setScrolled(false)
+            }
+          } else if (currentScrollY <= 140) {
+            setTopbarVisible(true)
+            setScrolled(false)
+          } else {
+            setTopbarVisible(false)
+            setScrolled(true)
+          }
         }
 
         // Mobile header: hide when scrolling down, reveal when scrolling up
@@ -711,7 +731,7 @@ function AppNavbar() {
           border-bottom: 1px solid rgba(255, 255, 255, 0.2);
           box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
           font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
-          transition: margin-top 0.28s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.22s ease;
+          transition: margin-top 0.16s ease-out, opacity 0.14s ease-out;
           position: relative;
           z-index: 1060;
         }
@@ -770,7 +790,7 @@ function AppNavbar() {
           box-shadow: ${scrolled ? '0 8px 25px rgba(0,0,0,0.06)' : '0 2px 12px rgba(0,0,0,0.02)'};
           border-bottom: 1px solid rgba(226, 232, 240, 0.85);
           height: ${scrolled ? '66px' : '68px'};
-          transition: all 0.3s ease;
+          transition: box-shadow 0.18s ease, height 0.16s ease, border-color 0.18s ease;
           display: flex;
           align-items: center;
         }
@@ -852,13 +872,11 @@ function AppNavbar() {
           left: 0;
           right: 0;
           height: 100vh;
-          background: rgba(15, 23, 42, 0.28);
-          backdrop-filter: blur(2px);
-          -webkit-backdrop-filter: blur(2px);
-          animation: dbMegaBackdropFade 0.18s ease-out;
+          background: rgba(15, 23, 42, 0.30);
+          animation: dbMegaFadeIn 0.15s ease-out;
           z-index: 1;
         }
-        @keyframes dbMegaBackdropFade {
+        @keyframes dbMegaFadeIn {
           from { opacity: 0; }
           to { opacity: 1; }
         }
@@ -867,15 +885,13 @@ function AppNavbar() {
           z-index: 2;
           width: 100%;
           background: #FFFFFF;
-          border-top: 1px solid #EDF2F7;
-          border-bottom: 1px solid #E2E8F0;
-          box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.14), 0 8px 20px -6px rgba(15, 23, 42, 0.06);
-          animation: dbMegaSlideDown 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+          border-top: 1px solid #E2E8F0;
+          border-bottom: 1px solid #CBD5E1;
+          box-shadow: 0 22px 44px -12px rgba(15, 23, 42, 0.16), 0 6px 16px -4px rgba(15, 23, 42, 0.08);
+          animation: dbMegaFadeIn 0.15s ease-out;
           font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
-        }
-        @keyframes dbMegaSlideDown {
-          from { opacity: 0; transform: translateY(-8px); }
-          to { opacity: 1; transform: translateY(0); }
+          -webkit-font-smoothing: auto;
+          text-rendering: optimizeLegibility;
         }
         .db-mega-grid {
           display: grid;
@@ -889,22 +905,21 @@ function AppNavbar() {
           flex-direction: column;
           gap: 4px;
           padding-right: 22px;
-          border-right: 1px solid #F1F5F9;
+          border-right: 1px solid #E2E8F0;
         }
         .db-mega-col-heading {
-          font-size: 11.5px;
-          font-weight: 800;
-          letter-spacing: 0.04em;
-          color: #64748B;
-          text-transform: uppercase;
+          font-size: 13px;
+          font-weight: 700;
+          letter-spacing: 0.01em;
+          color: #334155;
           padding: 0 12px 10px;
           display: flex;
           align-items: center;
           gap: 7px;
         }
         .db-mega-col-dot {
-          width: 6px;
-          height: 6px;
+          width: 7px;
+          height: 7px;
           border-radius: 50%;
           background: #00B875;
           flex-shrink: 0;
@@ -918,53 +933,48 @@ function AppNavbar() {
           text-decoration: none;
           color: #0F172A;
           border: 1px solid transparent;
-          transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+          transition: background-color 0.15s ease, border-color 0.15s ease;
         }
         .db-mega-item:hover {
           background-color: #F8FAFC;
-          border-color: #E2E8F0;
+          border-color: #CBD5E1;
           color: #0F172A;
-          transform: translateX(2px);
         }
         .db-mega-item.is-active {
           background-color: #ECFDF5;
-          border-color: #C6F6E2;
+          border-color: #A7F3D0;
         }
         .db-mega-icon {
-          width: 40px;
-          height: 40px;
+          width: 42px;
+          height: 42px;
           border-radius: 11px;
           display: flex;
           align-items: center;
           justify-content: center;
           flex-shrink: 0;
-          transition: transform 0.16s ease;
-        }
-        .db-mega-item:hover .db-mega-icon {
-          transform: scale(1.05);
         }
         .db-mega-title {
-          font-size: 14.5px;
-          font-weight: 800;
+          font-size: 15.5px;
+          font-weight: 700;
           color: #0F172A;
-          line-height: 1.25;
+          line-height: 1.3;
         }
         .db-mega-item.is-active .db-mega-title,
         .db-mega-item:hover .db-mega-title {
           color: #008754;
         }
         .db-mega-desc {
-          font-size: 12px;
+          font-size: 13px;
           font-weight: 500;
-          color: #64748B;
-          line-height: 1.35;
+          color: #475569;
+          line-height: 1.4;
           margin-top: 2px;
         }
         .db-mega-arrow {
-          color: #94A3B8;
+          color: #64748B;
           flex-shrink: 0;
-          opacity: 0.65;
-          transition: transform 0.16s ease, color 0.16s ease, opacity 0.16s ease;
+          opacity: 0.75;
+          transition: transform 0.15s ease, color 0.15s ease, opacity 0.15s ease;
         }
         .db-mega-item:hover .db-mega-arrow,
         .db-mega-item.is-active .db-mega-arrow {
@@ -973,54 +983,52 @@ function AppNavbar() {
           transform: translateX(3px);
         }
         .db-mega-rail {
-          background: linear-gradient(180deg, #F8FAFC 0%, #F1F8F5 100%);
+          background: #F8FAFC;
           border: 1px solid #E2E8F0;
           border-radius: 14px;
           padding: 16px 16px 14px;
           display: flex;
           flex-direction: column;
-          gap: 6px;
+          gap: 7px;
         }
         .db-mega-rail-title {
-          font-size: 11.5px;
-          font-weight: 800;
-          letter-spacing: 0.04em;
-          color: #475569;
+          font-size: 13px;
+          font-weight: 700;
+          color: #1E293B;
           padding: 0 4px 6px;
           display: flex;
           align-items: center;
           justify-content: space-between;
         }
         .db-mega-rail-badge {
-          font-size: 10px;
-          font-weight: 800;
-          color: #008754;
-          background: #DCFCE7;
-          padding: 2px 8px;
+          font-size: 11px;
+          font-weight: 700;
+          color: #047857;
+          background: #D1FAE5;
+          padding: 2px 9px;
           border-radius: 99px;
         }
         .db-mega-rail-link {
           display: flex;
           align-items: center;
-          gap: 10px;
-          padding: 8px 10px;
+          gap: 11px;
+          padding: 9px 11px;
           border-radius: 10px;
           text-decoration: none;
-          color: #1E293B;
-          background: rgba(255, 255, 255, 0.72);
-          border: 1px solid transparent;
-          transition: all 0.16s ease;
+          color: #0F172A;
+          background: #FFFFFF;
+          border: 1px solid #E2E8F0;
+          transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
         }
         .db-mega-rail-link:hover {
           background: #FFFFFF;
-          border-color: #CBD5E1;
+          border-color: #00B875;
           color: #008754;
-          box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
-          transform: translateX(2px);
+          box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
         }
         .db-mega-rail-icon {
-          width: 30px;
-          height: 30px;
+          width: 32px;
+          height: 32px;
           border-radius: 8px;
           display: flex;
           align-items: center;
@@ -1028,7 +1036,7 @@ function AppNavbar() {
           flex-shrink: 0;
         }
         .db-mega-rail-footer {
-          margin-top: 6px;
+          margin-top: 4px;
           padding-top: 10px;
           border-top: 1px solid #E2E8F0;
           display: flex;
@@ -1037,19 +1045,19 @@ function AppNavbar() {
           gap: 8px;
           text-decoration: none;
           color: #008754;
-          font-size: 12.5px;
-          font-weight: 800;
+          font-size: 13.5px;
+          font-weight: 700;
           padding-left: 4px;
           padding-right: 4px;
-          transition: color 0.16s ease;
+          transition: color 0.15s ease;
         }
         .db-mega-rail-footer:hover {
           color: #006B42;
         }
         .db-mega-bottom-bar {
-          background: #FAFCFB;
-          border-top: 1px solid #EDF2F7;
-          padding: 11px 0;
+          background: #F8FAFC;
+          border-top: 1px solid #E2E8F0;
+          padding: 12px 0;
         }
         .db-mega-bottom-inner {
           display: flex;
@@ -1062,19 +1070,19 @@ function AppNavbar() {
           display: inline-flex;
           align-items: center;
           gap: 7px;
-          font-size: 12px;
+          font-size: 13px;
           font-weight: 600;
-          color: #64748B;
+          color: #334155;
         }
         .db-mega-quick-links {
           display: inline-flex;
           align-items: center;
-          gap: 18px;
+          gap: 20px;
         }
         .db-mega-quick-link {
-          font-size: 12.5px;
+          font-size: 13px;
           font-weight: 700;
-          color: #334155;
+          color: #1E293B;
           text-decoration: none;
           display: inline-flex;
           align-items: center;
@@ -1888,10 +1896,11 @@ function AppNavbar() {
               </Link>
             </div>
           </Container>
+        </div>
 
-          {/* GITHUB-STYLE FULL-WIDTH SERVICES MEGA MENU */}
-          {servicesMenuOpen && !(isSearchableListing && scrolled) && (
-            <div className="db-mega-shell" role="menu" aria-label="সেবাসমূহ মেগা মেনু">
+        {/* GITHUB-STYLE FULL-WIDTH SERVICES MEGA MENU (Mounted outside backdrop-filter header for razor-sharp ClearType text) */}
+        {servicesMenuOpen && !(isSearchableListing && scrolled) && (
+          <div className="db-mega-shell d-none d-lg-block" role="menu" aria-label="সেবাসমূহ মেগা মেনু">
               <div
                 className="db-mega-backdrop"
                 onClick={() => setServicesMenuOpen(false)}
@@ -1990,10 +1999,10 @@ function AppNavbar() {
                             {item.icon}
                           </div>
                           <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ fontSize: 13.5, fontWeight: 800, lineHeight: 1.25 }}>
+                            <div style={{ fontSize: 14, fontWeight: 700, color: '#0F172A', lineHeight: 1.3 }}>
                               {item.label}
                             </div>
-                            <div style={{ fontSize: 11.5, color: '#64748B', fontWeight: 500, marginTop: 1 }}>
+                            <div style={{ fontSize: 12.5, color: '#475569', fontWeight: 500, marginTop: 2, lineHeight: 1.35 }}>
                               {item.sub}
                             </div>
                           </div>
@@ -2056,7 +2065,6 @@ function AppNavbar() {
               </div>
             </div>
           )}
-        </div>
 
         {/* MOBILE HEADER (<992px) */}
         <div className="d-lg-none" style={{

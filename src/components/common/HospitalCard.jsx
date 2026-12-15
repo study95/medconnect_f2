@@ -241,6 +241,19 @@ function HospitalCard({ hospital, index = 0, viewMode = 'list', userLocation = n
   ) || 0
   const doctorsText = doctorsCount > 0 ? `${toBengaliNumerals(doctorsCount)} জন ডাক্তার` : 'অভিজ্ঞ ডাক্তার সুবিধা'
 
+  // Clean Bengali Hospital Type Label (replaces raw English "Private Hospital" / "ACTIVE")
+  const hospitalTypeBn = (() => {
+    const raw = String(hospital.hospital_type || hospital.type || '').trim()
+    const lower = raw.toLowerCase()
+    if (!lower) return 'হাসপাতাল'
+    if (lower.includes('private') || lower.includes('বেসরকারি')) return 'বেসরকারি হাসপাতাল'
+    if (lower.includes('govt') || lower.includes('government') || lower.includes('সরকারি')) return 'সরকারি হাসপাতাল'
+    if (lower.includes('diagnostic') || lower.includes('ডায়াগনস্টিক') || lower.includes('ডায়াগনস্টিক')) return 'ডায়াগনস্টিক সেন্টার'
+    if (lower.includes('clinic') || lower.includes('ক্লিনিক')) return 'ক্লিনিক'
+    if (lower.includes('specialized') || lower.includes('বিশেষায়িত')) return 'বিশেষায়িত হাসপাতাল'
+    return raw
+  })()
+
   /* ── 1. COMPACT MAP VIEW CARD (Matching Right Column in Map Screenshot) ── */
   if (viewMode === 'map-compact') {
     return (
@@ -349,8 +362,8 @@ function HospitalCard({ hospital, index = 0, viewMode = 'list', userLocation = n
             align-items: center;
           }
           .hosp-list-image-box {
-            width: 250px;
-            min-width: 250px;
+            width: 204px;
+            min-width: 204px;
             align-self: stretch;
             position: relative;
             background: #F1F5F9;
@@ -372,8 +385,8 @@ function HospitalCard({ hospital, index = 0, viewMode = 'list', userLocation = n
           }
           .hosp-btn-detail,
           .hosp-btn-book {
-            height: 40px;
-            border-radius: 8px;
+            height: 39px;
+            border-radius: 10px;
             font-size: 13px;
             font-weight: 700;
             cursor: pointer;
@@ -389,22 +402,24 @@ function HospitalCard({ hospital, index = 0, viewMode = 'list', userLocation = n
             background: #FFFFFF;
             color: #0F172A;
             border: 1.5px solid #CBD5E1;
-            padding: 0 16px;
+            padding: 0 15px;
           }
           .hosp-btn-detail:hover {
             border-color: #00B875;
             color: #00B875;
+            background: #F0FDF4;
           }
           .hosp-btn-book {
-            background: #00B875;
+            background: linear-gradient(135deg, #00B875 0%, #059669 100%);
             color: #FFFFFF;
             border: none;
             padding: 0 18px;
             font-weight: 800;
-            box-shadow: 0 4px 12px rgba(0, 184, 117, 0.25);
+            box-shadow: 0 4px 12px rgba(0, 184, 117, 0.26);
           }
           .hosp-btn-book:hover {
-            background: #009E64;
+            filter: brightness(1.04);
+            box-shadow: 0 6px 16px rgba(0, 184, 117, 0.34);
           }
           @media (max-width: 767px) {
             .hosp-list-card {
@@ -413,7 +428,7 @@ function HospitalCard({ hospital, index = 0, viewMode = 'list', userLocation = n
             .hosp-list-image-box {
               width: 100% !important;
               min-width: 100% !important;
-              height: 230px !important;
+              height: 185px !important;
               align-self: auto !important;
               background: #F8FAFC !important;
             }
@@ -447,38 +462,38 @@ function HospitalCard({ hospital, index = 0, viewMode = 'list', userLocation = n
           className="hosp-list-card"
           style={{
             background: 'white',
-            borderRadius: 8,
+            borderRadius: 14,
             border: '1px solid #E2E8F0',
             padding: 0,
             cursor: 'pointer',
-            transition: 'all 0.25s ease',
+            transition: 'all 0.22s ease',
             position: 'relative',
             overflow: 'hidden',
             display: 'flex',
             flexDirection: 'row',
             alignItems: 'stretch',
-            boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-            marginBottom: 16
+            boxShadow: '0 2px 10px rgba(15, 23, 42, 0.035)',
+            marginBottom: 14
           }}
           onMouseEnter={e => {
-            e.currentTarget.style.borderColor = '#94A3B8'
-            e.currentTarget.style.boxShadow = '0 6px 20px rgba(15, 23, 42, 0.08)'
+            e.currentTarget.style.borderColor = '#00B875'
+            e.currentTarget.style.boxShadow = '0 10px 24px -6px rgba(0, 184, 117, 0.14)'
             handleMouseEnter()
           }}
           onMouseLeave={e => {
             e.currentTarget.style.borderColor = '#E2E8F0'
-            e.currentTarget.style.boxShadow = '0 1px 3px rgba(0,0,0,0.04)'
+            e.currentTarget.style.boxShadow = '0 2px 10px rgba(15, 23, 42, 0.035)'
             handleMouseLeave()
           }}
           onTouchStart={handleTouchStart}
         >
           {/* Featured Image Box with Interactive Slider */}
-          <HospitalCardImageSlider hospital={hospital} width={250} height={180} />
+          <HospitalCardImageSlider hospital={hospital} width={204} height={175} />
 
           {/* Right Details Box */}
           <div style={{
             flex: 1,
-            padding: '16px 20px',
+            padding: '15px 18px',
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
@@ -487,33 +502,64 @@ function HospitalCard({ hospital, index = 0, viewMode = 'list', userLocation = n
             {/* Top Title & Action Buttons */}
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
-                <div>
-                  <h3 style={{
-                    fontSize: 18,
-                    fontWeight: 800,
-                    color: '#0F172A',
-                    margin: '0 0 4px 0',
-                    fontFamily: "'Hind Siliguri', sans-serif",
-                    lineHeight: 1.3
-                  }}>
-                    {hospital.name}
-                  </h3>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
+                    <h3 style={{
+                      fontSize: 17.5,
+                      fontWeight: 800,
+                      color: '#0F172A',
+                      margin: 0,
+                      fontFamily: "'Hind Siliguri', sans-serif",
+                      lineHeight: 1.3
+                    }}>
+                      {hospital.name}
+                    </h3>
+                    <span style={{
+                      background: '#F1F5F9',
+                      color: '#334155',
+                      fontSize: 11,
+                      fontWeight: 700,
+                      padding: '2px 9px',
+                      borderRadius: 999,
+                      fontFamily: "'Hind Siliguri', sans-serif"
+                    }}>
+                      {hospitalTypeBn}
+                    </span>
+                    {hospital.has_emergency && (
+                      <span style={{
+                        background: '#FEF2F2',
+                        color: '#DC2626',
+                        border: '1px solid #FECACA',
+                        fontSize: 11,
+                        fontWeight: 700,
+                        padding: '1px 8px',
+                        borderRadius: 999,
+                        fontFamily: "'Hind Siliguri', sans-serif"
+                      }}>
+                        ২৪/৭ জরুরি
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Location + Distance Row */}
                   <div style={{
                     display: 'flex',
                     alignItems: 'center',
-                    gap: 5,
+                    gap: 8,
+                    flexWrap: 'wrap',
                     color: '#64748B',
                     fontSize: 13,
                     fontWeight: 500,
-                    fontFamily: "'Hind Siliguri', sans-serif"
+                    fontFamily: "'Hind Siliguri', sans-serif",
+                    marginTop: 4
                   }}>
-                    <IconMapPin size={14} color="#94A3B8" style={{ flexShrink: 0 }} />
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {locationText || 'ঢাকা'}
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
+                      <IconMapPin size={14} color="#00B875" style={{ flexShrink: 0 }} />
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {hospital.address || locationText || 'ঢাকা'}
+                      </span>
                     </span>
-                  </div>
-                  {distanceText && (
-                    <div style={{ marginTop: 4 }}>
+                    {distanceText && (
                       <span style={{
                         display: 'inline-flex',
                         alignItems: 'center',
@@ -521,44 +567,56 @@ function HospitalCard({ hospital, index = 0, viewMode = 'list', userLocation = n
                         background: '#ECFDF5',
                         color: '#059669',
                         border: '1px solid #A7F3D0',
-                        borderRadius: 20,
-                        padding: '2px 8px',
-                        fontSize: 11.5,
-                        fontWeight: 700
+                        borderRadius: 999,
+                        padding: '1px 8px',
+                        fontSize: 11,
+                        fontWeight: 700,
+                        flexShrink: 0
                       }}>
-                        <IconNavigation size={12} color="#059669" />
+                        <IconNavigation size={11} color="#059669" />
                         <span>{distanceText}</span>
-                        <span style={{ fontSize: 10, opacity: 0.8, fontWeight: 500 }}>(সরল দূরত্ব)</span>
                       </span>
-                    </div>
-                  )}
+                    )}
+                  </div>
+
+                  {/* Doctors & Hotline Metadata Row */}
                   <div style={{
                     display: 'flex',
                     alignItems: 'center',
-                    gap: 6,
-                    color: '#64748B',
-                    fontSize: 13,
-                    fontWeight: 500,
+                    gap: 14,
+                    flexWrap: 'wrap',
+                    color: '#334155',
+                    fontSize: 12.5,
+                    fontWeight: 600,
                     fontFamily: "'Hind Siliguri', sans-serif",
-                    marginTop: 4
+                    marginTop: 6
                   }}>
-                    <IconStethoscope size={14} color="#00A88C" style={{ flexShrink: 0 }} />
-                    <span>{doctorsText}</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                      <IconStethoscope size={14} color="#00A88C" style={{ flexShrink: 0 }} />
+                      <span>{doctorsText}</span>
+                    </span>
+                    {(hospital.hotline || hospital.phone) && (
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#475569' }}>
+                        <IconPhone size={13.5} color="#00A88C" style={{ flexShrink: 0 }} />
+                        <span>{hospital.hotline || hospital.phone}</span>
+                      </span>
+                    )}
                   </div>
                 </div>
 
                 {/* Share & Heart Action Icons */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
                   <button
                     type="button"
                     onClick={handleShare}
                     title={copied ? "লিংক কপি করা হয়েছে" : "শেয়ার করুন"}
                     aria-label="শেয়ার করুন"
                     style={{
-                      background: copied ? 'rgba(0, 184, 117, 0.1)' : 'transparent',
-                      border: 'none',
-                      padding: 6,
-                      borderRadius: 6,
+                      background: copied ? 'rgba(0, 184, 117, 0.1)' : '#F8FAFC',
+                      border: '1px solid #E2E8F0',
+                      width: 32,
+                      height: 32,
+                      borderRadius: '50%',
                       color: copied ? '#00B875' : '#64748B',
                       cursor: 'pointer',
                       display: 'flex',
@@ -567,7 +625,7 @@ function HospitalCard({ hospital, index = 0, viewMode = 'list', userLocation = n
                       transition: 'all 0.2s ease'
                     }}
                   >
-                    {copied ? <IconCheck size={18} color="#00B875" /> : <IconShare size={18} />}
+                    {copied ? <IconCheck size={16} color="#00B875" /> : <IconShare size={16} />}
                   </button>
                   <button
                     type="button"
@@ -575,61 +633,56 @@ function HospitalCard({ hospital, index = 0, viewMode = 'list', userLocation = n
                     title="পছন্দের তালিকায় রাখুন"
                     aria-label="পছন্দের তালিকায় রাখুন"
                     style={{
-                      background: 'transparent',
-                      border: 'none',
-                      padding: 4,
+                      background: isFavorite ? '#FEF2F2' : '#F8FAFC',
+                      border: isFavorite ? '1px solid #FECACA' : '1px solid #E2E8F0',
+                      width: 32,
+                      height: 32,
+                      borderRadius: '50%',
                       color: isFavorite ? '#EF4444' : '#64748B',
                       cursor: 'pointer',
                       display: 'flex',
-                      alignItems: 'center'
+                      alignItems: 'center',
+                      justifyContent: 'center'
                     }}
                   >
-                    <IconHeart size={18} fill={isFavorite ? '#EF4444' : 'none'} />
+                    <IconHeart size={16} fill={isFavorite ? '#EF4444' : 'none'} />
                   </button>
                 </div>
               </div>
-
-              {/* Badges Strip */}
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
-                <span style={{
-                  background: '#E2E8F0',
-                  color: '#475569',
-                  fontSize: 11,
-                  fontWeight: 800,
-                  padding: '2px 8px',
-                  borderRadius: 4,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.5px'
-                }}>
-                  ACTIVE
-                </span>
-                <span style={{
-                  background: '#F1F5F9',
-                  color: '#475569',
-                  fontSize: 11,
-                  fontWeight: 700,
-                  padding: '2px 8px',
-                  borderRadius: 4
-                }}>
-                  {hospital.hospital_type || (hospital.type === 'private' ? 'প্রাইভেট' : hospital.type === 'government' ? 'সরকারি' : 'হাসপাতাল')}
-                </span>
-                {hospital.has_emergency && (
-                  <span style={{
-                    background: '#FEF2F2',
-                    color: '#EF4444',
-                    fontSize: 11,
-                    fontWeight: 700,
-                    padding: '2px 8px',
-                    borderRadius: 4
-                  }}>
-                    ২৪/৭ জরুরি
-                  </span>
-                )}
-              </div>
             </div>
 
-            {/* Bottom Buttons */}
-            <div className="hosp-card-bottom" style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', marginTop: 14 }}>
+            {/* Bottom Divider + Quick Info + Buttons */}
+            <div
+              className="hosp-card-bottom"
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 12,
+                marginTop: 14,
+                paddingTop: 12,
+                borderTop: '1px solid #F1F5F9'
+              }}
+            >
+              <a
+                href={getGoogleMapsDirectionsUrl(hospital?.latitude, hospital?.longitude, hospital?.address || hospital?.name || '', userLocation?.latitude, userLocation?.longitude)}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  color: '#059669',
+                  textDecoration: 'none',
+                  fontFamily: "'Hind Siliguri', sans-serif"
+                }}
+              >
+                <IconDirections size={16} />
+                <span>দিকনির্দেশনা দেখুন</span>
+              </a>
 
               {/* Action Buttons */}
               <div className="hosp-card-actions">
@@ -658,30 +711,24 @@ function HospitalCard({ hospital, index = 0, viewMode = 'list', userLocation = n
   }
 
   /* ── 3. STANDARD GRID VIEW CARD ── */
-  const gridHospitalTypeLabel =
-    hospital.hospital_type ||
-    (hospital.type === 'private' ? 'প্রাইভেট হাসপাতাল' : hospital.type === 'government' ? 'সরকারি হাসপাতাল' : 'হাসপাতাল')
-
   return (
     <div
       onClick={handleDetails}
       style={{
-        background: 'white', borderRadius: 12, border: '1px solid #E2E8F0',
-        padding: '16px', cursor: 'pointer', transition: 'all 0.22s ease',
+        background: 'white', borderRadius: 14, border: '1px solid #E2E8F0',
+        padding: '15px', cursor: 'pointer', transition: 'all 0.22s ease',
         position: 'relative', overflow: 'hidden', height: '100%',
-        display: 'flex', flexDirection: 'column', boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
+        display: 'flex', flexDirection: 'column', boxShadow: '0 2px 10px rgba(15, 23, 42, 0.035)',
         fontFamily: "'Hind Siliguri', 'Noto Sans Bengali', sans-serif"
       }}
       onMouseEnter={e => {
         e.currentTarget.style.borderColor = '#00B875'
-        e.currentTarget.style.boxShadow = '0 12px 28px rgba(0, 184, 117, 0.10)'
-        e.currentTarget.style.transform = 'translateY(-2px)'
+        e.currentTarget.style.boxShadow = '0 10px 24px -6px rgba(0, 184, 117, 0.15)'
         handleMouseEnter()
       }}
       onMouseLeave={e => {
         e.currentTarget.style.borderColor = '#E2E8F0'
-        e.currentTarget.style.boxShadow = '0 2px 8px rgba(15, 23, 42, 0.04)'
-        e.currentTarget.style.transform = 'translateY(0)'
+        e.currentTarget.style.boxShadow = '0 2px 10px rgba(15, 23, 42, 0.035)'
         handleMouseLeave()
       }}
       onTouchStart={handleTouchStart}
@@ -697,30 +744,30 @@ function HospitalCard({ hospital, index = 0, viewMode = 'list', userLocation = n
           title="পছন্দের তালিকায় রাখুন"
           aria-label="পছন্দের তালিকায় রাখুন"
           style={{
-            background: 'rgba(255, 255, 255, 0.98)',
-            border: '1px solid #E2E8F0',
+            background: isFavorite ? '#FEF2F2' : '#F8FAFC',
+            border: isFavorite ? '1px solid #FECACA' : '1px solid #E2E8F0',
             borderRadius: '50%',
-            width: 32,
-            height: 32,
+            width: 30,
+            height: 30,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             cursor: 'pointer',
-            color: '#EF4444',
-            boxShadow: '0 2px 6px rgba(0,0,0,0.05)'
+            color: isFavorite ? '#EF4444' : '#64748B',
+            boxShadow: '0 1px 4px rgba(15, 23, 42, 0.04)'
           }}
         >
-          <IconHeart size={15} fill={isFavorite ? '#EF4444' : 'none'} color="#EF4444" />
+          <IconHeart size={15} fill={isFavorite ? '#EF4444' : 'none'} color={isFavorite ? '#EF4444' : '#64748B'} />
         </button>
       </div>
 
-      <div style={{ display: 'flex', gap: 14, marginBottom: 14, alignItems: 'flex-start' }}>
+      <div style={{ display: 'flex', gap: 13, marginBottom: 14, alignItems: 'flex-start' }}>
         <div style={{
           flexShrink: 0,
           position: 'relative',
-          width: 86,
-          height: 92,
-          borderRadius: 10,
+          width: 82,
+          height: 88,
+          borderRadius: 12,
           overflow: 'hidden',
           background: '#F8FAFC',
           border: '1px solid #E2E8F0'
@@ -729,127 +776,145 @@ function HospitalCard({ hospital, index = 0, viewMode = 'list', userLocation = n
             src={getMediaUrl(hospital.photo_url, DEMO_HOSPITAL)}
             fallback={DEMO_HOSPITAL}
             alt={hospital.name}
-            width={86}
-            height={92}
-            borderRadius={10}
+            width={82}
+            height={88}
+            borderRadius={12}
             style={{ objectFit: 'cover', width: '100%', height: '100%' }}
           />
         </div>
 
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 5, minWidth: 0 }}>
           <h4 style={{
-            fontWeight: 800, color: '#0F172A', fontSize: 15.5, lineHeight: 1.3,
-            margin: 0, paddingRight: 34, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'
+            fontWeight: 800, color: '#0F172A', fontSize: 15, lineHeight: 1.3,
+            margin: 0, paddingRight: 32, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'
           }} title={hospital.name}>
             {hospital.name}
           </h4>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 5, color: '#64748B', fontSize: 12.5, fontWeight: 500 }}>
-            <IconMapPin size={14} color="#00A88C" style={{ flexShrink: 0 }} />
-            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          {/* Location + Inline Distance Pill (Keeps vertical height uniform across all cards) */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 5, color: '#64748B', fontSize: 12.5, fontWeight: 500, minWidth: 0 }}>
+            <IconMapPin size={13.5} color="#00B875" style={{ flexShrink: 0 }} />
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
               {locationText || 'ঢাকা'}
             </span>
+            {distanceText && (
+              <span style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 2,
+                background: '#ECFDF5',
+                color: '#059669',
+                border: '1px solid #A7F3D0',
+                borderRadius: 999,
+                padding: '0 6px',
+                fontSize: 10.5,
+                fontWeight: 700,
+                lineHeight: 1.5,
+                whiteSpace: 'nowrap',
+                flexShrink: 0
+              }}>
+                <IconNavigation size={9.5} color="#059669" style={{ flexShrink: 0 }} />
+                <span>{distanceText}</span>
+              </span>
+            )}
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#475569', fontSize: 12.5, fontWeight: 600 }}>
-            <IconStethoscope size={14} color="#00A88C" style={{ flexShrink: 0 }} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 5, color: '#334155', fontSize: 12.5, fontWeight: 600 }}>
+            <IconStethoscope size={13.5} color="#00A88C" style={{ flexShrink: 0 }} />
             <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{doctorsText}</span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 2 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'nowrap', overflow: 'hidden', marginTop: 1 }}>
             <span style={{
               background: '#F1F5F9',
               color: '#475569',
               fontSize: 11,
               fontWeight: 700,
               padding: '2px 8px',
-              borderRadius: 6
+              borderRadius: 999,
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis'
             }}>
-              {gridHospitalTypeLabel}
+              {hospitalTypeBn}
             </span>
             {hospital.has_emergency && (
               <span style={{
                 background: '#FEF2F2',
                 color: '#DC2626',
-                fontSize: 11,
+                border: '1px solid #FECACA',
+                fontSize: 10.5,
                 fontWeight: 700,
-                padding: '2px 8px',
-                borderRadius: 6
+                padding: '1px 7px',
+                borderRadius: 999,
+                whiteSpace: 'nowrap',
+                flexShrink: 0
               }}>
                 ২৪/৭ জরুরি
-              </span>
-            )}
-            {distanceText && (
-              <span style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 3,
-                background: '#ECFDF5',
-                color: '#059669',
-                border: '1px solid #A7F3D0',
-                borderRadius: 6,
-                padding: '1px 7px',
-                fontSize: 11,
-                fontWeight: 700
-              }}>
-                <IconNavigation size={11} color="#059669" style={{ flexShrink: 0 }} />
-                <span>{distanceText}</span>
               </span>
             )}
           </div>
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: 8, marginTop: 'auto' }}>
+      <div style={{ display: 'flex', gap: 7, marginTop: 'auto', minWidth: 0 }}>
         <button
+          type="button"
           onClick={handleDetails}
           style={{
-            flex: 1,
+            flex: '0.88 1 0%',
+            minWidth: 0,
             height: 38,
-            borderRadius: 8,
+            borderRadius: 10,
             border: '1.5px solid #CBD5E1',
             background: 'white',
             color: '#0F172A',
             fontWeight: 700,
             fontSize: 12,
+            padding: '0 8px',
             cursor: 'pointer',
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
             gap: 4,
             whiteSpace: 'nowrap',
-            fontFamily: "'Hind Siliguri', sans-serif"
+            fontFamily: "'Hind Siliguri', sans-serif",
+            transition: 'all 0.15s ease'
           }}
-          onMouseEnter={e => { e.currentTarget.style.borderColor = '#00B875'; e.currentTarget.style.color = '#00B875' }}
-          onMouseLeave={e => { e.currentTarget.style.borderColor = '#CBD5E1'; e.currentTarget.style.color = '#0F172A' }}
+          onMouseEnter={e => { e.currentTarget.style.borderColor = '#00B875'; e.currentTarget.style.color = '#00B875'; e.currentTarget.style.background = '#F0FDF4' }}
+          onMouseLeave={e => { e.currentTarget.style.borderColor = '#CBD5E1'; e.currentTarget.style.color = '#0F172A'; e.currentTarget.style.background = 'white' }}
         >
-          <IconEye size={15} />
-          <span>বিস্তারিত দেখুন</span>
+          <IconEye size={14} style={{ flexShrink: 0 }} />
+          <span>বিস্তারিত</span>
         </button>
         <button
+          type="button"
           onClick={(e) => { e.stopPropagation(); navigate(`/doctors?hospital_id=${hospital.id}`) }}
           style={{
-            flex: 1,
+            flex: '1.3 1 0%',
+            minWidth: 0,
             height: 38,
-            borderRadius: 8,
+            borderRadius: 10,
             border: 'none',
-            background: '#00B875',
+            background: 'linear-gradient(135deg, #00B875 0%, #059669 100%)',
             color: 'white',
             fontWeight: 800,
             fontSize: 12,
+            padding: '0 10px',
             cursor: 'pointer',
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: 4,
+            gap: 5,
             whiteSpace: 'nowrap',
-            boxShadow: '0 4px 12px rgba(0, 184, 117, 0.25)',
-            fontFamily: "'Hind Siliguri', sans-serif"
+            boxShadow: '0 4px 12px rgba(0, 184, 117, 0.26)',
+            fontFamily: "'Hind Siliguri', sans-serif",
+            transition: 'filter 0.15s ease, box-shadow 0.15s ease'
           }}
-          onMouseEnter={e => e.currentTarget.style.background = '#009E64'}
-          onMouseLeave={e => e.currentTarget.style.background = '#00B875'}
+          onMouseEnter={e => { e.currentTarget.style.filter = 'brightness(1.04)'; e.currentTarget.style.boxShadow = '0 6px 15px rgba(0, 184, 117, 0.34)' }}
+          onMouseLeave={e => { e.currentTarget.style.filter = 'none'; e.currentTarget.style.boxShadow = '0 4px 12px rgba(0, 184, 117, 0.26)' }}
         >
-          <IconCalendarEvent size={15} color="#FFFFFF" />
+          <IconCalendarEvent size={14} color="#FFFFFF" style={{ flexShrink: 0 }} />
           <span>অ্যাপয়েন্টমেন্ট নিন</span>
         </button>
       </div>

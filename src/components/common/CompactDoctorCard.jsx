@@ -1,6 +1,6 @@
 import React, { memo, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { IconHeart, IconStarFilled, IconClock, IconX } from '@tabler/icons-react'
+import { IconHeart, IconStarFilled, IconClock, IconX, IconDiscountCheckFilled } from '@tabler/icons-react'
 import { getMediaUrl, DEFAULT_DOCTOR_AVATAR } from '../../utils/mediaUtils'
 import { getDoctorUrl, getBookingUrl } from '../../utils/identifierHelper'
 import { useFavorites } from '../../context/FavoritesContext'
@@ -78,13 +78,45 @@ function extractHospital(doc) {
   return hospName || loc || 'বিশেষজ্ঞ চেম্বার'
 }
 
+function extractDegree(doc) {
+  if (!doc) return ''
+  if (typeof doc.degree === 'string' && doc.degree.trim()) return doc.degree.trim()
+  if (typeof doc.qualifications === 'string' && doc.qualifications.trim()) return doc.qualifications.trim()
+  if (Array.isArray(doc.degrees_bn) && doc.degrees_bn.length > 0) return doc.degrees_bn.join(', ')
+  if (Array.isArray(doc.degrees) && doc.degrees.length > 0) return doc.degrees.join(', ')
+  return ''
+}
+
+function extractFee(doc) {
+  if (!doc) return null
+  const matched = doc.matched_chamber || null
+  const primary =
+    matched ||
+    doc.primary_chamber ||
+    (Array.isArray(doc.chambers)
+      ? doc.chambers.find((c) => c?.is_primary && c?.is_active !== false) || doc.chambers[0]
+      : null)
+  const raw =
+    matched?.fee ??
+    primary?.fee ??
+    doc.fee ??
+    doc.consultation_fee ??
+    doc.fees?.consultation ??
+    doc.fees?.min ??
+    null
+  if (raw === null || raw === undefined || raw === '') return null
+  const num = Number(String(raw).replace(/[^0-9.]/g, ''))
+  if (Number.isNaN(num) || num <= 0) return null
+  return Math.round(num)
+}
+
 function extractRating(doc) {
-  const r = doc?.rating_avg ?? doc?.rating ?? doc?.average_rating ?? doc?.total_rating
+  const r = doc?.rating_avg ?? doc?.rating ?? doc?.average_rating ?? doc?.total_rating ?? doc?.ratings_avg
   if (r !== undefined && r !== null && r !== '') {
     const num = Number(r)
     if (!Number.isNaN(num) && num > 0) return num.toFixed(1)
   }
-  return '5.0'
+  return null
 }
 
 function extractReviewsCount(doc) {
@@ -96,12 +128,12 @@ function extractReviewsCount(doc) {
     (Array.isArray(doc?.reviews) ? doc.reviews.length : null)
   if (c !== undefined && c !== null && c !== '') {
     const num = Number(c)
-    if (!Number.isNaN(num) && num > 0) return num
+    if (!Number.isNaN(num) && num >= 0) return num
   }
-  return 120
+  return 0
 }
 
-function CompactDoctorCard({ doctor, className = '', viewedAtText = null, onRemove = null }) {
+function CompactDoctorCard({ doctor, className = '', viewedAtText = null, onRemove = null, badgeType = null }) {
   const navigate = useNavigate()
   const { isDoctorFavorite, toggleFavoriteDoctor } = useFavorites()
   const prefetchTimerRef = useRef(null)
@@ -113,11 +145,14 @@ function CompactDoctorCard({ doctor, className = '', viewedAtText = null, onRemo
     doctor.photo || doctor.photo_url || doctor.image || doctor.avatar || doctor.profile_image
   const imgSrc = rawPhoto ? getMediaUrl(rawPhoto, DEFAULT_DOCTOR_AVATAR) : DEFAULT_DOCTOR_AVATAR
   const displayName =
-    doctor.name || doctor.doctor_name || doctor.name_bn || 'Specialist Doctor'
+    doctor.name || doctor.doctor_name || doctor.name_bn || 'বিশেষজ্ঞ চিকিৎসক'
   const specialty = extractSpecialty(doctor)
+  const degree = extractDegree(doctor)
   const hospital = extractHospital(doctor)
+  const feeAmount = extractFee(doctor)
   const rating = extractRating(doctor)
   const reviewsCount = extractReviewsCount(doctor)
+  const hasRealReviews = Boolean(rating && reviewsCount > 0)
   const profileUrl = doctor.url || getDoctorUrl(doctor)
   const bookingUrl = doctor.booking_url || getBookingUrl(doctor)
 
@@ -188,7 +223,7 @@ function CompactDoctorCard({ doctor, className = '', viewedAtText = null, onRemo
         </button>
       )}
 
-      {/* Clean Circular Avatar (HomePage Style) */}
+      {/* Clean Circular Avatar with Verified Badge */}
       <div className="compact-doc-avatar-wrap">
         <div className="compact-doc-avatar">
           <OptimizedImage
@@ -198,6 +233,9 @@ function CompactDoctorCard({ doctor, className = '', viewedAtText = null, onRemo
             style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top center' }}
           />
         </div>
+        <span className="compact-doc-verified-dot" title="ভেরিফায়েড চিকিৎসক" aria-hidden="true">
+          <IconDiscountCheckFilled size={18} color="#00B875" />
+        </span>
       </div>
 
       {/* Info Body */}
@@ -208,6 +246,11 @@ function CompactDoctorCard({ doctor, className = '', viewedAtText = null, onRemo
         <div className="compact-doc-spec" title={specialty}>
           {specialty}
         </div>
+        {degree && (
+          <div className="compact-doc-degree" title={degree}>
+            {degree}
+          </div>
+        )}
         <div className="compact-doc-hosp" title={hospital}>
           {hospital}
         </div>
@@ -217,10 +260,24 @@ function CompactDoctorCard({ doctor, className = '', viewedAtText = null, onRemo
             <span>{viewedAtText}</span>
           </div>
         ) : (
-          <div className="compact-doc-rating">
-            <IconStarFilled size={14} color="#F59E0B" />
-            <span className="compact-doc-rating-val">{toBnNum(rating)}</span>
-            <span className="compact-doc-rating-cnt">({toBnNum(reviewsCount)})</span>
+          <div className="compact-doc-meta-row">
+            {hasRealReviews ? (
+              <span className="compact-doc-rating">
+                <IconStarFilled size={13} color="#F59E0B" />
+                <span className="compact-doc-rating-val">{toBnNum(rating)}</span>
+                <span className="compact-doc-rating-cnt">({toBnNum(reviewsCount)})</span>
+              </span>
+            ) : (
+              <span className={`compact-doc-status-pill ${badgeType === 'today' ? 'is-today' : ''}`}>
+                {badgeType === 'today' ? 'আজ বসবেন' : badgeType === 'new' ? 'নতুন যুক্ত' : 'ভেরিফায়েড'}
+              </span>
+            )}
+            {feeAmount && (
+              <>
+                <span className="compact-doc-meta-sep" aria-hidden="true">•</span>
+                <span className="compact-doc-fee">৳{toBnNum(feeAmount)}</span>
+              </>
+            )}
           </div>
         )}
       </div>

@@ -11,7 +11,7 @@ import useHospitalRelated from '../hooks/useHospitalRelated'
 import { HospitalDetailSkeleton, DoctorCardSkeleton } from '../components/common/Skeletons'
 import BreadcrumbHUD from '../components/common/BreadcrumbHUD'
 import { ReviewList, ReviewReplyModal, ReviewReportModal, ReviewFormModal } from '../components/reviews'
-import { useDeleteReview, useHospitalReviews } from '../features/reviews/useReviews'
+import { useDeleteReview, useHospitalReviews, DEFAULT_PUBLIC_REVIEW_PARAMS } from '../features/reviews/useReviews'
 import { calculateRatingSummary } from '../features/reviews/mappers'
 import { useDialog } from '../hooks/useDialog'
 import { DIALOG_MESSAGES, DIALOG_BUTTONS } from '../utils/dialogMessages'
@@ -108,6 +108,24 @@ function HospitalDetailPage() {
   const [selectedReviewForReport, setSelectedReviewForReport] = useState(null)
   const [selectedReviewForEdit, setSelectedReviewForEdit] = useState(null)
   const [isWriteReviewOpen, setIsWriteReviewOpen] = useState(false)
+  const [isMobileHeaderScrolled, setIsMobileHeaderScrolled] = useState(false)
+
+  useEffect(() => {
+    let rafId = null
+    const onScroll = () => {
+      if (rafId) return
+      rafId = requestAnimationFrame(() => {
+        rafId = null
+        setIsMobileHeaderScrolled(window.scrollY > 180)
+      })
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    onScroll()
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      if (rafId) cancelAnimationFrame(rafId)
+    }
+  }, [])
 
   const { confirm, showSuccess, showError } = useDialog()
   const deleteReviewMutation = useDeleteReview()
@@ -192,7 +210,8 @@ function HospitalDetailPage() {
   }, [hospital?.id, hospital?.public_id, id, queryClient])
 
   const hospitalDbId = hospital?.id || hospital?.public_id || id
-  const { data: reviewsData } = useHospitalReviews(hospitalDbId, {}, { enabled: Boolean(hospitalDbId) })
+  // Shares exact same Query Key as ReviewList Page 1 -> zero duplicate network request
+  const { data: reviewsData } = useHospitalReviews(hospitalDbId, DEFAULT_PUBLIC_REVIEW_PARAMS, { enabled: Boolean(hospitalDbId) })
 
   const hospitalReviewsList = useMemo(() => {
     if (!reviewsData) return Array.isArray(hospital?.reviews) ? hospital.reviews : []
@@ -200,14 +219,21 @@ function HospitalDetailPage() {
   }, [reviewsData, hospital?.reviews])
 
   const userHospitalReview = useMemo(() => {
+    if (reviewsData?.my_review) return reviewsData.my_review
     if (!user || !hospitalReviewsList.length) return null
     const uId = user.id || user.user_id
     return hospitalReviewsList.find(r => (r.user_id && String(r.user_id) === String(uId)) || (r.reviewer?.id && String(r.reviewer?.id) === String(uId))) || null
-  }, [user, hospitalReviewsList])
+  }, [reviewsData?.my_review, user, hospitalReviewsList])
 
   const ratingSummary = useMemo(() => {
+    if (reviewsData?.summary && typeof reviewsData.summary.total === 'number') {
+      return {
+        total: Number(reviewsData.summary.total) || 0,
+        average: Number(reviewsData.summary.average) || 0,
+      }
+    }
     return calculateRatingSummary(hospitalReviewsList)
-  }, [hospitalReviewsList])
+  }, [reviewsData?.summary, hospitalReviewsList])
 
   const averageRating = useMemo(() => {
     if (ratingSummary.total > 0 && ratingSummary.average > 0) {
@@ -220,14 +246,17 @@ function HospitalDetailPage() {
   }, [ratingSummary, hospital?.rating_avg])
 
   const totalReviewsCount = useMemo(() => {
-    if (ratingSummary.total > 0) {
-      return ratingSummary.total
+    if (reviewsData?.summary && typeof reviewsData.summary.total === 'number') {
+      return Number(reviewsData.summary.total) || 0
+    }
+    if (reviewsData?.meta?.total !== undefined && reviewsData?.meta?.total !== null) {
+      return Number(reviewsData.meta.total) || 0
     }
     if (hospital?.rating_count || hospital?.review_count || hospital?.reviews_count) {
       return Number(hospital.rating_count || hospital.review_count || hospital.reviews_count)
     }
-    return 0
-  }, [ratingSummary, hospital?.rating_count, hospital?.review_count, hospital?.reviews_count])
+    return ratingSummary.total || 0
+  }, [reviewsData?.summary, reviewsData?.meta?.total, ratingSummary, hospital?.rating_count, hospital?.review_count, hospital?.reviews_count])
 
   // Pure presentation data derived directly from backend contract + client-side doctor specialties fallback
   const rawDepartments = hospital?.departments || []
@@ -355,9 +384,9 @@ function HospitalDetailPage() {
       handleSetActiveTab(sectionId);
 
       const isMobile = window.innerWidth < 992;
-      // Mobile: sticky app header (~94px) + breathing room = 104px
+      // Mobile: 54px app bar + ~50px sticky tab bar + 8px breathing room = 112px
       // Desktop: fixed top header (104px) + sticky tab bar (~56px) + comfortable breathing room (15px) = 175px
-      const offset = isMobile ? 104 : 175;
+      const offset = isMobile ? 112 : 175;
       const elementPosition = element.getBoundingClientRect().top + window.pageYOffset;
       const offsetPosition = elementPosition - offset;
 
@@ -389,8 +418,8 @@ function HospitalDetailPage() {
 
         const sections = ['summary', 'department', 'facilities', 'doctors', 'gallery', 'reviews'];
         const isMobile = window.innerWidth < 992;
-        // Desktop: 104px fixed header + 56px tab bar + buffer = 175px
-        const offset = isMobile ? 115 : 175;
+        // Desktop: 104px fixed header + 56px tab bar + buffer = 175px; Mobile: 54px header + 52px tab bar + buffer = 122px
+        const offset = isMobile ? 122 : 175;
 
         let currentActive = 'summary';
 
@@ -510,32 +539,30 @@ function HospitalDetailPage() {
         schemaData={structuredSchema}
       />
       
-      {/* MOBILE APP BAR TOP HEADER (SHOWS ON MOBILE ONLY — MATCHING DOCTOR DETAIL) */}
+      {/* MOBILE APP BAR TOP HEADER (FROSTED NATIVE APP BAR — DYNAMIC SCROLL-AWARE TITLE) */}
       <div
-        className="d-block d-lg-none"
+        className="d-grid d-lg-none align-items-center px-3"
         style={{
           position: 'fixed',
           top: 0,
           left: 0,
           right: 0,
-          height: 48,
+          height: 54,
           zIndex: 1060,
-          background: '#FFFFFF',
-          borderBottom: '1px solid #E2E8F0',
-          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)',
+          gridTemplateColumns: '78px minmax(0, 1fr) 78px',
+          background: isMobileHeaderScrolled ? 'rgba(255, 255, 255, 0.94)' : '#FFFFFF',
+          backdropFilter: 'blur(12px)',
+          WebkitBackdropFilter: 'blur(12px)',
+          borderBottom: isMobileHeaderScrolled ? '1px solid #E2E8F0' : '1px solid #F1F5F9',
+          boxShadow: isMobileHeaderScrolled ? '0 4px 16px rgba(15, 23, 42, 0.06)' : 'none',
+          transition: 'background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease',
+          transform: 'translateZ(0)',
+          WebkitTransform: 'translateZ(0)',
           boxSizing: 'border-box'
         }}
       >
-        <div
-          style={{
-            height: '100%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '0 12px'
-          }}
-        >
-          {/* Back Button */}
+        {/* Left: Back Button */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start' }}>
           <button
             type="button"
             onClick={handleBack}
@@ -543,103 +570,141 @@ function HospitalDetailPage() {
             style={{
               width: 36,
               height: 36,
-              background: 'transparent',
-              border: 'none',
+              borderRadius: '50%',
+              background: '#F8FAFC',
+              border: '1px solid #E2E8F0',
               padding: 0,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               color: '#0F172A',
               cursor: 'pointer',
-              flexShrink: 0
+              flexShrink: 0,
+              transition: 'background-color 0.15s ease'
             }}
           >
-            <IconArrowLeft size={22} stroke={2.5} />
+            <IconArrowLeft size={19} stroke={2.3} />
           </button>
+        </div>
 
-          {/* Hospital Name (Center) */}
-          <div
-            style={{
-              flex: 1,
-              minWidth: 0,
-              textAlign: 'center',
-              padding: '0 8px'
-            }}
-          >
+        {/* Center: Mathematically Centered Title (Transitions to Hospital Name on Scroll) */}
+        <div style={{ minWidth: 0, textAlign: 'center', padding: '0 4px' }}>
+          {isMobileHeaderScrolled && hospital?.name ? (
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 0 }}>
+              <span
+                style={{
+                  fontSize: 14.5,
+                  fontWeight: 800,
+                  color: '#0F172A',
+                  lineHeight: 1.2,
+                  maxWidth: '100%',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                  display: 'block'
+                }}
+              >
+                {hospital.name}
+              </span>
+              {(hospital?.district?.name || hospital?.hospital_type) && (
+                <span
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 600,
+                    color: '#059669',
+                    lineHeight: 1.2,
+                    maxWidth: '100%',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                    display: 'block'
+                  }}
+                >
+                  {hospital?.district?.name || hospital?.hospital_type}
+                </span>
+              )}
+            </div>
+          ) : (
             <h2
               style={{
-                fontSize: 16,
-                fontWeight: 900,
+                fontSize: 15.5,
+                fontWeight: 800,
                 color: '#0F172A',
                 margin: 0,
+                lineHeight: 1.2,
+                letterSpacing: '-0.01em',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-                lineHeight: 1.2
+                whiteSpace: 'nowrap'
               }}
             >
-              {hospital?.name || 'হাসপাতাল'}
+              হাসপাতাল প্রোফাইল
             </h2>
-          </div>
+          )}
+        </div>
 
-          {/* Right Action Icons: Favorite + Share */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-            {/* Favorite */}
-            <button
-              type="button"
-              onClick={() => hospital && toggleFavoriteHospital(hospital)}
-              aria-label="পছন্দ তালিকা"
-              style={{
-                width: 36,
-                height: 36,
-                background: 'transparent',
-                border: 'none',
-                padding: 0,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: hospital && isHospitalFavorite(hospital.id) ? '#EF4444' : '#0F172A',
-                cursor: 'pointer'
-              }}
-            >
-              <IconHeart
-                size={20}
-                fill={hospital && isHospitalFavorite(hospital.id) ? '#EF4444' : 'none'}
-                color={hospital && isHospitalFavorite(hospital.id) ? '#EF4444' : '#0F172A'}
-              />
-            </button>
+        {/* Right Action Icons: Favorite + Share */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 6, flexShrink: 0 }}>
+          {/* Favorite */}
+          <button
+            type="button"
+            onClick={() => hospital && toggleFavoriteHospital(hospital)}
+            aria-label="পছন্দ তালিকা"
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: '50%',
+              background: hospital && isHospitalFavorite(hospital.id) ? '#FEF2F2' : '#F8FAFC',
+              border: hospital && isHospitalFavorite(hospital.id) ? '1px solid #FECACA' : '1px solid #E2E8F0',
+              padding: 0,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: hospital && isHospitalFavorite(hospital.id) ? '#EF4444' : '#334155',
+              cursor: 'pointer',
+              transition: 'all 0.15s ease'
+            }}
+          >
+            <IconHeart
+              size={18}
+              stroke={2}
+              fill={hospital && isHospitalFavorite(hospital.id) ? '#EF4444' : 'none'}
+              color={hospital && isHospitalFavorite(hospital.id) ? '#EF4444' : '#334155'}
+            />
+          </button>
 
-            {/* Share */}
-            <button
-              type="button"
-              onClick={() => hospital && triggerShare({
-                title: hospital.name,
-                text: (hospital.address || 'হাসপাতাল') + ' | Doctor Booklet',
-                url: window.location.href,
-                image: hospital.photo_url || hospital.banner_url || DEMO_BANNER
-              })}
-              aria-label="শেয়ার করুন"
-              style={{
-                width: 36,
-                height: 36,
-                background: 'transparent',
-                border: 'none',
-                padding: 0,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#0F172A',
-                cursor: 'pointer'
-              }}
-            >
-              <IconShare size={19} />
-            </button>
-          </div>
+          {/* Share */}
+          <button
+            type="button"
+            onClick={() => hospital && triggerShare({
+              title: hospital.name,
+              text: (hospital.address || 'হাসপাতাল') + ' | Doctor Booklet',
+              url: window.location.href,
+              image: hospital.photo_url || hospital.banner_url || DEMO_BANNER
+            })}
+            aria-label="শেয়ার করুন"
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: '50%',
+              background: '#F8FAFC',
+              border: '1px solid #E2E8F0',
+              padding: 0,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#334155',
+              cursor: 'pointer',
+              transition: 'all 0.15s ease'
+            }}
+          >
+            <IconShare size={18} stroke={2} />
+          </button>
         </div>
       </div>
       
-      {/* 1. Breadcrumbs (Desktop Only) */}
-      <div className="d-none d-lg-block" style={{ padding: '12px 0' }}>
+      {/* 1. Breadcrumbs (Desktop Only — Seamless on page background) */}
+      <div className="d-none d-lg-block" style={{ background: 'transparent', padding: '16px 0 12px' }}>
         <Container>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700 }}>
             <span style={{ color: primaryGreen, cursor: 'pointer' }} onClick={() => navigate('/')}>হোম</span>
@@ -666,23 +731,27 @@ function HospitalDetailPage() {
         </Container>
       </div>
 
-      {/* 2. Desktop Hero Banner (Desktop Only — Untouched Original Layout) */}
-      <section className="hospital-hero-banner d-none d-lg-block" style={{ position: 'relative', marginBottom: 0, overflow: 'hidden' }}>
-
-        {/* Cover Photo Container */}
-        <div
-          role="img"
-          aria-label={`${hospital?.name} — কভার ফটো`}
-          style={{
-            position: 'relative',
-            width: '100%',
-            minHeight: 380,
-            height: 'clamp(360px, 38vw, 440px)',
-            background: '#0F172A',
-            display: 'flex',
-            alignItems: 'flex-end'
-          }}
-        >
+      {/* 2. Desktop Hero Banner (Desktop Only — Clean Contained Rounded Hero) */}
+      <section className="hospital-hero-banner d-none d-lg-block" style={{ position: 'relative', marginBottom: 0 }}>
+        <Container>
+          {/* Cover Photo Container */}
+          <div
+            role="img"
+            aria-label={`${hospital?.name} — কভার ফটো`}
+            style={{
+              position: 'relative',
+              width: '100%',
+              minHeight: 380,
+              height: 'clamp(360px, 36vw, 430px)',
+              background: '#0F172A',
+              borderRadius: 18,
+              overflow: 'hidden',
+              border: '1px solid #E2E8F0',
+              boxShadow: '0 8px 28px rgba(15, 23, 42, 0.08)',
+              display: 'flex',
+              alignItems: 'flex-end'
+            }}
+          >
           {/* Background Image */}
           <img
             src={hospital?.banner_url || hospital?.photo_url || DEMO_BANNER}
@@ -747,8 +816,7 @@ function HospitalDetailPage() {
           </button>
 
           {/* Hero Bottom Content: Floating Info Card + Action Buttons Row */}
-          <div style={{ position: 'relative', zIndex: 10, width: '100%', paddingBottom: 20, paddingTop: 20 }}>
-            <Container>
+          <div style={{ position: 'relative', zIndex: 10, width: '100%', padding: '20px 24px' }}>
               <div
                 className="hero-bottom-row"
                 style={{
@@ -1103,9 +1171,9 @@ function HospitalDetailPage() {
                   </div>
 
               </div>
-            </Container>
           </div>
-        </div>
+          </div>
+        </Container>
       </section>
 
       {/* 2. Mobile Hero Banner (App Style Curved Sheet — Matching Image 2) */}
@@ -2805,7 +2873,7 @@ function HospitalDetailPage() {
           .sticky-tab-bar {
             position: -webkit-sticky !important;
             position: sticky !important;
-            top: 48px !important;
+            top: 54px !important;
             z-index: 1040 !important;
             background: #FFFFFF !important;
             border-bottom: 1px solid #E2E8F0 !important;
@@ -2851,8 +2919,8 @@ function HospitalDetailPage() {
           }
           .hospital-detail-page,
           .page-wrapper {
-            padding-top: 48px !important;
-            padding-bottom: 90px !important;
+            padding-top: 54px !important;
+            padding-bottom: 92px !important;
           }
         }
 
@@ -3170,56 +3238,75 @@ function HospitalDetailPage() {
 
       <ShareModal show={shareModalOpen} onHide={closeShareModal} shareData={shareData} />
 
-      {/* STICKY MOBILE BOTTOM BAR (HOTLINE ON LEFT, APPOINTMENT BUTTON ON RIGHT) */}
+      {/* STICKY MOBILE BOTTOM DOCK (OPTION 1 — NATIVE APP DOCK) */}
       <div className="d-block d-lg-none" style={{
         position: 'fixed',
         bottom: 0,
         left: 0,
         right: 0,
         zIndex: 1050,
-        background: '#FFFFFF',
-        borderTop: '1px solid #E2E8F0',
-        padding: '10px 16px',
-        boxShadow: '0 -6px 25px rgba(0, 0, 0, 0.12)'
+        background: 'rgba(255, 255, 255, 0.96)',
+        backdropFilter: 'blur(12px)',
+        WebkitBackdropFilter: 'blur(12px)',
+        borderTop: '1px solid rgba(226, 232, 240, 0.95)',
+        borderRadius: '18px 18px 0 0',
+        padding: '10px 16px calc(10px + env(safe-area-inset-bottom, 0px))',
+        boxShadow: '0 -8px 28px rgba(15, 23, 42, 0.08)'
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14 }}>
-          {/* Left: Hotline Number (Stylized capsule matching right button) */}
-          <div style={{ minWidth: 0, flex: '1 1 auto' }}>
-            {(() => {
-              const effectiveHotline = hospital?.hotline;
-              return effectiveHotline ? (
-                <a
-                  href={`tel:${effectiveHotline}`}
-                  style={{
-                    textDecoration: 'none',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'center',
-                    padding: '6px 12px',
-                    background: '#F8FAFC',
-                    border: '1.5px solid #E2E8F0',
-                    borderRadius: 12,
-                    minHeight: 44,
-                    boxSizing: 'border-box'
-                  }}
-                >
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+          {/* Left: Hotline Call Capsule (or Directions pill when hotline unavailable) */}
+          {(() => {
+            const effectiveHotline = hospital?.hotline;
+            return effectiveHotline ? (
+              <a
+                href={`tel:${effectiveHotline}`}
+                aria-label={`হটলাইনে কল করুন: ${effectiveHotline}`}
+                style={{
+                  textDecoration: 'none',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  padding: '0 12px',
+                  height: 46,
+                  minWidth: 0,
+                  maxWidth: '46%',
+                  background: '#ECFDF5',
+                  border: '1px solid #A7F3D0',
+                  borderRadius: 14,
+                  boxSizing: 'border-box',
+                  flexShrink: 1
+                }}
+              >
+                <span style={{
+                  width: 28,
+                  height: 28,
+                  borderRadius: '50%',
+                  background: '#FFFFFF',
+                  color: '#059669',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                  boxShadow: '0 1px 4px rgba(5, 150, 105, 0.14)'
+                }}>
+                  <IconPhone size={15} stroke={2.2} />
+                </span>
+                <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
                   <span style={{
-                    fontSize: 11,
+                    fontSize: 10.5,
                     fontWeight: 700,
                     color: '#059669',
-                    lineHeight: 1.15,
-                    marginBottom: 2,
-                    letterSpacing: '0.01em',
+                    lineHeight: 1.1,
+                    marginBottom: 1,
                     display: 'block'
                   }}>
                     হটলাইন
                   </span>
                   <span style={{
-                    fontSize: 13,
+                    fontSize: 12.5,
                     fontWeight: 800,
-                    color: '#1E293B',
+                    color: '#0F172A',
                     lineHeight: 1.15,
-                    letterSpacing: '0.01em',
                     whiteSpace: 'nowrap',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
@@ -3227,30 +3314,40 @@ function HospitalDetailPage() {
                   }}>
                     {effectiveHotline}
                   </span>
-                </a>
-              ) : (
-                <div style={{
-                  padding: '6px 12px',
-                  background: '#F8FAFC',
-                  border: '1.5px solid #E2E8F0',
-                  borderRadius: 12,
-                  minHeight: 44,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'center',
-                  boxSizing: 'border-box'
-                }}>
-                  <span style={{ fontSize: 10.5, fontWeight: 700, color: '#94A3B8', marginBottom: 2 }}>
-                    হটলাইন
-                  </span>
-                  <span style={{ fontSize: 13, fontWeight: 700, color: '#94A3B8' }}>
-                    উপলব্ধ নেই
-                  </span>
                 </div>
-              );
-            })()}
-          </div>
-          {/* Right: Appointment Button */}
+              </a>
+            ) : (
+              <a
+                href={getGoogleMapsDirectionsUrl(hospital?.latitude, hospital?.longitude, hospital?.address || hospital?.name || '', userLocation?.latitude, userLocation?.longitude)}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="দিকনির্দেশনা দেখুন"
+                style={{
+                  textDecoration: 'none',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
+                  padding: '0 14px',
+                  height: 46,
+                  background: '#F8FAFC',
+                  border: '1px solid #E2E8F0',
+                  borderRadius: 14,
+                  color: '#0F172A',
+                  fontSize: 13,
+                  fontWeight: 700,
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
+                  boxSizing: 'border-box'
+                }}
+              >
+                <IconMapPin size={17} stroke={2.2} color="#059669" />
+                <span>লোকেশন</span>
+              </a>
+            );
+          })()}
+
+          {/* Right: Primary Appointment Button */}
           <button
             type="button"
             aria-label="অ্যাপয়েন্টমেন্ট নিন"
@@ -3260,25 +3357,26 @@ function HospitalDetailPage() {
               navigate(`/doctors?hospital_id=${hId}${hName ? `&hospital_name=${encodeURIComponent(hName)}` : ''}`);
             }}
             style={{
-              flex: '0 0 auto',
-              background: primaryGreen,
-              color: 'white',
+              flex: 1,
+              height: 46,
+              background: 'linear-gradient(135deg, #00B875 0%, #059669 100%)',
+              color: '#FFFFFF',
               border: 'none',
-              borderRadius: 12,
-              padding: '11px 18px',
+              borderRadius: 14,
+              padding: '0 16px',
               fontSize: 14.5,
-              fontWeight: 900,
+              fontWeight: 800,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               gap: 8,
-              boxShadow: '0 4px 14px rgba(0, 184, 117, 0.35)',
+              boxShadow: '0 6px 18px -3px rgba(0, 184, 117, 0.42)',
               fontFamily: 'inherit',
               cursor: 'pointer',
               whiteSpace: 'nowrap'
             }}
           >
-            <IconCalendarEvent size={18} color="white" />
+            <IconCalendarEvent size={18} stroke={2.2} color="#FFFFFF" />
             <span>অ্যাপয়েন্টমেন্ট নিন</span>
           </button>
         </div>

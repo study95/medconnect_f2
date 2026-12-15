@@ -82,7 +82,7 @@ function HorizontalCarousel({ children, itemGap = 10 }) {
   }
 
   return (
-    <div className="doc-disc-carousel-wrap">
+    <div className={`doc-disc-carousel-wrap ${canLeft ? 'has-left-fade' : ''} ${canRight ? 'has-right-fade' : ''}`}>
       {canLeft && (
         <button
           type="button"
