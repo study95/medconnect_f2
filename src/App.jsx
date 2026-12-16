@@ -207,12 +207,11 @@ function PageLoader() {
   return (
     <div style={{
       position: 'fixed',
+      inset: 0,
       top: 0,
       left: 0,
       right: 0,
       bottom: 0,
-      width: '100vw',
-      height: '100vh',
       zIndex: 999999,
       background: '#FFFFFF',
       display: 'flex',
@@ -273,6 +272,7 @@ function PageLoader() {
         .svg-plus-cross {
           filter: drop-shadow(0 0 12px rgba(0, 230, 153, 0.75)) drop-shadow(0 0 20px rgba(0, 230, 153, 0.4));
           animation: crossGlowPulse 2.2s ease-in-out infinite alternate;
+          transform-box: view-box;
           transform-origin: 88px 100px;
         }
         .svg-plus-arm {

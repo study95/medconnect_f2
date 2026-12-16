@@ -1,8 +1,10 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { Container, Row, Col } from 'react-bootstrap'
 import { Link } from 'react-router-dom'
 import HeroBottomWave from '../../components/common/HeroBottomWave'
+import BreadcrumbHUD from '../../components/common/BreadcrumbHUD'
 import PublicPackagesSection from '../../components/common/PublicPackagesSection'
+import useTabSwipe from '../../hooks/useTabSwipe'
 import { 
   Building2, Users, Calendar, Clock, Tv, FileText, 
   ShieldCheck, ArrowRight, Sparkles, TrendingUp, CheckCircle2,
@@ -12,7 +14,53 @@ import {
 } from 'lucide-react'
 
 export default function HospitalInfoPage() {
+  const tabKeys = useMemo(() => ['roster', 'display', 'frontdesk', 'analytics'], [])
   const [activeTab, setActiveTab] = useState('roster')
+  const [tabAnimDir, setTabAnimDir] = useState('')
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 992 : false
+  )
+  const tabNavRef = useRef(null)
+  const tabBtnRefs = useRef({})
+
+  useEffect(() => {
+    const onResize = () => setIsMobileViewport(window.innerWidth < 992)
+    window.addEventListener('resize', onResize, { passive: true })
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
+  useEffect(() => {
+    const rafId = requestAnimationFrame(() => {
+      const container = tabNavRef.current
+      const btn = tabBtnRefs.current[activeTab]
+      if (container && btn && container.scrollWidth > container.clientWidth) {
+        const targetLeft = btn.offsetLeft - (container.clientWidth - btn.clientWidth) / 2
+        container.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' })
+      }
+    })
+    return () => cancelAnimationFrame(rafId)
+  }, [activeTab])
+
+  const handleSelectTab = useCallback((nextKey, explicitDir = '') => {
+    if (!nextKey || nextKey === activeTab) return
+    let dir = explicitDir
+    if (!dir) {
+      const currIdx = tabKeys.indexOf(activeTab)
+      const nextIdx = tabKeys.indexOf(nextKey)
+      if (currIdx !== -1 && nextIdx !== -1) {
+        dir = nextIdx > currIdx ? 'left' : 'right'
+      }
+    }
+    setTabAnimDir(dir)
+    setActiveTab(nextKey)
+  }, [activeTab, tabKeys])
+
+  const tabSwipeHandlers = useTabSwipe({
+    enabled: isMobileViewport,
+    tabs: tabKeys,
+    activeTab,
+    onChangeTab: (nextKey, dir) => handleSelectTab(nextKey, dir),
+  })
 
   // 6 Core Hospital Benefits (Short, punchy & non-repetitive)
   const hospitalServices = [
@@ -152,126 +200,173 @@ export default function HospitalInfoPage() {
   ]
 
   return (
-    <div className="hospital-info-page" style={{ background: '#F8FAFC', minHeight: '100vh', overflowX: 'hidden' }}>
+    <div className="page-wrapper hospital-info-page" style={{ background: '#F8FAFC', minHeight: '100vh', overflowX: 'hidden', fontFamily: "'Hind Siliguri', 'Inter', sans-serif" }}>
       
       {/* ── RESPONSIVE COMPACT STYLING ── */}
       <style>{`
         .hospital-hero-section {
           position: relative;
           background: linear-gradient(135deg, #009B63 0%, #059669 52%, #0D9488 100%);
-          padding: 120px 0 112px;
-          color: white;
+          padding: 0 0 92px;
+          color: #FFFFFF;
           overflow: hidden;
+          -webkit-font-smoothing: antialiased;
         }
         .hospital-hero-grid {
           position: absolute;
           inset: 0;
-          background-image: radial-gradient(rgba(255, 255, 255, 0.22) 1.25px, transparent 1.25px);
-          background-size: 28px 28px;
-          mask-image: radial-gradient(ellipse 82% 68% at 50% 35%, #000 35%, transparent 95%);
-          -webkit-mask-image: radial-gradient(ellipse 82% 68% at 50% 35%, #000 35%, transparent 95%);
+          background-image: radial-gradient(rgba(255, 255, 255, 0.17) 1.2px, transparent 1.2px);
+          background-size: 26px 26px;
+          mask-image: radial-gradient(ellipse 84% 70% at 50% 35%, #000 35%, transparent 95%);
+          -webkit-mask-image: radial-gradient(ellipse 84% 70% at 50% 35%, #000 35%, transparent 95%);
           pointer-events: none;
         }
         .hospital-hero-glow-1 {
           position: absolute;
-          top: -120px;
-          right: -80px;
-          width: 450px;
-          height: 450px;
+          top: -100px;
+          left: -70px;
+          width: 360px;
+          height: 360px;
           border-radius: 50%;
-          background: radial-gradient(circle, rgba(167, 243, 208, 0.28) 0%, transparent 70%);
-          filter: blur(45px);
+          background: radial-gradient(circle, rgba(167, 243, 208, 0.28) 0%, transparent 68%);
           pointer-events: none;
         }
+        .hospital-hero-glow-2 {
+          position: absolute;
+          bottom: -110px;
+          right: -60px;
+          width: 380px;
+          height: 380px;
+          border-radius: 50%;
+          background: radial-gradient(circle, rgba(56, 189, 248, 0.22) 0%, transparent 68%);
+          pointer-events: none;
+        }
+        .hospital-hero-content {
+          padding-top: 14px;
+          position: relative;
+          z-index: 2;
+        }
         .hospital-hero-badge {
-          background: rgba(255, 255, 255, 0.12);
-          backdrop-filter: blur(12px);
-          padding: 6px 16px;
-          border-radius: 99px;
-          font-size: 13px;
-          font-weight: 800;
-          margin-bottom: 18px;
+          background: rgba(255, 255, 255, 0.14);
+          backdrop-filter: blur(8px);
+          -webkit-backdrop-filter: blur(8px);
+          padding: 5px 14px;
+          border-radius: 999px;
+          font-size: 12.5px;
+          font-weight: 600;
+          margin-bottom: 14px;
           display: inline-flex;
           align-items: center;
-          gap: 8px;
-          border: 1px solid rgba(255, 255, 255, 0.2);
-          color: #DCFCE7;
+          gap: 7px;
+          border: 1px solid rgba(255, 255, 255, 0.26);
+          color: #ECFDF5;
         }
         .hospital-hero-title {
-          font-size: clamp(28px, 4vw, 48px);
-          font-weight: 950;
-          line-height: 1.25;
-          margin-bottom: 16px;
-          letter-spacing: -0.02em;
+          font-size: clamp(23px, 3.6vw, 42px);
+          font-weight: 700;
+          line-height: 1.28;
+          margin: 0 auto 12px;
+          max-width: 800px;
+          letter-spacing: -0.01em;
           color: #FFFFFF !important;
         }
         .hospital-hero-title-accent {
           color: #FEF08A;
-          display: inline-block;
+          display: inline;
         }
         .hospital-hero-desc {
-          font-size: clamp(14.5px, 1.6vw, 17px);
+          font-size: clamp(13.5px, 1.4vw, 16px);
           line-height: 1.65;
-          color: rgba(255, 255, 255, 0.9);
-          max-width: 680px;
-          margin: 0 auto 30px;
+          color: rgba(236, 253, 245, 0.94);
+          max-width: 640px;
+          margin: 0 auto 24px;
+          font-weight: 400;
+        }
+        .hospital-hero-actions {
+          display: flex;
+          gap: 12px;
+          justify-content: center;
+          align-items: center;
+          flex-wrap: wrap;
+          margin-bottom: 22px;
         }
         .hospital-hero-cta-btn {
-          background: #00B875;
-          color: white;
-          padding: 13px 30px;
+          background: #FFFFFF;
+          color: #047857;
+          padding: 12px 24px;
           border-radius: 12px;
-          font-weight: 800;
-          font-size: 15.5px;
+          font-weight: 700;
+          font-size: 14.5px;
           text-decoration: none;
           display: inline-flex;
           align-items: center;
+          justify-content: center;
           gap: 8px;
-          box-shadow: 0 8px 20px rgba(0, 184, 117, 0.35);
-          transition: all 0.25s ease;
-          border: 1px solid #34D399;
+          box-shadow: 0 10px 24px rgba(2, 44, 34, 0.22);
+          transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+          border: 1px solid rgba(255, 255, 255, 0.9);
         }
         .hospital-hero-cta-btn:hover {
-          background: #059669;
-          color: white;
+          background: #ECFDF5;
+          color: #065F46;
           transform: translateY(-2px);
+          box-shadow: 0 14px 28px rgba(2, 44, 34, 0.26);
         }
         .hospital-hero-secondary-btn {
-          background: rgba(255, 255, 255, 0.1);
-          color: white;
-          padding: 13px 26px;
+          background: rgba(255, 255, 255, 0.14);
+          backdrop-filter: blur(8px);
+          -webkit-backdrop-filter: blur(8px);
+          color: #FFFFFF;
+          padding: 12px 22px;
           border-radius: 12px;
-          font-weight: 800;
-          font-size: 15px;
+          font-weight: 600;
+          font-size: 14.5px;
           text-decoration: none;
           display: inline-flex;
           align-items: center;
+          justify-content: center;
           gap: 8px;
-          border: 1.5px solid rgba(255, 255, 255, 0.25);
-          transition: all 0.25s ease;
+          border: 1.5px solid rgba(255, 255, 255, 0.34);
+          transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+        }
+        .hospital-hero-secondary-btn:hover {
+          background: rgba(255, 255, 255, 0.22);
+          border-color: rgba(255, 255, 255, 0.55);
+          color: #FFFFFF;
+          transform: translateY(-2px);
         }
         .hospital-hero-trust-row {
           display: flex;
           align-items: center;
           justify-content: center;
-          gap: 16px;
-          font-size: 13px;
-          color: #A7F3D0;
-          font-weight: 600;
+          gap: 8px;
           flex-wrap: wrap;
+        }
+        .hospital-hero-trust-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 5px 12px;
+          border-radius: 999px;
+          background: rgba(255, 255, 255, 0.12);
+          border: 1px solid rgba(255, 255, 255, 0.2);
+          color: #ECFDF5;
+          font-size: 12.5px;
+          font-weight: 600;
+          line-height: 1.25;
         }
 
         /* Trust Bar */
         .hospital-trust-bar {
-          margin-top: -32px;
+          margin-top: -30px;
           position: relative;
           z-index: 10;
         }
         .hospital-trust-card {
-          background: white;
+          background: #FFFFFF;
           border-radius: 18px;
           padding: 18px 20px;
-          box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+          box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
           border: 1px solid #E2E8F0;
           display: flex;
           align-items: center;
@@ -294,15 +389,15 @@ export default function HospitalInfoPage() {
           flex-shrink: 0;
         }
         .hospital-stat-val {
-          font-size: 20px;
-          font-weight: 950;
+          font-size: 19px;
+          font-weight: 700;
           color: #0F172A;
-          line-height: 1.1;
+          line-height: 1.15;
         }
         .hospital-stat-lbl {
           font-size: 12px;
           color: #64748B;
-          font-weight: 700;
+          font-weight: 600;
         }
 
         /* Service Cards (Compact Bento) */
@@ -383,36 +478,58 @@ export default function HospitalInfoPage() {
           max-width: 100%;
         }
         .hospital-tab-btn {
-          padding: 10px 18px;
+          padding: 9px 16px;
           border-radius: 12px;
           border: none;
           background: transparent;
           color: #475569;
-          font-weight: 800;
+          font-weight: 600;
           font-size: 13.5px;
           cursor: pointer;
           display: flex;
           align-items: center;
           gap: 7px;
-          transition: all 0.2s ease;
+          transition: background-color 0.2s ease, color 0.2s ease;
           white-space: nowrap;
+          flex-shrink: 0;
         }
         .hospital-tab-btn.active {
           background: #00B875;
           color: white;
+          font-weight: 700;
           box-shadow: 0 4px 12px rgba(0, 184, 117, 0.25);
+        }
+        .hospital-tab-nav::-webkit-scrollbar {
+          display: none;
         }
         .hospital-tab-box {
           background: #F8FAFC;
           border-radius: 24px;
           border: 1px solid #E2E8F0;
           padding: clamp(20px, 3.5vw, 36px);
+          overflow: hidden;
+          -webkit-font-smoothing: antialiased;
+        }
+        @keyframes hospInfoSlideFromRight {
+          from { opacity: 0; transform: translateX(16px); }
+          to { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes hospInfoSlideFromLeft {
+          from { opacity: 0; transform: translateX(-16px); }
+          to { opacity: 1; transform: translateX(0); }
+        }
+        .hospital-tab-anim.swipe-in-left {
+          animation: hospInfoSlideFromRight 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .hospital-tab-anim.swipe-in-right {
+          animation: hospInfoSlideFromLeft 0.22s cubic-bezier(0.22, 1, 0.36, 1);
         }
         .hospital-tab-content-title {
-          font-size: clamp(19px, 2.2vw, 25px);
-          font-weight: 950;
+          font-size: clamp(19px, 2.2vw, 24px);
+          font-weight: 700;
           color: #0F172A;
           margin-bottom: 10px;
+          line-height: 1.35;
         }
         .hospital-tab-content-desc {
           color: #475569;
@@ -429,40 +546,138 @@ export default function HospitalInfoPage() {
 
         /* Steps Section */
         .hospital-steps-section {
-          padding: 55px 0 0;
+          padding: 56px 0 12px;
+          -webkit-font-smoothing: antialiased;
+        }
+        .hospital-steps-eyebrow {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 4px 12px;
+          border-radius: 999px;
+          background: #ECFDF5;
+          border: 1px solid #A7F3D0;
+          color: #047857;
+          font-size: 12px;
+          font-weight: 600;
+          margin-bottom: 10px;
+        }
+        .hospital-steps-heading {
+          font-size: clamp(20px, 2.6vw, 28px);
+          font-weight: 700;
+          color: #0F172A;
+          margin: 0 0 8px;
+          line-height: 1.3;
+        }
+        .hospital-steps-sub {
+          color: #64748B;
+          font-size: 14px;
+          line-height: 1.55;
+          max-width: 460px;
+          margin: 0 auto;
+        }
+        .hospital-steps-grid {
+          position: relative;
         }
         .hospital-step-card {
-          background: white;
+          position: relative;
+          background: #FFFFFF;
           border-radius: 18px;
-          padding: 22px 18px;
+          padding: 22px 20px;
           border: 1px solid #E2E8F0;
+          box-shadow: 0 4px 16px rgba(15, 23, 42, 0.035);
           height: 100%;
+          display: flex;
+          flex-direction: column;
+          transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .hospital-step-card:hover {
+          transform: translateY(-3px);
+          border-color: #A7F3D0;
+          box-shadow: 0 12px 26px rgba(0, 184, 117, 0.09);
+        }
+        .hospital-step-top {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          margin-bottom: 14px;
         }
         .hospital-step-num {
           width: 40px;
           height: 40px;
           border-radius: 12px;
-          background: #00B875;
-          color: white;
-          font-size: 18px;
-          font-weight: 900;
+          background: linear-gradient(135deg, #00B875 0%, #059669 100%);
+          color: #FFFFFF;
+          font-size: 17px;
+          font-weight: 700;
           display: flex;
           align-items: center;
           justify-content: center;
-          margin-bottom: 14px;
-          box-shadow: 0 4px 12px rgba(0, 184, 117, 0.25);
+          flex-shrink: 0;
+          box-shadow: 0 6px 14px rgba(0, 184, 117, 0.24);
+        }
+        .hospital-step-pill {
+          font-size: 11.5px;
+          font-weight: 600;
+          color: #047857;
+          background: #ECFDF5;
+          border: 1px solid #D1FAE5;
+          padding: 3px 10px;
+          border-radius: 999px;
+        }
+        .hospital-step-body {
+          min-width: 0;
+          flex: 1;
         }
         .hospital-step-title {
           font-size: 16px;
-          font-weight: 850;
+          font-weight: 700;
           color: #0F172A;
-          margin-bottom: 6px;
+          margin: 0 0 6px;
+          line-height: 1.35;
         }
         .hospital-step-desc {
-          font-size: 13px;
+          font-size: 13.5px;
           color: #64748B;
-          line-height: 1.5;
+          line-height: 1.55;
           margin: 0;
+        }
+        @media (max-width: 768px) {
+          .hospital-steps-heading {
+            font-size: 20px !important;
+          }
+          .hospital-steps-sub {
+            font-size: 13px !important;
+          }
+          .hospital-step-card {
+            flex-direction: row !important;
+            align-items: flex-start !important;
+            gap: 14px !important;
+            padding: 16px !important;
+            border-radius: 16px !important;
+          }
+          .hospital-step-top {
+            margin-bottom: 0 !important;
+          }
+          .hospital-step-pill {
+            display: none !important;
+          }
+          .hospital-step-num {
+            width: 38px !important;
+            height: 38px !important;
+            border-radius: 11px !important;
+            font-size: 16px !important;
+            margin-top: 1px;
+          }
+          .hospital-step-title {
+            font-size: 15px !important;
+            margin-bottom: 4px !important;
+          }
+          .hospital-step-desc {
+            font-size: 12.8px !important;
+            line-height: 1.5 !important;
+          }
         }
 
         /* Security Section (Soft Mint Clean Card) */
@@ -549,44 +764,73 @@ export default function HospitalInfoPage() {
         /* ── RESPONSIVE MOBILE TWEAKS (max-width: 768px) ── */
         @media (max-width: 768px) {
           .hospital-hero-section {
-            padding: 95px 0 45px !important;
+            padding: 20px 0 64px !important;
+          }
+          .hospital-hero-content {
+            padding-top: 0 !important;
+          }
+          .hospital-hero-badge {
+            font-size: 11.5px !important;
+            padding: 4px 12px !important;
+            margin-bottom: 10px !important;
           }
           .hospital-hero-title {
-            font-size: 25px !important;
+            font-size: 22px !important;
+            line-height: 1.32 !important;
+            margin-bottom: 10px !important;
           }
           .hospital-hero-desc {
             font-size: 13px !important;
-            margin-bottom: 20px !important;
+            line-height: 1.58 !important;
+            margin-bottom: 18px !important;
           }
-          .hospital-hero-cta-btn {
-            width: 100% !important;
-            justify-content: center !important;
+          .hospital-hero-actions {
+            flex-direction: column !important;
+            gap: 9px !important;
+            margin-bottom: 16px !important;
           }
+          .hospital-hero-cta-btn,
           .hospital-hero-secondary-btn {
             width: 100% !important;
+            padding: 11px 16px !important;
+            font-size: 13.5px !important;
             justify-content: center !important;
           }
           .hospital-hero-trust-row {
-            flex-direction: column !important;
             gap: 6px !important;
-            font-size: 11.5px !important;
+          }
+          .hospital-hero-trust-pill {
+            font-size: 11.2px !important;
+            padding: 4px 10px !important;
+          }
+          .hospital-trust-bar {
+            margin-top: -24px !important;
           }
           .hospital-trust-card {
             display: grid !important;
             grid-template-columns: repeat(2, 1fr) !important;
             gap: 8px !important;
             padding: 10px !important;
+            border-radius: 16px !important;
           }
           .hospital-stat-item {
-            padding: 8px !important;
+            padding: 10px 8px !important;
             background: #F8FAFC !important;
-            border-radius: 10px !important;
+            border: 1px solid #F1F5F9 !important;
+            border-radius: 12px !important;
+            gap: 8px !important;
+          }
+          .hospital-stat-icon-wrap {
+            width: 34px !important;
+            height: 34px !important;
+            border-radius: 9px !important;
           }
           .hospital-stat-val {
-            font-size: 16px !important;
+            font-size: 15.5px !important;
           }
           .hospital-stat-lbl {
             font-size: 10.5px !important;
+            line-height: 1.25 !important;
           }
           .hospital-services-section {
             padding: 30px 0 !important;
@@ -603,7 +847,13 @@ export default function HospitalInfoPage() {
             scrollbar-width: none !important;
           }
           .hospital-tab-box {
-            padding: 16px 12px !important;
+            padding: 20px 16px !important;
+            border-radius: 18px !important;
+          }
+          .hospital-tab-cta {
+            width: 100% !important;
+            justify-content: center !important;
+            padding: 11px 18px !important;
           }
           .hospital-steps-section {
             padding: 30px 0 0 !important;
@@ -633,25 +883,35 @@ export default function HospitalInfoPage() {
       <section className="hospital-hero-section">
         <div className="hospital-hero-grid" />
         <div className="hospital-hero-glow-1" />
+        <div className="hospital-hero-glow-2" />
 
-        <Container style={{ position: 'relative', zIndex: 2 }}>
+        <BreadcrumbHUD
+          variant="light"
+          links={[
+            { label: 'হোম', href: '/' },
+            { label: 'হাসপাতাল পার্টনার' },
+          ]}
+        />
+
+        <Container className="hospital-hero-content">
           <Row className="justify-content-center text-center">
             <Col lg={10} md={12}>
               <div className="hospital-hero-badge">
-                <Sparkles size={14} color="#34D399" />
-                <span>হাসপাতাল ও ক্লিনিকের স্মার্ট ওপিডি ইকোসিস্টেম</span>
+                <Sparkles size={14} color="#A7F3D0" />
+                <span>হাসপাতাল ও ক্লিনিকের স্মার্ট ওপিডি পোর্টাল</span>
               </div>
 
               <h1 className="hospital-hero-title">
-                হাসপাতালের ওপিডি ও কনসালট্যান্ট ম্যানেজমেন্ট <br />
+                হাসপাতালের ওপিডি ম্যানেজমেন্ট{' '}
+                <br className="d-none d-sm-inline" />
                 <span className="hospital-hero-title-accent">সম্পূর্ণ স্বয়ংক্রিয় ও পেপারলেস</span>
               </h1>
 
               <p className="hospital-hero-desc">
-                মাল্টি-ডিপার্টমেন্ট ডাক্তার রোস্টার, লাউঞ্জে স্মার্ট টিভি কিউ ডিসপ্লে, ফ্রন্টডেস্ক ক্যাশ ট্র্যাকিং এবং ডিজিটাল ব্র্যান্ডিং—সবকিছু একটি কেন্দ্রীয় পোর্টালে।
+                ডাক্তার রোস্টার, লাউঞ্জে স্মার্ট টিভি কিউ ডিসপ্লে, ফ্রন্টডেস্ক ক্যাশ ট্র্যাকিং ও ডিজিটাল প্রোফাইল—সবকিছু একটি কেন্দ্রীয় পোর্টালে।
               </p>
 
-              <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap', marginBottom: 18 }}>
+              <div className="hospital-hero-actions">
                 <Link to="/register/hospital" className="hospital-hero-cta-btn">
                   <Building2 size={17} />
                   <span>হাসপাতাল পার্টনার হোন (ফ্রি)</span>
@@ -665,9 +925,9 @@ export default function HospitalInfoPage() {
               </div>
 
               <div className="hospital-hero-trust-row">
-                <span><CheckCircle2 size={14} color="#34D399" /> কোনো হার্ডওয়্যার খরচ নেই</span>
-                <span><CheckCircle2 size={14} color="#34D399" /> মাল্টি-অপারেটর কাউন্টার</span>
-                <span><CheckCircle2 size={14} color="#34D399" /> ২৪/৭ ডেডিকেটেড ম্যানেজার সাপোর্ট</span>
+                <span className="hospital-hero-trust-pill"><CheckCircle2 size={13} color="#A7F3D0" /> কোনো হার্ডওয়্যার খরচ নেই</span>
+                <span className="hospital-hero-trust-pill"><CheckCircle2 size={13} color="#A7F3D0" /> মাল্টি-অপারেটর কাউন্টার</span>
+                <span className="hospital-hero-trust-pill"><CheckCircle2 size={13} color="#A7F3D0" /> ২৪/৭ সাপোর্ট</span>
               </div>
             </Col>
           </Row>
@@ -776,7 +1036,7 @@ export default function HospitalInfoPage() {
       <section className="hospital-tab-section">
         <Container>
           <div className="text-center mb-3">
-            <h2 style={{ fontSize: 'clamp(20px, 2.5vw, 30px)', fontWeight: 950, color: '#0F172A', marginBottom: '6px' }}>
+            <h2 style={{ fontSize: 'clamp(20px, 2.5vw, 28px)', fontWeight: 700, color: '#0F172A', marginBottom: '6px' }}>
               সিস্টেম কীভাবে কাজ করে?
             </h2>
             <p style={{ color: '#64748B', fontSize: '14px' }}>
@@ -784,35 +1044,43 @@ export default function HospitalInfoPage() {
             </p>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '28px' }}>
-            <div className="hospital-tab-nav">
-              <button 
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '24px' }} data-no-tab-swipe="true">
+            <div ref={tabNavRef} className="hospital-tab-nav">
+              <button
+                type="button"
+                ref={el => (tabBtnRefs.current['roster'] = el)}
                 className={`hospital-tab-btn ${activeTab === 'roster' ? 'active' : ''}`}
-                onClick={() => setActiveTab('roster')}
+                onClick={() => handleSelectTab('roster')}
               >
                 <Users size={15} />
                 <span>ওপিডি রোস্টার</span>
               </button>
 
-              <button 
+              <button
+                type="button"
+                ref={el => (tabBtnRefs.current['display'] = el)}
                 className={`hospital-tab-btn ${activeTab === 'display' ? 'active' : ''}`}
-                onClick={() => setActiveTab('display')}
+                onClick={() => handleSelectTab('display')}
               >
                 <Tv size={15} />
                 <span>টিভি কিউ</span>
               </button>
 
-              <button 
+              <button
+                type="button"
+                ref={el => (tabBtnRefs.current['frontdesk'] = el)}
                 className={`hospital-tab-btn ${activeTab === 'frontdesk' ? 'active' : ''}`}
-                onClick={() => setActiveTab('frontdesk')}
+                onClick={() => handleSelectTab('frontdesk')}
               >
                 <UserCheck size={15} />
                 <span>ফ্রন্টডেস্ক</span>
               </button>
 
-              <button 
+              <button
+                type="button"
+                ref={el => (tabBtnRefs.current['analytics'] = el)}
                 className={`hospital-tab-btn ${activeTab === 'analytics' ? 'active' : ''}`}
-                onClick={() => setActiveTab('analytics')}
+                onClick={() => handleSelectTab('analytics')}
               >
                 <TrendingUp size={15} />
                 <span>অ্যানালিটিক্স</span>
@@ -820,14 +1088,23 @@ export default function HospitalInfoPage() {
             </div>
           </div>
 
-          <div className="hospital-tab-box">
-            <Row className="align-items-center g-4">
+          <div className="hospital-tab-box" {...tabSwipeHandlers}>
+            <Row
+              key={activeTab}
+              className={`align-items-center g-3 g-lg-4 ${tabAnimDir ? `hospital-tab-anim swipe-in-${tabAnimDir}` : ''}`}
+            >
               <Col lg={7} md={12}>
                 <span style={{ 
+                  display: 'inline-flex',
+                  alignItems: 'center',
                   color: tabShowcases[activeTab].badgeColor, 
-                  fontSize: '12.5px', 
-                  fontWeight: 800,
-                  textTransform: 'uppercase'
+                  background: `${tabShowcases[activeTab].badgeColor}14`,
+                  border: `1px solid ${tabShowcases[activeTab].badgeColor}28`,
+                  padding: '4px 11px',
+                  borderRadius: '99px',
+                  fontSize: '12px', 
+                  fontWeight: 700,
+                  marginBottom: '10px'
                 }}>
                   {tabShowcases[activeTab].tag}
                 </span>
@@ -836,43 +1113,66 @@ export default function HospitalInfoPage() {
                   {tabShowcases[activeTab].title}
                 </h3>
 
-                <p className="hospital-tab-content-desc">
+                <p className="hospital-tab-content-desc" style={{ marginBottom: '16px' }}>
                   {tabShowcases[activeTab].desc}
                 </p>
 
-                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '22px' }}>
+                <div style={{
+                  background: '#FFFFFF',
+                  border: '1px solid #E2E8F0',
+                  borderRadius: '14px',
+                  padding: '12px 14px',
+                  marginBottom: '18px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '9px'
+                }}>
                   {tabShowcases[activeTab].tags.map((tag, idx) => (
-                    <span key={idx} style={{ 
-                      background: 'white', 
-                      border: '1px solid #E2E8F0', 
-                      borderRadius: '99px', 
-                      padding: '5px 12px', 
-                      fontSize: '12.5px', 
-                      fontWeight: 700, 
-                      color: '#334155',
-                      display: 'inline-flex',
+                    <div key={idx} style={{
+                      display: 'flex',
                       alignItems: 'center',
-                      gap: '5px'
+                      gap: '10px',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      color: '#334155',
+                      lineHeight: 1.4
                     }}>
-                      <Check size={13} color={tabShowcases[activeTab].badgeColor} strokeWidth={3} />
-                      {tag}
-                    </span>
+                      <span style={{
+                        width: '20px',
+                        height: '20px',
+                        borderRadius: '50%',
+                        background: `${tabShowcases[activeTab].badgeColor}18`,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0
+                      }}>
+                        <Check size={12} color={tabShowcases[activeTab].badgeColor} strokeWidth={2.8} />
+                      </span>
+                      <span>{tag}</span>
+                    </div>
                   ))}
                 </div>
 
                 <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                  <Link to="/register/hospital" style={{ 
-                    background: tabShowcases[activeTab].badgeColor,
-                    color: 'white',
-                    padding: '10px 22px',
-                    borderRadius: '10px',
-                    fontWeight: 800,
-                    fontSize: '14px',
-                    textDecoration: 'none',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px'
-                  }}>
+                  <Link
+                    to="/register/hospital"
+                    className="hospital-tab-cta"
+                    style={{ 
+                      background: tabShowcases[activeTab].badgeColor,
+                      color: 'white',
+                      padding: '10px 22px',
+                      borderRadius: '11px',
+                      fontWeight: 700,
+                      fontSize: '14px',
+                      textDecoration: 'none',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '6px',
+                      boxShadow: `0 6px 16px ${tabShowcases[activeTab].badgeColor}33`
+                    }}
+                  >
                     <span>যুক্ত হোন (ফ্রি)</span>
                     <ArrowRight size={15} />
                   </Link>
@@ -880,21 +1180,46 @@ export default function HospitalInfoPage() {
               </Col>
 
               <Col lg={5} md={12}>
-                <div className="hospital-mockup-card" style={{ background: tabShowcases[activeTab].mockupBg }}>
-                  <div style={{ fontSize: '11.5px', color: '#A7F3D0', fontWeight: 800, marginBottom: '4px' }}>
+                <div className="hospital-mockup-card" style={{ background: tabShowcases[activeTab].mockupBg, textAlign: 'center' }}>
+                  <div style={{ fontSize: '12px', color: '#A7F3D0', fontWeight: 600, marginBottom: '4px' }}>
                     {tabShowcases[activeTab].mockupTitle}
                   </div>
-                  <div style={{ fontSize: '15px', fontWeight: 900, marginBottom: '12px' }}>
+                  <div style={{ fontSize: '14.5px', fontWeight: 700, marginBottom: '14px', color: '#FFFFFF', lineHeight: 1.4 }}>
                     {tabShowcases[activeTab].mockupSub}
                   </div>
-                  <div style={{ background: 'rgba(0,0,0,0.25)', borderRadius: '12px', padding: '14px', textAlign: 'center' }}>
-                    <div style={{ fontSize: '20px', fontWeight: 950, color: '#38BDF8' }}>
+                  <div style={{ background: 'rgba(0,0,0,0.24)', borderRadius: '12px', padding: '14px 12px', textAlign: 'center' }}>
+                    <div style={{ fontSize: '19px', fontWeight: 700, color: '#38BDF8' }}>
                       {tabShowcases[activeTab].mockupValue}
                     </div>
                   </div>
                 </div>
               </Col>
             </Row>
+          </div>
+
+          {/* Mobile Swipe Indicator Dots */}
+          <div className="d-flex d-lg-none justify-content-center align-items-center gap-2 mt-3" data-no-tab-swipe="true">
+            {tabKeys.map((key) => {
+              const isActive = activeTab === key
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-label={key}
+                  onClick={() => handleSelectTab(key)}
+                  style={{
+                    width: isActive ? 22 : 7,
+                    height: 7,
+                    borderRadius: 99,
+                    border: 'none',
+                    padding: 0,
+                    background: isActive ? '#00B875' : '#CBD5E1',
+                    transition: 'width 0.22s ease, background-color 0.22s ease',
+                    cursor: 'pointer'
+                  }}
+                />
+              )
+            })}
           </div>
         </Container>
       </section>
@@ -903,19 +1228,30 @@ export default function HospitalInfoPage() {
       <section className="hospital-steps-section">
         <Container>
           <div className="text-center mb-4">
-            <h2 style={{ fontSize: 'clamp(22px, 2.8vw, 30px)', fontWeight: 950, color: '#0F172A', marginBottom: '6px' }}>
+            <span className="hospital-steps-eyebrow">
+              <Sparkles size={13} color="#059669" />
+              <span>সহজ অনবোর্ডিং</span>
+            </span>
+            <h2 className="hospital-steps-heading">
               সহজ ৩টি ধাপে শুরু করুন
             </h2>
-            <p style={{ color: '#64748B', fontSize: '14px' }}>খুব সহজেই হাসপাতালের আধুনিক ওপিডি ও কিউ বোর্ড চালুকরণ।</p>
+            <p className="hospital-steps-sub">
+              দ্রুত হাসপাতালের আধুনিক ওপিডি ও কিউ বোর্ড চালু করুন।
+            </p>
           </div>
 
-          <Row className="g-3">
+          <Row className="g-3 hospital-steps-grid">
             {steps.map((st, idx) => (
               <Col lg={4} md={6} sm={12} key={idx}>
                 <div className="hospital-step-card">
-                  <div className="hospital-step-num">{st.num}</div>
-                  <h3 className="hospital-step-title">{st.title}</h3>
-                  <p className="hospital-step-desc">{st.desc}</p>
+                  <div className="hospital-step-top">
+                    <div className="hospital-step-num">{st.num}</div>
+                    <span className="hospital-step-pill">ধাপ ০{st.num}</span>
+                  </div>
+                  <div className="hospital-step-body">
+                    <h3 className="hospital-step-title">{st.title}</h3>
+                    <p className="hospital-step-desc">{st.desc}</p>
+                  </div>
                 </div>
               </Col>
             ))}

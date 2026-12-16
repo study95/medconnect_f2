@@ -959,7 +959,10 @@ function DoctorsPage() {
     }
 
     if (telemedicineOnly) {
-      list = list.filter(d => Boolean(d.available_telemedicine ?? d.telemedicine ?? true))
+      list = list.filter(d => {
+        const v = d.available_telemedicine ?? d.telemedicine
+        return v === 'yes' || v === true || v === 1 || v === '1'
+      })
     }
 
     if (sortBy === 'nearest' && userLocation?.latitude && userLocation?.longitude) {
@@ -2283,11 +2286,13 @@ function DoctorsPage() {
               <span style={{ fontFamily: "'Hind Siliguri', sans-serif", whiteSpace: 'nowrap' }}>
                 {selectedDate === 'today' && !effectiveSearch
                   ? 'আজকের ডাক্তার'
-                  : top10Only && !effectiveSearch
-                    ? 'জনপ্রিয় ডাক্তার'
-                    : sortBy === 'newest' && !effectiveSearch
-                      ? 'নতুন যুক্ত ডাক্তার'
-                      : 'ডাক্তার তালিকা'}
+                  : telemedicineOnly && !effectiveSearch
+                    ? 'টেলিমেডিসিন ডাক্তার'
+                    : top10Only && !effectiveSearch
+                      ? 'জনপ্রিয় ডাক্তার'
+                      : sortBy === 'newest' && !effectiveSearch
+                        ? 'নতুন যুক্ত ডাক্তার'
+                        : 'ডাক্তার তালিকা'}
               </span>
               <span className="d-lg-none" style={{
                 fontSize: 11.5,
@@ -2935,6 +2940,80 @@ function DoctorsPage() {
                   )}
                 </div>
 
+                {/* Telemedicine / Online Video Consultation Filter (Desktop Sidebar) */}
+                <div style={{ marginBottom: 16, borderBottom: '1px solid #F1F5F9', paddingBottom: 14 }}>
+                  <span style={{ fontSize: 14, fontWeight: 800, color: '#0F172A', display: 'block', marginBottom: 8, fontFamily: "'Hind Siliguri', sans-serif" }}>
+                    অনলাইন পরামর্শ
+                  </span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={telemedicineOnly}
+                    onClick={() => setTelemedicineOnly(prev => !prev)}
+                    style={{
+                      width: '100%',
+                      padding: '10px 12px',
+                      borderRadius: 10,
+                      background: telemedicineOnly ? '#F0F9FF' : '#F8FAFC',
+                      border: telemedicineOnly ? '1.5px solid #38BDF8' : '1px solid #E2E8F0',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 10,
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                      transition: 'all 0.18s ease',
+                      fontFamily: "'Hind Siliguri', sans-serif"
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0, flex: 1 }}>
+                      <span style={{
+                        width: 32,
+                        height: 32,
+                        borderRadius: '50%',
+                        background: telemedicineOnly ? '#0284C7' : '#E0F2FE',
+                        color: telemedicineOnly ? '#FFFFFF' : '#0284C7',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                        transition: 'all 0.18s ease'
+                      }}>
+                        <IconVideo size={16} stroke={2.1} />
+                      </span>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: 13, fontWeight: 800, color: telemedicineOnly ? '#0369A1' : '#0F172A', lineHeight: 1.25 }}>
+                          টেলিমেডিসিন ডাক্তার
+                        </div>
+                        <div style={{ fontSize: 11, fontWeight: 500, color: '#64748B', marginTop: 1, lineHeight: 1.25 }}>
+                          অনলাইন ভিডিও পরামর্শ
+                        </div>
+                      </div>
+                    </div>
+                    <span style={{
+                      width: 38,
+                      height: 21,
+                      borderRadius: 999,
+                      background: telemedicineOnly ? '#0284C7' : '#CBD5E1',
+                      position: 'relative',
+                      flexShrink: 0,
+                      transition: 'background 0.18s ease'
+                    }}>
+                      <span style={{
+                        position: 'absolute',
+                        top: 2.5,
+                        left: telemedicineOnly ? 19.5 : 2.5,
+                        width: 16,
+                        height: 16,
+                        borderRadius: '50%',
+                        background: '#FFFFFF',
+                        boxShadow: '0 1px 3px rgba(15, 23, 42, 0.25)',
+                        transition: 'left 0.18s ease'
+                      }} />
+                    </span>
+                  </button>
+                </div>
+
                 {/* Accordion 1: Department / Specialty */}
                 <div style={{ marginBottom: 14, borderBottom: '1px solid #F1F5F9', paddingBottom: 12 }}>
                   <div onClick={() => toggleAccordion('specialty')} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', padding: '4px 0' }}>
@@ -3467,6 +3546,80 @@ function DoctorsPage() {
                 })}
               </div>
             )}
+          </div>
+
+          {/* Telemedicine / Online Video Consultation Filter (Mobile Drawer) */}
+          <div style={{ marginBottom: 16, borderBottom: '1px solid #F1F5F9', paddingBottom: 14 }}>
+            <span style={{ fontSize: 14, fontWeight: 800, color: '#0F172A', display: 'block', marginBottom: 8, fontFamily: "'Hind Siliguri', sans-serif" }}>
+              অনলাইন পরামর্শ
+            </span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={telemedicineOnly}
+              onClick={() => setTelemedicineOnly(prev => !prev)}
+              style={{
+                width: '100%',
+                padding: '10px 12px',
+                borderRadius: 10,
+                background: telemedicineOnly ? '#F0F9FF' : '#F8FAFC',
+                border: telemedicineOnly ? '1.5px solid #38BDF8' : '1px solid #E2E8F0',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 10,
+                cursor: 'pointer',
+                textAlign: 'left',
+                transition: 'all 0.18s ease',
+                fontFamily: "'Hind Siliguri', sans-serif"
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
+                <span style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: '50%',
+                  background: telemedicineOnly ? '#0284C7' : '#E0F2FE',
+                  color: telemedicineOnly ? '#FFFFFF' : '#0284C7',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                  transition: 'all 0.18s ease'
+                }}>
+                  <IconVideo size={17} stroke={2.1} />
+                </span>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 13.5, fontWeight: 800, color: telemedicineOnly ? '#0369A1' : '#0F172A', lineHeight: 1.25 }}>
+                    টেলিমেডিসিন ডাক্তার
+                  </div>
+                  <div style={{ fontSize: 11.5, fontWeight: 500, color: '#64748B', marginTop: 1, lineHeight: 1.25 }}>
+                    অনলাইন ভিডিও পরামর্শ উপলব্ধ
+                  </div>
+                </div>
+              </div>
+              <span style={{
+                width: 40,
+                height: 22,
+                borderRadius: 999,
+                background: telemedicineOnly ? '#0284C7' : '#CBD5E1',
+                position: 'relative',
+                flexShrink: 0,
+                transition: 'background 0.18s ease'
+              }}>
+                <span style={{
+                  position: 'absolute',
+                  top: 3,
+                  left: telemedicineOnly ? 21 : 3,
+                  width: 16,
+                  height: 16,
+                  borderRadius: '50%',
+                  background: '#FFFFFF',
+                  boxShadow: '0 1px 3px rgba(15, 23, 42, 0.25)',
+                  transition: 'left 0.18s ease'
+                }} />
+              </span>
+            </button>
           </div>
 
           {/* Availability Date Filter (Mobile Drawer) */}

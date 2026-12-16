@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Eye, Printer, Download, ArrowLeft, Edit2 } from 'lucide-react'
+import { Eye, Printer, Download, ArrowLeft, Edit2, SlidersHorizontal, Check, X, FileText } from 'lucide-react'
 import { getPrescription } from '../../../api/adminApi'
 import { queryKeys } from '../../../lib/queryKeys'
 import PrescriptionPaper from '../../../components/common/PrescriptionPaper'
@@ -38,6 +38,8 @@ export default function PrescriptionViewPage() {
   const returnTo = searchParams.get('return_to') || '/admin/prescriptions'
   const [hideAll, setHideAll] = useState(false)
   const [mobilePreviewMode, setMobilePreviewMode] = useState('mobile') // 'mobile' | 'a4'
+  const [mobileSettingsOpen, setMobileSettingsOpen] = useState(false)
+  const [pdfLoading, setPdfLoading] = useState(false)
   const paperRef = useRef(null)
 
   const { data: prescription = null, isLoading: loading } = useQuery({
@@ -75,8 +77,9 @@ export default function PrescriptionViewPage() {
     }
 
     try {
-      const paperElement = paperRef.current
-      const htmlContent = paperElement.outerHTML
+      const paperClone = paperRef.current.cloneNode(true)
+      paperClone.classList.add('rx-force-a4')
+      const htmlContent = paperClone.outerHTML
 
       let stylesHtml = ''
       document.querySelectorAll('link[rel="stylesheet"], style').forEach((node) => {
@@ -263,7 +266,8 @@ export default function PrescriptionViewPage() {
   }, [loading, prescription]);
 
   const handleOpenPDF = async () => {
-    if (!paperRef.current) return;
+    if (!paperRef.current || pdfLoading) return;
+    setPdfLoading(true);
     
     // Standard A4 Dimensions at 96 DPI for perfect mapping
     const A4_WIDTH_PX = 794;
@@ -287,18 +291,16 @@ export default function PrescriptionViewPage() {
       }
 
       // Pre-fetch signature image to Base64 to prevent CORS issues with html2canvas
+      let signatureBase64 = null;
       if (prescription.doctor_signature && !prescription.doctor_signature.startsWith('data:image')) {
         try {
           const imgRes = await fetch(prescription.doctor_signature);
           const blob = await imgRes.blob();
-          const base64 = await new Promise((resolve) => {
+          signatureBase64 = await new Promise((resolve) => {
             const reader = new FileReader();
             reader.onloadend = () => resolve(reader.result);
             reader.readAsDataURL(blob);
           });
-          setPrescription({ ...prescription, doctor_signature: base64 });
-          // Wait for React to re-render the DOM with the base64 image
-          await new Promise(resolve => setTimeout(resolve, 300));
         } catch (e) {
           console.warn('Failed to pre-fetch signature for PDF', e);
         }
@@ -331,6 +333,13 @@ export default function PrescriptionViewPage() {
              clonedPaper.style.border = 'none';
              clonedPaper.style.zoom = '1';
              clonedPaper.style.transform = 'none';
+             if (signatureBase64 && prescription.doctor_signature) {
+               clonedPaper.querySelectorAll('img').forEach((img) => {
+                 if (img.src === prescription.doctor_signature || img.getAttribute('src') === prescription.doctor_signature) {
+                   img.src = signatureBase64;
+                 }
+               });
+             }
           }
           const style = clonedDoc.createElement('style');
           style.innerHTML = `
@@ -371,6 +380,8 @@ export default function PrescriptionViewPage() {
     } catch (err) {
       console.error('PDF Error:', err);
       if (newTab) newTab.close();
+    } finally {
+      setPdfLoading(false);
     }
   };
 
@@ -384,9 +395,134 @@ export default function PrescriptionViewPage() {
   if (!prescription) return <div className="admin-empty">Prescription not found</div>
 
   const rx = prescription
+  const isFinalized = rx?.status === 'finalized' || rx?.status === 'locked'
+  const rawPatientName = rx?.patient_name && !rx.patient_name.startsWith('Reg:')
+    ? rx.patient_name
+    : (rx?.patient?.name || rx?.walk_in_name || 'Prescription')
+  const patientDisplayName = String(rawPatientName || 'Prescription').replace(/\s*\([A-Z0-9-]+\)$/i, '').trim()
+  const rxCode = rx?.public_id || (id ? String(id) : '')
+  const activeTemplateObj = DIGITAL_PRESCRIPTION_TEMPLATES.find((t) => t.id === selectedTemplate) || DIGITAL_PRESCRIPTION_TEMPLATES[3]
 
   return (
     <div className="dr-preview-page-container rxv-page" style={{ minHeight: '100vh', background: '#f1f5f9', padding: '16px 12px 80px' }}>
+      {/* Mobile-Only Slim Sticky App Top Bar */}
+      <div className="rxv-mob-appbar no-print">
+        <button
+          type="button"
+          className="rxv-mob-icon-btn"
+          onClick={() => navigate(returnTo)}
+          aria-label="Back"
+          title={returnTo.includes('serial-display') ? 'সিরিয়াল ডিসপ্লে' : 'Back'}
+        >
+          <ArrowLeft size={18} />
+        </button>
+
+        <div className="rxv-mob-appbar-center">
+          <div className="rxv-mob-appbar-title">{patientDisplayName}</div>
+          <div className="rxv-mob-appbar-meta">
+            {rxCode && <span className="rxv-mob-code">{rxCode}</span>}
+            {isFinalized ? (
+              <span className="rxv-mob-status is-finalized">🔒 Finalized</span>
+            ) : (
+              <span className="rxv-mob-status is-draft">📝 Draft</span>
+            )}
+          </div>
+        </div>
+
+        <div className="rxv-mob-appbar-right">
+          {rx?.status === 'draft' && (
+            <Link
+              to={`/admin/prescriptions/edit/${rx?.public_id || rx?.id || id}?return_to=${encodeURIComponent(returnTo)}`}
+              className="rxv-mob-icon-btn is-edit"
+              aria-label="Edit Prescription"
+              title="Edit"
+            >
+              <Edit2 size={16} />
+            </Link>
+          )}
+          <button
+            type="button"
+            className={`rxv-mob-icon-btn is-settings ${mobileSettingsOpen ? 'is-open' : ''}`}
+            onClick={() => setMobileSettingsOpen((prev) => !prev)}
+            aria-label="Print Settings"
+            title="Template & Print Options"
+          >
+            {mobileSettingsOpen ? <X size={17} /> : <SlidersHorizontal size={17} />}
+            {hideAll && !mobileSettingsOpen && <span className="rxv-mob-dot" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile-Only View Mode Bar (Mobile Readable vs Exact A4 + Active Template Chip) */}
+      <div className="rxv-mob-mode-bar no-print">
+        <div className="dr-mob-preview-toggle rxv-mob-segmented">
+          <button
+            type="button"
+            className={mobilePreviewMode === 'mobile' ? 'active' : ''}
+            onClick={() => setMobilePreviewMode('mobile')}
+          >
+            📱 Mobile View
+          </button>
+          <button
+            type="button"
+            className={mobilePreviewMode === 'a4' ? 'active' : ''}
+            onClick={() => setMobilePreviewMode('a4')}
+          >
+            📄 A4 Paper
+          </button>
+        </div>
+        <button
+          type="button"
+          className={`rxv-mob-tpl-chip ${mobileSettingsOpen ? 'active' : ''}`}
+          onClick={() => setMobileSettingsOpen((prev) => !prev)}
+        >
+          <FileText size={12} />
+          <span>{activeTemplateObj.badge}</span>
+        </button>
+      </div>
+
+      {/* Mobile-Only Collapsible Print Settings Panel */}
+      {mobileSettingsOpen && (
+        <div className="rxv-mob-settings-panel no-print">
+          <div className="rxv-mob-settings-head">
+            <span>প্রিন্ট টেমপ্লেট নির্বাচন করুন</span>
+            <button type="button" onClick={() => setMobileSettingsOpen(false)} aria-label="Close">
+              <X size={15} />
+            </button>
+          </div>
+          <div className="rxv-mob-tpl-grid">
+            {DIGITAL_PRESCRIPTION_TEMPLATES.map((t) => {
+              const isSelected = selectedTemplate === t.id
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  className={`rxv-mob-tpl-item ${isSelected ? 'active' : ''}`}
+                  onClick={() => handleSelectTemplate(t.id)}
+                >
+                  <span className="rxv-mob-tpl-name">{t.name}</span>
+                  {isSelected && <Check size={15} className="rxv-mob-tpl-check" />}
+                </button>
+              )
+            })}
+          </div>
+          <label className="rxv-mob-pad-switch">
+            <div className="rxv-mob-pad-text">
+              <span className="rxv-mob-pad-title">Hide Pad Header/Footer</span>
+              <span className="rxv-mob-pad-sub">ডাক্তারের ছাপানো প্যাডে শুধু তথ্য প্রিন্ট হবে</span>
+            </div>
+            <input
+              type="checkbox"
+              checked={hideAll}
+              onChange={(e) => setHideAll(e.target.checked)}
+            />
+            <span className={`rxv-mob-toggle-track ${hideAll ? 'on' : ''}`}>
+              <span className="rxv-mob-toggle-thumb" />
+            </span>
+          </label>
+        </div>
+      )}
+
       <div 
         className="dr-preview-standalone-card rxv-card" 
         style={{ 
@@ -401,7 +537,7 @@ export default function PrescriptionViewPage() {
           overflow: 'visible' 
         }}
       >
-        {/* Top Preview Action Bar matching Preview Modal */}
+        {/* Top Preview Action Bar matching Preview Modal (Desktop) */}
         <div 
           className="dr-modal-header no-print rxv-header" 
           style={{ 
@@ -418,7 +554,7 @@ export default function PrescriptionViewPage() {
           <div className="dr-modal-title rxv-title-row" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 16, fontWeight: 700, color: '#0f172a', flexWrap: 'wrap' }}>
             <Eye size={18} color="#2563eb" style={{ flexShrink: 0 }} />
             <span>Live Digital Prescription Preview</span>
-            {rx?.status === 'finalized' || rx?.status === 'locked' ? (
+            {isFinalized ? (
               <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 6, background: '#ecfdf5', color: '#059669', border: '1px solid #a7f3d0', fontWeight: 700 }}>
                 🔒 Finalized
               </span>
@@ -449,24 +585,6 @@ export default function PrescriptionViewPage() {
               <span>Hide Pad Header/Footer</span>
             </label>
 
-            {/* Mobile-only Readable vs Exact A4 Toggle */}
-            <div className="dr-mob-preview-toggle rxv-mode-toggle">
-              <button
-                type="button"
-                className={mobilePreviewMode === 'mobile' ? 'active' : ''}
-                onClick={() => setMobilePreviewMode('mobile')}
-              >
-                📱 Mobile View
-              </button>
-              <button
-                type="button"
-                className={mobilePreviewMode === 'a4' ? 'active' : ''}
-                onClick={() => setMobilePreviewMode('a4')}
-              >
-                📄 A4 Paper
-              </button>
-            </div>
-
             <div className="rxv-action-btns" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
               <button 
                 type="button" 
@@ -494,6 +612,7 @@ export default function PrescriptionViewPage() {
               <button 
                 type="button" 
                 onClick={handleOpenPDF}
+                disabled={pdfLoading}
                 className="rxv-btn"
                 style={{ 
                   background: '#00A88C', 
@@ -507,11 +626,12 @@ export default function PrescriptionViewPage() {
                   alignItems: 'center', 
                   justifyContent: 'center',
                   gap: 6, 
-                  cursor: 'pointer',
+                  cursor: pdfLoading ? 'wait' : 'pointer',
+                  opacity: pdfLoading ? 0.7 : 1,
                   boxShadow: '0 2px 6px rgba(0,168,140,0.25)'
                 }}
               >
-                <Download size={14} /> PDF
+                <Download size={14} /> {pdfLoading ? 'Creating...' : 'PDF'}
               </button>
 
               {rx?.status === 'draft' && (
@@ -569,41 +689,432 @@ export default function PrescriptionViewPage() {
             background: '#f8fafc', 
             padding: '24px 16px 60px', 
             display: 'flex', 
-            justifyContent: 'center',
+            flexDirection: 'column',
+            alignItems: 'center',
             overflow: 'visible',
             height: 'auto',
             maxHeight: 'none'
           }}
         >
+          {mobilePreviewMode === 'a4' && (
+            <div className="rxv-mob-a4-hint no-print">
+              📄 Exact A4 Print Layout Preview
+            </div>
+          )}
           <div className={`dr-rx-scale-stage ${mobilePreviewMode === 'a4' ? 'is-a4-zoom' : ''}`}>
             <PrescriptionPaper ref={paperRef} prescription={prescription} template={selectedTemplate} hideAll={hideAll} forceA4={mobilePreviewMode === 'a4'} />
           </div>
         </div>
       </div>
 
+      {/* Mobile-Only Fixed Bottom Action Bar */}
+      <div className="rxv-mob-bottom-bar no-print">
+        <button
+          type="button"
+          className="rxv-mob-pdf-btn"
+          onClick={handleOpenPDF}
+          disabled={pdfLoading}
+        >
+          <Download size={16} />
+          <span>{pdfLoading ? 'তৈরি হচ্ছে...' : 'PDF ডাউনলোড'}</span>
+        </button>
+        <button
+          type="button"
+          className="rxv-mob-print-btn"
+          onClick={handlePrintNow}
+        >
+          <Printer size={17} />
+          <span>Print Now</span>
+        </button>
+      </div>
+
       <style>{`
+        .rxv-mob-appbar,
+        .rxv-mob-mode-bar,
+        .rxv-mob-settings-panel,
+        .rxv-mob-a4-hint,
+        .rxv-mob-bottom-bar {
+          display: none;
+        }
+
+        @media print {
+          .rxv-mob-appbar,
+          .rxv-mob-mode-bar,
+          .rxv-mob-settings-panel,
+          .rxv-mob-a4-hint,
+          .rxv-mob-bottom-bar {
+            display: none !important;
+          }
+        }
+
         @media screen and (max-width: 640px) {
-          .rxv-page { padding: 6px 4px 32px !important; }
-          .rxv-card { border-radius: 12px !important; }
-          .rxv-header { padding: 12px !important; gap: 10px !important; }
-          .rxv-title-row { width: 100% !important; font-size: 14px !important; }
-          .rxv-controls { width: 100% !important; flex-direction: column !important; align-items: stretch !important; gap: 8px !important; }
-          .rxv-template-box { width: 100% !important; }
-          .rxv-template-box select { flex: 1 1 auto !important; min-width: 0 !important; }
-          .rxv-hide-toggle { width: 100% !important; justify-content: flex-start !important; padding: 7px 10px !important; }
-          .rxv-action-btns {
-            width: 100% !important;
-            display: grid !important;
-            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-            gap: 8px !important;
+          .rxv-page {
+            padding: 8px 8px 86px !important;
+            background: #f1f5f9 !important;
+            min-height: 100vh !important;
           }
-          .rxv-btn {
-            width: 100% !important;
-            padding: 9px 10px !important;
-            font-size: 12.5px !important;
-            white-space: nowrap !important;
+          .admin-content .rxv-page {
+            padding: 0 0 82px !important;
+            background: transparent !important;
+            min-height: auto !important;
           }
-          .rxv-paper-wrap { padding: 10px 6px 24px !important; }
+          .rxv-page .rxv-header {
+            display: none !important;
+          }
+          .rxv-page .rxv-card {
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            border-radius: 0 !important;
+          }
+          .rxv-page .rxv-paper-wrap {
+            background: transparent !important;
+            padding: 0 !important;
+          }
+
+          /* 1. Slim Sticky Mobile App Top Bar */
+          .rxv-mob-appbar {
+            display: flex !important;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 7px 9px;
+            margin-bottom: 8px;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+            position: sticky;
+            top: 4px;
+            z-index: 45;
+          }
+          .rxv-mob-icon-btn {
+            position: relative;
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+            color: #334155;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: all 0.15s ease;
+          }
+          .rxv-mob-icon-btn.is-edit {
+            background: #eff6ff;
+            border-color: #bfdbfe;
+            color: #2563eb;
+          }
+          .rxv-mob-icon-btn.is-settings {
+            background: #ecfdf5;
+            border-color: #a7f3d0;
+            color: #059669;
+          }
+          .rxv-mob-icon-btn.is-settings.is-open {
+            background: #059669;
+            border-color: #059669;
+            color: #ffffff;
+          }
+          .rxv-mob-dot {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #f59e0b;
+            border: 1.5px solid #ffffff;
+          }
+          .rxv-mob-appbar-center {
+            flex: 1 1 auto;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            padding: 0 2px;
+          }
+          .rxv-mob-appbar-title {
+            font-size: 14px;
+            font-weight: 800;
+            color: #0f172a;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100%;
+            line-height: 1.25;
+          }
+          .rxv-mob-appbar-meta {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            margin-top: 2px;
+            max-width: 100%;
+          }
+          .rxv-mob-code {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #64748b;
+            letter-spacing: 0.02em;
+          }
+          .rxv-mob-status {
+            font-size: 10px;
+            font-weight: 800;
+            padding: 1px 6px;
+            border-radius: 999px;
+            line-height: 1.4;
+          }
+          .rxv-mob-status.is-finalized {
+            background: #ecfdf5;
+            color: #059669;
+            border: 1px solid #a7f3d0;
+          }
+          .rxv-mob-status.is-draft {
+            background: #eff6ff;
+            color: #2563eb;
+            border: 1px solid #bfdbfe;
+          }
+          .rxv-mob-appbar-right {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+          }
+
+          /* 2. Compact View Mode Switch Strip */
+          .rxv-mob-mode-bar {
+            display: flex !important;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+          }
+          .rxv-mob-segmented {
+            flex: 1 1 auto;
+            min-width: 0;
+          }
+          .rxv-mob-tpl-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            height: 34px;
+            padding: 0 10px;
+            border-radius: 9px;
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            color: #334155;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+            flex-shrink: 0;
+            cursor: pointer;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+          }
+          .rxv-mob-tpl-chip.active {
+            background: #ecfdf5;
+            border-color: #6ee7b7;
+            color: #047857;
+          }
+
+          /* 3. Collapsible Print Settings Panel */
+          .rxv-mob-settings-panel {
+            display: flex !important;
+            flex-direction: column;
+            gap: 10px;
+            background: #ffffff;
+            border: 1.5px solid #dbeafe;
+            border-radius: 14px;
+            padding: 12px;
+            margin-bottom: 10px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+          }
+          .rxv-mob-settings-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            font-weight: 800;
+            color: #0f172a;
+          }
+          .rxv-mob-settings-head button {
+            width: 26px;
+            height: 26px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+            color: #64748b;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+          }
+          .rxv-mob-tpl-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+          }
+          .rxv-mob-tpl-item {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 9px 11px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+            color: #334155;
+            font-size: 12px;
+            font-weight: 600;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.14s ease;
+          }
+          .rxv-mob-tpl-item.active {
+            background: #eff6ff;
+            border-color: #93c5fd;
+            color: #1d4ed8;
+            font-weight: 700;
+          }
+          .rxv-mob-tpl-name {
+            flex: 1 1 auto;
+            min-width: 0;
+            line-height: 1.3;
+          }
+          .rxv-mob-tpl-check {
+            flex-shrink: 0;
+            color: #2563eb;
+          }
+          .rxv-mob-pad-switch {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 11px;
+            border-radius: 10px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            cursor: pointer;
+            user-select: none;
+          }
+          .rxv-mob-pad-switch input {
+            display: none;
+          }
+          .rxv-mob-pad-text {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+          }
+          .rxv-mob-pad-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: #0f172a;
+          }
+          .rxv-mob-pad-sub {
+            font-size: 10.5px;
+            font-weight: 500;
+            color: #64748b;
+          }
+          .rxv-mob-toggle-track {
+            width: 40px;
+            height: 22px;
+            border-radius: 999px;
+            background: #cbd5e1;
+            padding: 2px;
+            display: inline-flex;
+            align-items: center;
+            transition: background 0.18s ease;
+            flex-shrink: 0;
+          }
+          .rxv-mob-toggle-track.on {
+            background: #00A88C;
+          }
+          .rxv-mob-toggle-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #ffffff;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+            transition: transform 0.18s ease;
+          }
+          .rxv-mob-toggle-track.on .rxv-mob-toggle-thumb {
+            transform: translateX(18px);
+          }
+
+          /* 4. A4 Mode Hint */
+          .rxv-mob-a4-hint {
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 700;
+            color: #475569;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 999px;
+            padding: 3px 12px;
+            margin-bottom: 8px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+          }
+
+          /* 5. Fixed 1-Row Mobile Bottom Action Bar */
+          .rxv-mob-bottom-bar {
+            display: flex !important;
+            align-items: center;
+            gap: 9px;
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 900;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(8px);
+            border-top: 1px solid #e2e8f0;
+            padding: 9px 12px calc(9px + env(safe-area-inset-bottom, 0px));
+            box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.08);
+          }
+          .rxv-mob-pdf-btn {
+            flex: 0.95 1 0;
+            height: 43px;
+            border-radius: 11px;
+            border: 1.5px solid #99f6e4;
+            background: #f0fdfa;
+            color: #0f766e;
+            font-size: 13px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            cursor: pointer;
+            white-space: nowrap;
+          }
+          .rxv-mob-pdf-btn:disabled {
+            opacity: 0.65;
+            cursor: wait;
+          }
+          .rxv-mob-print-btn {
+            flex: 1.25 1 0;
+            height: 43px;
+            border-radius: 11px;
+            border: none;
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            color: #ffffff;
+            font-size: 13.5px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+            white-space: nowrap;
+          }
         }
       `}</style>
     </div>

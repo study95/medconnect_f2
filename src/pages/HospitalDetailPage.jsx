@@ -25,8 +25,10 @@ import { useTheme } from '../context/ThemeContext'
 import { useFavorites } from '../context/FavoritesContext'
 import { useAuth } from '../context/AuthContext'
 import useShare from '../hooks/useShare'
+import useTabSwipe from '../hooks/useTabSwipe'
 import { useBottomSheetGestures, animateBottomSheetClose } from '../hooks/useBottomSheetGestures'
 import ShareModal from '../components/common/ShareModal'
+import VerifiedBadge from '../components/common/VerifiedBadge'
 import useUserLocation from '../hooks/useUserLocation'
 import { calculateDistance, formatDistance, getGoogleMapsDirectionsUrl } from '../utils/geoUtils'
 import { 
@@ -34,7 +36,7 @@ import {
   IconPhone, IconWorld, IconStar, IconUsers, IconBed, 
   IconAmbulance, IconStethoscope, IconMicroscope,
   IconChevronRight, IconPhoto,
-  IconCalendarEvent, IconCheck, IconDiscountCheckFilled,
+  IconCalendarEvent, IconCheck,
   IconScissors, IconEye, IconBuildingHospital, IconSend, IconLayoutGrid, IconActivity, IconPlus, IconX, IconSearch, IconMail, IconCompass, IconBrandLinkedin, IconBrandX, IconBrandYoutube, IconBrandFacebook,
   IconNavigation, IconArrowLeft, IconArrowRight
 } from '@tabler/icons-react'
@@ -368,29 +370,108 @@ function HospitalDetailPage() {
   }
 
   const [activeTab, setActiveTab] = useState('summary')
+  const [tabAnimDir, setTabAnimDir] = useState('')
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 992 : false
+  )
   const activeTabRef = useRef('summary')
   const tabContainerRef = useRef(null)
-  const stickyTabContainerRef = useRef(null)
+  const mainContentTopRef = useRef(null)
   const isProgrammaticScroll = useRef(false)
   const scrollTimeout = useRef(null)
 
-  const handleSetActiveTab = (tab) => {
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobileViewport(window.innerWidth < 992)
+    }
+    window.addEventListener('resize', handleResize, { passive: true })
+    return () => window.removeEventListener('resize', handleResize)
+  }, [])
+
+  const visibleTabs = useMemo(() => {
+    const list = [
+      { key: 'summary', label: 'ওভারভিউ', icon: <IconLayoutGrid size={17} /> }
+    ]
+    if (departments.length > 0) {
+      list.push({ key: 'department', label: 'বিভাগ সমূহ', icon: <IconStethoscope size={17} /> })
+    }
+    if (facilities.length > 0) {
+      list.push({ key: 'facilities', label: 'সুবিধা সমূহ', icon: <IconStar size={17} /> })
+    }
+    list.push({ key: 'doctors', label: 'ডাক্তার', icon: <IconUsers size={17} /> })
+    if (photos.length > 0) {
+      list.push({ key: 'gallery', label: 'গ্যালারি', icon: <IconPhoto size={17} /> })
+    }
+    list.push({ key: 'reviews', label: 'রিভিউ', icon: <IconStar size={17} /> })
+    return list
+  }, [departments.length, facilities.length, photos.length])
+
+  const visibleTabKeys = useMemo(() => visibleTabs.map((t) => t.key), [visibleTabs])
+
+  const handleSetActiveTab = useCallback((tab) => {
     if (activeTabRef.current !== tab) {
       activeTabRef.current = tab
       setActiveTab(tab)
     }
-  }
+  }, [])
+
+  useEffect(() => {
+    if (visibleTabKeys.length > 0 && !visibleTabKeys.includes(activeTab)) {
+      handleSetActiveTab('summary')
+    }
+  }, [visibleTabKeys, activeTab, handleSetActiveTab])
+
+  const selectMobileTab = useCallback((nextKey, explicitDir = '') => {
+    if (!nextKey || !visibleTabKeys.includes(nextKey)) return
+    const currentKey = activeTabRef.current
+    if (currentKey === nextKey) return
+
+    let dir = explicitDir
+    if (!dir) {
+      const currIdx = visibleTabKeys.indexOf(currentKey)
+      const nextIdx = visibleTabKeys.indexOf(nextKey)
+      if (currIdx !== -1 && nextIdx !== -1) {
+        dir = nextIdx > currIdx ? 'left' : 'right'
+      }
+    }
+
+    setTabAnimDir(dir)
+    handleSetActiveTab(nextKey)
+
+    const anchor = mainContentTopRef.current
+    if (anchor) {
+      // Mobile: 54px app bar + ~52px sticky tab bar = 106px
+      const stickyOffset = 106
+      const targetTop = anchor.getBoundingClientRect().top + window.pageYOffset - stickyOffset
+      if (window.pageYOffset > targetTop + 8) {
+        window.scrollTo({
+          top: Math.max(0, targetTop),
+          behavior: 'smooth'
+        })
+      }
+    }
+  }, [visibleTabKeys, handleSetActiveTab])
+
+  const tabSwipeHandlers = useTabSwipe({
+    enabled: isMobileViewport,
+    tabs: visibleTabKeys,
+    activeTab,
+    onChangeTab: (nextKey, dir) => selectMobileTab(nextKey, dir),
+  })
 
   const scrollToSection = (sectionId) => {
+    if (window.innerWidth < 992) {
+      selectMobileTab(sectionId)
+      return
+    }
+
     const element = document.getElementById(sectionId);
     if (element) {
       isProgrammaticScroll.current = true;
       handleSetActiveTab(sectionId);
 
-      const isMobile = window.innerWidth < 992;
-      // Mobile: 54px app bar + ~50px sticky tab bar + 8px breathing room = 112px
       // Desktop: fixed top header (104px) + sticky tab bar (~56px) + comfortable breathing room (15px) = 175px
-      const offset = isMobile ? 112 : 175;
+      const offset = 175;
       const elementPosition = element.getBoundingClientRect().top + window.pageYOffset;
       const offsetPosition = elementPosition - offset;
 
@@ -413,17 +494,17 @@ function HospitalDetailPage() {
     let rafId = null;
 
     const handleScroll = () => {
-      if (isProgrammaticScroll.current) return;
+      // On mobile (<992px), tabs behave as independent swipeable panels; disable scroll-spy
+      if (window.innerWidth < 992 || isProgrammaticScroll.current) return;
 
       if (rafId) return;
       rafId = requestAnimationFrame(() => {
         rafId = null;
-        if (isProgrammaticScroll.current) return;
+        if (window.innerWidth < 992 || isProgrammaticScroll.current) return;
 
         const sections = ['summary', 'department', 'facilities', 'doctors', 'gallery', 'reviews'];
-        const isMobile = window.innerWidth < 992;
-        // Desktop: 104px fixed header + 56px tab bar + buffer = 175px; Mobile: 54px header + 52px tab bar + buffer = 122px
-        const offset = isMobile ? 122 : 175;
+        // Desktop: 104px fixed header + 56px tab bar + buffer = 175px
+        const offset = 175;
 
         let currentActive = 'summary';
 
@@ -448,7 +529,7 @@ function HospitalDetailPage() {
       if (rafId) cancelAnimationFrame(rafId);
       if (scrollTimeout.current) clearTimeout(scrollTimeout.current);
     };
-  }, []);
+  }, [handleSetActiveTab]);
 
   // Canonical SEO URL redirect: if navigated via legacy numeric ID or bare ULID (/hospitals/:id), update URL to canonical SEO route
   useEffect(() => {
@@ -458,7 +539,8 @@ function HospitalDetailPage() {
   }, [id, hospital?.slug, hospital?.district_slug, hospital?.upazila_slug, navigate])
 
   useEffect(() => {
-    if (!activeTab || isProgrammaticScroll.current) return;
+    if (!activeTab) return;
+    if (window.innerWidth >= 992 && isProgrammaticScroll.current) return;
     const container = tabContainerRef.current;
     if (!container) return;
 
@@ -472,7 +554,17 @@ function HospitalDetailPage() {
     const activeWidth = parentItem.offsetWidth;
     const activeLeft = parentItem.offsetLeft;
 
-    // Check if the tab is already comfortably visible within container bounds
+    if (window.innerWidth < 992) {
+      // On mobile, smoothly center the active tab pill so neighboring tabs stay visible as swipe cues
+      const centeredScrollLeft = activeLeft - (containerWidth - activeWidth) / 2;
+      container.scrollTo({
+        left: Math.max(0, centeredScrollLeft),
+        behavior: 'smooth'
+      });
+      return;
+    }
+
+    // Desktop: check if the tab is already comfortably visible within container bounds
     const isVisible = (activeLeft >= container.scrollLeft + 8) &&
                       (activeLeft + activeWidth <= container.scrollLeft + containerWidth - 8);
 
@@ -893,7 +985,7 @@ function HospitalDetailPage() {
                             {hospital?.name || 'হাসপাতাল'}
                           </h1>
                           {(hospital?.is_active || hospital?.license_number || hospital?.top_10_hospital === 'yes') && (
-                            <IconDiscountCheckFilled size={20} color="#00A88C" style={{ flexShrink: 0 }} title="যাচাইকৃত প্রতিষ্ঠান" />
+                            <VerifiedBadge size={21} title="যাচাইকৃত প্রতিষ্ঠান" />
                           )}
                         </div>
 
@@ -1274,25 +1366,6 @@ function HospitalDetailPage() {
                   style={{ width: '100%', height: '100%', objectFit: 'contain' }}
                 />
               </div>
-
-              {/* Verified Badge Icon on Logo Corner */}
-              {(hospital?.is_active || hospital?.license_number || hospital?.top_10_hospital === 'yes') && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: -4,
-                    right: -4,
-                    background: '#FFFFFF',
-                    borderRadius: '50%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    boxShadow: '0 2px 6px rgba(0,0,0,0.1)'
-                  }}
-                >
-                  <IconDiscountCheckFilled size={20} color="#00A88C" />
-                </div>
-              )}
             </div>
           </div>
 
@@ -1311,7 +1384,7 @@ function HospitalDetailPage() {
                 {hospital?.name || 'হাসপাতাল'}
               </h1>
               {(hospital?.is_active || hospital?.license_number || hospital?.top_10_hospital === 'yes') && (
-                <IconDiscountCheckFilled size={20} color="#00A88C" style={{ flexShrink: 0 }} />
+                <VerifiedBadge size={20} title="যাচাইকৃত প্রতিষ্ঠান" />
               )}
             </div>
             <p style={{ fontSize: 13, fontWeight: 700, color: '#64748B', margin: '3px 0 0 0' }}>
@@ -1708,7 +1781,7 @@ function HospitalDetailPage() {
       </section>
 
       {/* 3. Navigation Tabs */}
-      <div className="sticky-tab-bar" style={{ background: '#FFFFFF', borderBottom: `1px solid #E2E8F0` }}>
+      <div className="sticky-tab-bar" data-no-tab-swipe="true" style={{ background: '#FFFFFF', borderBottom: `1px solid #E2E8F0` }}>
         <Container>
           <Nav
             ref={tabContainerRef}
@@ -1725,14 +1798,7 @@ function HospitalDetailPage() {
               msOverflowStyle: 'none'
             }}
           >
-            {[
-              { key: 'summary',    label: 'ওভারভিউ',     icon: <IconLayoutGrid size={17} /> },
-              { key: 'department', label: 'বিভাগ সমূহ',  icon: <IconStethoscope size={17} /> },
-              { key: 'facilities', label: 'সুবিধা সমূহ', icon: <IconStar size={17} /> },
-              { key: 'doctors',    label: 'ডাক্তার',      icon: <IconUsers size={17} /> },
-              { key: 'gallery',    label: 'গ্যালারি',     icon: <IconPhoto size={17} /> },
-              { key: 'reviews',    label: 'রিভিউ',        icon: <IconStar size={17} /> }
-            ].map(tab => {
+            {visibleTabs.map(tab => {
               const isActive = activeTab === tab.key;
               return (
                 <Nav.Item key={tab.key} style={{ flex: '0 0 auto' }}>
@@ -1767,11 +1833,25 @@ function HospitalDetailPage() {
       </div>
 
       {/* 4. Main Content (LG=8 for Content, LG=4 for Sidebar) */}
-      <div style={{ background: "#F8FAFC", minHeight: "100vh", paddingTop: 32, paddingBottom: 60 }}><Container>
-        <Row className="g-5">
-          {/* Main Content Column (All Sections in White Card Design) */}
+      <div
+        ref={mainContentTopRef}
+        className="hosp-main-content-area"
+        {...tabSwipeHandlers}
+        style={{
+          background: "#F8FAFC",
+          minHeight: isMobileViewport ? "55vh" : "100vh",
+          paddingTop: isMobileViewport ? 18 : 32,
+          paddingBottom: isMobileViewport ? 36 : 60
+        }}
+      ><Container>
+        <Row className={isMobileViewport ? "g-3" : "g-5"}>
+          {/* Main Content Column (Desktop: All Sections Stacked; Mobile: Active Swipeable Tab Panel) */}
           <Col lg={8}>
-            <div className="d-flex flex-column" style={{ gap: '24px' }}>
+            <div
+              key={isMobileViewport ? `hosp-mobile-tab-${activeTab}` : 'hosp-desktop-all'}
+              className={`d-flex flex-column ${isMobileViewport && tabAnimDir ? `hosp-tab-panel-anim swipe-in-${tabAnimDir}` : ''}`}
+              style={{ gap: isMobileViewport ? '16px' : '24px' }}
+            >
               
               {/* 1. Top Key Stats Bar (Desktop Only - Doctors, Beds, Departments, Emergency) */}
               <Row className="g-3 d-none d-lg-flex">
@@ -1921,6 +2001,7 @@ function HospitalDetailPage() {
               </Row>
 
               {/* 2. About Section (Card Design) */}
+              {(!isMobileViewport || activeTab === 'summary') && (
               <div 
                 id="summary" 
                 className="scroll-section"
@@ -1965,9 +2046,10 @@ function HospitalDetailPage() {
                   </div>
                 )}
               </div>
+              )}
 
               {/* 3. Departments Section (Card Design - Render only if departments exist) */}
-              {departments.length > 0 && (
+              {departments.length > 0 && (!isMobileViewport || activeTab === 'department') && (
                 <div 
                   id="department" 
                   className="scroll-section"
@@ -2145,7 +2227,7 @@ function HospitalDetailPage() {
               )}
 
               {/* 4. Facilities Section (Card Design - Render only if facilities exist) */}
-              {facilities.length > 0 && (
+              {facilities.length > 0 && (!isMobileViewport || activeTab === 'facilities') && (
                 <div 
                   id="facilities" 
                   className="scroll-section"
@@ -2203,6 +2285,7 @@ function HospitalDetailPage() {
               )}
 
               {/* 5. Popular / Specialist Doctors Section (Card Design) */}
+              {(!isMobileViewport || activeTab === 'doctors') && (
               <div 
                 id="doctors" 
                 className="scroll-section"
@@ -2308,9 +2391,10 @@ function HospitalDetailPage() {
                   </div>
                 )}
               </div>
+              )}
 
               {/* 6. Gallery Section (Card Design - Rendered only when real photos exist) */}
-              {photos.length > 0 && (
+              {photos.length > 0 && (!isMobileViewport || activeTab === 'gallery') && (
                 <div 
                   id="gallery" 
                   className="scroll-section"
@@ -2347,6 +2431,7 @@ function HospitalDetailPage() {
               )}
 
               {/* 7. Reviews Section (Card Design) */}
+              {(!isMobileViewport || activeTab === 'reviews') && (
               <div 
                 id="reviews" 
                 className="scroll-section"
@@ -2376,14 +2461,16 @@ function HospitalDetailPage() {
                   }}
                 />
               </div>
+              )}
 
 
             </div>
           </Col>
 
-          {/* Sidebar Column */}
+          {/* Sidebar Column (Desktop: always visible; Mobile: shown on Overview tab) */}
+          {(!isMobileViewport || activeTab === 'summary') && (
           <Col lg={4}>
-            <div className="sticky-sidebar d-flex flex-column gap-3">
+            <div className={`sticky-sidebar d-flex flex-column gap-3 ${isMobileViewport && tabAnimDir ? `hosp-tab-panel-anim swipe-in-${tabAnimDir}` : ''}`}>
               
               {/* 0. Appointment CTA Card (অ্যাপয়েন্টমেন্ট নিন - Desktop Only) */}
               <div 
@@ -2733,6 +2820,7 @@ function HospitalDetailPage() {
 
             </div>
           </Col>
+          )}
         </Row>
       </Container></div>
 
@@ -3023,6 +3111,24 @@ function HospitalDetailPage() {
         @keyframes deptSlideUp {
           from { transform: translateY(100%); }
           to { transform: translateY(0); }
+        }
+
+        @keyframes hospTabSlideFromRight {
+          from { opacity: 0; transform: translateX(18px); }
+          to { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes hospTabSlideFromLeft {
+          from { opacity: 0; transform: translateX(-18px); }
+          to { opacity: 1; transform: translateX(0); }
+        }
+        .hosp-main-content-area {
+          overflow-x: clip;
+        }
+        .hosp-tab-panel-anim.swipe-in-left {
+          animation: hospTabSlideFromRight 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .hosp-tab-panel-anim.swipe-in-right {
+          animation: hospTabSlideFromLeft 0.22s cubic-bezier(0.22, 1, 0.36, 1);
         }
       ` }} />
 

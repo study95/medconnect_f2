@@ -16,6 +16,7 @@ import {
   IconInfoCircle,
   IconAlertCircle,
   IconRefresh,
+  IconLayoutGrid,
 } from '@tabler/icons-react'
 import { getPublicBillingPlans } from '../../api/subscriptionApi'
 import { useAuth } from '../../context/AuthContext'
@@ -108,7 +109,7 @@ function getWhyBuyGuidance(plan, entityType) {
   }
   if (tier === 'professional') {
     return {
-      audience: 'ব্যস্ত বিশেষজ্ঞ ডাক্তার (সবচেয়ে জনপ্রিয়)',
+      audience: 'ব্যস্ত বিশেষজ্ঞ ডাক্তারদের জন্য',
       reason: 'আনলিমিটেড ই-প্রেসক্রিপশন, টেলিমেডিসিন, লাইভ কিউ ও SMS রিমাইন্ডারের সম্পূর্ণ প্যাকেজ।',
     }
   }
@@ -129,17 +130,23 @@ function getRoleLabelBn(role) {
 
 export default function PublicPackagesSection({
   entity = 'both', // 'doctor' | 'hospital' | 'both'
-  initialEntity = 'doctor',
+  initialEntity = 'all',
   showEntityTabs = false,
+  hideHeading = false,
   sectionId = 'packages-section',
   compactHeader = false,
 }) {
   const navigate = useNavigate()
   const { user, isAuthenticated } = useAuth()
 
-  const [activeEntity, setActiveEntity] = useState(
-    entity === 'hospital' || initialEntity === 'hospital' ? 'hospital' : 'doctor'
-  )
+  const [activeEntity, setActiveEntity] = useState(() => {
+    if (entity !== 'both') return entity
+    if (initialEntity === 'doctor' || initialEntity === 'hospital' || initialEntity === 'all') {
+      return initialEntity
+    }
+    return 'all'
+  })
+  const [matrixEntity, setMatrixEntity] = useState('doctor') // used when effectiveEntity === 'all'
   const [billingCycle, setBillingCycle] = useState('monthly') // 'monthly' | 'annual'
   const [selectedPlanForPopup, setSelectedPlanForPopup] = useState(null)
 
@@ -155,15 +162,46 @@ export default function PublicPackagesSection({
     gcTime: 15 * 60 * 1000,
   })
 
-  const plans = useMemo(() => {
-    const list = data?.[effectiveEntity] || []
-    return Array.isArray(list) ? list : []
+  const planGroups = useMemo(() => {
+    const doctorList = Array.isArray(data?.doctor) ? data.doctor : []
+    const hospitalList = Array.isArray(data?.hospital) ? data.hospital : []
+
+    if (effectiveEntity === 'all') {
+      const groups = []
+      if (doctorList.length > 0) {
+        groups.push({
+          entityType: 'doctor',
+          title: 'ডাক্তার চেম্বার প্যাকেজ',
+          subtitle: 'ব্যক্তিগত চেম্বার, ই-প্রেসক্রিপশন ও লাইভ সিরিয়াল ম্যানেজমেন্টের জন্য',
+          plans: doctorList,
+        })
+      }
+      if (hospitalList.length > 0) {
+        groups.push({
+          entityType: 'hospital',
+          title: 'হাসপাতাল ও ক্লিনিক প্যাকেজ',
+          subtitle: 'একাধিক ডাক্তার সিট, স্মার্ট টিভি ডিসপ্লে ও কমপ্লিট OPD ম্যানেজমেন্টের জন্য',
+          plans: hospitalList,
+        })
+      }
+      return groups
+    }
+
+    const singleList = effectiveEntity === 'hospital' ? hospitalList : doctorList
+    if (singleList.length === 0) return []
+    return [
+      {
+        entityType: effectiveEntity,
+        title: effectiveEntity === 'hospital' ? 'হাসপাতাল ও ক্লিনিক প্যাকেজ' : 'ডাক্তার চেম্বার প্যাকেজ',
+        subtitle: '',
+        plans: singleList,
+      },
+    ]
   }, [data, effectiveEntity])
 
-  // Build unique feature rows for comparison matrix dynamically from API plans
-  const comparisonRows = useMemo(() => {
+  const buildComparisonRows = (groupPlans) => {
     const map = new Map()
-    plans.forEach((p) => {
+    groupPlans.forEach((p) => {
       ;(p.features || []).forEach((f) => {
         if (!map.has(f.feature_key)) {
           map.set(f.feature_key, {
@@ -174,28 +212,30 @@ export default function PublicPackagesSection({
       })
     })
     return Array.from(map.values())
-  }, [plans])
+  }
 
   const userRole = String(user?.role || '').toLowerCase()
-  const isMatchingRole =
-    isAuthenticated &&
-    ((effectiveEntity === 'doctor' && userRole === 'doctor') ||
-      (effectiveEntity === 'hospital' && (userRole === 'hospital' || userRole === 'hospital_admin')))
 
-  const handleSelectPlan = (plan) => {
+  const handleSelectPlan = (plan, planEntity) => {
+    const targetEntity = planEntity || (effectiveEntity === 'hospital' ? 'hospital' : 'doctor')
     const checkoutPath =
-      effectiveEntity === 'hospital'
+      targetEntity === 'hospital'
         ? `/hospital/subscription/checkout?plan=${plan.id}&cycle=${billingCycle}`
         : `/doctor/subscription/checkout?plan=${plan.id}&cycle=${billingCycle}`
 
-    if (isMatchingRole) {
+    const isRoleMatch =
+      isAuthenticated &&
+      ((targetEntity === 'doctor' && userRole === 'doctor') ||
+        (targetEntity === 'hospital' && (userRole === 'hospital' || userRole === 'hospital_admin')))
+
+    if (isRoleMatch) {
       navigate(checkoutPath)
       return
     }
 
     setSelectedPlanForPopup({
       plan,
-      entity: effectiveEntity,
+      entity: targetEntity,
       cycle: billingCycle,
       checkoutPath,
     })
@@ -257,11 +297,14 @@ export default function PublicPackagesSection({
         }
         .pub-pkg-entity-tabs {
           display: inline-flex;
-          background: #F1F5F9;
+          flex-wrap: wrap;
+          justify-content: center;
+          background: #FFFFFF;
           border: 1px solid #E2E8F0;
           border-radius: 14px;
           padding: 4px;
           gap: 4px;
+          box-shadow: 0 4px 14px -6px rgba(15, 23, 42, 0.08);
         }
         .pub-pkg-entity-tab {
           border: none;
@@ -269,7 +312,7 @@ export default function PublicPackagesSection({
           color: #475569;
           font-size: 13.5px;
           font-weight: 700;
-          padding: 8px 18px;
+          padding: 8px 16px;
           border-radius: 10px;
           display: inline-flex;
           align-items: center;
@@ -278,10 +321,210 @@ export default function PublicPackagesSection({
           transition: all 0.2s ease;
           white-space: nowrap;
         }
+        .pub-pkg-entity-tab:hover:not(.active) {
+          color: #0F172A;
+          background: #F8FAFC;
+        }
         .pub-pkg-entity-tab.active {
+          background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+          color: #FFFFFF;
+          box-shadow: 0 4px 12px rgba(5, 150, 105, 0.28);
+        }
+        .pub-pkg-group-wrap + .pub-pkg-group-wrap {
+          margin-top: 32px;
+        }
+        .pub-pkg-group-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 10px;
+          margin-bottom: 16px;
+        }
+        .pub-pkg-group-title-row {
+          display: flex;
+          align-items: center;
+          gap: 9px;
+        }
+        .pub-pkg-group-icon {
+          width: 34px;
+          height: 34px;
+          border-radius: 10px;
+          background: #ECFDF5;
+          border: 1px solid #A7F3D0;
+          color: #059669;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+        .pub-pkg-matrix-tabs {
+          display: inline-flex;
+          background: #F1F5F9;
+          border: 1px solid #E2E8F0;
+          border-radius: 10px;
+          padding: 3px;
+          gap: 3px;
+        }
+        .pub-pkg-matrix-tab {
+          border: none;
+          background: transparent;
+          color: #475569;
+          font-size: 12.5px;
+          font-weight: 700;
+          padding: 6px 13px;
+          border-radius: 7px;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          transition: all 0.16s ease;
+          white-space: nowrap;
+        }
+        .pub-pkg-matrix-tab.active {
           background: #FFFFFF;
           color: #059669;
-          box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+          box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+        }
+        .pub-pkg-mobile-scroll-hint {
+          display: none;
+        }
+        @media (max-width: 767px) {
+          .pub-pkg-section {
+            padding: 18px 0 36px !important;
+          }
+          .pub-pkg-controls {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 10px;
+            margin-bottom: 20px;
+          }
+          .pub-pkg-entity-tabs {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            padding: 4px;
+            gap: 4px;
+            border-radius: 13px;
+          }
+          .pub-pkg-entity-tab {
+            justify-content: center;
+            padding: 8px 6px;
+            font-size: 12px;
+            gap: 4px;
+            border-radius: 9px;
+          }
+          .pub-pkg-entity-tab svg {
+            width: 14px;
+            height: 14px;
+            flex-shrink: 0;
+          }
+          .pub-pkg-cycle-wrap {
+            align-self: center;
+          }
+          .pub-pkg-cycle-btn {
+            font-size: 12.5px;
+            padding: 6px 14px;
+          }
+          .pub-pkg-group-wrap + .pub-pkg-group-wrap {
+            margin-top: 26px;
+          }
+          .pub-pkg-group-header {
+            margin-bottom: 14px;
+          }
+          .pub-pkg-group-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 9px;
+          }
+          .pub-pkg-grid {
+            gap: 18px;
+          }
+          .pub-pkg-card {
+            border-radius: 18px;
+            padding: 20px 16px 16px;
+          }
+          .pub-pkg-card.is-popular,
+          .pub-pkg-card.has-badge {
+            margin-top: 6px;
+          }
+          .pub-pkg-divider {
+            margin: 13px 0;
+          }
+          .pub-pkg-feature-list {
+            gap: 8px;
+            margin-bottom: 18px;
+          }
+          .pub-pkg-feature-item {
+            font-size: 12.8px;
+          }
+          .pub-pkg-cta-btn {
+            height: 42px;
+            font-size: 13.4px;
+            border-radius: 12px;
+          }
+          .pub-pkg-table-wrap {
+            margin-top: 28px !important;
+            border-radius: 16px;
+          }
+          .pub-pkg-matrix-header {
+            padding: 14px 14px !important;
+            flex-direction: column;
+            align-items: stretch !important;
+            gap: 10px !important;
+          }
+          .pub-pkg-matrix-actions {
+            width: 100%;
+            flex-direction: column;
+            align-items: stretch !important;
+            gap: 8px !important;
+          }
+          .pub-pkg-matrix-tabs {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+          .pub-pkg-matrix-tab {
+            justify-content: center;
+            padding: 7px 10px;
+          }
+          .pub-pkg-matrix-upgrade-pill {
+            display: none !important;
+          }
+          .pub-pkg-mobile-scroll-hint {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 4px;
+            padding: 6px 12px;
+            background: #F8FAFC;
+            border-bottom: 1px solid #F1F5F9;
+            font-size: 11px;
+            font-weight: 600;
+            color: #64748B;
+          }
+          .pub-pkg-table {
+            min-width: 500px;
+          }
+          .pub-pkg-table th,
+          .pub-pkg-table td {
+            padding: 10px 10px;
+            font-size: 12px;
+          }
+          .pub-pkg-table th:first-child,
+          .pub-pkg-table td:first-child {
+            position: sticky;
+            left: 0;
+            z-index: 2;
+            min-width: 128px;
+            max-width: 145px;
+            background: #FFFFFF;
+            box-shadow: 4px 0 10px -4px rgba(15, 23, 42, 0.08);
+          }
+          .pub-pkg-table thead th:first-child {
+            background: #F8FAFC;
+            z-index: 3;
+          }
         }
         .pub-pkg-cycle-wrap {
           display: inline-flex;
@@ -321,19 +564,29 @@ export default function PublicPackagesSection({
         }
         .pub-pkg-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(265px, 1fr));
+          grid-template-columns: repeat(4, minmax(0, 1fr));
           gap: 18px;
           align-items: stretch;
+        }
+        @media (max-width: 1199px) {
+          .pub-pkg-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+        }
+        @media (max-width: 639px) {
+          .pub-pkg-grid {
+            grid-template-columns: 1fr;
+          }
         }
         .pub-pkg-card {
           position: relative;
           background: #FFFFFF;
           border: 1.5px solid #E2E8F0;
-          border-radius: 22px;
-          padding: 22px 20px 20px;
+          border-radius: 20px;
+          padding: 24px 20px 20px;
           display: flex;
           flex-direction: column;
-          box-shadow: 0 6px 20px -10px rgba(15, 23, 42, 0.08);
+          box-shadow: 0 4px 16px -8px rgba(15, 23, 42, 0.07);
           transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
         }
         .pub-pkg-card:hover {
@@ -343,8 +596,8 @@ export default function PublicPackagesSection({
         }
         .pub-pkg-card.is-popular {
           border: 2px solid #059669;
-          background: linear-gradient(180deg, #F0FDF4 0%, #FFFFFF 28%);
-          box-shadow: 0 18px 36px -12px rgba(5, 150, 105, 0.22);
+          background: linear-gradient(180deg, #F0FDF4 0%, #FFFFFF 24%);
+          box-shadow: 0 16px 34px -12px rgba(5, 150, 105, 0.2);
         }
         .pub-pkg-top-badge {
           position: absolute;
@@ -356,43 +609,35 @@ export default function PublicPackagesSection({
           padding: 4px 12px;
           border-radius: 999px;
           font-size: 11.5px;
-          font-weight: 800;
+          font-weight: 700;
           background: linear-gradient(135deg, #10B981 0%, #059669 100%);
           color: #FFFFFF;
-          box-shadow: 0 4px 12px rgba(5, 150, 105, 0.35);
+          box-shadow: 0 4px 12px rgba(5, 150, 105, 0.32);
         }
         .pub-pkg-top-badge.is-value {
           background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
-          box-shadow: 0 4px 12px rgba(217, 119, 6, 0.3);
+          box-shadow: 0 4px 12px rgba(217, 119, 6, 0.28);
         }
-        .pub-pkg-why-box {
-          background: #F8FAFC;
-          border: 1px solid #E2E8F0;
-          border-left: 3px solid #059669;
-          border-radius: 11px;
-          padding: 9px 11px;
-          margin: 12px 0 14px;
-        }
-        .pub-pkg-card.is-popular .pub-pkg-why-box {
-          background: #ECFDF5;
-          border-color: #A7F3D0;
-          border-left-color: #059669;
+        .pub-pkg-divider {
+          height: 1px;
+          background: #F1F5F9;
+          margin: 16px 0;
         }
         .pub-pkg-feature-list {
           display: flex;
           flex-direction: column;
-          gap: 9px;
-          margin: 0 0 18px;
+          gap: 10px;
+          margin: 0 0 22px;
           padding: 0;
           list-style: none;
           flex: 1;
         }
         .pub-pkg-feature-item {
           display: flex;
-          align-items: flex-start;
+          align-items: center;
           justify-content: space-between;
           gap: 8px;
-          font-size: 13px;
+          font-size: 13.2px;
           line-height: 1.35;
         }
         .pub-pkg-cta-btn {
@@ -492,38 +737,42 @@ export default function PublicPackagesSection({
 
       <div className="pub-pkg-container">
         {/* Section Heading */}
-        <div style={{ textAlign: 'center', maxWidth: 680, margin: '0 auto 22px' }}>
-          <div style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            padding: '4px 12px',
-            borderRadius: 999,
-            background: '#ECFDF5',
-            border: '1px solid #A7F3D0',
-            color: '#059669',
-            fontSize: 12,
-            fontWeight: 700,
-            marginBottom: 10,
-          }}>
-            <IconSparkles size={14} stroke={2.3} />
-            <span>স্বচ্ছ ও সাশ্রয়ী সাবস্ক্রিপশন প্ল্যান</span>
+        {!hideHeading && (
+          <div style={{ textAlign: 'center', maxWidth: 680, margin: '0 auto 22px' }}>
+            <div style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: '4px 12px',
+              borderRadius: 999,
+              background: '#ECFDF5',
+              border: '1px solid #A7F3D0',
+              color: '#059669',
+              fontSize: 12,
+              fontWeight: 700,
+              marginBottom: 10,
+            }}>
+              <IconSparkles size={14} stroke={2.3} />
+              <span>স্বচ্ছ ও সাশ্রয়ী সাবস্ক্রিপশন প্ল্যান</span>
+            </div>
+            <h2 style={{
+              fontSize: 'clamp(22px, 2.8vw, 32px)',
+              fontWeight: 900,
+              color: '#0F172A',
+              margin: '0 0 8px',
+              lineHeight: 1.28,
+            }}>
+              {effectiveEntity === 'hospital'
+                ? 'হাসপাতালের জন্য সঠিক প্যাকেজ বেছে নিন'
+                : effectiveEntity === 'doctor'
+                  ? 'ডাক্তার চেম্বারের জন্য সঠিক প্যাকেজ বেছে নিন'
+                  : 'ডাক্তার ও হাসপাতালের সকল প্যাকেজ'}
+            </h2>
+            <p style={{ fontSize: 14, color: '#64748B', fontWeight: 500, margin: 0, lineHeight: 1.55 }}>
+              প্রতিটি প্যাকেজের সুবিধা, সীমা ও কোনটি আপনার জন্য সবচেয়ে উপযোগী—সবকিছু দেখে নিশ্চিত হয়েই শুরু করুন।
+            </p>
           </div>
-          <h2 style={{
-            fontSize: 'clamp(22px, 2.8vw, 32px)',
-            fontWeight: 900,
-            color: '#0F172A',
-            margin: '0 0 8px',
-            lineHeight: 1.28,
-          }}>
-            {effectiveEntity === 'hospital'
-              ? 'হাসপাতালের জন্য সঠিক প্যাকেজ বেছে নিন'
-              : 'ডাক্তার চেম্বারের জন্য সঠিক প্যাকেজ বেছে নিন'}
-          </h2>
-          <p style={{ fontSize: 14, color: '#64748B', fontWeight: 500, margin: 0, lineHeight: 1.55 }}>
-            প্রতিটি প্যাকেজের সুবিধা, সীমা ও কোনটি আপনার জন্য সবচেয়ে উপযোগী—সবকিছু দেখে নিশ্চিত হয়েই শুরু করুন।
-          </p>
-        </div>
+        )}
 
         {/* Entity Switcher (for /packages page) + Monthly/Annual Billing Cycle Toggle */}
         <div className="pub-pkg-controls">
@@ -532,12 +781,22 @@ export default function PublicPackagesSection({
               <button
                 type="button"
                 role="tab"
+                aria-selected={activeEntity === 'all'}
+                className={`pub-pkg-entity-tab ${activeEntity === 'all' ? 'active' : ''}`}
+                onClick={() => setActiveEntity('all')}
+              >
+                <IconLayoutGrid size={16} stroke={2.2} />
+                <span>সব প্যাকেজ</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
                 aria-selected={activeEntity === 'doctor'}
                 className={`pub-pkg-entity-tab ${activeEntity === 'doctor' ? 'active' : ''}`}
                 onClick={() => setActiveEntity('doctor')}
               >
-                <IconStethoscope size={17} stroke={2.2} />
-                <span>ডাক্তার প্যাকেজ</span>
+                <IconStethoscope size={16} stroke={2.2} />
+                <span>ডাক্তার</span>
               </button>
               <button
                 type="button"
@@ -546,8 +805,8 @@ export default function PublicPackagesSection({
                 className={`pub-pkg-entity-tab ${activeEntity === 'hospital' ? 'active' : ''}`}
                 onClick={() => setActiveEntity('hospital')}
               >
-                <IconBuildingHospital size={17} stroke={2.2} />
-                <span>হাসপাতাল প্যাকেজ</span>
+                <IconBuildingHospital size={16} stroke={2.2} />
+                <span>হাসপাতাল</span>
               </button>
             </div>
           )}
@@ -624,247 +883,327 @@ export default function PublicPackagesSection({
           </div>
         )}
 
-        {/* Dynamic Plan Cards */}
-        {!isLoading && !isError && plans.length > 0 && (
+        {/* 1. ALL MAIN PACKAGE CARDS TOGETHER FIRST */}
+        {!isLoading && !isError && planGroups.length > 0 && (
           <>
-            <div className="pub-pkg-grid">
-              {plans.map((plan) => {
-                const displayPrice = isAnnual ? plan.price_annual : plan.price_monthly
-                const isFree = Number(displayPrice) <= 0
-                const guidance = getWhyBuyGuidance(plan, effectiveEntity)
-                const planTitle = plan.name_bn || plan.name
-                const subEnglish = plan.name_bn && plan.name && plan.name_bn !== plan.name ? plan.name : ''
-                const savings = Number(plan.annual_savings_amount || 0)
-
-                return (
-                  <div
-                    key={plan.id}
-                    className={`pub-pkg-card ${plan.is_most_popular ? 'is-popular' : ''}`}
-                  >
-                    {plan.is_most_popular && (
-                      <span className="pub-pkg-top-badge">
-                        <IconCrown size={13} stroke={2.4} />
-                        <span>সবচেয়ে জনপ্রিয়</span>
-                      </span>
-                    )}
-                    {!plan.is_most_popular && plan.is_best_value && (
-                      <span className="pub-pkg-top-badge is-value">
-                        সেরা শুরু
-                      </span>
-                    )}
-
-                    {/* Plan Name & Trial Pill */}
-                    <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
-                      <div>
-                        <h3 style={{ fontSize: 17.5, fontWeight: 800, color: '#0F172A', margin: 0, lineHeight: 1.25 }}>
-                          {planTitle}
+            {planGroups.map((group) => {
+              const GroupIcon = group.entityType === 'hospital' ? IconBuildingHospital : IconStethoscope
+              return (
+                <div key={group.entityType} className="pub-pkg-group-wrap">
+                  {effectiveEntity === 'all' && (
+                    <div className="pub-pkg-group-header">
+                      <div className="pub-pkg-group-title-row">
+                        <span className="pub-pkg-group-icon">
+                          <GroupIcon size={19} stroke={2.1} />
+                        </span>
+                        <h3 style={{ fontSize: 18, fontWeight: 700, color: '#0F172A', margin: 0, lineHeight: 1.25 }}>
+                          {group.title}
                         </h3>
-                        {subEnglish && (
-                          <div style={{ fontSize: 12, fontWeight: 600, color: '#64748B', marginTop: 2 }}>
-                            {subEnglish}
-                          </div>
-                        )}
-                      </div>
-                      {plan.trial_period_days > 0 && (
                         <span style={{
-                          fontSize: 11,
+                          fontSize: 12,
                           fontWeight: 700,
-                          color: '#0369A1',
-                          background: '#E0F2FE',
-                          border: '1px solid #BAE6FD',
-                          padding: '2px 8px',
+                          color: '#047857',
+                          background: '#ECFDF5',
+                          border: '1px solid #A7F3D0',
+                          padding: '2px 9px',
                           borderRadius: 999,
-                          whiteSpace: 'nowrap',
-                          flexShrink: 0,
                         }}>
-                          {toBnNum(plan.trial_period_days)} দিন ফ্রি
+                          {toBnNum(group.plans.length)}টি
                         </span>
-                      )}
-                    </div>
-
-                    {/* Price Block */}
-                    <div style={{ marginTop: 14, display: 'flex', alignItems: 'baseline', gap: 5, flexWrap: 'wrap' }}>
-                      <span style={{ fontSize: 28, fontWeight: 900, color: '#0F172A', lineHeight: 1.1 }}>
-                        {formatPriceBn(displayPrice)}
-                      </span>
-                      {!isFree && (
-                        <span style={{ fontSize: 13, fontWeight: 600, color: '#64748B' }}>
-                          / {isAnnual ? 'বছর' : 'মাস'}
-                        </span>
-                      )}
-                    </div>
-                    {isAnnual && !isFree && savings > 0 && (
-                      <div style={{ fontSize: 11.8, fontWeight: 700, color: '#059669', marginTop: 3 }}>
-                        বার্ষিক নিলে বছরে {formatPriceBn(savings)} সাশ্রয়
-                      </div>
-                    )}
-
-                    {/* Why Buy / Best For Box */}
-                    <div className="pub-pkg-why-box">
-                      <div style={{ fontSize: 11.5, fontWeight: 800, color: '#047857', marginBottom: 2 }}>
-                        কাদের জন্য: {guidance.audience}
-                      </div>
-                      <div style={{ fontSize: 12, fontWeight: 500, color: '#334155', lineHeight: 1.45 }}>
-                        {plan.description || guidance.reason}
                       </div>
                     </div>
+                  )}
 
-                    {/* Feature List */}
-                    <ul className="pub-pkg-feature-list">
-                      {(plan.features || []).map((feat) => {
-                        const quotaText = formatQuotaBadgeBn(feat)
-                        return (
-                          <li key={feat.feature_key} className="pub-pkg-feature-item">
-                            <span style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 7,
-                              color: feat.is_enabled ? '#1E293B' : '#94A3B8',
-                              fontWeight: feat.is_enabled ? 600 : 500,
-                              textDecoration: feat.is_enabled ? 'none' : 'line-through',
-                            }}>
-                              <span style={{
-                                width: 18,
-                                height: 18,
-                                borderRadius: '50%',
-                                background: feat.is_enabled ? '#DCFCE7' : '#F1F5F9',
-                                color: feat.is_enabled ? '#059669' : '#94A3B8',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                flexShrink: 0,
-                              }}>
-                                {feat.is_enabled ? <IconCheck size={11} stroke={2.8} /> : <IconX size={11} stroke={2.4} />}
-                              </span>
-                              <span>{getFeatureLabelBn(feat)}</span>
+                  <div className="pub-pkg-grid">
+                    {group.plans.map((plan) => {
+                      const displayPrice = isAnnual ? plan.price_annual : plan.price_monthly
+                      const isFree = Number(displayPrice) <= 0
+                      const guidance = getWhyBuyGuidance(plan, group.entityType)
+                      const planTitle = plan.name_bn || plan.name
+                      const savings = Number(plan.annual_savings_amount || 0)
+                      const enabledFeatures = (plan.features || []).filter((f) => f.is_enabled)
+
+                      return (
+                        <div
+                          key={`${group.entityType}-${plan.id}`}
+                          className={`pub-pkg-card ${plan.is_most_popular ? 'is-popular' : ''} ${plan.is_best_value ? 'has-badge' : ''}`}
+                        >
+                          {plan.is_most_popular && (
+                            <span className="pub-pkg-top-badge">
+                              <IconCrown size={13} stroke={2.4} />
+                              <span>জনপ্রিয়</span>
                             </span>
-                            {quotaText && (
+                          )}
+                          {!plan.is_most_popular && plan.is_best_value && (
+                            <span className="pub-pkg-top-badge is-value">
+                              সেরা শুরু
+                            </span>
+                          )}
+
+                          {/* Clean Header: Plan Name + Trial Pill */}
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                            <h3 style={{ fontSize: 18, fontWeight: 700, color: '#0F172A', margin: 0, lineHeight: 1.25 }}>
+                              {planTitle}
+                            </h3>
+                            {plan.trial_period_days > 0 && (
                               <span style={{
                                 fontSize: 11,
                                 fontWeight: 700,
-                                color: '#059669',
-                                background: '#ECFDF5',
-                                padding: '2px 7px',
+                                color: '#0369A1',
+                                background: '#E0F2FE',
+                                padding: '2px 8px',
                                 borderRadius: 999,
                                 whiteSpace: 'nowrap',
                                 flexShrink: 0,
                               }}>
-                                {quotaText}
+                                {toBnNum(plan.trial_period_days)} দিন ফ্রি
                               </span>
                             )}
-                          </li>
-                        )
-                      })}
-                    </ul>
+                          </div>
 
-                    {/* CTA Button */}
-                    <button
-                      type="button"
-                      className="pub-pkg-cta-btn"
-                      onClick={() => handleSelectPlan(plan)}
-                    >
-                      <span>{isFree ? 'ফ্রি ট্রায়াল শুরু করুন' : 'এই প্যাকেজটি বেছে নিন'}</span>
-                      <IconArrowRight size={16} stroke={2.4} />
-                    </button>
-                  </div>
-                )
-              })}
-            </div>
+                          {/* Short 1-line Audience Subtitle */}
+                          <div style={{
+                            fontSize: 12.8,
+                            color: '#64748B',
+                            fontWeight: 500,
+                            marginTop: 5,
+                            lineHeight: 1.4,
+                          }}>
+                            {guidance.audience}
+                          </div>
 
-            {/* Dynamic Feature Comparison Table */}
-            {comparisonRows.length > 0 && plans.length > 1 && (
-              <div className="pub-pkg-table-wrap">
-                <div style={{
-                  padding: '15px 18px',
-                  borderBottom: '1px solid #F1F5F9',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  flexWrap: 'wrap',
-                  gap: 8,
-                }}>
-                  <div>
-                    <div style={{ fontSize: 16, fontWeight: 800, color: '#0F172A' }}>
-                      একনজরে প্যাকেজ তুলনা
-                    </div>
-                    <div style={{ fontSize: 12.5, color: '#64748B', fontWeight: 500 }}>
-                      কোন প্যাকেজে কোন সুবিধা ও কত কোটা পাবেন তা সহজে মিলিয়ে দেখুন
-                    </div>
-                  </div>
-                  <span style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 5,
-                    fontSize: 12,
-                    fontWeight: 700,
-                    color: '#059669',
-                    background: '#ECFDF5',
-                    padding: '4px 10px',
-                    borderRadius: 999,
-                  }}>
-                    <IconShieldCheck size={15} />
-                    <span>যেকোনো সময় আপগ্রেড করা যাবে</span>
-                  </span>
-                </div>
-
-                <div className="pub-pkg-table-scroll">
-                  <table className="pub-pkg-table">
-                    <thead>
-                      <tr>
-                        <th>সুবিধা / ফিচার</th>
-                        {plans.map((p) => (
-                          <th key={`th-${p.id}`} style={{ color: p.is_most_popular ? '#059669' : '#0F172A' }}>
-                            <div>{p.name_bn || p.name}</div>
-                            <div style={{ fontSize: 12, fontWeight: 700, color: '#64748B', marginTop: 2 }}>
-                              {formatPriceBn(isAnnual ? p.price_annual : p.price_monthly)}
-                              {(isAnnual ? p.price_annual : p.price_monthly) > 0 && (isAnnual ? '/বছর' : '/মাস')}
+                          {/* Price Block */}
+                          <div style={{ marginTop: 16, display: 'flex', alignItems: 'baseline', gap: 5, flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: 30, fontWeight: 800, color: '#0F172A', lineHeight: 1.1 }}>
+                              {formatPriceBn(displayPrice)}
+                            </span>
+                            {!isFree && (
+                              <span style={{ fontSize: 13.5, fontWeight: 600, color: '#64748B' }}>
+                                / {isAnnual ? 'বছর' : 'মাস'}
+                              </span>
+                            )}
+                          </div>
+                          {isAnnual && !isFree && savings > 0 && (
+                            <div style={{ fontSize: 11.8, fontWeight: 600, color: '#059669', marginTop: 4 }}>
+                              বছরে {formatPriceBn(savings)} সাশ্রয়
                             </div>
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {comparisonRows.map((row) => (
-                        <tr key={row.key}>
-                          <td>{row.label}</td>
-                          {plans.map((p) => {
-                            const f = (p.features || []).find((item) => item.feature_key === row.key)
-                            if (!f || !f.is_enabled) {
-                              return (
-                                <td key={`${p.id}-${row.key}`} style={{ color: '#CBD5E1' }}>
-                                  —
-                                </td>
-                              )
-                            }
-                            const q = formatQuotaBadgeBn(f)
+                          )}
+
+                          <div className="pub-pkg-divider" />
+
+                          {/* Clean Feature List (Enabled features only — full comparison is in the matrix below) */}
+                          <ul className="pub-pkg-feature-list">
+                            {enabledFeatures.length > 0 ? (
+                              enabledFeatures.map((feat) => {
+                                const quotaText = formatQuotaBadgeBn(feat)
+                                return (
+                                  <li key={feat.feature_key} className="pub-pkg-feature-item">
+                                    <span style={{
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: 8,
+                                      color: '#334155',
+                                      fontWeight: 500,
+                                      minWidth: 0,
+                                    }}>
+                                      <span style={{
+                                        width: 17,
+                                        height: 17,
+                                        borderRadius: '50%',
+                                        background: '#DCFCE7',
+                                        color: '#059669',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        flexShrink: 0,
+                                      }}>
+                                        <IconCheck size={11} stroke={2.8} />
+                                      </span>
+                                      <span>{getFeatureLabelBn(feat)}</span>
+                                    </span>
+                                    {quotaText && (
+                                      <span style={{
+                                        fontSize: 12,
+                                        fontWeight: 700,
+                                        color: '#059669',
+                                        whiteSpace: 'nowrap',
+                                        flexShrink: 0,
+                                      }}>
+                                        {quotaText}
+                                      </span>
+                                    )}
+                                  </li>
+                                )
+                              })
+                            ) : (
+                              <li className="pub-pkg-feature-item" style={{ color: '#64748B' }}>
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                                  <IconCheck size={14} color="#059669" stroke={2.5} />
+                                  <span>বেসিক প্রোফাইল ও বুকিং সুবিধা</span>
+                                </span>
+                              </li>
+                            )}
+                          </ul>
+
+                          {/* Clean CTA Button */}
+                          <button
+                            type="button"
+                            className="pub-pkg-cta-btn"
+                            onClick={() => handleSelectPlan(plan, group.entityType)}
+                          >
+                            <span>{isFree ? 'ফ্রি শুরু করুন' : 'প্যাকেজ বেছে নিন'}</span>
+                            <IconArrowRight size={16} stroke={2.4} />
+                          </button>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )
+            })}
+
+            {/* 2. UNIFIED COMPARISON MATRIX SECTION BELOW ALL PACKAGES */}
+            {(() => {
+              const activeMatrixGroup =
+                effectiveEntity === 'all'
+                  ? (planGroups.find((g) => g.entityType === matrixEntity) || planGroups[0])
+                  : planGroups[0]
+              if (!activeMatrixGroup || activeMatrixGroup.plans.length <= 1) return null
+              const activeMatrixRows = buildComparisonRows(activeMatrixGroup.plans)
+              if (activeMatrixRows.length === 0) return null
+
+              return (
+                <div className="pub-pkg-table-wrap" style={{ marginTop: 44 }}>
+                  <div
+                    className="pub-pkg-matrix-header"
+                    style={{
+                      padding: '16px 20px',
+                      borderBottom: '1px solid #F1F5F9',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      flexWrap: 'wrap',
+                      gap: 12,
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontSize: 17, fontWeight: 700, color: '#0F172A' }}>
+                        একনজরে প্যাকেজ তুলনা
+                      </div>
+                      <div style={{ fontSize: 12.8, color: '#64748B', fontWeight: 500, marginTop: 2 }}>
+                        কোন প্যাকেজে কী সুবিধা ও কোটা পাবেন তা সহজে মিলিয়ে দেখুন
+                      </div>
+                    </div>
+
+                    <div
+                      className="pub-pkg-matrix-actions"
+                      style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}
+                    >
+                      {effectiveEntity === 'all' && planGroups.length > 1 && (
+                        <div className="pub-pkg-matrix-tabs" role="tablist" aria-label="তুলনা ক্যাটাগরি">
+                          {planGroups.map((g) => {
+                            const TabIcon = g.entityType === 'hospital' ? IconBuildingHospital : IconStethoscope
+                            const isActiveTab = activeMatrixGroup.entityType === g.entityType
                             return (
-                              <td key={`${p.id}-${row.key}`}>
-                                {q ? (
-                                  <span style={{ fontWeight: 700, color: '#047857', fontSize: 12.5 }}>{q}</span>
-                                ) : (
-                                  <span style={{
-                                    width: 22,
-                                    height: 22,
-                                    borderRadius: '50%',
-                                    background: '#DCFCE7',
-                                    color: '#059669',
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                  }}>
-                                    <IconCheck size={13} stroke={2.8} />
-                                  </span>
-                                )}
-                              </td>
+                              <button
+                                key={`mx-${g.entityType}`}
+                                type="button"
+                                role="tab"
+                                aria-selected={isActiveTab}
+                                className={`pub-pkg-matrix-tab ${isActiveTab ? 'active' : ''}`}
+                                onClick={() => setMatrixEntity(g.entityType)}
+                              >
+                                <TabIcon size={15} stroke={2.1} />
+                                <span>{g.entityType === 'hospital' ? 'হাসপাতাল' : 'ডাক্তার'}</span>
+                              </button>
                             )
                           })}
+                        </div>
+                      )}
+                      <span
+                        className="pub-pkg-matrix-upgrade-pill"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 5,
+                          fontSize: 12,
+                          fontWeight: 700,
+                          color: '#059669',
+                          background: '#ECFDF5',
+                          padding: '5px 11px',
+                          borderRadius: 999,
+                        }}
+                      >
+                        <IconShieldCheck size={15} />
+                        <span>যেকোনো সময় আপগ্রেডযোগ্য</span>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="pub-pkg-mobile-scroll-hint" aria-hidden="true">
+                    <span>সব প্যাকেজ দেখতে বামে-ডানে স্ক্রল করুন</span>
+                    <IconArrowRight size={13} />
+                  </div>
+
+                  <div className="pub-pkg-table-scroll">
+                    <table className="pub-pkg-table">
+                      <thead>
+                        <tr>
+                          <th>সুবিধা / ফিচার</th>
+                          {activeMatrixGroup.plans.map((p) => (
+                            <th key={`th-${activeMatrixGroup.entityType}-${p.id}`} style={{ color: p.is_most_popular ? '#059669' : '#0F172A' }}>
+                              <div>{p.name_bn || p.name}</div>
+                              <div style={{ fontSize: 12, fontWeight: 600, color: '#64748B', marginTop: 2 }}>
+                                {formatPriceBn(isAnnual ? p.price_annual : p.price_monthly)}
+                                {(isAnnual ? p.price_annual : p.price_monthly) > 0 && (isAnnual ? '/বছর' : '/মাস')}
+                              </div>
+                            </th>
+                          ))}
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody>
+                        {activeMatrixRows.map((row) => (
+                          <tr key={`${activeMatrixGroup.entityType}-${row.key}`}>
+                            <td>{row.label}</td>
+                            {activeMatrixGroup.plans.map((p) => {
+                              const f = (p.features || []).find((item) => item.feature_key === row.key)
+                              if (!f || !f.is_enabled) {
+                                return (
+                                  <td key={`${activeMatrixGroup.entityType}-${p.id}-${row.key}`} style={{ color: '#CBD5E1' }}>
+                                    —
+                                  </td>
+                                )
+                              }
+                              const q = formatQuotaBadgeBn(f)
+                              return (
+                                <td key={`${activeMatrixGroup.entityType}-${p.id}-${row.key}`}>
+                                  {q ? (
+                                    <span style={{ fontWeight: 700, color: '#047857', fontSize: 12.5 }}>{q}</span>
+                                  ) : (
+                                    <span style={{
+                                      width: 22,
+                                      height: 22,
+                                      borderRadius: '50%',
+                                      background: '#DCFCE7',
+                                      color: '#059669',
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                    }}>
+                                      <IconCheck size={13} stroke={2.8} />
+                                    </span>
+                                  )}
+                                </td>
+                              )
+                            })}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
-              </div>
-            )}
+              )
+            })()}
           </>
         )}
       </div>

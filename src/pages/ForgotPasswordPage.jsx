@@ -553,7 +553,7 @@ export default function ForgotPasswordPage() {
                   <input
                     type={showPassword ? 'text' : 'password'}
                     className="fp-text-input"
-                    placeholder="কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড"
+                    placeholder="কমপক্ষে ৮ অক্ষরের পাসওয়ার্ড"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     autoFocus

@@ -414,20 +414,20 @@ export default function AdminSubscribersPage() {
   }
 
   return (
-    <div className="ab-container">
+    <div className="ab-container ab-subs-page">
       {/* ─── 1. PAGE HEADER ─── */}
-      <div className="ab-header">
-        <div>
-          <h1 className="ab-title">
-            গ্রাহক ও সাবস্ক্রাইবার তালিকা
+      <div className="ab-header ab-subs-header">
+        <div className="ab-subs-header-text">
+          <h1 className="ab-title ab-subs-title">
+            <span>গ্রাহক ও সাবস্ক্রাইবার তালিকা</span>
             <span className="ab-title-badge">লাইফসাইকেল ম্যানেজার</span>
           </h1>
-          <p className="ab-subtitle">
+          <p className="ab-subtitle ab-subs-subtitle">
             ডাক্তার ও হাসপাতালের সক্রিয় সাবস্ক্রিপশন ব্যবস্থাপনা, কোটা পর্যবেক্ষণ এবং লাইফসাইকেল টাইমলাইন অডিট করুন।
           </p>
         </div>
 
-        <div className="ab-header-actions">
+        <div className="ab-header-actions ab-subs-header-actions">
           <button
             onClick={() => refetch()}
             className="ab-btn-refresh"
@@ -480,13 +480,15 @@ export default function AdminSubscribersPage() {
           <div className="ab-kpi-footnote">ম্যানুয়াল পেমেন্ট অনুমোদনের অপেক্ষায়</div>
         </div>
 
-        <div className="ab-kpi-card">
-          <div className="ab-kpi-label">
-            <span>বকেয়া / গ্রেস পিরিয়ড</span>
-            <AlertTriangle size={15} color="#f59e0b" />
+        <div className="ab-kpi-card ab-kpi-card-wide">
+          <div className="ab-kpi-wide-left">
+            <div className="ab-kpi-label">
+              <span>বকেয়া / গ্রেস পিরিয়ড</span>
+              <AlertTriangle size={15} color="#f59e0b" />
+            </div>
+            <div className="ab-kpi-footnote">নবায়ন পরিশোধের অপেক্ষায়</div>
           </div>
           <div className="ab-kpi-value">{summaryMetrics.pastDue}</div>
-          <div className="ab-kpi-footnote">নবায়ন পরিশোধের অপেক্ষায়</div>
         </div>
       </div>
 
@@ -551,13 +553,13 @@ export default function AdminSubscribersPage() {
         <div className="ab-error-state" role="alert" aria-live="polite">
           <AlertTriangle size={20} />
           <span>{error}</span>
-          <button onClick={loadSubscribers} className="ab-btn-secondary">পুনরায় চেষ্টা</button>
+          <button onClick={() => refetch()} className="ab-btn-secondary">পুনরায় চেষ্টা</button>
         </div>
       )}
 
       {/* ─── 6. SUBSCRIBERS TABLE ─── */}
       <div className="ab-card-table ab-fade-in">
-        <div className="ab-table-responsive">
+        <div className="ab-table-responsive ab-subs-desktop-table">
           <table className="ab-table" aria-busy={loading}>
             <thead>
               <tr>
@@ -658,6 +660,98 @@ export default function AdminSubscribersPage() {
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Native Mobile Subscriber Cards */}
+        <div className="ab-subs-mobile-list">
+          {loading ? (
+            Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="ab-sub-mob-card">
+                <div className="ab-skeleton ab-skeleton-text" style={{ width: '65%', height: 16 }} />
+                <div className="ab-skeleton ab-skeleton-text" style={{ width: '45%', height: 12 }} />
+                <div className="ab-skeleton ab-skeleton-text" style={{ width: '100%', height: 42 }} />
+              </div>
+            ))
+          ) : subscribers.length === 0 ? (
+            <div className="ab-empty-state" style={{ padding: '36px 16px' }}>
+              <Users size={34} className="ab-empty-icon" />
+              <div className="ab-empty-title">কোনো গ্রাহক পাওয়া যায়নি</div>
+              <div className="ab-empty-sub">ফিল্টার বা সার্চ অনুসন্ধান পরিবর্তন করে চেষ্টা করুন</div>
+            </div>
+          ) : (
+            subscribers.map((sub) => {
+              const isDoctor = (sub.entity_type || '').toLowerCase() === 'doctor'
+              const isPendingReview = sub.payment_evidence?.status === 'pending' || sub.status === 'pending'
+              const accentClass = isPendingReview
+                ? 'is-amber'
+                : sub.status === 'active'
+                  ? 'is-emerald'
+                  : sub.status === 'trialing'
+                    ? 'is-blue'
+                    : ['canceled', 'rejected', 'failed'].includes(sub.status)
+                      ? 'is-rose'
+                      : 'is-slate'
+
+              return (
+                <div key={sub.id} className={`ab-sub-mob-card ${accentClass}`}>
+                  {/* Top Row: Avatar + Name + Status */}
+                  <div className="ab-sub-mob-top">
+                    <div className="ab-sub-mob-identity">
+                      <div className={`ab-sub-mob-avatar ${isDoctor ? 'is-doc' : 'is-hosp'}`}>
+                        {isDoctor ? <Stethoscope size={16} /> : <Building2 size={16} />}
+                      </div>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div className="ab-sub-mob-name">
+                          {isPendingReview && (
+                            <PulseLight size={8} title="নতুন সাবস্ক্রিপশন / যাচাই অপেক্ষমাণ" />
+                          )}
+                          <span>{sub.subscriber_name || 'নামবিহীন অ্যাকাউন্ট'}</span>
+                        </div>
+                        <div className="ab-sub-mob-contact">
+                          {sub.subscriber_email || sub.subscriber_phone || `আইডি #${sub.id}`}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="ab-sub-mob-status-wrap">
+                      {getStatusBadge(sub.status, sub)}
+                    </div>
+                  </div>
+
+                  {/* Plan & Billing Info Box */}
+                  <div className="ab-sub-mob-plan-box">
+                    <div className="ab-sub-mob-plan-row">
+                      <div style={{ minWidth: 0 }}>
+                        <div className="ab-sub-mob-plan-name">{sub.plan?.name || 'ডিফল্ট টিয়ার'}</div>
+                        <div className="ab-sub-mob-plan-price">
+                          ৳{Number(sub.plan?.price || 0).toLocaleString()} • {sub.plan?.tier || 'starter'}
+                        </div>
+                      </div>
+                      <span className={`ab-badge ${isDoctor ? 'ab-badge-blue' : 'ab-badge-purple'}`}>
+                        {isDoctor ? 'ডাক্তার' : 'হাসপাতাল'}
+                      </span>
+                    </div>
+                    <div className="ab-sub-mob-date-row">
+                      <span className="ab-sub-mob-date-label">বিলিং মেয়াদের শেষ</span>
+                      <span className="ab-sub-mob-date-val">
+                        <Calendar size={12} />
+                        {sub.ends_at ? new Date(sub.ends_at).toLocaleDateString('bn-BD') : 'চলমান'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Action Button */}
+                  <button
+                    type="button"
+                    onClick={() => openDrawer(sub)}
+                    className="ab-sub-mob-action-btn"
+                  >
+                    <Eye size={14} />
+                    <span>{isPendingReview ? 'পেমেন্ট যাচাই ও টাইমলাইন' : 'টাইমলাইন ও বিস্তারিত দেখুন'}</span>
+                  </button>
+                </div>
+              )
+            })
+          )}
         </div>
       </div>
 
@@ -1315,6 +1409,323 @@ export default function AdminSubscribersPage() {
           </div>
         )
       })()}
+
+      <style>{`
+        .ab-subs-mobile-list {
+          display: none;
+        }
+        @media (max-width: 640px) {
+          .ab-subs-page {
+            padding: 0 0 28px !important;
+          }
+          .ab-subs-header {
+            flex-direction: row !important;
+            align-items: flex-start !important;
+            justify-content: space-between !important;
+            gap: 10px !important;
+            margin-bottom: 12px !important;
+          }
+          .ab-subs-header-text {
+            flex: 1 1 auto !important;
+            min-width: 0 !important;
+          }
+          .ab-subs-title {
+            font-size: 1.08rem !important;
+            line-height: 1.3 !important;
+            flex-wrap: wrap !important;
+            gap: 6px !important;
+          }
+          .ab-subs-title .ab-title-badge {
+            font-size: 10px !important;
+            padding: 2px 7px !important;
+          }
+          .ab-subs-subtitle {
+            font-size: 11.5px !important;
+            line-height: 1.4 !important;
+            margin-top: 4px !important;
+          }
+          .ab-subs-header-actions {
+            flex-shrink: 0 !important;
+          }
+          .ab-subs-page .abt-quick-nav {
+            margin-bottom: 14px !important;
+            padding: 4px 2px 10px 2px !important;
+          }
+          .ab-subs-page .abt-nav-link {
+            padding: 6px 11px !important;
+            font-size: 11.5px !important;
+          }
+
+          /* 2x2 + Wide 5th KPI Card */
+          .ab-subs-page .ab-kpi-deck {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 8px !important;
+            margin-bottom: 14px !important;
+          }
+          .ab-subs-page .ab-kpi-card {
+            padding: 10px 11px !important;
+            border-radius: 12px !important;
+          }
+          .ab-subs-page .ab-kpi-label {
+            font-size: 10.5px !important;
+            gap: 4px !important;
+          }
+          .ab-subs-page .ab-kpi-value {
+            font-size: 1.35rem !important;
+            margin: 4px 0 2px !important;
+          }
+          .ab-subs-page .ab-kpi-footnote {
+            font-size: 10px !important;
+            line-height: 1.3 !important;
+          }
+          .ab-subs-page .ab-kpi-card-wide {
+            grid-column: 1 / -1 !important;
+            display: flex !important;
+            flex-direction: row !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            gap: 10px !important;
+            padding: 11px 13px !important;
+          }
+          .ab-subs-page .ab-kpi-card-wide .ab-kpi-value {
+            margin: 0 !important;
+            font-size: 1.45rem !important;
+          }
+
+          /* Clean Toolbar */
+          .ab-subs-page .ab-toolbar {
+            gap: 8px !important;
+            margin-bottom: 12px !important;
+          }
+          .ab-subs-page .ab-toolbar-left {
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 8px !important;
+          }
+          .ab-subs-page .ab-segmented-group {
+            width: 100% !important;
+            display: grid !important;
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            gap: 3px !important;
+            padding: 3px !important;
+          }
+          .ab-subs-page .ab-segmented-btn {
+            width: 100% !important;
+            justify-content: center !important;
+            padding: 7px 4px !important;
+            font-size: 11px !important;
+            white-space: nowrap !important;
+          }
+          .ab-subs-page .ab-select {
+            width: 100% !important;
+            height: 38px !important;
+            font-size: 12.5px !important;
+          }
+          .ab-subs-page .ab-search-box {
+            width: 100% !important;
+          }
+
+          /* Swap Desktop Table for Native Mobile Subscriber Cards */
+          .ab-subs-desktop-table {
+            display: none !important;
+          }
+          .ab-subs-mobile-list {
+            display: flex !important;
+            flex-direction: column;
+            gap: 10px;
+            padding: 10px;
+          }
+          .ab-sub-mob-card {
+            background: var(--ab-card, #ffffff);
+            border: 1px solid var(--ab-border, #e2e8f0);
+            border-left: 3.5px solid #94a3b8;
+            border-radius: 13px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+          }
+          .ab-sub-mob-card.is-emerald { border-left-color: #00b875; }
+          .ab-sub-mob-card.is-amber { border-left-color: #f59e0b; }
+          .ab-sub-mob-card.is-blue { border-left-color: #3b82f6; }
+          .ab-sub-mob-card.is-rose { border-left-color: #ef4444; }
+          .ab-sub-mob-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+          }
+          .ab-sub-mob-identity {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            min-width: 0;
+            flex: 1 1 auto;
+          }
+          .ab-sub-mob-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+          }
+          .ab-sub-mob-avatar.is-doc {
+            background: rgba(59, 130, 246, 0.12);
+            color: #2563eb;
+          }
+          .ab-sub-mob-avatar.is-hosp {
+            background: rgba(139, 92, 246, 0.12);
+            color: #7c3aed;
+          }
+          .ab-sub-mob-name {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 13.5px;
+            font-weight: 800;
+            color: var(--ab-text, #0f172a);
+            line-height: 1.25;
+          }
+          .ab-sub-mob-name span {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+          .ab-sub-mob-contact {
+            font-size: 11px;
+            color: var(--ab-text-dim, #64748b);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-top: 1px;
+          }
+          .ab-sub-mob-status-wrap {
+            flex-shrink: 0;
+          }
+          .ab-sub-mob-status-wrap .ab-badge {
+            font-size: 10px !important;
+            padding: 3px 7px !important;
+          }
+          .ab-sub-mob-plan-box {
+            background: var(--ab-card-header, #f8fafc);
+            border: 1px solid var(--ab-border, #e2e8f0);
+            border-radius: 10px;
+            padding: 9px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+          }
+          .ab-sub-mob-plan-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+          }
+          .ab-sub-mob-plan-name {
+            font-size: 12.5px;
+            font-weight: 800;
+            color: var(--ab-text, #0f172a);
+          }
+          .ab-sub-mob-plan-price {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--ab-text-dim, #64748b);
+            margin-top: 1px;
+          }
+          .ab-sub-mob-date-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-top: 6px;
+            border-top: 1px dashed var(--ab-border, #e2e8f0);
+            font-size: 11px;
+          }
+          .ab-sub-mob-date-label {
+            color: var(--ab-text-muted, #64748b);
+            font-weight: 600;
+          }
+          .ab-sub-mob-date-val {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-weight: 700;
+            color: var(--ab-text, #1e293b);
+          }
+          .ab-sub-mob-action-btn {
+            width: 100%;
+            height: 36px;
+            border-radius: 9px;
+            border: 1px solid rgba(0, 184, 117, 0.35);
+            background: rgba(0, 184, 117, 0.08);
+            color: #009661;
+            font-size: 12px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            cursor: pointer;
+          }
+
+          /* 1-Row Compact Pagination */
+          .ab-subs-page .ab-pagination {
+            flex-direction: row !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            gap: 6px !important;
+          }
+          .ab-subs-page .ab-pagination button {
+            padding: 6px 10px !important;
+            font-size: 11.5px !important;
+          }
+          .ab-subs-page .ab-pagination-info {
+            font-size: 11px !important;
+            text-align: center !important;
+          }
+
+          /* Drawer & Confirmation Modal Mobile Polish */
+          .ab-subs-page .ab-drawer-header {
+            padding: 14px 16px !important;
+          }
+          .ab-subs-page .ab-drawer-body {
+            padding: 14px 16px !important;
+          }
+          .ab-subs-page .ab-drawer-footer {
+            padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+          }
+          .ab-subs-page .ab-drawer-footer button {
+            font-size: 12px !important;
+            padding: 9px 8px !important;
+          }
+          .ab-subs-page .ab-confirm-backdrop {
+            padding: 0 !important;
+            align-items: flex-end !important;
+          }
+          .ab-subs-page .ab-confirm-modal {
+            max-width: 100% !important;
+            width: 100% !important;
+            max-height: 92vh !important;
+            overflow-y: auto !important;
+            border-radius: 20px 20px 0 0 !important;
+            padding: 20px 16px calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+          }
+          .ab-subs-page .ab-confirm-actions {
+            flex-direction: row !important;
+            gap: 8px !important;
+          }
+          .ab-subs-page .ab-confirm-btn-cancel {
+            flex: 0.45 1 0 !important;
+          }
+          .ab-subs-page .ab-confirm-btn-submit {
+            flex: 1 1 0 !important;
+            font-size: 12.5px !important;
+          }
+        }
+      `}</style>
     </div>
   )
 }

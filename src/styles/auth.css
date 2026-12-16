@@ -5,8 +5,10 @@
 
 /* === SHARED AUTH WRAPPER === */
 .auth-page-wrapper {
-  margin-top: 0;
-  min-height: 100vh;
+  width: 100%;
+  margin: 0;
+  min-height: calc(100vh / var(--site-zoom, 1));
+  min-height: calc(100dvh / var(--site-zoom, 1));
   height: auto;
   display: flex;
   flex-direction: column;
@@ -305,6 +307,7 @@
     margin-top: var(--header-height, 68px);
     height: auto;
     min-height: calc(100vh - var(--header-height, 68px));
+    min-height: calc(100dvh - var(--header-height, 68px));
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -316,7 +319,7 @@
     grid-template-columns: 1fr;
     max-width: 440px;
     width: 100%;
-    margin: 0 auto 30px;
+    margin: auto;
   }
   .auth-info-panel {
     display: none !important;

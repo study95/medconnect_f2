@@ -10,6 +10,7 @@ import {
   Bell, Search, ChevronRight, ArrowRight, Activity, Headphones, Hourglass, Droplet, Store, Ambulance, Briefcase, Sparkles
 } from 'lucide-react'
 import NotificationDropdown from './NotificationDropdown'
+import GuestNotificationPrompt from './GuestNotificationPrompt'
 import { getContent, useSiteSettings } from '../../utils/contentService'
 import { getMediaUrl } from '../../utils/mediaUtils'
 import { useTypewriter } from '../../hooks/useTypewriter'
@@ -675,12 +676,11 @@ function AppNavbar() {
   ]
 
   const MOBILE_NAV_LINKS = [
-    { label: 'হোম', path: '/', icon: <Home size={17} /> },
-    { label: 'ডাক্তার', path: '/doctors', icon: <Stethoscope size={17} /> },
-    { label: 'হাসপাতাল', path: '/hospitals', icon: <Building2 size={17} /> },
-    { label: 'সেবাসমূহ', isServicesDropdown: true, icon: <LayoutGrid size={17} /> },
-    { label: 'এজেন্ট হোন', path: '/careers/agent', icon: <Briefcase size={17} /> },
-    { label: 'যোগাযোগ', path: '/contact', icon: <Headphones size={17} /> },
+    { label: 'হোম', path: '/', icon: <Home size={15} />, iconBg: '#ECFDF5', iconColor: '#059669' },
+    { label: 'ডাক্তার', path: '/doctors', icon: <Stethoscope size={15} />, iconBg: '#EFF6FF', iconColor: '#2563EB' },
+    { label: 'হাসপাতাল', path: '/hospitals', icon: <Building2 size={15} />, iconBg: '#F5F3FF', iconColor: '#7C3AED' },
+    { label: 'সেবাসমূহ', isServicesDropdown: true, icon: <LayoutGrid size={15} />, iconBg: '#FFF7ED', iconColor: '#EA580C' },
+    { label: 'যোগাযোগ', path: '/contact', icon: <Headphones size={15} />, iconBg: '#F0F9FF', iconColor: '#0284C7' },
   ]
 
   return (
@@ -1097,32 +1097,33 @@ function AppNavbar() {
         .mobile-services-submenu {
           display: flex;
           flex-direction: column;
-          gap: 4px;
-          padding: 4px 0 4px 16px;
-          margin: 2px 0 6px 14px;
-          border-left: 2px solid #E2E8F0;
+          gap: 1px;
+          padding: 4px 8px 6px 14px;
+          background: #FAFBFD;
+          border-top: 1px solid #F1F5F9;
         }
         .mobile-services-subitem {
           display: flex;
           align-items: center;
-          gap: 10px;
-          padding: 8px 10px;
-          border-radius: 10px;
+          gap: 9px;
+          padding: 7px 8px;
+          border-radius: 9px;
           text-decoration: none;
-          color: #334155;
-          font-size: 13.5px;
-          font-weight: 700;
-          transition: background-color 0.16s ease;
+          color: #1E293B;
+          font-size: 13px;
+          font-weight: 600;
+          transition: background-color 0.14s ease, color 0.14s ease;
+          font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
         }
         .mobile-services-subitem:hover,
         .mobile-services-subitem.active {
           background-color: #ECFDF5;
-          color: #008754;
+          color: #00803D;
         }
         .mobile-services-subicon {
-          width: 30px;
-          height: 30px;
-          border-radius: 8px;
+          width: 26px;
+          height: 26px;
+          border-radius: 7px;
           display: flex;
           align-items: center;
           justify-content: center;
@@ -1286,29 +1287,33 @@ function AppNavbar() {
           color: #FFFFFF !important;
         }
 
-        /* Mobile Drawer */
+        /* Mobile Drawer - Refined Native App Drawer (Grouped Cards + Pinned Header/Footer + Subtle Left Curve) */
         @media (max-width: 991px) {
           .mobile-drawer {
             position: fixed;
             top: 0;
             right: 0;
             left: auto;
-            width: 86%;
-            max-width: 330px;
-            min-width: 280px;
+            width: 85%;
+            max-width: 326px;
+            min-width: 278px;
             height: 100vh;
             height: 100dvh;
-            background: #FFFFFF;
+            background: #F5F7F9;
+            border-radius: 12px 0 0 12px;
             z-index: 2000;
             transform: translateX(100%);
-            transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
-            padding: 16px 16px calc(24px + env(safe-area-inset-bottom, 0px)) 16px;
+            transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+            padding: 0;
             display: flex;
             flex-direction: column;
-            overflow-y: auto;
-            overscroll-behavior: contain;
-            -webkit-overflow-scrolling: touch;
-            box-shadow: -8px 0 36px rgba(15, 23, 42, 0.22);
+            overflow: hidden;
+            box-shadow: -8px 0 30px rgba(15, 23, 42, 0.2);
+            font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
           }
           .mobile-drawer.open {
             transform: translateX(0);
@@ -1319,49 +1324,78 @@ function AppNavbar() {
             width: 100vw;
             height: 100vh;
             height: 100dvh;
-            background: rgba(15, 23, 42, 0.55);
-            backdrop-filter: blur(4px);
-            -webkit-backdrop-filter: blur(4px);
+            background: rgba(15, 23, 42, 0.52);
             z-index: 1999;
             opacity: 0;
             visibility: hidden;
-            transition: opacity 0.3s ease, visibility 0.3s ease;
+            transition: opacity 0.26s ease, visibility 0.26s ease;
           }
           .drawer-backdrop.show {
             opacity: 1;
             visibility: visible;
           }
 
+          /* Zone 1: Pinned White Header */
+          .mobile-drawer-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: calc(11px + env(safe-area-inset-top, 0px)) 14px 11px 15px;
+            background: #FFFFFF;
+            border-bottom: 1px solid #ECEFF3;
+            flex-shrink: 0;
+          }
           .mobile-drawer-close-btn {
-            width: 36px;
-            height: 36px;
+            width: 32px;
+            height: 32px;
             border-radius: 50%;
             background: #F1F5F9;
-            border: 1px solid #E2E8F0;
+            border: none;
             display: flex;
             align-items: center;
             justify-content: center;
-            color: #64748B;
+            color: #475569;
             cursor: pointer;
-            transition: all 0.15s ease;
+            transition: transform 0.14s ease, background-color 0.14s ease;
           }
           .mobile-drawer-close-btn:active {
-            transform: scale(0.92);
+            transform: scale(0.9);
             background: #E2E8F0;
             color: #0F172A;
           }
 
-          .mobile-drawer-user-card {
-            background: linear-gradient(135deg, #F8FAFC 0%, #F1F5F9 100%);
-            border: 1px solid #E2E8F0;
-            border-radius: 14px;
-            padding: 11px 14px;
+          /* Zone 2: Scrollable Body (Hidden Scrollbar) */
+          .mobile-drawer-scroll {
+            flex: 1 1 auto;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+            padding: 12px 12px 14px;
             display: flex;
-            align-items: center;
-            gap: 13px;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+            flex-direction: column;
+            gap: 11px;
+            scrollbar-width: none;
+          }
+          .mobile-drawer-scroll::-webkit-scrollbar {
+            display: none;
           }
 
+          /* Clickable Profile Card */
+          .mobile-drawer-user-card {
+            background: #FFFFFF;
+            border: 1px solid #E9EEF2;
+            border-radius: 13px;
+            padding: 10px 12px;
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            text-decoration: none;
+            transition: transform 0.14s ease, background-color 0.14s ease;
+          }
+          .mobile-drawer-user-card:active {
+            transform: scale(0.985);
+            background: #F8FAFC;
+          }
           .mobile-drawer-user-avatar {
             width: 40px;
             height: 40px;
@@ -1370,135 +1404,200 @@ function AppNavbar() {
             align-items: center;
             justify-content: center;
             color: #FFFFFF;
-            font-weight: 800;
-            font-size: 14.5px;
+            font-weight: 700;
+            font-size: 14px;
             flex-shrink: 0;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
           }
-
           .mobile-drawer-user-info {
             display: flex;
             flex-direction: column;
             overflow: hidden;
             min-width: 0;
+            flex: 1;
           }
-
           .mobile-drawer-user-name {
             font-size: 14.5px;
-            font-weight: 800;
+            font-weight: 700;
             color: #0F172A;
             line-height: 1.25;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            font-family: 'Hind Siliguri', sans-serif;
           }
-
-          .mobile-drawer-user-role {
-            font-size: 11.5px;
-            color: #64748B;
-            font-weight: 600;
-            line-height: 1.2;
+          .mobile-drawer-role-pill {
+            display: inline-flex;
+            align-items: center;
+            width: fit-content;
             margin-top: 2px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            font-family: 'Hind Siliguri', sans-serif;
+            padding: 1px 8px;
+            border-radius: 999px;
+            background: #ECFDF5;
+            color: #047857;
+            font-size: 11px;
+            font-weight: 600;
+            line-height: 1.35;
           }
 
+          /* Quick Shortcuts Row (Zero Text Truncation) */
+          .mobile-drawer-quick-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+          }
+          .mobile-drawer-quick-grid.single {
+            grid-template-columns: 1fr;
+          }
+          .mobile-drawer-quick-chip {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 8.5px 8px;
+            background: #FFFFFF;
+            border: 1px solid #E9EEF2;
+            border-radius: 12px;
+            text-decoration: none;
+            color: #0F172A;
+            font-size: 12.5px;
+            font-weight: 600;
+            white-space: nowrap;
+            transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+          }
+          .mobile-drawer-quick-chip:active {
+            transform: scale(0.97);
+            background: #ECFDF5;
+            border-color: #A7F3D0;
+          }
+          .mobile-drawer-quick-icon {
+            width: 26px;
+            height: 26px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+          }
+
+          /* Guest Welcome Card */
+          .mobile-drawer-guest-card {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 13px;
+            background: #FFFFFF;
+            border: 1px solid #D1FAE5;
+            text-decoration: none;
+            transition: transform 0.14s ease, background-color 0.14s ease;
+          }
+          .mobile-drawer-guest-card:active {
+            transform: scale(0.985);
+            background: #F0FDF4;
+          }
+
+          /* Grouped White Card Sections (iOS Inset Hairline Style) */
+          .mobile-drawer-section {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+          }
           .mobile-drawer-section-title {
             font-size: 11px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            color: #94A3B8;
-            margin-bottom: 6px;
-            padding-left: 6px;
-            font-family: 'Hind Siliguri', sans-serif;
+            font-weight: 600;
+            letter-spacing: 0.25px;
+            color: #64748B;
+            padding: 0 6px;
+          }
+          .mobile-drawer-card {
+            background: #FFFFFF;
+            border: 1px solid #E9EEF2;
+            border-radius: 13px;
+            overflow: hidden;
+          }
+          .mobile-drawer-row-wrap {
+            position: relative;
+          }
+          .mobile-drawer-row-wrap + .mobile-drawer-row-wrap::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 50px;
+            right: 12px;
+            height: 1px;
+            background: #F1F5F9;
+            pointer-events: none;
           }
 
           .mobile-drawer-nav-item {
             display: flex;
             align-items: center;
-            gap: 12px;
-            padding: 9px 12px;
-            border-radius: 12px;
+            gap: 10px;
+            padding: 9px 11px;
             color: #1E293B;
             font-weight: 600;
-            font-size: 14px;
+            font-size: 13.5px;
             text-decoration: none;
-            transition: all 0.18s ease;
-            background: transparent;
-            font-family: 'Hind Siliguri', sans-serif;
+            transition: background-color 0.14s ease, color 0.14s ease;
+            background: #FFFFFF;
+            width: 100%;
+            border: none;
+            text-align: left;
+            cursor: pointer;
           }
-          .mobile-drawer-nav-item:hover,
           .mobile-drawer-nav-item:active {
             background: #F8FAFC;
-            color: #0F172A;
           }
           .mobile-drawer-nav-item.active {
-            background: #E8F8F2 !important;
+            background: #ECFDF5 !important;
             color: #00803D !important;
-            font-weight: 750;
-            box-shadow: 0 1px 4px rgba(0, 128, 61, 0.08);
+            font-weight: 700;
           }
-          .mobile-drawer-nav-item .mobile-drawer-item-icon {
-            width: 32px;
-            height: 32px;
-            border-radius: 9px;
+          .mobile-drawer-item-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
             display: flex;
             align-items: center;
             justify-content: center;
-            background: #F1F5F9;
-            color: #64748B;
             flex-shrink: 0;
-            transition: all 0.18s ease;
+            transition: all 0.15s ease;
           }
           .mobile-drawer-nav-item.active .mobile-drawer-item-icon {
-            background: #00803D;
-            color: #FFFFFF;
+            background: #00B875 !important;
+            color: #FFFFFF !important;
           }
-          .mobile-drawer-nav-item .mobile-drawer-item-arrow {
+          .mobile-drawer-item-arrow {
             margin-left: auto;
             color: #CBD5E1;
-            transition: transform 0.15s ease, color 0.15s ease;
+            flex-shrink: 0;
+            transition: transform 0.18s ease, color 0.15s ease;
           }
           .mobile-drawer-nav-item.active .mobile-drawer-item-arrow {
             color: #00803D;
           }
 
-          .mobile-drawer-sub-item {
+          /* Slim 1-Line Helpline Card */
+          .mobile-drawer-helpline-card {
             display: flex;
             align-items: center;
+            justify-content: space-between;
             gap: 10px;
-            padding: 8px 10px;
-            border-radius: 10px;
-            color: #334155;
-            font-size: 13px;
-            font-weight: 600;
+            background: #ECFDF5;
+            border: 1px solid #BBF7D0;
+            border-radius: 13px;
+            padding: 9px 11px;
             text-decoration: none;
-            transition: background 0.15s ease;
-            font-family: 'Hind Siliguri', sans-serif;
+            transition: transform 0.14s ease, background-color 0.14s ease;
           }
-          .mobile-drawer-sub-item:hover,
-          .mobile-drawer-sub-item:active {
-            background: #F8FAFC;
-            color: #0F172A;
-          }
-
-          .mobile-drawer-helpline-card {
-            background: linear-gradient(135deg, #F0FDF4 0%, #E8F8F2 100%);
-            border: 1px solid #A7F3D0;
-            border-radius: 12px;
-            padding: 11px 13px;
-            box-shadow: 0 2px 8px rgba(0, 128, 61, 0.06);
-            font-family: 'Hind Siliguri', sans-serif;
+          .mobile-drawer-helpline-card:active {
+            transform: scale(0.985);
+            background: #DCFCE7;
           }
           .helpline-pulse-box {
-            width: 24px;
-            height: 24px;
-            border-radius: 50%;
-            background: #00803D;
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: #00B875;
             color: #FFFFFF;
             display: flex;
             align-items: center;
@@ -1506,69 +1605,73 @@ function AppNavbar() {
             flex-shrink: 0;
           }
           .helpline-title {
-            font-size: 11.5px;
-            font-weight: 700;
-            color: #065F46;
+            font-size: 10.8px;
+            font-weight: 600;
+            color: #047857;
+            line-height: 1.2;
           }
-          .helpline-number {
-            font-size: 15px;
-            font-weight: 800;
-            color: #00803D;
-            text-decoration: none;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-top: 4px;
+          .helpline-number-text {
+            font-size: 13px;
+            font-weight: 700;
+            color: #064E3B;
+            line-height: 1.25;
           }
           .helpline-badge {
-            background: #00803D;
+            background: #008053;
             color: #FFFFFF;
             font-size: 11px;
-            font-weight: 700;
-            padding: 2px 10px;
+            font-weight: 600;
+            padding: 4px 10px;
             border-radius: 999px;
-            box-shadow: 0 2px 6px rgba(0, 128, 61, 0.2);
+            white-space: nowrap;
+            flex-shrink: 0;
           }
 
+          /* Zone 3: Pinned White Footer */
+          .mobile-drawer-footer {
+            background: #FFFFFF;
+            border-top: 1px solid #ECEFF3;
+            padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+            flex-shrink: 0;
+          }
           .mobile-drawer-login-btn {
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 8px;
+            gap: 7px;
             width: 100%;
-            height: 46px;
-            border-radius: 12px;
-            background: linear-gradient(135deg, #00B875 0%, #00803D 100%);
+            height: 42px;
+            border-radius: 11px;
+            background: #00B875;
             color: #FFFFFF !important;
-            font-size: 14.5px;
+            font-size: 14px;
             font-weight: 700;
             text-decoration: none;
-            box-shadow: 0 4px 14px rgba(0, 184, 117, 0.32);
-            transition: transform 0.15s ease;
-            font-family: 'Hind Siliguri', sans-serif;
+            box-shadow: 0 4px 12px rgba(0, 184, 117, 0.25);
+            transition: transform 0.14s ease, background-color 0.14s ease;
           }
           .mobile-drawer-login-btn:active {
             transform: scale(0.98);
+            background: #059669;
           }
-
           .mobile-drawer-logout-btn {
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 8px;
+            gap: 7px;
             width: 100%;
-            padding: 10px;
-            border-radius: 10px;
+            height: 40px;
+            border-radius: 11px;
             background: #FEF2F2;
-            border: 1px solid #FEE2E2;
-            color: #EF4444;
+            border: 1px solid #FECACA;
+            color: #DC2626;
             font-size: 13.5px;
-            font-weight: 700;
+            font-weight: 600;
             cursor: pointer;
-            transition: background 0.15s ease;
-            font-family: 'Hind Siliguri', sans-serif;
+            transition: transform 0.14s ease, background-color 0.14s ease;
           }
           .mobile-drawer-logout-btn:active {
+            transform: scale(0.98);
             background: #FEE2E2;
           }
         }
@@ -1619,7 +1722,7 @@ function AppNavbar() {
 
               <Link to="/careers" className="db-topbar-link">
                 <Briefcase size={14} strokeWidth={2.2} />
-                <span>Career</span>
+                <span>ক্যারিয়ার সুযোগ</span>
               </Link>
 
               {isLoggedIn && (
@@ -2094,8 +2197,10 @@ function AppNavbar() {
 
             {/* Mobile Actions & Menu Toggle */}
             <div className="d-flex align-items-center gap-2">
-              {isLoggedIn && (
+              {isLoggedIn ? (
                 <NotificationDropdown targetPath={getNotificationsPath()} iconColor="#003820" />
+              ) : (
+                <GuestNotificationPrompt iconColor="#003820" />
               )}
               <button 
                 type="button"
@@ -2117,207 +2222,342 @@ function AppNavbar() {
           </Container>
         </div>
 
-        {/* MOBILE DRAWER */}
+        {/* MOBILE DRAWER - Refined Native App Drawer (Grouped White Cards + Pinned Header/Footer + Subtle Left Curve) */}
         <div ref={backdropRef} className={`drawer-backdrop ${expanded ? 'show' : ''} d-lg-none`} onClick={closeMenu} />
         <div ref={drawerRef} className={`mobile-drawer ${expanded ? 'open' : ''} d-lg-none`}>
-          {/* Header */}
-          <div className="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom flex-shrink-0">
+          {/* Zone 1: Pinned White Header */}
+          <div className="mobile-drawer-header">
             <Link to="/" onClick={closeMenu} className="d-flex align-items-center text-decoration-none">
-              <img 
-                src={siteLogo} 
-                alt={siteName} 
+              <img
+                src={siteLogo}
+                alt={siteName}
                 onError={(e) => { e.target.src = '/doctorBookletLogo.png' }}
-                style={{ height: '32px', width: 'auto', objectFit: 'contain' }} 
+                style={{ height: '27px', width: 'auto', objectFit: 'contain' }}
               />
             </Link>
             <button onClick={closeMenu} className="mobile-drawer-close-btn" aria-label="Close menu">
-              <X size={19} />
+              <X size={17} />
             </button>
           </div>
 
-          {/* User profile strip if logged in */}
-          {isLoggedIn && (
-            <div className="mobile-drawer-user-card mb-3 flex-shrink-0">
-              <div
-                className="mobile-drawer-user-avatar"
-                style={{ background: getColor(user?.name) }}
-              >
-                {getInitials(user?.name)}
-              </div>
-              <div className="mobile-drawer-user-info">
-                <div className="mobile-drawer-user-name">{user?.name}</div>
-                <div className="mobile-drawer-user-role">{getUserTypeLabel()}</div>
-              </div>
-            </div>
-          )}
+          {/* Zone 2: Scrollable Grouped-Cards Body */}
+          <div className="mobile-drawer-scroll">
+            {/* Clickable Profile Card + Quick Shortcuts */}
+            {isLoggedIn ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <Link
+                  to={isPendingVerification ? '/pending-verification' : isAgent ? '/agent' : '/profile'}
+                  onClick={closeMenu}
+                  className="mobile-drawer-user-card"
+                >
+                  <div
+                    className="mobile-drawer-user-avatar"
+                    style={{ background: getColor(user?.name) }}
+                  >
+                    {getInitials(user?.name)}
+                  </div>
+                  <div className="mobile-drawer-user-info">
+                    <div className="mobile-drawer-user-name">{user?.name}</div>
+                    <span className="mobile-drawer-role-pill">{getUserTypeLabel()}</span>
+                  </div>
+                  <ChevronRight size={16} color="#94A3B8" style={{ flexShrink: 0 }} />
+                </Link>
 
-          {/* Main Navigation items with clean icons and chevrons */}
-          <div className="mb-3 flex-shrink-0">
-            <div className="mobile-drawer-section-title">প্রধান মেনু</div>
-            <div className="d-flex flex-column gap-1">
-              {MOBILE_NAV_LINKS.map(item => {
-                if (item.isServicesDropdown) {
+                {isPendingVerification ? (
+                  <div className="mobile-drawer-quick-grid single">
+                    <Link to="/pending-verification" onClick={closeMenu} className="mobile-drawer-quick-chip">
+                      <span className="mobile-drawer-quick-icon" style={{ background: '#FEF3C7', color: '#D97706' }}>
+                        <Hourglass size={14} />
+                      </span>
+                      <span style={{ color: '#B45309' }}>আবেদনের অবস্থা ও ভেরিফিকেশন</span>
+                    </Link>
+                  </div>
+                ) : isAgent ? (
+                  <div className="mobile-drawer-quick-grid">
+                    <Link to="/agent" onClick={closeMenu} className="mobile-drawer-quick-chip">
+                      <span className="mobile-drawer-quick-icon" style={{ background: '#ECFDF5', color: '#059669' }}>
+                        <LayoutGrid size={14} />
+                      </span>
+                      <span>ড্যাশবোর্ড</span>
+                    </Link>
+                    <Link to="/profile" onClick={closeMenu} className="mobile-drawer-quick-chip">
+                      <span className="mobile-drawer-quick-icon" style={{ background: '#EFF6FF', color: '#2563EB' }}>
+                        <User size={14} />
+                      </span>
+                      <span>প্রোফাইল</span>
+                    </Link>
+                  </div>
+                ) : (
+                  <div className={`mobile-drawer-quick-grid ${(!isStaff && (isDoctor || isManager)) ? 'single' : ''}`}>
+                    {isStaff ? (
+                      <Link to={getDashboardPath()} onClick={closeMenu} className="mobile-drawer-quick-chip">
+                        <span className="mobile-drawer-quick-icon" style={{ background: '#ECFDF5', color: '#059669' }}>
+                          <LayoutGrid size={14} />
+                        </span>
+                        <span>ড্যাশবোর্ড</span>
+                      </Link>
+                    ) : !isDoctor && !isManager ? (
+                      <Link to="/my-appointments" onClick={closeMenu} className="mobile-drawer-quick-chip">
+                        <span className="mobile-drawer-quick-icon" style={{ background: '#ECFDF5', color: '#059669' }}>
+                          <Calendar size={14} />
+                        </span>
+                        <span>অ্যাপয়েন্টমেন্ট</span>
+                      </Link>
+                    ) : null}
+                    <Link to="/profile" onClick={closeMenu} className="mobile-drawer-quick-chip">
+                      <span className="mobile-drawer-quick-icon" style={{ background: '#EFF6FF', color: '#2563EB' }}>
+                        <User size={14} />
+                      </span>
+                      <span>প্রোফাইল</span>
+                    </Link>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <Link
+                to="/login"
+                state={authRedirectState}
+                onClick={() => {
+                  closeMenu()
+                  if (!isAuthPage) {
+                    try {
+                      sessionStorage.setItem('post_login_return_url', location.pathname + location.search + location.hash)
+                    } catch {}
+                  }
+                }}
+                className="mobile-drawer-guest-card"
+              >
+                <div style={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: '50%',
+                  background: '#ECFDF5',
+                  color: '#00803D',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}>
+                  <User size={18} />
+                </div>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div style={{ fontSize: 13.5, fontWeight: 700, color: '#0F172A', lineHeight: 1.25 }}>
+                    অ্যাকাউন্টে লগইন করুন
+                  </div>
+                  <div style={{ fontSize: 11.5, color: '#64748B', lineHeight: 1.3, marginTop: 1 }}>
+                    সিরিয়াল ও বুকিং আপডেট পেতে
+                  </div>
+                </div>
+                <ChevronRight size={16} color="#059669" style={{ flexShrink: 0 }} />
+              </Link>
+            )}
+
+            {/* Grouped Card 1: Main Menu */}
+            <div className="mobile-drawer-section">
+              <div className="mobile-drawer-section-title">প্রধান মেনু</div>
+              <div className="mobile-drawer-card">
+                {MOBILE_NAV_LINKS.map(item => {
+                  if (item.isServicesDropdown) {
+                    return (
+                      <div key="mobile-services-dropdown" className="mobile-drawer-row-wrap">
+                        <button
+                          type="button"
+                          onClick={() => setMobileServicesOpen(prev => !prev)}
+                          aria-expanded={mobileServicesOpen}
+                          className={`mobile-drawer-nav-item ${isAnyServiceActive ? 'active' : ''}`}
+                        >
+                          <div
+                            className="mobile-drawer-item-icon"
+                            style={{ background: item.iconBg, color: item.iconColor }}
+                          >
+                            {item.icon}
+                          </div>
+                          <span>{item.label}</span>
+                          <ChevronDown
+                            size={15}
+                            className="mobile-drawer-item-arrow"
+                            style={{
+                              transform: mobileServicesOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                            }}
+                          />
+                        </button>
+
+                        {mobileServicesOpen && (
+                          <div className="mobile-services-submenu">
+                            {SERVICE_DROPDOWN_ITEMS.map(sub => {
+                              const subActive = isServiceItemActive(sub)
+                              return (
+                                <Link
+                                  key={sub.path}
+                                  to={sub.path}
+                                  onClick={closeMenu}
+                                  className={`mobile-services-subitem ${subActive ? 'active' : ''}`}
+                                >
+                                  <div
+                                    className="mobile-services-subicon"
+                                    style={{ backgroundColor: sub.bg, color: sub.color }}
+                                  >
+                                    {sub.icon}
+                                  </div>
+                                  <div style={{ flex: 1, minWidth: 0 }}>
+                                    <div>{sub.label}</div>
+                                    <div style={{ fontSize: 11, fontWeight: 500, color: '#64748B' }}>{sub.desc}</div>
+                                  </div>
+                                  <ChevronRight size={14} color={subActive ? '#00803D' : '#CBD5E1'} />
+                                </Link>
+                              )
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    )
+                  }
+
+                  const isActive = location.pathname === item.path
                   return (
-                    <div key="mobile-services-dropdown">
-                      <button
-                        type="button"
-                        onClick={() => setMobileServicesOpen(prev => !prev)}
-                        aria-expanded={mobileServicesOpen}
-                        className={`mobile-drawer-nav-item w-100 border-0 text-start ${isAnyServiceActive ? 'active' : ''}`}
-                        style={{ background: isAnyServiceActive ? undefined : 'transparent' }}
+                    <div key={item.path} className="mobile-drawer-row-wrap">
+                      <Link
+                        to={item.path}
+                        onClick={closeMenu}
+                        className={`mobile-drawer-nav-item ${isActive ? 'active' : ''}`}
                       >
-                        <div className="mobile-drawer-item-icon">
+                        <div
+                          className="mobile-drawer-item-icon"
+                          style={{ background: item.iconBg, color: item.iconColor }}
+                        >
                           {item.icon}
                         </div>
                         <span>{item.label}</span>
-                        <ChevronDown
-                          size={16}
-                          className="mobile-drawer-item-arrow"
-                          style={{
-                            transform: mobileServicesOpen ? 'rotate(180deg)' : 'rotate(0deg)',
-                            transition: 'transform 0.2s ease'
-                          }}
-                        />
-                      </button>
-
-                      {mobileServicesOpen && (
-                        <div className="mobile-services-submenu">
-                          {SERVICE_DROPDOWN_ITEMS.map(sub => {
-                            const subActive = isServiceItemActive(sub)
-                            return (
-                              <Link
-                                key={sub.path}
-                                to={sub.path}
-                                onClick={closeMenu}
-                                className={`mobile-services-subitem ${subActive ? 'active' : ''}`}
-                              >
-                                <div
-                                  className="mobile-services-subicon"
-                                  style={{ backgroundColor: sub.bg, color: sub.color }}
-                                >
-                                  {sub.icon}
-                                </div>
-                                <div style={{ flex: 1, minWidth: 0 }}>
-                                  <div>{sub.label}</div>
-                                  <div style={{ fontSize: 11, fontWeight: 500, color: '#64748B' }}>{sub.desc}</div>
-                                </div>
-                                <ChevronRight size={14} color={subActive ? '#008754' : '#94A3B8'} />
-                              </Link>
-                            )
-                          })}
-                        </div>
-                      )}
+                        <ChevronRight size={15} className="mobile-drawer-item-arrow" />
+                      </Link>
                     </div>
                   )
-                }
+                })}
+              </div>
+            </div>
 
-                const isActive = location.pathname === item.path
-                return (
-                  <Link
-                    key={item.path}
-                    to={item.path}
-                    onClick={closeMenu}
-                    className={`mobile-drawer-nav-item ${isActive ? 'active' : ''}`}
-                  >
-                    <div className="mobile-drawer-item-icon">
-                      {item.icon}
+            {/* Grouped Card 2: User Services */}
+            {isLoggedIn && !isPendingVerification && !isAgent && (
+              <div className="mobile-drawer-section">
+                <div className="mobile-drawer-section-title">আমার সেবা</div>
+                <div className="mobile-drawer-card">
+                  <div className="mobile-drawer-row-wrap">
+                    <Link
+                      to="/blood-donors/register"
+                      onClick={closeMenu}
+                      className={`mobile-drawer-nav-item ${location.pathname === '/blood-donors/register' ? 'active' : ''}`}
+                    >
+                      <div className="mobile-drawer-item-icon" style={{ background: '#FEF2F2', color: '#DC2626' }}>
+                        <Droplet size={15} />
+                      </div>
+                      <span>রক্তদাতা প্রোফাইল</span>
+                      <ChevronRight size={15} className="mobile-drawer-item-arrow" />
+                    </Link>
+                  </div>
+                  <div className="mobile-drawer-row-wrap">
+                    <Link
+                      to="/pharmacy-register"
+                      onClick={closeMenu}
+                      className={`mobile-drawer-nav-item ${location.pathname === '/pharmacy-register' ? 'active' : ''}`}
+                    >
+                      <div className="mobile-drawer-item-icon" style={{ background: '#ECFDF5', color: '#059669' }}>
+                        <Store size={15} />
+                      </div>
+                      <span>আমার ফার্মেসি</span>
+                      <ChevronRight size={15} className="mobile-drawer-item-arrow" />
+                    </Link>
+                  </div>
+                  <div className="mobile-drawer-row-wrap">
+                    <Link
+                      to="/ambulance-register"
+                      onClick={closeMenu}
+                      className={`mobile-drawer-nav-item ${location.pathname === '/ambulance-register' ? 'active' : ''}`}
+                    >
+                      <div className="mobile-drawer-item-icon" style={{ background: '#FFF1F2', color: '#E11D48' }}>
+                        <Ambulance size={15} />
+                      </div>
+                      <span>আমার অ্যাম্বুলেন্স</span>
+                      <ChevronRight size={15} className="mobile-drawer-item-arrow" />
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Grouped Card 3: Support & Information */}
+            <div className="mobile-drawer-section">
+              <div className="mobile-drawer-section-title">সহায়তা ও তথ্য</div>
+              <div className="mobile-drawer-card">
+                <div className="mobile-drawer-row-wrap">
+                  <Link to="/packages" onClick={closeMenu} className={`mobile-drawer-nav-item ${location.pathname === '/packages' ? 'active' : ''}`}>
+                    <div className="mobile-drawer-item-icon" style={{ background: '#FEF3C7', color: '#D97706' }}>
+                      <Sparkles size={15} />
                     </div>
-                    <span>{item.label}</span>
+                    <span>প্যাকেজ ও মূল্য</span>
                     <ChevronRight size={15} className="mobile-drawer-item-arrow" />
                   </Link>
-                )
-              })}
-            </div>
-          </div>
-
-          {/* Secondary Quick Links */}
-          <div className="mb-3 flex-shrink-0">
-            <div className="mobile-drawer-section-title">সহায়তা ও তথ্য</div>
-            <div className="d-flex flex-column gap-1">
-              <Link to="/legal" onClick={closeMenu} className="mobile-drawer-sub-item">
-                <ShieldCheck size={16} color="#00803D" />
-                <span>শর্তাবলী ও নীতিমালা</span>
-              </Link>
-              <Link to="/about" onClick={closeMenu} className="mobile-drawer-sub-item">
-                <FileText size={16} color="#0284C7" />
-                <span>আমাদের সম্পর্কে</span>
-              </Link>
-              <Link to="/packages" onClick={closeMenu} className="mobile-drawer-sub-item">
-                <Sparkles size={16} color="#D97706" />
-                <span>প্যাকেজ ও মূল্য</span>
-              </Link>
-              <Link to="/support" onClick={closeMenu} className="mobile-drawer-sub-item">
-                <HelpCircle size={16} color="#D97706" />
-                <span>সহায়তা কেন্দ্র</span>
-              </Link>
-              <Link to="/careers" onClick={closeMenu} className="mobile-drawer-sub-item">
-                <Briefcase size={16} color="#059669" />
-                <span>Career</span>
-              </Link>
-            </div>
-          </div>
-
-          {/* 24/7 Helpline Quick Card */}
-          <div className="mobile-drawer-helpline-card mb-3 flex-shrink-0">
-            <div className="d-flex align-items-center gap-2">
-              <div className="helpline-pulse-box">
-                <Phone size={13} />
+                </div>
+                <div className="mobile-drawer-row-wrap">
+                  <Link to="/support" onClick={closeMenu} className={`mobile-drawer-nav-item ${location.pathname === '/support' ? 'active' : ''}`}>
+                    <div className="mobile-drawer-item-icon" style={{ background: '#FFF7ED', color: '#EA580C' }}>
+                      <HelpCircle size={15} />
+                    </div>
+                    <span>সহায়তা কেন্দ্র</span>
+                    <ChevronRight size={15} className="mobile-drawer-item-arrow" />
+                  </Link>
+                </div>
+                <div className="mobile-drawer-row-wrap">
+                  <Link to="/about" onClick={closeMenu} className={`mobile-drawer-nav-item ${location.pathname === '/about' ? 'active' : ''}`}>
+                    <div className="mobile-drawer-item-icon" style={{ background: '#F0F9FF', color: '#0284C7' }}>
+                      <FileText size={15} />
+                    </div>
+                    <span>আমাদের সম্পর্কে</span>
+                    <ChevronRight size={15} className="mobile-drawer-item-arrow" />
+                  </Link>
+                </div>
+                <div className="mobile-drawer-row-wrap">
+                  <Link to="/careers" onClick={closeMenu} className={`mobile-drawer-nav-item ${location.pathname === '/careers' ? 'active' : ''}`}>
+                    <div className="mobile-drawer-item-icon" style={{ background: '#ECFDF5', color: '#059669' }}>
+                      <Briefcase size={15} />
+                    </div>
+                    <span>ক্যারিয়ার সুযোগ</span>
+                    <ChevronRight size={15} className="mobile-drawer-item-arrow" />
+                  </Link>
+                </div>
+                <div className="mobile-drawer-row-wrap">
+                  <Link to="/legal" onClick={closeMenu} className={`mobile-drawer-nav-item ${location.pathname === '/legal' ? 'active' : ''}`}>
+                    <div className="mobile-drawer-item-icon" style={{ background: '#F0FDF4', color: '#00803D' }}>
+                      <ShieldCheck size={15} />
+                    </div>
+                    <span>শর্তাবলী ও নীতিমালা</span>
+                    <ChevronRight size={15} className="mobile-drawer-item-arrow" />
+                  </Link>
+                </div>
               </div>
-              <span className="helpline-title">২৪/৭ জরুরি হেল্পলাইন</span>
             </div>
-            <a href="tel:09613868438" className="helpline-number">
-              <span>০৯৬১৩৮৬৮৪৩৮</span>
+
+            {/* Compact 1-Line Helpline Strip */}
+            <a href="tel:09613868438" className="mobile-drawer-helpline-card">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
+                <div className="helpline-pulse-box">
+                  <Phone size={14} />
+                </div>
+                <div style={{ minWidth: 0 }}>
+                  <div className="helpline-title">২৪/৭ জরুরি হেল্পলাইন</div>
+                  <div className="helpline-number-text">০৯৬১৩৮৬৮৪৩৮</div>
+                </div>
+              </div>
               <span className="helpline-badge">কল করুন</span>
             </a>
           </div>
 
-          {/* Bottom Footer Actions (Logged In vs Logged Out) */}
-          <div className="mt-auto pt-3 border-top flex-shrink-0">
+          {/* Zone 3: Pinned White Footer */}
+          <div className="mobile-drawer-footer">
             {isLoggedIn ? (
-              <div className="d-flex flex-column gap-1">
-                {isPendingVerification ? (
-                  <Link to="/pending-verification" onClick={closeMenu} className="mobile-drawer-sub-item" style={{ color: '#D97706', fontWeight: 700 }}>
-                    <Hourglass size={16} /> <span>আবেদনের অবস্থা ও ভেরিফিকেশন</span>
-                  </Link>
-                ) : isAgent ? (
-                  <>
-                    <Link to="/agent" onClick={closeMenu} className="mobile-drawer-sub-item" style={{ color: '#00803D', fontWeight: 700 }}>
-                      <LayoutGrid size={16} /> <span>ড্যাশবোর্ড</span>
-                    </Link>
-                    <Link to="/profile" onClick={closeMenu} className="mobile-drawer-sub-item">
-                      <User size={16} className="text-secondary" /> <span>প্রোফাইল আপডেট</span>
-                    </Link>
-                  </>
-                ) : (
-                  <>
-                    <Link to="/profile" onClick={closeMenu} className="mobile-drawer-sub-item">
-                      <User size={16} className="text-secondary" /> <span>প্রোফাইল</span>
-                    </Link>
-                    <Link to="/blood-donors/register" onClick={closeMenu} className="mobile-drawer-sub-item">
-                      <Droplet size={16} className="text-danger" /> <span>রক্তদাতা প্রোফাইল</span>
-                    </Link>
-                    <Link to="/pharmacy-register" onClick={closeMenu} className="mobile-drawer-sub-item">
-                      <Store size={16} className="text-success" /> <span>আমার ফার্মেসি</span>
-                    </Link>
-                    <Link to="/ambulance-register" onClick={closeMenu} className="mobile-drawer-sub-item">
-                      <Ambulance size={16} className="text-danger" /> <span>আমার অ্যাম্বুলেন্স</span>
-                    </Link>
-                    {!isDoctor && !isManager && (
-                      <Link to="/my-appointments" onClick={closeMenu} className="mobile-drawer-sub-item">
-                        <Calendar size={16} className="text-secondary" /> <span>আমার অ্যাপয়েন্টমেন্ট</span>
-                      </Link>
-                    )}
-                  </>
-                )}
-                {isStaff && (
-                  <Link to={getDashboardPath()} onClick={closeMenu} className="mobile-drawer-sub-item" style={{ color: '#00803D', fontWeight: 700 }}>
-                    <LayoutGrid size={16} /> <span>{getAdminLinkLabel()}</span>
-                  </Link>
-                )}
-                <button onClick={handleLogout} className="mobile-drawer-logout-btn mt-2">
-                  <LogOut size={16} /> <span>সাইন আউট</span>
-                </button>
-              </div>
+              <button onClick={handleLogout} className="mobile-drawer-logout-btn">
+                <LogOut size={16} />
+                <span>সাইন আউট</span>
+              </button>
             ) : (
               <Link
                 to="/login"
@@ -2332,7 +2572,7 @@ function AppNavbar() {
                 }}
                 className="mobile-drawer-login-btn"
               >
-                <User size={17} />
+                <User size={16} />
                 <span>লগইন / রেজিস্টার</span>
               </Link>
             )}

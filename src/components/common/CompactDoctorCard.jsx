@@ -1,11 +1,13 @@
 import React, { memo, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { IconHeart, IconStarFilled, IconClock, IconX, IconDiscountCheckFilled } from '@tabler/icons-react'
+import { IconHeart, IconStarFilled, IconClock, IconX } from '@tabler/icons-react'
 import { getMediaUrl, DEFAULT_DOCTOR_AVATAR } from '../../utils/mediaUtils'
 import { getDoctorUrl, getBookingUrl } from '../../utils/identifierHelper'
 import { useFavorites } from '../../context/FavoritesContext'
 import { prefetchDoctor } from '../../hooks/useDoctorDetail'
 import OptimizedImage from './OptimizedImage'
+import VerifiedBadge from './VerifiedBadge'
+import TelemedicineBadgeButton from './TelemedicineBadgeButton'
 import './doctorDiscovery.css'
 
 const EN_TO_BN = {
@@ -188,6 +190,13 @@ function CompactDoctorCard({ doctor, className = '', viewedAtText = null, onRemo
         }
       }}
     >
+      {/* Top-Left Live Video Telemedicine Icon Button */}
+      <TelemedicineBadgeButton
+        doctor={doctor}
+        size="md"
+        className="compact-doc-tele-btn"
+      />
+
       {/* Top-Right Action Button (Remove × for Recent cards, Heart Wishlist otherwise) */}
       {onRemove ? (
         <button
@@ -221,7 +230,7 @@ function CompactDoctorCard({ doctor, className = '', viewedAtText = null, onRemo
         </button>
       )}
 
-      {/* Clean Circular Avatar with Verified Badge */}
+      {/* Clean Circular Avatar */}
       <div className="compact-doc-avatar-wrap">
         <div className="compact-doc-avatar">
           <OptimizedImage
@@ -231,15 +240,13 @@ function CompactDoctorCard({ doctor, className = '', viewedAtText = null, onRemo
             style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top center' }}
           />
         </div>
-        <span className="compact-doc-verified-dot" title="ভেরিফায়েড চিকিৎসক" aria-hidden="true">
-          <IconDiscountCheckFilled size={18} color="#00B875" />
-        </span>
       </div>
 
       {/* Info Body */}
       <div className="compact-doc-body">
-        <div className="compact-doc-name" title={displayName}>
-          {displayName}
+        <div className="compact-doc-name-row" title={displayName}>
+          <span className="compact-doc-name">{displayName}</span>
+          <VerifiedBadge size={17} title="ভেরিফায়েড চিকিৎসক" className="compact-doc-verified-inline" />
         </div>
         <div className="compact-doc-spec" title={specialty}>
           {specialty}

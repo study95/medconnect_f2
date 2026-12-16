@@ -13,7 +13,7 @@ import { translateMetadata } from '../utils/translationUtils'
 import useDoctorDetail from '../hooks/useDoctorDetail'
 import useUserLocation from '../hooks/useUserLocation'
 import { calculateDistance, formatDistance } from '../utils/geoUtils'
-import { getBangladeshTodayStr } from '../utils/dateUtils'
+import { getBangladeshTodayStr, getDayNameFromDateStr } from '../utils/dateUtils'
 import { validateStrongPassword } from '../utils/passwordValidator'
 import TurnstileWidget, { isTurnstileEnabled } from '../components/common/TurnstileWidget'
 import { useRuntimeConfig } from '../utils/runtimeConfig'
@@ -310,6 +310,7 @@ export default function BookAppointmentPage() {
   const [mobileWarning, setMobileWarning] = useState('')
   const [checkingMobile, setCheckingMobile] = useState(false)
   const [isExistingPatient, setIsExistingPatient] = useState(false)
+  const [isPrivilegedAccount, setIsPrivilegedAccount] = useState(false)
   const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', ''])
   const [otpError, setOtpError] = useState('')
   const [otpSending, setOtpSending] = useState(false)
@@ -319,6 +320,11 @@ export default function BookAppointmentPage() {
   const [turnstileToken, setTurnstileToken] = useState('')
   const [turnstileResetKey, setTurnstileResetKey] = useState(0)
   const otpInputRefs = useRef([])
+
+  const resetTurnstile = () => {
+    setTurnstileToken('')
+    setTurnstileResetKey(k => k + 1)
+  }
 
   const handleMobileInputChange = async (val) => {
     setMobileNumber(val)
@@ -330,30 +336,38 @@ export default function BookAppointmentPage() {
         const checkRes = await patientCheckIdentifier({ identifier: clean })
         if (checkRes.data?.is_privileged || checkRes.data?.code === 'PRIVILEGED_ACCOUNT_LOGIN_REQUIRED') {
           setIsExistingPatient(false)
+          setIsPrivilegedAccount(true)
           setMobileWarning(checkRes.data?.message || 'এই নম্বরটি একটি সুরক্ষিত বা প্রাতিষ্ঠানিক অ্যাকাউন্টের সাথে যুক্ত। অনুগ্রহ করে পাসওয়ার্ড ও ২-ধাপ যাচাই দিয়ে লগইন করুন।')
         } else if (checkRes.data?.is_registered || checkRes.data?.success) {
           setIsExistingPatient(true)
+          setIsPrivilegedAccount(false)
           setMobileWarning(checkRes.data?.message || 'এই মোবাইল নম্বরটি ইতিমধ্যে নিবন্ধিত! অনুগ্রহ করে পাসওয়ার্ড দিয়ে সরাসরি লগইন করুন অথবা OTP দিয়ে লগইন করুন।')
         } else {
           setMobileWarning('')
           setIsExistingPatient(false)
+          setIsPrivilegedAccount(false)
         }
       } catch (e) {
         if (e.response?.data?.code === 'PRIVILEGED_ACCOUNT_LOGIN_REQUIRED' || e.response?.data?.is_privileged) {
           setIsExistingPatient(false)
+          setIsPrivilegedAccount(true)
           setMobileWarning(e.response?.data?.message || 'এই নম্বরটি একটি সুরক্ষিত বা প্রাতিষ্ঠানিক অ্যাকাউন্টের সাথে যুক্ত। অনুগ্রহ করে পাসওয়ার্ড ও ২-ধাপ যাচাই দিয়ে লগইন করুন।')
         } else if (e.response?.data?.is_registered || e.response?.status === 409) {
           setIsExistingPatient(true)
+          setIsPrivilegedAccount(false)
           setMobileWarning(e.response?.data?.message || 'এই মোবাইল নম্বরটি ইতিমধ্যে নিবন্ধিত! অনুগ্রহ করে পাসওয়ার্ড দিয়ে সরাসরি লগইন করুন অথবা OTP দিয়ে লগইন করুন।')
         } else {
           setMobileWarning('')
           setIsExistingPatient(false)
+          setIsPrivilegedAccount(false)
         }
       } finally {
         setCheckingMobile(false)
       }
     } else {
       setMobileWarning('')
+      setIsExistingPatient(false)
+      setIsPrivilegedAccount(false)
     }
   }
 
@@ -838,6 +852,7 @@ export default function BookAppointmentPage() {
 
         if (isPrivileged) {
           setIsExistingPatient(false)
+          setIsPrivilegedAccount(true)
           setMobileWarning(checkMessage || 'এই নম্বরটি একটি সুরক্ষিত বা প্রাতিষ্ঠানিক অ্যাকাউন্টের সাথে যুক্ত। অনুগ্রহ করে পাসওয়ার্ড ও ২-ধাপ যাচাই দিয়ে লগইন করুন।')
           setAuthMode('otp-send')
           setShowAuthModal(true)
@@ -846,6 +861,7 @@ export default function BookAppointmentPage() {
 
         if (isRegistered) {
           setIsExistingPatient(true)
+          setIsPrivilegedAccount(false)
           setMobileWarning(checkMessage || 'এই মোবাইল নম্বরটি ইতিমধ্যে নিবন্ধিত! অনুগ্রহ করে পাসওয়ার্ড দিয়ে সরাসরি লগইন করুন অথবা OTP দিয়ে লগইন করুন।')
           setAuthMode('otp-send')
           setShowAuthModal(true)
@@ -853,9 +869,11 @@ export default function BookAppointmentPage() {
         }
 
         setIsExistingPatient(false)
+        setIsPrivilegedAccount(false)
       }
 
       if (isTurnstileEnabled() && !turnstileToken) {
+        setMobileWarning('')
         setShowAuthModal(true)
         setAuthMode('otp-send')
         return
@@ -1100,6 +1118,7 @@ export default function BookAppointmentPage() {
 
       if (isPrivileged) {
         setIsExistingPatient(false)
+        setIsPrivilegedAccount(true)
         setMobileWarning(checkMessage || 'এই নম্বরটি একটি সুরক্ষিত বা প্রাতিষ্ঠানিক অ্যাকাউন্টের সাথে যুক্ত। অনুগ্রহ করে পাসওয়ার্ড ও ২-ধাপ যাচাই দিয়ে লগইন করুন।')
         setAuthMode('otp-send')
         setShowAuthModal(true)
@@ -1109,6 +1128,7 @@ export default function BookAppointmentPage() {
 
       if (isRegistered) {
         setIsExistingPatient(true)
+        setIsPrivilegedAccount(false)
         setMobileWarning(checkMessage || 'এই মোবাইল নম্বরটি ইতিমধ্যে নিবন্ধিত! অনুগ্রহ করে পাসওয়ার্ড দিয়ে সরাসরি লগইন করুন অথবা OTP দিয়ে লগইন করুন।')
         setAuthMode('otp-send')
         setShowAuthModal(true)
@@ -1117,6 +1137,7 @@ export default function BookAppointmentPage() {
       }
 
       setIsExistingPatient(false)
+      setIsPrivilegedAccount(false)
     }
 
     const activeDoctorId = doctorId || form.doctor_id || doctor?.public_id || doctor?.id
@@ -1140,7 +1161,9 @@ export default function BookAppointmentPage() {
       }
     }
 
+    let otpAttempted = false
     try {
+      otpAttempted = true
       const res = await sendOtp({ 
         mobile: trimmed, 
         phone: trimmed, 
@@ -1154,8 +1177,6 @@ export default function BookAppointmentPage() {
         patient_phone: (form.patient_phone || '').trim() || trimmed,
         ...(turnstileToken ? { cf_turnstile_response: turnstileToken } : {})
       })
-      setTurnstileToken('')
-      setTurnstileResetKey(k => k + 1)
       const cooldown = Number(res?.data?.cooldown_seconds || res?.data?.retry_after_seconds) || 60
       setLastOtpSentMobile(trimmed)
       setAuthMode('otp-verify')
@@ -1205,6 +1226,7 @@ export default function BookAppointmentPage() {
 
       if (isPrivileged) {
         setIsExistingPatient(false)
+        setIsPrivilegedAccount(true)
         setMobileWarning(errorMsg)
         setAuthMode('otp-send')
         setShowAuthModal(true)
@@ -1223,6 +1245,7 @@ export default function BookAppointmentPage() {
         setShowAuthModal(true)
       }
     } finally {
+      if (otpAttempted) resetTurnstile()
       setOtpSending(false)
     }
   }
@@ -1287,6 +1310,7 @@ export default function BookAppointmentPage() {
 
       if (isPrivileged) {
         setIsExistingPatient(false)
+        setIsPrivilegedAccount(true)
         setMobileWarning(checkMessage || 'এই নম্বরটি একটি সুরক্ষিত বা প্রাতিষ্ঠানিক অ্যাকাউন্টের সাথে যুক্ত। অনুগ্রহ করে পাসওয়ার্ড ও ২-ধাপ যাচাই দিয়ে লগইন করুন।')
         setOtpSending(false)
         return
@@ -1294,12 +1318,14 @@ export default function BookAppointmentPage() {
 
       if (isRegistered) {
         setIsExistingPatient(true)
+        setIsPrivilegedAccount(false)
         setMobileWarning(checkMessage || 'এই মোবাইল নম্বরটি ইতিমধ্যে নিবন্ধিত! অনুগ্রহ করে পাসওয়ার্ড দিয়ে সরাসরি লগইন করুন অথবা OTP দিয়ে লগইন করুন।')
         setOtpSending(false)
         return
       }
 
       setIsExistingPatient(false)
+      setIsPrivilegedAccount(false)
     }
 
     const activeDoctorId = doctorId || form.doctor_id || doctor?.public_id || doctor?.id
@@ -1323,7 +1349,9 @@ export default function BookAppointmentPage() {
       }
     }
 
+    let otpAttempted = false
     try {
+      otpAttempted = true
       const res = await sendOtp({ 
         mobile: trimmed, 
         phone: trimmed, 
@@ -1337,8 +1365,6 @@ export default function BookAppointmentPage() {
         patient_phone: (form.patient_phone || '').trim() || trimmed,
         ...(turnstileToken ? { cf_turnstile_response: turnstileToken } : {})
       })
-      setTurnstileToken('')
-      setTurnstileResetKey(k => k + 1)
       const cooldown = Number(res?.data?.cooldown_seconds || res?.data?.retry_after_seconds) || 60
       setLastOtpSentMobile(trimmed)
       setAuthMode('otp-verify')
@@ -1387,6 +1413,7 @@ export default function BookAppointmentPage() {
 
       if (isPrivileged) {
         setIsExistingPatient(false)
+        setIsPrivilegedAccount(true)
         setMobileWarning(errorMsg)
         return
       }
@@ -1400,6 +1427,7 @@ export default function BookAppointmentPage() {
         setMobileWarning(errorMsg)
       }
     } finally {
+      if (otpAttempted) resetTurnstile()
       setOtpSending(false)
     }
   }
@@ -1425,7 +1453,9 @@ export default function BookAppointmentPage() {
     setOtpSending(true)
     setOtpError('')
     const activeDoctorId = doctorId || form.doctor_id || doctor?.public_id || doctor?.id
+    let otpAttempted = false
     try {
+      otpAttempted = true
       const res = await sendOtp({
         mobile: trimmed,
         phone: trimmed,
@@ -1439,8 +1469,6 @@ export default function BookAppointmentPage() {
         patient_phone: (form.patient_phone || '').trim() || trimmed,
         ...(turnstileToken ? { cf_turnstile_response: turnstileToken } : {})
       })
-      setTurnstileToken('')
-      setTurnstileResetKey(k => k + 1)
       const cooldown = Number(res?.data?.cooldown_seconds || res?.data?.retry_after_seconds) || 60
       setLastOtpSentMobile(trimmed)
       setIsExistingPatient(true)
@@ -1495,6 +1523,7 @@ export default function BookAppointmentPage() {
         setMobileWarning(errorMsg)
       }
     } finally {
+      if (otpAttempted) resetTurnstile()
       setOtpSending(false)
     }
   }
@@ -1509,7 +1538,9 @@ export default function BookAppointmentPage() {
     setOtpSending(true)
     setOtpError('')
     const activeDoctorId = doctorId || form.doctor_id || doctor?.public_id || doctor?.id
+    let otpAttempted = false
     try {
+      otpAttempted = true
       const res = await sendOtp({ 
         mobile: trimmed, 
         phone: trimmed, 
@@ -1523,8 +1554,6 @@ export default function BookAppointmentPage() {
         patient_phone: (form.patient_phone || '').trim() || trimmed,
         ...(turnstileToken ? { cf_turnstile_response: turnstileToken } : {})
       })
-      setTurnstileToken('')
-      setTurnstileResetKey(k => k + 1)
       const cooldown = Number(res?.data?.cooldown_seconds || res?.data?.retry_after_seconds) || 60
       setLastOtpSentMobile(trimmed)
       setOtpTimer(cooldown)
@@ -1555,6 +1584,7 @@ export default function BookAppointmentPage() {
       const errorMsg = translateApiError(rawMsg) || rawMsg || 'OTP পাঠাতে সমস্যা হয়েছে। আবার চেষ্টা করুন।'
       setOtpError(errorMsg)
     } finally {
+      if (otpAttempted) resetTurnstile()
       setOtpSending(false)
     }
   }
@@ -1646,8 +1676,6 @@ export default function BookAppointmentPage() {
       }
 
       const res = await registerPatient(payload)
-      setTurnstileToken('')
-      setTurnstileResetKey(k => k + 1)
       if (res.success) {
         setLastOtpSentMobile('')
         setOtpTimer(0)
@@ -1660,6 +1688,7 @@ export default function BookAppointmentPage() {
       console.error(err)
       setRegError('রেজিস্ট্রেশন সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।')
     } finally {
+      resetTurnstile()
       setRegLoading(false)
     }
   }
@@ -1681,8 +1710,6 @@ export default function BookAppointmentPage() {
     try {
       const extraParams = turnstileToken ? { cf_turnstile_response: turnstileToken } : {}
       const res = await loginAsPatient(loginForm.identifier.trim(), loginForm.password, extraParams)
-      setTurnstileToken('')
-      setTurnstileResetKey(k => k + 1)
       if (res.success) {
         setLastOtpSentMobile('')
         setOtpTimer(0)
@@ -1695,6 +1722,7 @@ export default function BookAppointmentPage() {
       console.error(err)
       setLoginError('লগইন করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।')
     } finally {
+      resetTurnstile()
       setLoginLoading(false)
     }
   }
@@ -2393,10 +2421,10 @@ export default function BookAppointmentPage() {
     return (
       <div style={{ position: 'fixed', inset: 0, zIndex: 99999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', background: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(4px)', boxSizing: 'border-box' }}>
         <div className="auth-modal-content" style={{ boxSizing: 'border-box', background: 'white', borderRadius: 24, padding: '28px 24px', maxWidth: authMode === 'account-details' ? 460 : 420, width: '100%', position: 'relative', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', maxHeight: '90vh', overflowY: 'auto' }}>
-          <button onClick={() => { setShowAuthModal(false); setOtpError(''); }} style={{ position: 'absolute', top: 16, right: 16, border: 'none', background: '#F1F5F9', borderRadius: '50%', width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#64748B', transition: 'all 0.2s', zIndex: 2 }}><IconX size={20} /></button>
+          <button onClick={() => { setShowAuthModal(false); setOtpError(''); setMobileWarning(''); setLoginError(''); setIsPrivilegedAccount(false); resetTurnstile(); }} style={{ position: 'absolute', top: 16, right: 16, border: 'none', background: '#F1F5F9', borderRadius: '50%', width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#64748B', transition: 'all 0.2s', zIndex: 2 }}><IconX size={20} /></button>
           
           {authMode !== 'choose' && !isLoggedIn && (
-            <button onClick={() => { setAuthMode(authMode === 'account-details' ? 'otp-verify' : 'choose'); setOtpError(''); setLoginError(''); setMobileWarning(''); }} style={{ position: 'absolute', top: 16, left: 16, border: 'none', background: '#F1F5F9', borderRadius: '50%', width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#64748B', transition: 'all 0.2s', zIndex: 2 }}><IconChevronLeft size={20} /></button>
+            <button onClick={() => { setAuthMode(authMode === 'account-details' ? 'otp-verify' : 'choose'); setOtpError(''); setLoginError(''); setMobileWarning(''); setIsPrivilegedAccount(false); resetTurnstile(); }} style={{ position: 'absolute', top: 16, left: 16, border: 'none', background: '#F1F5F9', borderRadius: '50%', width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#64748B', transition: 'all 0.2s', zIndex: 2 }}><IconChevronLeft size={20} /></button>
           )}
           
           {authMode !== 'account-details' && authMode !== 'login' && (
@@ -2502,7 +2530,10 @@ export default function BookAppointmentPage() {
                 {/* Turnstile Anti-Bot Security Verification */}
                 <div style={{ margin: '4px 0' }}>
                   <TurnstileWidget
-                    onVerify={setTurnstileToken}
+                    onVerify={(token) => {
+                      setTurnstileToken(token)
+                      if (token && loginError.includes('নিরাপত্তা যাচাইকরণ')) setLoginError('')
+                    }}
                     resetKey={turnstileResetKey}
                   />
                 </div>
@@ -2643,60 +2674,66 @@ export default function BookAppointmentPage() {
                     <IconAlertTriangle size={18} color="#D97706" style={{ flexShrink: 0, marginTop: 1 }} />
                     <span>{mobileWarning}</span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setLoginForm(prev => ({ ...prev, identifier: mobileNumber }))
-                        setAuthMode('login')
-                        setLoginError('')
-                      }}
-                      style={{
-                        background: '#D97706',
-                        color: 'white',
-                        border: 'none',
-                        borderRadius: 8,
-                        padding: '7px 14px',
-                        fontSize: 12.5,
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 6
-                      }}
-                    >
-                      <IconLock size={14} /> সরাসরি লগইন করুন
-                    </button>
-                    {isExistingPatient && (
+                  {!isLoggedIn && (isExistingPatient || isPrivilegedAccount) && (
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
                       <button
                         type="button"
-                        onClick={handleSendLoginOtp}
-                        disabled={otpSending}
+                        onClick={() => {
+                          setLoginForm(prev => ({ ...prev, identifier: mobileNumber }))
+                          setAuthMode('login')
+                          setLoginError('')
+                          resetTurnstile()
+                        }}
                         style={{
-                          background: '#00B875',
+                          background: '#D97706',
                           color: 'white',
                           border: 'none',
                           borderRadius: 8,
                           padding: '7px 14px',
                           fontSize: 12.5,
                           fontWeight: 700,
-                          cursor: otpSending ? 'not-allowed' : 'pointer',
+                          cursor: 'pointer',
                           display: 'flex',
                           alignItems: 'center',
                           gap: 6
                         }}
                       >
-                        {otpSending ? <IconLoader2 size={14} className="spin-icon" /> : <IconDeviceMobile size={14} />} OTP দিয়ে এগিয়ে যান
+                        <IconLock size={14} /> সরাসরি লগইন করুন
                       </button>
-                    )}
-                  </div>
+                      {isExistingPatient && (
+                        <button
+                          type="button"
+                          onClick={handleSendLoginOtp}
+                          disabled={otpSending || (isTurnstileEnabled() && !turnstileToken)}
+                          style={{
+                            background: (otpSending || (isTurnstileEnabled() && !turnstileToken)) ? '#94A3B8' : '#00B875',
+                            color: 'white',
+                            border: 'none',
+                            borderRadius: 8,
+                            padding: '7px 14px',
+                            fontSize: 12.5,
+                            fontWeight: 700,
+                            cursor: (otpSending || (isTurnstileEnabled() && !turnstileToken)) ? 'not-allowed' : 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 6
+                          }}
+                        >
+                          {otpSending ? <IconLoader2 size={14} className="spin-icon" /> : <IconDeviceMobile size={14} />} OTP দিয়ে এগিয়ে যান
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
 
               {/* Turnstile Anti-Bot Security Verification Widget */}
               <div style={{ marginBottom: 16 }}>
                 <TurnstileWidget
-                  onVerify={setTurnstileToken}
+                  onVerify={(token) => {
+                    setTurnstileToken(token)
+                    if (token && mobileWarning.includes('নিরাপত্তা যাচাইকরণ')) setMobileWarning('')
+                  }}
                   resetKey={turnstileResetKey}
                 />
               </div>
@@ -2991,7 +3028,10 @@ export default function BookAppointmentPage() {
                 {/* Turnstile Anti-Bot Security Verification */}
                 <div style={{ marginTop: 4 }}>
                   <TurnstileWidget
-                    onVerify={setTurnstileToken}
+                    onVerify={(token) => {
+                      setTurnstileToken(token)
+                      if (token && regError.includes('নিরাপত্তা যাচাইকরণ')) setRegError('')
+                    }}
                     resetKey={turnstileResetKey}
                   />
                 </div>
@@ -3067,6 +3107,9 @@ export default function BookAppointmentPage() {
                 type="button"
                 onClick={() => {
                   setWarningModal({ show: false, title: '', message: '' })
+                  setMobileWarning('')
+                  setIsPrivilegedAccount(false)
+                  resetTurnstile()
                   setForm(prev => ({
                     ...prev,
                     booking_for: 'relative',
@@ -3545,6 +3588,27 @@ export default function BookAppointmentPage() {
                             {group.schedules.map(sch => {
                               const isSchSelected = selectedChamberId === sch.id
                               const fee = sch.fee || doctor?.fee || doctor?.consultation_fee
+                              const todayDayEn = (
+                                getDayNameFromDateStr(getBangladeshTodayStr()) ||
+                                new Intl.DateTimeFormat('en-US', { weekday: 'long' }).format(new Date())
+                              ).toLowerCase()
+                              const dayEnFromBnMap = {
+                                'শনিবার': 'saturday', 'শনি': 'saturday',
+                                'রবিবার': 'sunday', 'রবি': 'sunday',
+                                'সোমবার': 'monday', 'সোম': 'monday',
+                                'মঙ্গলবার': 'tuesday', 'মঙ্গল': 'tuesday',
+                                'বুধবার': 'wednesday', 'বুধ': 'wednesday',
+                                'বৃহস্পতিবার': 'thursday', 'বৃহস্পতি': 'thursday',
+                                'শুক্রবার': 'friday', 'শুক্র': 'friday',
+                              }
+                              const schDayRaw = String(sch?.day || '').trim().toLowerCase()
+                              const schDayBnClean = String(sch?.day_bn || '').trim()
+                              const isToday =
+                                sch?.is_today === true ||
+                                schDayRaw === todayDayEn ||
+                                dayEnFromBnMap[schDayBnClean] === todayDayEn ||
+                                dayEnFromBnMap[schDayRaw] === todayDayEn
+
                               return (
                                 <div
                                   key={sch.id}
@@ -3553,23 +3617,63 @@ export default function BookAppointmentPage() {
                                     handleChamberSelect(sch.id)
                                   }}
                                   style={{
+                                    position: 'relative',
                                     display: 'flex',
                                     flexDirection: 'column',
                                     gap: 8,
-                                    padding: '10px 12px',
+                                    padding: isToday ? '15px 12px 10px' : '10px 12px',
+                                    marginTop: isToday ? 10 : 0,
                                     borderRadius: 10,
-                                    border: isSchSelected ? '2px solid #00B875' : '1px solid #E2E8F0',
-                                    background: isSchSelected ? '#E8F8F2' : '#F8FAFC',
+                                    border: isSchSelected
+                                      ? '2px solid #00B875'
+                                      : isToday
+                                        ? '1.5px solid #86EFAC'
+                                        : '1px solid #E2E8F0',
+                                    background: isSchSelected
+                                      ? '#E8F8F2'
+                                      : isToday
+                                        ? '#F0FDF4'
+                                        : '#F8FAFC',
+                                    boxShadow: isToday ? '0 4px 14px rgba(16, 185, 129, 0.08)' : 'none',
                                     cursor: 'pointer',
                                     transition: 'all 0.2s ease'
                                   }}
                                 >
+                                  {isToday && (
+                                    <div
+                                      className="book-today-badge"
+                                      style={{
+                                        position: 'absolute',
+                                        top: '-11px',
+                                        background: '#059669',
+                                        color: '#FFFFFF',
+                                        fontSize: '11.5px',
+                                        fontWeight: 600,
+                                        lineHeight: 1.3,
+                                        padding: '3px 10px',
+                                        borderRadius: '999px',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '5px',
+                                        boxShadow: '0 2px 6px rgba(5, 150, 105, 0.28)',
+                                        fontFamily: "'Hind Siliguri', sans-serif",
+                                        letterSpacing: '0.01em',
+                                        whiteSpace: 'nowrap',
+                                        WebkitFontSmoothing: 'antialiased',
+                                        zIndex: 2
+                                      }}
+                                    >
+                                      <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#A7F3D0', display: 'inline-block', flexShrink: 0 }} />
+                                      <span>আজ খোলা</span>
+                                    </div>
+                                  )}
+
                                   {/* Row 1: Day + Time */}
                                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
                                     <span style={{
                                       fontWeight: 800,
                                       fontSize: 13,
-                                      color: isSchSelected ? '#007A65' : '#1E293B',
+                                      color: isSchSelected || isToday ? '#047857' : '#1E293B',
                                       display: 'inline-flex',
                                       alignItems: 'center',
                                       gap: 4,
@@ -4662,6 +4766,17 @@ export default function BookAppointmentPage() {
           align-items: center;
           justify-content: center;
           flex-shrink: 0;
+        }
+
+        .book-today-badge {
+          left: 12px;
+          right: auto;
+        }
+        @media (max-width: 767.98px) {
+          .book-today-badge {
+            left: auto;
+            right: 12px;
+          }
         }
 
         .chamber-address-row {

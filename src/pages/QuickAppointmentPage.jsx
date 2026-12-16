@@ -175,6 +175,7 @@ export default function QuickAppointmentPage() {
     message: '',
     callPhone: '',
     viewAppointments: false,
+    bookForRelative: false,
     confirmText: 'ঠিক আছে',
     onConfirm: null
   })
@@ -867,6 +868,8 @@ export default function QuickAppointmentPage() {
     setPhoneInputError('')
     setSelfNameError('')
     setBookerNameError('')
+    setTurnstileToken('')
+    setTurnstileResetKey(k => k + 1)
   }
 
   // Handle Step 1 Next
@@ -1034,21 +1037,25 @@ export default function QuickAppointmentPage() {
         }
       }
 
-      const res = await sendOtp({ 
-        mobile: cleanMobile, 
-        phone: cleanMobile, 
-        type: 'appointment',
-        doctor_id: selectedDoctor?.id,
-        chamber_id: selectedChamberId,
-        appointment_date: selectedDateStr,
-        appointment_time: rawTimeSlot,
-        booking_for: bookingFor,
-        patient_name: bookingFor === 'relative' ? (relativeForm.name || '').trim() : (selfPatientName || user?.name || '').trim(),
-        patient_phone: bookingFor === 'relative' ? (relativeForm.phone || '').trim() : cleanMobile,
-        ...(turnstileToken ? { cf_turnstile_response: turnstileToken } : {})
-      })
-      setTurnstileToken('')
-      setTurnstileResetKey(k => k + 1)
+      let res
+      try {
+        res = await sendOtp({ 
+          mobile: cleanMobile, 
+          phone: cleanMobile, 
+          type: 'appointment',
+          doctor_id: selectedDoctor?.id,
+          chamber_id: selectedChamberId,
+          appointment_date: selectedDateStr,
+          appointment_time: rawTimeSlot,
+          booking_for: bookingFor,
+          patient_name: bookingFor === 'relative' ? (relativeForm.name || '').trim() : (selfPatientName || user?.name || '').trim(),
+          patient_phone: bookingFor === 'relative' ? (relativeForm.phone || '').trim() : cleanMobile,
+          ...(turnstileToken ? { cf_turnstile_response: turnstileToken } : {})
+        })
+      } finally {
+        setTurnstileToken('')
+        setTurnstileResetKey(k => k + 1)
+      }
       const cooldown = res.data?.cooldown_seconds || 60
       setOtpTimer(cooldown)
       setOtp('')
@@ -1058,12 +1065,14 @@ export default function QuickAppointmentPage() {
       if (err.response?.data?.duplicate_booking || err.response?.data?.limit_exceeded) {
         setIsOtpSending(false)
         const msg = err.response?.data?.message || 'এই তারিখে এই ডাক্তারের জন্য ইতিমধ্যে একটি অ্যাপয়েন্টমেন্ট বুক করা রয়েছে।'
+        const isMyselfDuplicate = Boolean(err.response?.data?.duplicate_booking && (!bookingFor || bookingFor === 'myself'))
         setStep2Error(msg)
         setBookingErrorModal({
           isOpen: true,
           title: err.response?.data?.duplicate_booking ? 'ডুপ্লিকেট বুকিং রোধ' : 'বুকিং সীমা সংক্রান্ত তথ্য',
           message: msg,
           viewAppointments: true,
+          bookForRelative: isMyselfDuplicate,
           confirmText: 'ঠিক আছে',
           onConfirm: () => {
             setBookingErrorModal({ isOpen: false, title: '', message: '' })
@@ -1172,21 +1181,25 @@ export default function QuickAppointmentPage() {
     setOtpNotice('')
     try {
       const rawTimeSlot = typeof selectedTimeSlot === 'object' ? selectedTimeSlot.value : selectedTimeSlot
-      const res = await sendOtp({ 
-        mobile: cleanMobile, 
-        phone: cleanMobile, 
-        type: 'appointment',
-        doctor_id: selectedDoctor?.id,
-        chamber_id: selectedChamberId,
-        appointment_date: selectedDateStr,
-        appointment_time: rawTimeSlot,
-        booking_for: bookingFor,
-        patient_name: bookingFor === 'relative' ? (relativeForm.name || '').trim() : (selfPatientName || user?.name || '').trim(),
-        patient_phone: bookingFor === 'relative' ? (relativeForm.phone || '').trim() : cleanMobile,
-        ...(turnstileToken ? { cf_turnstile_response: turnstileToken } : {})
-      })
-      setTurnstileToken('')
-      setTurnstileResetKey(k => k + 1)
+      let res
+      try {
+        res = await sendOtp({ 
+          mobile: cleanMobile, 
+          phone: cleanMobile, 
+          type: 'appointment',
+          doctor_id: selectedDoctor?.id,
+          chamber_id: selectedChamberId,
+          appointment_date: selectedDateStr,
+          appointment_time: rawTimeSlot,
+          booking_for: bookingFor,
+          patient_name: bookingFor === 'relative' ? (relativeForm.name || '').trim() : (selfPatientName || user?.name || '').trim(),
+          patient_phone: bookingFor === 'relative' ? (relativeForm.phone || '').trim() : cleanMobile,
+          ...(turnstileToken ? { cf_turnstile_response: turnstileToken } : {})
+        })
+      } finally {
+        setTurnstileToken('')
+        setTurnstileResetKey(k => k + 1)
+      }
       const cooldown = res.data?.cooldown_seconds || 60
       setOtpTimer(cooldown)
       setOtp('')
@@ -1197,12 +1210,14 @@ export default function QuickAppointmentPage() {
     } catch (err) {
       if (err.response?.data?.duplicate_booking || err.response?.data?.limit_exceeded) {
         const msg = err.response?.data?.message || 'এই তারিখে এই ডাক্তারের জন্য ইতিমধ্যে একটি অ্যাপয়েন্টমেন্ট বুক করা রয়েছে।'
+        const isMyselfDuplicate = Boolean(err.response?.data?.duplicate_booking && (!bookingFor || bookingFor === 'myself'))
         setOtpNotice(msg)
         setBookingErrorModal({
           isOpen: true,
           title: err.response?.data?.duplicate_booking ? 'ডুপ্লিকেট বুকিং রোধ' : 'বুকিং সীমা সংক্রান্ত তথ্য',
           message: msg,
           viewAppointments: true,
+          bookForRelative: isMyselfDuplicate,
           confirmText: 'ঠিক আছে',
           onConfirm: () => {
             setBookingErrorModal({ isOpen: false, title: '', message: '' })
@@ -4734,7 +4749,7 @@ export default function QuickAppointmentPage() {
                     width: '100%',
                     height: 48,
                     borderRadius: 12,
-                    background: (registeredPhoneNotice || otpTimer > 0) ? '#94A3B8' : '#00B875',
+                    background: (registeredPhoneNotice || otpTimer > 0 || (isTurnstileEnabled() && !turnstileToken)) ? '#94A3B8' : '#00B875',
                     color: 'white',
                     border: 'none',
                     fontWeight: 800,
@@ -5713,111 +5728,157 @@ export default function QuickAppointmentPage() {
             {bookingErrorModal.message}
           </p>
 
-          <div style={{ display: 'flex', gap: 10, justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap' }}>
-            {bookingErrorModal.callPhone && (
-              <a
-                href={`tel:${bookingErrorModal.callPhone}`}
-                onClick={() => {
-                  setBookingErrorModal({ isOpen: false, title: '', message: '', callPhone: '' })
-                  setIsBookingModalOpen(false)
-                  setModalStep(1)
-                  setOtp('')
-                  setOtpNotice('')
-                  setStep2Error('')
-                  setIsOtpVerified(false)
-                }}
-                style={{
-                  flex: 1,
-                  minWidth: 140,
-                  height: 46,
-                  borderRadius: 12,
-                  background: '#00B875',
-                  color: 'white',
-                  fontSize: 14.5,
-                  fontWeight: 800,
-                  fontFamily: "'Hind Siliguri', sans-serif",
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 7,
-                  textDecoration: 'none',
-                  boxShadow: '0 4px 14px rgba(0, 184, 117, 0.28)',
-                  transition: 'all 0.15s ease'
-                }}
-              >
-                <IconPhone size={18} />
-                <span>চেম্বারে কল করুন</span>
-              </a>
-            )}
-
-            {bookingErrorModal.viewAppointments && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {bookingErrorModal.bookForRelative && (
               <button
                 type="button"
                 onClick={() => {
-                  setBookingErrorModal({ isOpen: false, title: '', message: '', callPhone: '' })
-                  setIsBookingModalOpen(false)
-                  navigate('/my-appointments')
+                  setBookingErrorModal({ isOpen: false, title: '', message: '', callPhone: '', viewAppointments: false, bookForRelative: false })
+                  setStep2Error('')
+                  setOtpNotice('')
+                  setOtp('')
+                  setIsOtpVerified(false)
+                  setTurnstileToken('')
+                  setTurnstileResetKey(k => k + 1)
+                  setBookingFor('relative')
+                  setRelativeForm({ name: '', age: '', gender: 'পুরুষ', phone: '', relation: 'পিতা' })
+                  setRelativeErrors({ name: '', age: '', phone: '' })
+                  setModalStep(1.5)
+                  setIsBookingModalOpen(true)
                 }}
                 style={{
-                  flex: 1,
-                  minWidth: 140,
-                  height: 46,
+                  width: '100%',
+                  minHeight: 46,
+                  padding: '10px 16px',
                   borderRadius: 12,
-                  background: '#0EA5E9',
+                  background: '#00B875',
                   color: 'white',
                   border: 'none',
-                  fontSize: 14,
                   fontWeight: 800,
-                  fontFamily: "'Hind Siliguri', sans-serif",
+                  fontSize: 14.5,
                   cursor: 'pointer',
                   display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: 6,
-                  boxShadow: '0 4px 12px rgba(14, 165, 233, 0.25)',
-                  transition: 'all 0.15s ease'
+                  gap: 8,
+                  boxShadow: '0 4px 12px rgba(0, 184, 117, 0.25)',
+                  transition: 'all 0.2s',
+                  fontFamily: "'Hind Siliguri', sans-serif"
                 }}
               >
-                <IconTicket size={18} />
-                <span>অ্যাপয়েন্টমেন্ট তালিকা</span>
+                <IconUsers size={18} />
+                <span>আত্মীয়ের জন্য বুক করুন</span>
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={() => {
-                if (bookingErrorModal.onConfirm) {
-                  bookingErrorModal.onConfirm()
-                } else {
-                  setBookingErrorModal({ isOpen: false, title: '', message: '', callPhone: '' })
-                  setIsBookingModalOpen(false)
-                  setModalStep(1)
-                  setOtp('')
-                  setOtpNotice('')
-                  setStep2Error('')
-                  setIsOtpVerified(false)
-                }
-              }}
-              style={{
-                flex: (bookingErrorModal.viewAppointments || bookingErrorModal.callPhone) ? 1 : 'none',
-                minWidth: (bookingErrorModal.viewAppointments || bookingErrorModal.callPhone) ? 120 : '100%',
-                width: (bookingErrorModal.viewAppointments || bookingErrorModal.callPhone) ? 'auto' : '100%',
-                height: 46,
-                borderRadius: 12,
-                background: bookingErrorModal.callPhone ? '#F1F5F9' : '#00B875',
-                color: bookingErrorModal.callPhone ? '#475569' : 'white',
-                border: bookingErrorModal.callPhone ? '1px solid #CBD5E1' : 'none',
-                fontSize: 15,
-                fontWeight: 800,
-                fontFamily: "'Hind Siliguri', sans-serif",
-                cursor: 'pointer',
-                boxShadow: bookingErrorModal.callPhone ? 'none' : '0 4px 14px rgba(0, 184, 117, 0.28)',
-                transition: 'all 0.15s ease'
-              }}
-            >
-              {bookingErrorModal.confirmText || 'ঠিক আছে'}
-            </button>
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap' }}>
+              {bookingErrorModal.callPhone && (
+                <a
+                  href={`tel:${bookingErrorModal.callPhone}`}
+                  onClick={() => {
+                    setBookingErrorModal({ isOpen: false, title: '', message: '', callPhone: '' })
+                    setIsBookingModalOpen(false)
+                    setModalStep(1)
+                    setOtp('')
+                    setOtpNotice('')
+                    setStep2Error('')
+                    setIsOtpVerified(false)
+                  }}
+                  style={{
+                    flex: 1,
+                    minWidth: 140,
+                    height: 46,
+                    borderRadius: 12,
+                    background: '#00B875',
+                    color: 'white',
+                    fontSize: 14.5,
+                    fontWeight: 800,
+                    fontFamily: "'Hind Siliguri', sans-serif",
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 7,
+                    textDecoration: 'none',
+                    boxShadow: '0 4px 14px rgba(0, 184, 117, 0.28)',
+                    transition: 'all 0.15s ease'
+                  }}
+                >
+                  <IconPhone size={18} />
+                  <span>চেম্বারে কল করুন</span>
+                </a>
+              )}
+
+              {bookingErrorModal.viewAppointments && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBookingErrorModal({ isOpen: false, title: '', message: '', callPhone: '' })
+                    setIsBookingModalOpen(false)
+                    navigate('/my-appointments')
+                  }}
+                  style={{
+                    flex: 1,
+                    minWidth: 140,
+                    height: 46,
+                    borderRadius: 12,
+                    background: bookingErrorModal.bookForRelative ? '#F0FDF4' : '#00B875',
+                    color: bookingErrorModal.bookForRelative ? '#00966D' : 'white',
+                    border: bookingErrorModal.bookForRelative ? '1.5px solid #A7F3D0' : 'none',
+                    fontSize: 14,
+                    fontWeight: 800,
+                    fontFamily: "'Hind Siliguri', sans-serif",
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 6,
+                    boxShadow: bookingErrorModal.bookForRelative ? 'none' : '0 4px 12px rgba(0, 184, 117, 0.25)',
+                    transition: 'all 0.15s ease',
+                    whiteSpace: 'nowrap'
+                  }}
+                >
+                  <IconTicket size={18} />
+                  <span>অ্যাপয়েন্টমেন্ট তালিকা</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (bookingErrorModal.onConfirm) {
+                    bookingErrorModal.onConfirm()
+                  } else {
+                    setBookingErrorModal({ isOpen: false, title: '', message: '', callPhone: '' })
+                    setIsBookingModalOpen(false)
+                    setModalStep(1)
+                    setOtp('')
+                    setOtpNotice('')
+                    setStep2Error('')
+                    setIsOtpVerified(false)
+                  }
+                }}
+                style={{
+                  flex: (bookingErrorModal.viewAppointments || bookingErrorModal.callPhone || bookingErrorModal.bookForRelative) ? 1 : 'none',
+                  minWidth: (bookingErrorModal.viewAppointments || bookingErrorModal.callPhone || bookingErrorModal.bookForRelative) ? 120 : '100%',
+                  width: (bookingErrorModal.viewAppointments || bookingErrorModal.callPhone || bookingErrorModal.bookForRelative) ? 'auto' : '100%',
+                  height: 46,
+                  borderRadius: 12,
+                  background: (bookingErrorModal.callPhone || bookingErrorModal.viewAppointments || bookingErrorModal.bookForRelative) ? '#F1F5F9' : '#00B875',
+                  color: (bookingErrorModal.callPhone || bookingErrorModal.viewAppointments || bookingErrorModal.bookForRelative) ? '#334155' : 'white',
+                  border: (bookingErrorModal.callPhone || bookingErrorModal.viewAppointments || bookingErrorModal.bookForRelative) ? '1.5px solid #E2E8F0' : 'none',
+                  fontSize: 14.5,
+                  fontWeight: 700,
+                  fontFamily: "'Hind Siliguri', sans-serif",
+                  cursor: 'pointer',
+                  boxShadow: (bookingErrorModal.callPhone || bookingErrorModal.viewAppointments || bookingErrorModal.bookForRelative) ? 'none' : '0 4px 14px rgba(0, 184, 117, 0.28)',
+                  transition: 'all 0.15s ease',
+                  whiteSpace: 'nowrap'
+                }}
+              >
+                {bookingErrorModal.confirmText || 'ঠিক আছে'}
+              </button>
+            </div>
           </div>
         </Modal.Body>
       </Modal>

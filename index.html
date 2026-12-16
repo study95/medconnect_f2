@@ -24,6 +24,33 @@
 
     <!-- PRELOADER STYLES -->
     <style>
+      :root {
+        --site-zoom: 1;
+      }
+
+      html {
+        overflow-x: clip;
+        overflow-y: scroll;
+        scrollbar-gutter: stable;
+      }
+
+      ::-webkit-scrollbar {
+        width: 10px;
+      }
+
+      ::-webkit-scrollbar-track {
+        background: #F8FAFB;
+      }
+
+      @media (min-width: 1024px) and (max-width: 1679px) {
+        :root {
+          --site-zoom: 0.9;
+        }
+        html {
+          zoom: 0.9;
+        }
+      }
+
       body {
         margin: 0;
         padding: 0;
@@ -31,12 +58,11 @@
 
       #website-preloader {
         position: fixed;
+        inset: 0;
         top: 0;
         left: 0;
         right: 0;
         bottom: 0;
-        width: 100vw;
-        height: 100vh;
         z-index: 999999;
         background: #FFFFFF;
         display: flex;
@@ -109,6 +135,7 @@
       .svg-plus-cross {
         filter: drop-shadow(0 0 12px rgba(0, 230, 153, 0.75)) drop-shadow(0 0 20px rgba(0, 230, 153, 0.4));
         animation: crossGlowPulse 2.2s ease-in-out infinite alternate;
+        transform-box: view-box;
         transform-origin: 88px 100px;
       }
 

@@ -750,20 +750,20 @@ export default function CommissionReportPage() {
   } : summary
 
   return (
-    <div className="admin-container">
-      <div className="admin-page-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 14 }}>
-        <div>
-          <h2 className="admin-page-title" style={{ color: 'var(--admin-text)' }}>
-            <span style={{ marginRight: 12 }}>🧾</span>
+    <div className="admin-container crp-page">
+      <div className="admin-page-header crp-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 14 }}>
+        <div style={{ minWidth: 0 }}>
+          <h2 className="admin-page-title crp-title" style={{ color: 'var(--admin-text)' }}>
+            <span style={{ marginRight: 10 }}>🧾</span>
             Commission Settlement Report
           </h2>
-          <p className="admin-page-subtitle" style={{ color: 'var(--admin-text-muted)' }}>
+          <p className="admin-page-subtitle crp-subtitle" style={{ color: 'var(--admin-text-muted)' }}>
             Analyze earned appointment commissions, payout status, and execute enterprise settlements
           </p>
         </div>
 
         {/* Top Right Action Group: Filters & Refresh */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div className="crp-header-actions" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           {/* Top Filter Button */}
           <button
             type="button"
@@ -856,7 +856,7 @@ export default function CommissionReportPage() {
 
       {/* ── Collapsible Top Filter Panel (Opens right below header) ── */}
       {showFilters && (
-        <div style={{
+        <div className="crp-filter-panel" style={{
           background: 'var(--admin-card-bg)',
           border: '1px solid var(--admin-border)',
           borderRadius: 12,
@@ -904,14 +904,14 @@ export default function CommissionReportPage() {
           {/* Filter Controls (Clean 2-Row Layout) */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12, width: '100%' }}>
             {/* ── Row 1: Primary Entities & Transaction Attributes ── */}
-            <div style={{
+            <div className="crp-filter-row1" style={{
               display: 'flex',
               alignItems: 'flex-end',
               gap: 12,
               width: '100%'
             }}>
               {/* Doctor - Enlarged Width */}
-              <div style={{ flex: '1.6 1 220px', minWidth: 180 }}>
+              <div className="crp-filter-full" style={{ flex: '1.6 1 220px', minWidth: 180 }}>
                 <SearchableSelect 
                   label="Doctor" 
                   options={doctors} 
@@ -924,7 +924,7 @@ export default function CommissionReportPage() {
               </div>
 
               {/* Hospital - Enlarged Width */}
-              <div style={{ flex: '1.6 1 220px', minWidth: 180 }}>
+              <div className="crp-filter-full" style={{ flex: '1.6 1 220px', minWidth: 180 }}>
                 <SearchableSelect 
                   label="Hospital" 
                   options={hospitals} 
@@ -983,7 +983,7 @@ export default function CommissionReportPage() {
             </div>
 
             {/* ── Row 2: Date & Period Filters + Clear Actions ── */}
-            <div style={{
+            <div className="crp-filter-row2" style={{
               display: 'flex',
               alignItems: 'flex-end',
               gap: 12,
@@ -1037,7 +1037,7 @@ export default function CommissionReportPage() {
 
               {/* Reset Button (Inline in Row 2) */}
               {activeFilters.length > 0 && (
-                <div style={{ flexShrink: 0 }}>
+                <div className="crp-filter-reset-wrap" style={{ flexShrink: 0 }}>
                   <button
                     type="button"
                     onClick={clearAllFilters}
@@ -1107,7 +1107,7 @@ export default function CommissionReportPage() {
       )}
 
       {/* ── Running Month Commission Report Summary Ribbon (চলতি মাসের কমিশন সামারি) ── */}
-      <div style={{
+      <div className="crp-ribbon" style={{
         background: 'linear-gradient(135deg, rgba(0, 168, 140, 0.08) 0%, rgba(16, 185, 129, 0.03) 100%)',
         border: '1px solid rgba(0, 168, 140, 0.22)',
         borderRadius: 12,
@@ -1128,45 +1128,46 @@ export default function CommissionReportPage() {
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+        <div className="crp-ribbon-metrics" style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
           {/* Running Month Total */}
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5 }}>
+          <div className="crp-ribbon-stat" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5 }}>
             <span style={{ color: 'var(--admin-text-muted)', fontWeight: 600 }}>মোট অর্জিত:</span>
             <strong style={{ color: '#00A88C', fontSize: 14 }}>৳{Number(runningMonth.total_commission || 0).toLocaleString()}</strong>
             <span style={{ fontSize: 11, color: 'var(--admin-text-muted)', fontWeight: 600 }}>({runningMonth.total_count || 0})</span>
           </div>
 
-          <span style={{ color: 'rgba(0, 168, 140, 0.35)', fontWeight: 900 }}>•</span>
+          <span className="crp-ribbon-dot" style={{ color: 'rgba(0, 168, 140, 0.35)', fontWeight: 900 }}>•</span>
 
           {/* Running Month Paid */}
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5 }}>
+          <div className="crp-ribbon-stat" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5 }}>
             <span style={{ color: 'var(--admin-text-muted)', fontWeight: 600 }}>পরিশোধিত:</span>
             <strong style={{ color: '#059669', fontSize: 14 }}>৳{Number(runningMonth.paid_commission || 0).toLocaleString()}</strong>
             <span style={{ fontSize: 11, color: 'var(--admin-text-muted)', fontWeight: 600 }}>({runningMonth.paid_count || 0})</span>
           </div>
 
-          <span style={{ color: 'rgba(0, 168, 140, 0.35)', fontWeight: 900 }}>•</span>
+          <span className="crp-ribbon-dot" style={{ color: 'rgba(0, 168, 140, 0.35)', fontWeight: 900 }}>•</span>
 
           {/* Running Month Verifying / Pending */}
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5 }}>
+          <div className="crp-ribbon-stat" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5 }}>
             <span style={{ color: 'var(--admin-text-muted)', fontWeight: 600 }}>যাচাইাধীন:</span>
             <strong style={{ color: '#D97706', fontSize: 14 }}>৳{Number(runningMonth.verifying_commission || 0).toLocaleString()}</strong>
             <span style={{ fontSize: 11, color: 'var(--admin-text-muted)', fontWeight: 600 }}>({runningMonth.verifying_count || 0})</span>
           </div>
 
-          <span style={{ color: 'rgba(0, 168, 140, 0.35)', fontWeight: 900 }}>•</span>
+          <span className="crp-ribbon-dot" style={{ color: 'rgba(0, 168, 140, 0.35)', fontWeight: 900 }}>•</span>
 
           {/* Running Month Due */}
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5 }}>
+          <div className="crp-ribbon-stat" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5 }}>
             <span style={{ color: 'var(--admin-text-muted)', fontWeight: 600 }}>বকেয়া (Due):</span>
             <strong style={{ color: '#EF4444', fontSize: 14 }}>৳{Number(runningMonth.due_commission || 0).toLocaleString()}</strong>
             <span style={{ fontSize: 11, color: 'var(--admin-text-muted)', fontWeight: 600 }}>({runningMonth.due_count || 0})</span>
           </div>
 
-          <span style={{ color: 'rgba(0, 168, 140, 0.35)', fontWeight: 900 }}>•</span>
+          <span className="crp-ribbon-dot" style={{ color: 'rgba(0, 168, 140, 0.35)', fontWeight: 900 }}>•</span>
 
           <button
             type="button"
+            className="crp-ribbon-invoice-btn"
             onClick={() => {
               setMemoScope('all')
               setShowMemo(true)
@@ -1174,6 +1175,7 @@ export default function CommissionReportPage() {
             style={{
               display: 'inline-flex',
               alignItems: 'center',
+              justifyContent: 'center',
               gap: 6,
               padding: '5px 14px',
               borderRadius: 8,
@@ -1195,7 +1197,7 @@ export default function CommissionReportPage() {
       </div>
 
       {/* ── Slim & Compact Summary Cards (স্লিম ও ছোট কার্ড) ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 12, marginBottom: 16 }}>
+      <div className="crp-kpi-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 12, marginBottom: 16 }}>
         {/* Card 1: Total Earned Commission */}
         <div style={{ 
           background: 'var(--admin-card-bg)', border: '1px solid var(--admin-border)', 
@@ -1344,7 +1346,7 @@ export default function CommissionReportPage() {
       </div>
 
       {/* ── View Switcher Navigation & Searchbar Row ── */}
-      <div style={{
+      <div className="crp-view-bar" style={{
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
@@ -1357,9 +1359,9 @@ export default function CommissionReportPage() {
         borderRadius: 12
       }}>
         {/* Left Side: Searchbar */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '1 1 auto', minWidth: 260 }}>
+        <div className="crp-search-outer" style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '1 1 auto', minWidth: 260 }}>
           {/* Expanded Searchbar with Clear (X) Button */}
-          <div style={{
+          <div className="crp-search-wrap" style={{
             position: 'relative',
             flex: '1 1 360px',
             maxWidth: 580,
@@ -1424,7 +1426,7 @@ export default function CommissionReportPage() {
         </div>
 
         {/* Right Side: The 2 View Switcher Buttons */}
-        <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', flexShrink: 0 }}>
+        <div className="crp-tab-switcher" style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', flexShrink: 0 }}>
           <button
             type="button"
             onClick={() => setActiveTab('requests')}
@@ -1488,7 +1490,7 @@ export default function CommissionReportPage() {
 
       {/* Sub Toolbar for Payment Requests: Status Filter Tabs on Left, Provider Selection on Right */}
       {activeTab === 'requests' && (
-        <div style={{
+        <div className="crp-req-subbar" style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -1501,7 +1503,7 @@ export default function CommissionReportPage() {
           borderRadius: 12
         }}>
           {/* Left Side: Status Filter Tabs */}
-          <div style={{
+          <div className="crp-req-status-tabs" style={{
             display: 'inline-flex',
             alignItems: 'center',
             gap: 4,
@@ -1555,7 +1557,7 @@ export default function CommissionReportPage() {
           </div>
 
           {/* Right Side: Providers Selection Dropdown Box */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+          <div className="crp-req-provider-box" style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
             <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--admin-text-muted)', whiteSpace: 'nowrap' }}>Provider Type:</span>
             <select
               value={requestProviderType}
@@ -1601,8 +1603,9 @@ export default function CommissionReportPage() {
                 </p>
               </div>
             ) : (
-              <div className="admin-table-wrapper">
-                <table className="admin-table" style={{ width: '100%', minWidth: 960 }}>
+              <>
+                <div className="admin-table-wrapper crp-desktop-table">
+                  <table className="admin-table" style={{ width: '100%', minWidth: 960 }}>
                   <thead>
                     <tr>
                       <th style={{ width: 170, whiteSpace: 'nowrap', paddingLeft: 18 }}>Request ID</th>
@@ -1801,7 +1804,108 @@ export default function CommissionReportPage() {
                     })}
                   </tbody>
                 </table>
-              </div>
+                </div>
+
+                {/* Native Mobile Verification Request Cards */}
+                <div className="crp-req-mobile-list">
+                  {requestList.map((req) => {
+                    const isPending = req.status === 'pending'
+                    const isApproved = req.status === 'approved'
+                    const isRejected = req.status === 'rejected'
+                    const isDoc = req.provider_type === 'doctor'
+                    const providerName = isDoc ? (req.doctor?.name || 'Doctor') : (req.hospital?.name || 'Hospital')
+                    const providerSub = isDoc ? (req.doctor?.specialty?.name || req.doctor?.degree || 'Doctor') : (req.hospital?.division?.name || 'Hospital')
+
+                    return (
+                      <div key={req.id} className={`crp-mob-card ${isApproved ? 'is-approved' : isRejected ? 'is-rejected' : 'is-pending'}`}>
+                        {/* Top Row: Provider + Amount/Status */}
+                        <div className="crp-mob-top">
+                          <div className="crp-mob-provider">
+                            <div className={`crp-mob-icon ${isDoc ? 'is-doc' : 'is-hosp'}`}>
+                              {isDoc ? <Stethoscope size={15} /> : <Building2 size={15} />}
+                            </div>
+                            <div style={{ minWidth: 0 }}>
+                              <div className="crp-mob-name">{providerName}</div>
+                              <div className="crp-mob-sub">{providerSub}</div>
+                            </div>
+                          </div>
+                          <div className="crp-mob-amount-col">
+                            <div className="crp-mob-amount">৳{Number(req.amount || 0).toLocaleString()}</div>
+                            {isPending && (
+                              <span className="crp-mob-badge is-pending"><Clock size={10} /> PENDING</span>
+                            )}
+                            {isApproved && (
+                              <span className="crp-mob-badge is-approved"><ShieldCheck size={10} /> APPROVED</span>
+                            )}
+                            {isRejected && (
+                              <span className="crp-mob-badge is-rejected"><X size={10} /> REJECTED</span>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Request Meta & Payment Reference Box */}
+                        <div className="crp-mob-info-box">
+                          <div className="crp-mob-meta-line">
+                            <span style={{ fontFamily: 'monospace', fontWeight: 800, color: 'var(--admin-text)' }}>{req.request_number}</span>
+                            <span>📅 {formatDisplayDate(req.created_at)}</span>
+                          </div>
+                          <div className="crp-mob-trx-line">
+                            <span style={{
+                              fontSize: 10, fontWeight: 800, padding: '2px 6px', borderRadius: 5, textTransform: 'uppercase',
+                              background: req.payment_method === 'bkash' ? 'rgba(226, 19, 110, 0.1)' : (req.payment_method === 'nagad' ? 'rgba(246, 146, 30, 0.1)' : 'rgba(2, 132, 199, 0.1)'),
+                              color: req.payment_method === 'bkash' ? '#E2136E' : (req.payment_method === 'nagad' ? '#F6921E' : '#0284c7')
+                            }}>
+                              {req.payment_method}
+                            </span>
+                            <span style={{ fontFamily: 'monospace', fontWeight: 800, fontSize: 11.5, color: 'var(--admin-text)', wordBreak: 'break-all' }}>
+                              {req.transaction_reference}
+                            </span>
+                            <span className="crp-mob-scope-pill">{req.appointment_count} Appts</span>
+                          </div>
+                          {req.notes && (
+                            <div className="crp-mob-note">💬 {req.notes}</div>
+                          )}
+                          {isRejected && req.admin_notes && (
+                            <div className="crp-mob-note is-danger">⚠️ {req.admin_notes}</div>
+                          )}
+                        </div>
+
+                        {/* Action Row */}
+                        <div className="crp-mob-actions">
+                          <button
+                            type="button"
+                            className="crp-mob-btn is-outline"
+                            onClick={() => handleOpenViewRequest(req)}
+                          >
+                            <Eye size={13} />
+                            <span>{isPending ? 'Details' : 'Audit Details'}</span>
+                          </button>
+                          {isPending && (
+                            <>
+                              <button
+                                type="button"
+                                className="crp-mob-btn is-danger"
+                                onClick={() => setRejectRequestTarget(req)}
+                              >
+                                <X size={13} />
+                                <span>Reject</span>
+                              </button>
+                              <button
+                                type="button"
+                                className="crp-mob-btn is-approve"
+                                onClick={() => setApproveRequestTarget(req)}
+                              >
+                                <ShieldCheck size={13} />
+                                <span>Approve</span>
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </>
             )}
           </div>
         </div>
@@ -1814,11 +1918,11 @@ export default function CommissionReportPage() {
         <>
           {/* Main Table Card */}
           <div className="admin-card">
-        <div className="admin-card-header" style={{ background: 'var(--admin-bg)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+        <div className="admin-card-header crp-appt-header" style={{ background: 'var(--admin-bg)' }}>
+          <div className="crp-appt-header-left" style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
             <h3 className="admin-card-title">Commission Breakdown</h3>
             {selectedAppointments.length > 0 && (
-              <div style={{ display: 'flex', gap: 8, animation: 'fadeIn 0.2s', alignItems: 'center', flexWrap: 'wrap' }}>
+              <div className="crp-bulk-actions" style={{ display: 'flex', gap: 8, animation: 'fadeIn 0.2s', alignItems: 'center', flexWrap: 'wrap' }}>
                 <button 
                   className="admin-btn admin-btn-sm" 
                   style={{ 
@@ -1878,7 +1982,7 @@ export default function CommissionReportPage() {
           </div>
           
           {/* Smart Filter-Wise / Selected-Wise Memo Actions */}
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div className="crp-memo-actions" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {selectedAppointments.length > 0 && (
               <button 
                 className="admin-btn admin-btn-sm" 
@@ -1930,8 +2034,9 @@ export default function CommissionReportPage() {
           ) : filteredData.length === 0 ? (
             <div className="admin-empty" style={{ padding: 60 }}><h4 style={{ color: 'var(--admin-text)' }}>No records found for selected filters</h4></div>
           ) : (
-            <div className="admin-table-wrapper">
-              <table className="admin-table">
+            <>
+              <div className="admin-table-wrapper crp-desktop-table">
+                <table className="admin-table">
                 <thead>
                   <tr>
                     <th style={{ paddingLeft: 24, width: 40 }}>
@@ -2085,7 +2190,113 @@ export default function CommissionReportPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+              </div>
+
+              {/* Native Mobile Appointment Commission Cards */}
+              <div className="crp-appt-mobile-wrap">
+                <label className="crp-mob-selectall-bar">
+                  <input
+                    type="checkbox"
+                    checked={selectedAppointments.length > 0 && selectedAppointments.length === filteredData.length}
+                    onChange={toggleSelectAll}
+                  />
+                  <span>Select All ({filteredData.length})</span>
+                  {selectedAppointments.length > 0 && (
+                    <strong style={{ marginLeft: 'auto', color: '#00A88C' }}>
+                      {selectedAppointments.length} selected • ৳{selectedTotalCommission.toLocaleString()}
+                    </strong>
+                  )}
+                </label>
+
+                <div className="crp-appt-mobile-list">
+                  {paginatedData.map((row) => {
+                    const status = (row.commission_status || 'unpaid').toLowerCase()
+                    const isChecked = selectedAppointments.includes(row.id)
+                    return (
+                      <div
+                        key={row.id}
+                        className={`crp-mob-card ${status === 'paid' ? 'is-approved' : status === 'verifying' ? 'is-pending' : 'is-rejected'} ${isChecked ? 'is-checked' : ''}`}
+                      >
+                        <div className="crp-mob-top">
+                          <label className="crp-mob-appt-check-label">
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={() => toggleSelect(row.id)}
+                            />
+                            <div style={{ minWidth: 0 }}>
+                              <div className="crp-mob-name">{row.patient_name || 'Patient'}</div>
+                              <div className="crp-mob-sub" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 2 }}>
+                                <CompactUlid value={row.public_id || row.registration_id} style={{ fontSize: 10.5, color: 'var(--admin-text-muted)', fontFamily: 'monospace' }} />
+                                <span>• {row.date}</span>
+                              </div>
+                            </div>
+                          </label>
+                          <div className="crp-mob-amount-col">
+                            <div className="crp-mob-amount">৳{row.commission_amount}</div>
+                            {status === 'paid' ? (
+                              <span className="crp-mob-badge is-approved"><ShieldCheck size={10} /> PAID</span>
+                            ) : status === 'verifying' ? (
+                              <span className="crp-mob-badge is-pending">🔍 VERIFYING</span>
+                            ) : (
+                              <span className="crp-mob-badge is-rejected">⏳ UNPAID</span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="crp-mob-info-box">
+                          <div className="crp-mob-meta-line">
+                            <span>Fee: <strong>৳{row.amount}</strong> ({row.commission_rate}%)</span>
+                            <span style={{
+                              fontSize: 10, fontWeight: 800, padding: '1px 7px', borderRadius: 5, textTransform: 'capitalize',
+                              background: row.created_by_role === 'manager' ? 'rgba(245, 158, 11, 0.12)' : 'rgba(59, 130, 246, 0.12)',
+                              color: row.created_by_role === 'manager' ? '#D97706' : '#2563EB'
+                            }}>
+                              {row.created_by_role === 'manager' ? 'hospital' : (row.created_by_role || 'patient')}
+                            </span>
+                          </div>
+                          <div className="crp-mob-meta-line">
+                            {(row.booking_phone || row.patient_phone) ? (
+                              <span style={{ fontFamily: 'monospace', fontWeight: 600 }}>📞 {row.booking_phone || row.patient_phone}</span>
+                            ) : <span />}
+                            {row.payment_collected_by_role && (
+                              <span style={{
+                                fontSize: 9.5, fontWeight: 800, padding: '1px 6px', borderRadius: 4,
+                                background: row.payment_collected_by_role === 'hospital' ? 'rgba(37, 99, 235, 0.08)' : 'rgba(5, 150, 105, 0.08)',
+                                color: row.payment_collected_by_role === 'hospital' ? '#2563EB' : '#059669'
+                              }}>
+                                {row.payment_collector_name || (row.payment_collected_by_role === 'hospital' ? 'হাসপাতাল কাউন্টার' : 'ডাক্তার')}
+                              </span>
+                            )}
+                          </div>
+                          {row.commission_note && (
+                            <div className="crp-mob-note">📝 {row.commission_note}</div>
+                          )}
+                        </div>
+
+                        {status === 'verifying' && (
+                          <div className="crp-mob-actions">
+                            <button type="button" className="crp-mob-btn is-danger" onClick={() => openRejectModal([row.id])}>
+                              <X size={13} /> Reject
+                            </button>
+                            <button type="button" className="crp-mob-btn is-approve" onClick={() => openSettleModal([row.id])}>
+                              <ShieldCheck size={13} /> Approve & Lock
+                            </button>
+                          </div>
+                        )}
+                        {status !== 'paid' && status !== 'verifying' && (
+                          <div className="crp-mob-actions">
+                            <button type="button" className="crp-mob-btn is-outline" onClick={() => openSettleModal([row.id])}>
+                              <ShieldCheck size={13} /> Direct Settle
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            </>
           )}
         </div>
       </div>
@@ -2139,18 +2350,18 @@ export default function CommissionReportPage() {
 
       {/* Enterprise Settlement Confirmation Modal */}
       {showSettleModal && (
-        <div style={{
+        <div className="crp-modal-backdrop" style={{
           position: 'fixed', inset: 0, zIndex: 9999,
           background: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(4px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20
         }}>
-          <div style={{
+          <div className="crp-modal-sheet" style={{
             background: 'var(--admin-card-bg)', borderRadius: 16,
             maxWidth: 500, width: '100%', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
             border: '1px solid var(--admin-border)', overflow: 'hidden', animation: 'scaleUp 0.2s ease-out'
           }}>
             {/* Modal Header */}
-            <div style={{
+            <div className="crp-modal-header" style={{
               padding: '18px 24px', borderBottom: '1px solid var(--admin-border)',
               display: 'flex', alignItems: 'center', justifyContent: 'space-between',
               background: 'rgba(16, 185, 129, 0.05)'
@@ -2179,7 +2390,7 @@ export default function CommissionReportPage() {
             </div>
 
             {/* Modal Body */}
-            <div style={{ padding: 24 }}>
+            <div className="crp-modal-body" style={{ padding: 24 }}>
               {/* Provider Submitted Notes / Verification Info if any */}
               {activeSettleItems.some(i => i.commission_note) && (
                 <div style={{
@@ -2268,7 +2479,7 @@ export default function CommissionReportPage() {
               </div>
 
               {/* Action Buttons */}
-              <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
+              <div className="crp-modal-inline-actions" style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
                 <button
                   type="button"
                   className="admin-btn admin-btn-outline"
@@ -2283,7 +2494,7 @@ export default function CommissionReportPage() {
                 <button
                   type="button"
                   className="admin-btn admin-btn-primary"
-                  style={{ background: '#10B981', borderColor: '#10B981', display: 'flex', alignItems: 'center', gap: 8 }}
+                  style={{ background: '#10B981', borderColor: '#10B981', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
                   onClick={() => handleBulkUpdate('paid', { method: settleMethod, note: settleNote })}
                   disabled={bulking}
                 >
@@ -2304,18 +2515,18 @@ export default function CommissionReportPage() {
 
       {/* Enterprise Verification Rejection Modal */}
       {showRejectModal && (
-        <div style={{
+        <div className="crp-modal-backdrop" style={{
           position: 'fixed', inset: 0, zIndex: 9999,
           background: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(4px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20
         }}>
-          <div style={{
+          <div className="crp-modal-sheet" style={{
             background: 'var(--admin-card-bg)', borderRadius: 16,
             maxWidth: 480, width: '100%', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
             border: '1px solid var(--admin-border)', overflow: 'hidden', animation: 'scaleUp 0.2s ease-out'
           }}>
             {/* Modal Header */}
-            <div style={{
+            <div className="crp-modal-header" style={{
               padding: '18px 24px', borderBottom: '1px solid var(--admin-border)',
               display: 'flex', alignItems: 'center', justifyContent: 'space-between',
               background: 'rgba(239, 68, 68, 0.05)'
@@ -2344,7 +2555,7 @@ export default function CommissionReportPage() {
             </div>
 
             {/* Modal Body */}
-            <div style={{ padding: 24 }}>
+            <div className="crp-modal-body" style={{ padding: 24 }}>
               <div style={{
                 background: 'rgba(239, 68, 68, 0.05)', borderRadius: 12, padding: 16,
                 border: '1px solid rgba(239, 68, 68, 0.2)', marginBottom: 20
@@ -2378,7 +2589,7 @@ export default function CommissionReportPage() {
               </div>
 
               {/* Action Buttons */}
-              <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
+              <div className="crp-modal-inline-actions" style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
                 <button
                   type="button"
                   className="admin-btn admin-btn-outline"
@@ -2407,18 +2618,18 @@ export default function CommissionReportPage() {
 
       {/* Enterprise Reversal Confirmation Modal */}
       {showRevertModal && (
-        <div style={{
+        <div className="crp-modal-backdrop" style={{
           position: 'fixed', inset: 0, zIndex: 9999,
           background: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(4px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20
         }}>
-          <div style={{
+          <div className="crp-modal-sheet" style={{
             background: 'var(--admin-card-bg)', borderRadius: 16,
             maxWidth: 480, width: '100%', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
             border: '1px solid var(--admin-border)', overflow: 'hidden', animation: 'scaleUp 0.2s ease-out'
           }}>
             {/* Modal Header */}
-            <div style={{
+            <div className="crp-modal-header" style={{
               padding: '18px 24px', borderBottom: '1px solid var(--admin-border)',
               display: 'flex', alignItems: 'center', justifyContent: 'space-between',
               background: 'rgba(239, 68, 68, 0.05)'
@@ -2447,7 +2658,7 @@ export default function CommissionReportPage() {
             </div>
 
             {/* Modal Body */}
-            <div style={{ padding: 24 }}>
+            <div className="crp-modal-body" style={{ padding: 24 }}>
               <div style={{
                 background: 'rgba(239, 68, 68, 0.05)', borderRadius: 12, padding: 16,
                 border: '1px solid rgba(239, 68, 68, 0.2)', marginBottom: 20
@@ -2481,7 +2692,7 @@ export default function CommissionReportPage() {
               </div>
 
               {/* Action Buttons */}
-              <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
+              <div className="crp-modal-inline-actions" style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
                 <button
                   type="button"
                   className="admin-btn admin-btn-outline"
@@ -2517,12 +2728,12 @@ export default function CommissionReportPage() {
 
       {/* ── Request Details & Included Appointments Modal ── */}
       {viewingRequest && (
-        <div style={{
+        <div className="crp-modal-backdrop" style={{
           position: 'fixed', inset: 0, zIndex: 9999,
           background: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(4px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20
         }}>
-          <div style={{
+          <div className="crp-modal-sheet" style={{
             background: 'var(--admin-card-bg)', borderRadius: 16,
             maxWidth: 860, width: '100%', maxHeight: '90vh',
             boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
@@ -2530,7 +2741,7 @@ export default function CommissionReportPage() {
             display: 'flex', flexDirection: 'column', animation: 'scaleUp 0.2s ease-out'
           }}>
             {/* Header */}
-            <div style={{
+            <div className="crp-modal-header" style={{
               padding: '18px 24px', borderBottom: '1px solid var(--admin-border)',
               display: 'flex', alignItems: 'center', justifyContent: 'space-between',
               background: 'var(--admin-bg)'
@@ -2577,7 +2788,7 @@ export default function CommissionReportPage() {
             </div>
 
             {/* Request Summary Overview Bar */}
-            <div style={{
+            <div className="crp-req-summary-grid" style={{
               padding: '14px 24px', background: 'var(--admin-card-bg)',
               borderBottom: '1px solid var(--admin-border)',
               display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 14
@@ -2629,7 +2840,7 @@ export default function CommissionReportPage() {
             )}
 
             {/* Appointments Table (Scrollable) */}
-            <div style={{ flex: 1, overflowY: 'auto', padding: '16px 24px' }}>
+            <div className="crp-modal-body" style={{ flex: 1, overflowY: 'auto', padding: '16px 24px' }}>
               <h5 style={{ margin: '0 0 12px', fontSize: 13, fontWeight: 800, color: 'var(--admin-text)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                 Included Patient Consultations ({viewingRequestDetails?.appointments?.length ?? viewingRequest.appointment_count})
               </h5>
@@ -2640,7 +2851,8 @@ export default function CommissionReportPage() {
                   Loading appointment details...
                 </div>
               ) : (
-                <table className="admin-table" style={{ fontSize: 12.5 }}>
+                <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+                <table className="admin-table" style={{ fontSize: 12.5, minWidth: 560 }}>
                   <thead>
                     <tr>
                       <th>Appt ID</th>
@@ -2689,11 +2901,12 @@ export default function CommissionReportPage() {
                     ))}
                   </tbody>
                 </table>
+                </div>
               )}
             </div>
 
             {/* Footer */}
-            <div style={{
+            <div className="crp-req-modal-footer" style={{
               padding: '16px 24px', borderTop: '1px solid var(--admin-border)',
               display: 'flex', alignItems: 'center', justifyContent: 'space-between',
               background: 'var(--admin-bg)'
@@ -2701,7 +2914,7 @@ export default function CommissionReportPage() {
               <div style={{ fontSize: 12.5, color: 'var(--admin-text-muted)' }}>
                 Total Batch Commission: <strong style={{ color: 'var(--admin-primary)', fontSize: 14 }}>৳{Number(viewingRequest.amount || 0).toLocaleString()}</strong>
               </div>
-              <div style={{ display: 'flex', gap: 10 }}>
+              <div className="crp-req-modal-footer-btns" style={{ display: 'flex', gap: 10 }}>
                 <button
                   type="button"
                   className="admin-btn admin-btn-outline"
@@ -2743,18 +2956,18 @@ export default function CommissionReportPage() {
 
       {/* ── 1-Click Approve Request Confirmation Modal ── */}
       {approveRequestTarget && (
-        <div style={{
+        <div className="crp-modal-backdrop" style={{
           position: 'fixed', inset: 0, zIndex: 10000,
           background: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(4px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20
         }}>
-          <div style={{
+          <div className="crp-modal-sheet" style={{
             background: 'var(--admin-card-bg)', borderRadius: 16,
             maxWidth: 480, width: '100%', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
             border: '1px solid var(--admin-border)', overflow: 'hidden', animation: 'scaleUp 0.2s ease-out'
           }}>
             {/* Header */}
-            <div style={{
+            <div className="crp-modal-header" style={{
               padding: '18px 24px', borderBottom: '1px solid var(--admin-border)',
               display: 'flex', alignItems: 'center', justifyContent: 'space-between',
               background: 'rgba(16, 185, 129, 0.05)'
@@ -2784,7 +2997,7 @@ export default function CommissionReportPage() {
             </div>
 
             {/* Body */}
-            <div style={{ padding: 24 }}>
+            <div className="crp-modal-body" style={{ padding: 24 }}>
               <div style={{
                 background: 'rgba(16, 185, 129, 0.06)', borderRadius: 12, padding: 16,
                 border: '1px solid rgba(16, 185, 129, 0.25)', marginBottom: 20
@@ -2834,7 +3047,7 @@ export default function CommissionReportPage() {
               </div>
 
               {/* Action Buttons */}
-              <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
+              <div className="crp-modal-inline-actions" style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
                 <button
                   type="button"
                   className="admin-btn admin-btn-outline"
@@ -2867,18 +3080,18 @@ export default function CommissionReportPage() {
 
       {/* ── Reject Request Confirmation Modal ── */}
       {rejectRequestTarget && (
-        <div style={{
+        <div className="crp-modal-backdrop" style={{
           position: 'fixed', inset: 0, zIndex: 10000,
           background: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(4px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20
         }}>
-          <div style={{
+          <div className="crp-modal-sheet" style={{
             background: 'var(--admin-card-bg)', borderRadius: 16,
             maxWidth: 480, width: '100%', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
             border: '1px solid var(--admin-border)', overflow: 'hidden', animation: 'scaleUp 0.2s ease-out'
           }}>
             {/* Header */}
-            <div style={{
+            <div className="crp-modal-header" style={{
               padding: '18px 24px', borderBottom: '1px solid var(--admin-border)',
               display: 'flex', alignItems: 'center', justifyContent: 'space-between',
               background: 'rgba(239, 68, 68, 0.05)'
@@ -2908,7 +3121,7 @@ export default function CommissionReportPage() {
             </div>
 
             {/* Body */}
-            <div style={{ padding: 24 }}>
+            <div className="crp-modal-body" style={{ padding: 24 }}>
               <div style={{
                 background: 'rgba(239, 68, 68, 0.05)', borderRadius: 12, padding: 16,
                 border: '1px solid rgba(239, 68, 68, 0.2)', marginBottom: 20
@@ -2948,7 +3161,7 @@ export default function CommissionReportPage() {
               </div>
 
               {/* Action Buttons */}
-              <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
+              <div className="crp-modal-inline-actions" style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
                 <button
                   type="button"
                   className="admin-btn admin-btn-outline"
@@ -2988,6 +3201,470 @@ export default function CommissionReportPage() {
         .admin-container { animation: fadeIn 0.4s ease-out; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
         @keyframes scaleUp { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        .crp-req-mobile-list,
+        .crp-appt-mobile-wrap {
+          display: none;
+        }
+
+        @media (max-width: 640px) {
+          .crp-page {
+            padding: 0 0 28px !important;
+          }
+          .crp-header {
+            margin-bottom: 12px !important;
+            gap: 10px !important;
+          }
+          .crp-title {
+            font-size: 1.12rem !important;
+            line-height: 1.3 !important;
+            margin-bottom: 3px !important;
+          }
+          .crp-subtitle {
+            font-size: 11.5px !important;
+            line-height: 1.4 !important;
+          }
+          .crp-header-actions {
+            width: 100% !important;
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 8px !important;
+          }
+          .crp-header-actions > button {
+            width: 100% !important;
+            justify-content: center !important;
+            height: 36px !important;
+          }
+
+          /* Collapsible Filter Panel — Zero Overflow 2-Col Grid */
+          .crp-filter-panel {
+            padding: 12px !important;
+            margin-bottom: 12px !important;
+          }
+          .crp-filter-row1,
+          .crp-filter-row2 {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 8px !important;
+            align-items: end !important;
+          }
+          .crp-filter-row1 > div,
+          .crp-filter-row2 > div {
+            min-width: 0 !important;
+            width: 100% !important;
+          }
+          .crp-filter-row1 .crp-filter-full {
+            grid-column: 1 / -1 !important;
+          }
+          .crp-filter-panel .searchable-select-container {
+            min-width: 0 !important;
+          }
+          .crp-filter-reset-wrap {
+            grid-column: 1 / -1 !important;
+          }
+          .crp-filter-reset-wrap button {
+            width: 100% !important;
+            justify-content: center !important;
+          }
+
+          /* Running Month Summary Ribbon -> Clean 2x2 Grid + Full CTA */
+          .crp-ribbon {
+            padding: 12px !important;
+            gap: 10px !important;
+            margin-bottom: 12px !important;
+          }
+          .crp-ribbon-dot {
+            display: none !important;
+          }
+          .crp-ribbon-metrics {
+            width: 100% !important;
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 7px !important;
+          }
+          .crp-ribbon-stat {
+            background: var(--admin-card-bg, #ffffff);
+            border: 1px solid rgba(0, 168, 140, 0.16);
+            border-radius: 9px;
+            padding: 6px 8px;
+            flex-direction: column !important;
+            align-items: flex-start !important;
+            gap: 1px !important;
+            font-size: 10.5px !important;
+          }
+          .crp-ribbon-stat strong {
+            font-size: 13.5px !important;
+          }
+          .crp-ribbon-invoice-btn {
+            grid-column: 1 / -1 !important;
+            width: 100% !important;
+            height: 36px !important;
+            margin-top: 2px;
+          }
+
+          /* 2x2 Summary KPI Cards */
+          .admin-content .crp-page .crp-kpi-grid,
+          .crp-page .crp-kpi-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 8px !important;
+            margin-bottom: 12px !important;
+          }
+          .crp-kpi-grid > div {
+            padding: 10px 11px !important;
+            min-height: 70px !important;
+            border-radius: 12px !important;
+          }
+          .crp-kpi-grid > div > div:first-child {
+            flex-wrap: wrap !important;
+            gap: 3px !important;
+          }
+          .crp-kpi-grid > div > div:first-child > span:first-child {
+            font-size: 10px !important;
+          }
+          .crp-kpi-grid > div > div:nth-child(2) > span:first-child {
+            font-size: 16.5px !important;
+          }
+          .crp-kpi-grid > div > div:nth-child(2) > span:last-child {
+            font-size: 10px !important;
+          }
+          .crp-kpi-grid > div > div:nth-child(3) {
+            font-size: 9.5px !important;
+            gap: 4px !important;
+          }
+
+          /* View Switcher & Searchbar */
+          .crp-view-bar {
+            padding: 9px !important;
+            gap: 8px !important;
+            margin-bottom: 10px !important;
+          }
+          .crp-search-outer,
+          .crp-search-wrap {
+            min-width: 0 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+          }
+          .crp-tab-switcher {
+            width: 100% !important;
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 6px !important;
+          }
+          .crp-tab-switcher > button {
+            width: 100% !important;
+            justify-content: center !important;
+            padding: 8px 6px !important;
+            font-size: 11.5px !important;
+          }
+
+          /* Payment Requests Sub Toolbar */
+          .crp-req-subbar {
+            padding: 9px !important;
+            gap: 8px !important;
+            margin-bottom: 12px !important;
+          }
+          .crp-req-status-tabs {
+            width: 100% !important;
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 4px !important;
+          }
+          .crp-req-status-tabs > button {
+            width: 100% !important;
+            justify-content: space-between !important;
+            padding: 6px 8px !important;
+            font-size: 11px !important;
+          }
+          .crp-req-provider-box {
+            width: 100% !important;
+          }
+          .crp-req-provider-box select {
+            flex: 1 1 auto !important;
+            min-width: 0 !important;
+          }
+
+          /* Tab 1 & Tab 2: Swap Desktop Tables for Native Mobile Cards */
+          .crp-desktop-table {
+            display: none !important;
+          }
+          .crp-req-mobile-list {
+            display: flex !important;
+            flex-direction: column;
+            gap: 10px;
+            padding: 10px;
+          }
+          .crp-appt-mobile-wrap {
+            display: block !important;
+          }
+          .crp-mob-selectall-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 12px;
+            background: var(--admin-bg, #F8FAFC);
+            border-bottom: 1px solid var(--admin-border, #E2E8F0);
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--admin-text);
+            cursor: pointer;
+          }
+          .crp-appt-mobile-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 10px;
+          }
+          .crp-mob-card {
+            background: var(--admin-card-bg, #FFFFFF);
+            border: 1px solid var(--admin-border, #E2E8F0);
+            border-left: 3.5px solid #F59E0B;
+            border-radius: 13px;
+            padding: 11px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+          }
+          .crp-mob-card.is-approved { border-left-color: #059669; }
+          .crp-mob-card.is-rejected { border-left-color: #EF4444; }
+          .crp-mob-card.is-checked {
+            border-color: #00A88C;
+            background: rgba(0, 168, 140, 0.03);
+          }
+          .crp-mob-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+          }
+          .crp-mob-provider,
+          .crp-mob-appt-check-label {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            min-width: 0;
+            flex: 1 1 auto;
+            cursor: pointer;
+          }
+          .crp-mob-appt-check-label input {
+            margin-top: 3px;
+            flex-shrink: 0;
+          }
+          .crp-mob-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 9px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+          }
+          .crp-mob-icon.is-doc { background: rgba(59, 130, 246, 0.1); color: #2563EB; }
+          .crp-mob-icon.is-hosp { background: rgba(16, 185, 129, 0.1); color: #059669; }
+          .crp-mob-name {
+            font-size: 13.5px;
+            font-weight: 800;
+            color: var(--admin-text);
+            line-height: 1.25;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+          .crp-mob-sub {
+            font-size: 11px;
+            color: var(--admin-text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+          .crp-mob-amount-col {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 3px;
+            flex-shrink: 0;
+          }
+          .crp-mob-amount {
+            font-size: 15.5px;
+            font-weight: 900;
+            color: var(--admin-primary, #00A88C);
+            line-height: 1.1;
+          }
+          .crp-mob-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 9.5px;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 999px;
+            white-space: nowrap;
+          }
+          .crp-mob-badge.is-pending { background: rgba(245, 158, 11, 0.12); color: #D97706; border: 1px solid rgba(245, 158, 11, 0.25); }
+          .crp-mob-badge.is-approved { background: rgba(16, 185, 129, 0.12); color: #059669; border: 1px solid rgba(16, 185, 129, 0.25); }
+          .crp-mob-badge.is-rejected { background: rgba(239, 68, 68, 0.12); color: #DC2626; border: 1px solid rgba(239, 68, 68, 0.25); }
+          .crp-mob-info-box {
+            background: var(--admin-bg, #F8FAFC);
+            border: 1px solid var(--admin-border, #E2E8F0);
+            border-radius: 9px;
+            padding: 8px 9px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            font-size: 11px;
+            color: var(--admin-text-muted);
+          }
+          .crp-mob-meta-line {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+          }
+          .crp-mob-trx-line {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+          }
+          .crp-mob-scope-pill {
+            margin-left: auto;
+            font-size: 10px;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 6px;
+            background: rgba(0, 168, 140, 0.08);
+            color: #007A65;
+            border: 1px solid rgba(0, 168, 140, 0.2);
+          }
+          .crp-mob-note {
+            font-size: 10.5px;
+            color: var(--admin-text-muted);
+            border-top: 1px dashed var(--admin-border);
+            padding-top: 4px;
+            line-height: 1.35;
+          }
+          .crp-mob-note.is-danger {
+            color: #DC2626;
+          }
+          .crp-mob-actions {
+            display: flex;
+            gap: 7px;
+            padding-top: 8px;
+            border-top: 1px dashed var(--admin-border);
+          }
+          .crp-mob-btn {
+            flex: 1 1 0;
+            height: 34px;
+            border-radius: 8px;
+            font-size: 11.5px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            cursor: pointer;
+            white-space: nowrap;
+            padding: 0 8px;
+          }
+          .crp-mob-btn.is-outline {
+            background: var(--admin-bg);
+            color: var(--admin-text);
+            border: 1px solid var(--admin-border);
+          }
+          .crp-mob-btn.is-danger {
+            background: rgba(239, 68, 68, 0.08);
+            color: #DC2626;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+          }
+          .crp-mob-btn.is-approve {
+            background: #00A88C;
+            color: #ffffff;
+            border: none;
+            box-shadow: 0 2px 6px rgba(0, 168, 140, 0.25);
+          }
+
+          /* Tab 2 Header Bulk & Memo Buttons */
+          .crp-appt-header {
+            padding: 12px 14px !important;
+            gap: 10px !important;
+          }
+          .crp-appt-header-left {
+            gap: 8px !important;
+          }
+          .crp-bulk-actions,
+          .crp-memo-actions {
+            width: 100% !important;
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 7px !important;
+          }
+          .crp-bulk-actions > button,
+          .crp-memo-actions > button {
+            width: 100% !important;
+            justify-content: center !important;
+            font-size: 11.5px !important;
+            padding: 7px 8px !important;
+          }
+          .crp-memo-actions > button:last-child:nth-child(odd) {
+            grid-column: 1 / -1 !important;
+          }
+          .crp-bulk-actions > span {
+            grid-column: 1 / -1 !important;
+            margin-left: 0 !important;
+          }
+
+          /* Bottom-Sheet Modals */
+          .crp-modal-backdrop {
+            padding: 0 !important;
+            align-items: flex-end !important;
+          }
+          .crp-modal-sheet {
+            max-width: 100% !important;
+            max-height: 90vh !important;
+            border-radius: 20px 20px 0 0 !important;
+            display: flex !important;
+            flex-direction: column !important;
+          }
+          .crp-modal-header {
+            padding: 14px 16px !important;
+            flex-shrink: 0 !important;
+          }
+          .crp-modal-body {
+            padding: 14px 16px !important;
+            overflow-y: auto !important;
+          }
+          .admin-content .crp-page .crp-req-summary-grid,
+          .crp-req-summary-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            padding: 12px 14px !important;
+            gap: 10px !important;
+          }
+          .crp-modal-inline-actions {
+            gap: 8px !important;
+          }
+          .crp-modal-inline-actions > button {
+            flex: 1 1 0 !important;
+            justify-content: center !important;
+            height: 40px !important;
+            font-size: 12px !important;
+          }
+          .crp-req-modal-footer {
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 8px !important;
+            padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+          }
+          .crp-req-modal-footer-btns {
+            display: flex !important;
+            gap: 6px !important;
+          }
+          .crp-req-modal-footer-btns > button {
+            flex: 1 1 0 !important;
+            justify-content: center !important;
+            padding: 8px 6px !important;
+            font-size: 11.5px !important;
+            white-space: nowrap !important;
+          }
+        }
       `}} />
     </div>
   )

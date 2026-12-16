@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { Container, Row, Col, Nav } from 'react-bootstrap'
 import { useAuth } from '../context/AuthContext'
@@ -9,6 +9,7 @@ import useDoctorDetail from '../hooks/useDoctorDetail'
 import useDoctorRelated from '../hooks/useDoctorRelated'
 import { useFavorites } from '../context/FavoritesContext'
 import useShare from '../hooks/useShare'
+import useTabSwipe from '../hooks/useTabSwipe'
 import ShareModal from '../components/common/ShareModal'
 
 import ErrorBoundary from '../components/common/ErrorBoundary'
@@ -25,6 +26,8 @@ import { buildPhysicianSchema } from '../utils/schemaBuilder'
 import { translateMetadata } from '../utils/translationUtils'
 import { getMediaUrl, DEFAULT_DOCTOR_AVATAR } from '../utils/mediaUtils'
 import OptimizedImage from '../components/common/OptimizedImage'
+import VerifiedBadge from '../components/common/VerifiedBadge'
+import TelemedicineBadgeButton from '../components/common/TelemedicineBadgeButton'
 import useUserLocation from '../hooks/useUserLocation'
 import { calculateDistance, formatDistance, getGoogleMapsDirectionsUrl } from '../utils/geoUtils'
 import { addRecentlyViewedDoctor } from '../utils/recentlyViewedDoctors'
@@ -38,14 +41,6 @@ import {
 } from '@tabler/icons-react'
 
 const DEMO_AVATAR = DEFAULT_DOCTOR_AVATAR
-
-// Verified Badge Icon (Green scalloped badge matching DoctorCard)
-const VerifiedBadge = ({ size = 26 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path fillRule="evenodd" clipRule="evenodd" d="M10.374 2.378c.95-.504 2.102-.504 3.052 0l1.107.587c.453.24.966.35 1.478.318l1.247-.078c1.074-.067 2.072.51 2.52 1.487l.52 1.139c.212.467.553.858.986 1.133l1.054.67c.907.577 1.348 1.666 1.114 2.704l-.271 1.22c-.11.498-.07 1.016.117 1.49l.455 1.168c.394 1.012.046 2.167-.879 2.793l-1.071.724c-.439.297-.76.712-.927 1.199l-.409 1.185c-.352 1.026-1.378 1.684-2.457 1.579l-1.248-.121c-.512-.05-1.026.04-1.488.261l-1.127.549c-.968.472-2.12.472-3.088 0l-1.127-.549c-.462-.221-.976-.311-1.488-.261l-1.248.121c-1.079.105-2.105-.553-2.457-1.579l-.409-1.185c-.167-.487-.488-.902-.927-1.199l-1.071-.724c-.925-.626-1.273-1.781-.879-2.793l.455-1.168c.187-.474.227-.992.117-1.49l-.271-1.22c-.234-1.038.207-2.127 1.114-2.704l1.054-.67c.433-.275.774-.666.986-1.133l.52-1.139c.448-.977 1.446-1.554 2.52-1.487l1.247.078c.512.032 1.025-.078 1.478-.318l1.107-.587z" fill="#00B875"/>
-    <path fillRule="evenodd" clipRule="evenodd" d="M16.707 8.293a1 1 0 010 1.414l-5.5 5.5a1 1 0 01-1.414 0l-2.5-2.5a1 1 0 111.414-1.414L10.5 13.086l4.793-4.793a1 1 0 011.414 0z" fill="white"/>
-  </svg>
-)
 
 const enToBn = {'0':'০','1':'১','2':'২','3':'৩','4':'৪','5':'৫','6':'৬','7':'৭','8':'৮','9':'৯'};
 const toBnNum = (str) => (str !== null && str !== undefined && str !== '') ? String(str).replace(/\d/g, d => enToBn[d]) : '';
@@ -83,7 +78,25 @@ function DoctorDetailPageContent() {
 
   // Active tab state: 'about', 'chamber', 'experience', 'reviews'
   const [activeTab, setActiveTab] = useState('about')
+  const [tabAnimDir, setTabAnimDir] = useState('')
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 992 : false
+  )
   const [isMobileHeaderScrolled, setIsMobileHeaderScrolled] = useState(false)
+
+  const mobileTabKeys = useMemo(() => ['about', 'chamber', 'reviews'], [])
+
+  useEffect(() => {
+    const handleResize = () => {
+      const mobile = window.innerWidth < 992
+      setIsMobileViewport(mobile)
+      if (mobile) {
+        setActiveTab((prev) => (prev === 'experience' ? 'about' : prev))
+      }
+    }
+    window.addEventListener('resize', handleResize, { passive: true })
+    return () => window.removeEventListener('resize', handleResize)
+  }, [])
 
   useEffect(() => {
     let rafId = null
@@ -299,7 +312,19 @@ function DoctorDetailPageContent() {
     return 'Experienced'
   }, [doctor?.total_experience, doctor?.experience])
 
-  const handleTabChange = (tabKey) => {
+  const handleTabChange = useCallback((tabKey, explicitDir = '') => {
+    if (!tabKey || tabKey === activeTab) return
+
+    let dir = explicitDir
+    if (!dir && window.innerWidth < 992) {
+      const currIdx = mobileTabKeys.indexOf(activeTab)
+      const nextIdx = mobileTabKeys.indexOf(tabKey)
+      if (currIdx !== -1 && nextIdx !== -1) {
+        dir = nextIdx > currIdx ? 'left' : 'right'
+      }
+    }
+
+    setTabAnimDir(window.innerWidth < 992 ? dir : '')
     setActiveTab(tabKey)
     // On desktop, the right card sits right below the top breadcrumb.
     // Never scroll to a half-offset that slices the breadcrumb under the fixed navbar:
@@ -311,19 +336,28 @@ function DoctorDetailPageContent() {
       return
     }
 
-    // Mobile: align top of right card cleanly below the 50px mobile app bar
+    // Mobile: only scroll back up to top of right card if user had scrolled past it
     const rightCard = document.querySelector('.right-main-card')
     if (rightCard) {
       const offset = 62
       const elementPosition = rightCard.getBoundingClientRect().top + window.scrollY
-      const offsetPosition = elementPosition - offset
+      const offsetPosition = Math.max(0, elementPosition - offset)
 
-      window.scrollTo({
-        top: Math.max(0, offsetPosition),
-        behavior: 'smooth'
-      })
+      if (window.scrollY > offsetPosition + 8) {
+        window.scrollTo({
+          top: offsetPosition,
+          behavior: 'smooth'
+        })
+      }
     }
-  }
+  }, [activeTab, mobileTabKeys])
+
+  const tabSwipeHandlers = useTabSwipe({
+    enabled: isMobileViewport,
+    tabs: mobileTabKeys,
+    activeTab,
+    onChangeTab: (nextKey, dir) => handleTabChange(nextKey, dir),
+  })
 
   const handleBook = (chamberId = null) => {
     const doctorIdentifier = doctor?.slug || slug || doctor?.public_id || doctor?.id || id
@@ -649,16 +683,16 @@ function DoctorDetailPageContent() {
 
             {/* Info Column */}
             <div style={{ flex: 1, minWidth: 0 }}>
-              <h2 style={{ fontSize: 17, fontWeight: 900, color: darkTextColor, margin: '0 0 3px 0', lineHeight: 1.3, display: 'flex', alignItems: 'center', gap: 6 }}>
+              <h2 style={{ fontSize: 17, fontWeight: 900, color: darkTextColor, margin: '0 0 3px 0', lineHeight: 1.3, display: 'flex', alignItems: 'center', gap: 5 }}>
                 <span>{doctor?.name}</span>
-                <VerifiedBadge size={17} />
+                <VerifiedBadge size={18} title="ভেরিফায়েড চিকিৎসক" />
               </h2>
               <div style={{ fontSize: 12, fontWeight: 600, color: mutedTextColor, marginBottom: 8, lineHeight: 1.4 }}>
                 {doctor?.degree || 'MBBS, MCPS (Gynae & Obs), MS (Gynae & Obs), FCPS (Gynae & Obs)'}
               </div>
 
-              {/* Specialty Ribbon Tag */}
-              <div>
+              {/* Specialty Ribbon Tag + Live Telemedicine Video Icon */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <span style={{
                   background: '#00B875',
                   color: 'white',
@@ -675,6 +709,7 @@ function DoctorDetailPageContent() {
                 }}>
                   {specialtyName}
                 </span>
+                <TelemedicineBadgeButton doctor={doctor} size="sm" showProfileAction={false} />
               </div>
             </div>
           </div>
@@ -735,7 +770,7 @@ function DoctorDetailPageContent() {
               zIndex: 10
             }}>
               
-              {/* RECTANGULAR DOCTOR IMAGE (NO CIRCLE) WITH VERIFIED BADGE */}
+              {/* RECTANGULAR DOCTOR IMAGE (CLEAN) */}
               <div style={{ position: 'relative', width: '100%', borderRadius: 16, overflow: 'hidden', marginBottom: 20, background: '#F1F5F9' }}>
                 <OptimizedImage 
                   src={getMediaUrl(doctor?.photo || doctor?.photo_url || doctor?.image || doctor?.avatar)} 
@@ -752,37 +787,29 @@ function DoctorDetailPageContent() {
                     display: 'block'
                   }}
                 />
-                
-                {/* Verified Badge on Top Right of Rectangular Image (Matching DoctorCard) */}
-                <div style={{
-                  position: 'absolute',
-                  top: 10,
-                  right: 10,
-                  zIndex: 5,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  filter: 'drop-shadow(0 2px 5px rgba(0,0,0,0.22))'
-                }} title="ভেরিফাইড ডাক্তার">
-                  <VerifiedBadge size={26} />
-                </div>
               </div>
 
-              {/* Doctor Name */}
+              {/* Doctor Name + Inline Verified Badge */}
               <h2 style={{
                 fontSize: 21,
-                fontWeight: 950,
+                fontWeight: 800,
                 color: darkTextColor,
                 textAlign: 'center',
                 marginBottom: 10,
-                textTransform: 'uppercase',
-                letterSpacing: '0.2px'
+                letterSpacing: '-0.01em',
+                lineHeight: 1.3,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 7,
+                flexWrap: 'wrap',
               }}>
-                {doctor?.name}
+                <span>{doctor?.name}</span>
+                <VerifiedBadge size={22} title="ভেরিফায়েড চিকিৎসক" />
               </h2>
 
-              {/* Specialty Green Pill Badge */}
-              <div className="d-flex justify-content-center mb-2">
+              {/* Specialty Green Pill Badge + Live Telemedicine Video Icon */}
+              <div className="d-flex flex-wrap justify-content-center align-items-center gap-2 mb-2">
                 <div style={{
                   background: lightGreenBg,
                   color: primaryGreen,
@@ -797,6 +824,7 @@ function DoctorDetailPageContent() {
                   <IconShieldCheck size={16} />
                   {specialtyName}
                 </div>
+                <TelemedicineBadgeButton doctor={doctor} size="md" showProfileAction={false} />
               </div>
 
               {/* Degree */}
@@ -966,7 +994,7 @@ function DoctorDetailPageContent() {
             }}>
               
               {/* Top Menu Tabs (Inside Right Box Top — Pill Container Design) */}
-              <div className="top-menu-tabs-wrapper" style={{
+              <div className="top-menu-tabs-wrapper" data-no-tab-swipe="true" style={{
                 background: '#F1F5F9',
                 borderRadius: 99,
                 padding: '4px',
@@ -1039,11 +1067,15 @@ function DoctorDetailPageContent() {
               </div>
 
               {/* Body Content: Shows ONLY Selected Menu Item Data at the Top! */}
-              <div className="tab-content-container">
+              <div
+                className="tab-content-container"
+                {...tabSwipeHandlers}
+                style={isMobileViewport ? { minHeight: '42vh', overflowX: 'clip' } : undefined}
+              >
 
                 {/* 1. About Doctor Section (Includes Experience on Mobile) */}
                 {activeTab === 'about' && (
-                  <div id="section-about" className="tab-body-section animate-tab-view">
+                  <div id="section-about" className={`tab-body-section ${isMobileViewport && tabAnimDir ? `doc-swipe-in-${tabAnimDir}` : 'animate-tab-view'}`}>
                     <div className="d-flex align-items-center gap-2 mb-3">
                       <IconUser size={22} color={primaryGreen} />
                       <h3 style={{ fontSize: 19, fontWeight: 950, color: darkTextColor, margin: 0 }}>
@@ -1238,7 +1270,7 @@ function DoctorDetailPageContent() {
 
                 {/* 2. Chamber & Visiting Hour Section (GROUPED BY HOSPITAL) */}
                 {activeTab === 'chamber' && (
-                  <div id="section-chamber" className="tab-body-section animate-tab-view">
+                  <div id="section-chamber" className={`tab-body-section ${isMobileViewport && tabAnimDir ? `doc-swipe-in-${tabAnimDir}` : 'animate-tab-view'}`}>
                     <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
                       <div className="d-flex align-items-center gap-2">
                         <IconBuildingHospital size={22} color={primaryGreen} />
@@ -1708,7 +1740,7 @@ function DoctorDetailPageContent() {
 
                 {/* 4. Patient Reviews Section */}
                 {activeTab === 'reviews' && (
-                  <div id="section-reviews" className="tab-body-section animate-tab-view">
+                  <div id="section-reviews" className={`tab-body-section ${isMobileViewport && tabAnimDir ? `doc-swipe-in-${tabAnimDir}` : 'animate-tab-view'}`}>
                     <ReviewList
                       doctorId={doctor?.id || doctor?.public_id || id}
                       title="রোগীর মতামত ও রিভিউ"
@@ -1868,14 +1900,11 @@ function DoctorDetailPageContent() {
               চেম্বার ফি
             </span>
             {doctor?.fees?.formatted_bn || lowestFee ? (
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 3 }}>
-                <span style={{ fontSize: 19, fontWeight: 900, color: '#0F172A', lineHeight: 1.15, letterSpacing: '-0.02em' }}>
-                  {doctor?.fees?.formatted_bn
-                    ? (String(doctor.fees.formatted_bn).includes('৳') ? doctor.fees.formatted_bn : `৳${doctor.fees.formatted_bn}`)
-                    : `৳${toBnNum(lowestFee)}`}
-                </span>
-                <span style={{ fontSize: 11.5, fontWeight: 600, color: '#64748B' }}>/ভিজিট</span>
-              </div>
+              <span style={{ fontSize: 19, fontWeight: 900, color: '#0F172A', lineHeight: 1.15, letterSpacing: '-0.02em', display: 'block' }}>
+                {doctor?.fees?.formatted_bn
+                  ? (String(doctor.fees.formatted_bn).includes('৳') ? doctor.fees.formatted_bn : `৳${doctor.fees.formatted_bn}`)
+                  : `৳${toBnNum(lowestFee)}`}
+              </span>
             ) : (
               <span style={{ fontSize: 13.5, fontWeight: 700, color: '#64748B' }}>ফি উল্লেখ নেই</span>
             )}
@@ -2023,8 +2052,22 @@ function DoctorDetailPageContent() {
           from { opacity: 0; transform: translateY(8px); }
           to { opacity: 1; transform: translateY(0); }
         }
+        @keyframes docTabSlideFromRight {
+          from { opacity: 0; transform: translateX(18px); }
+          to { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes docTabSlideFromLeft {
+          from { opacity: 0; transform: translateX(-18px); }
+          to { opacity: 1; transform: translateX(0); }
+        }
         .animate-tab-view {
           animation: fadeInTab 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+        .doc-swipe-in-left {
+          animation: docTabSlideFromRight 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .doc-swipe-in-right {
+          animation: docTabSlideFromLeft 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
 
         .tab-icon-wrap {

@@ -179,13 +179,15 @@ export default function AdminSecureLoginPage() {
     <div
       className="admin-secure-login-page"
       style={{
-        minHeight: '100vh',
+        width: '100%',
+        minHeight: 'calc(100vh / var(--site-zoom, 1))',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
         background: 'radial-gradient(ellipse at 50% 0%, rgba(0, 184, 117, 0.08) 0%, #F8FAFC 55%, #EEF2F6 100%)',
         padding: '32px 16px',
+        boxSizing: 'border-box',
         fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
       }}
     >

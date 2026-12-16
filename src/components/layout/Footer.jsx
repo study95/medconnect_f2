@@ -385,7 +385,7 @@ function Footer() {
               onMouseEnter={e => e.currentTarget.style.color = '#059669'}
               onMouseLeave={e => e.currentTarget.style.color = isLinkActive('/careers') ? '#059669' : '#475569'}
             >
-              Career
+              ক্যারিয়ার সুযোগ
             </Link>
           </div>
         </div>

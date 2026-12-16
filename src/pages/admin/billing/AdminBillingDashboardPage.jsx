@@ -113,11 +113,11 @@ export default function AdminBillingDashboardPage() {
           </p>
         </div>
 
-        <div className="d-flex align-items-center gap-2">
+        <div className="d-flex align-items-center gap-2 abd-header-actions">
           <button
             onClick={() => refetch()}
             disabled={isFetching}
-            className="abd-nav-link"
+            className="abd-nav-link abd-refresh-btn"
             style={{ cursor: 'pointer', background: 'transparent' }}
             title="মেট্রিক্স রিফ্রেশ করুন"
           >
@@ -186,7 +186,7 @@ export default function AdminBillingDashboardPage() {
 
           <Link
             to="/admin/billing/transactions"
-            className="abd-nav-link"
+            className="abd-nav-link abd-alert-cta"
             style={{
               background: '#f59e0b',
               color: '#ffffff',
@@ -275,10 +275,11 @@ export default function AdminBillingDashboardPage() {
       </div>
 
       {/* ─── 5. SECONDARY OPERATIONAL METRICS ─── */}
-      <div className="abd-kpi-grid" style={{ marginBottom: '28px' }}>
-        <div className="abd-card" style={{ padding: '16px 20px' }}>
-          <div className="d-flex align-items-center gap-3">
+      <div className="abd-kpi-grid abd-secondary-grid" style={{ marginBottom: '28px' }}>
+        <div className="abd-card abd-secondary-card" style={{ padding: '16px 20px' }}>
+          <div className="d-flex align-items-center gap-3 abd-secondary-inner">
             <div
+              className="abd-secondary-icon"
               style={{
                 width: '36px',
                 height: '36px',
@@ -293,20 +294,21 @@ export default function AdminBillingDashboardPage() {
             >
               <ShieldAlert size={18} />
             </div>
-            <div>
-              <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: '#64748b' }}>
+            <div style={{ minWidth: 0 }}>
+              <div className="abd-secondary-label" style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: '#64748b' }}>
                 অপেক্ষমাণ অফলাইন যাচাই
               </div>
-              <div style={{ fontSize: '18px', fontWeight: 800 }}>
+              <div className="abd-secondary-val" style={{ fontSize: '18px', fontWeight: 800 }}>
                 {kpis.pending_offline_payments || 0}
               </div>
             </div>
           </div>
         </div>
 
-        <div className="abd-card" style={{ padding: '16px 20px' }}>
-          <div className="d-flex align-items-center gap-3">
+        <div className="abd-card abd-secondary-card" style={{ padding: '16px 20px' }}>
+          <div className="d-flex align-items-center gap-3 abd-secondary-inner">
             <div
+              className="abd-secondary-icon"
               style={{
                 width: '36px',
                 height: '36px',
@@ -321,20 +323,21 @@ export default function AdminBillingDashboardPage() {
             >
               <Calendar size={18} />
             </div>
-            <div>
-              <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: '#64748b' }}>
+            <div style={{ minWidth: 0 }}>
+              <div className="abd-secondary-label" style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: '#64748b' }}>
                 মেয়াদোত্তীর্ণ হবে (৭ দিনে)
               </div>
-              <div style={{ fontSize: '18px', fontWeight: 800 }}>
+              <div className="abd-secondary-val" style={{ fontSize: '18px', fontWeight: 800 }}>
                 {kpis.expiring_soon || 0}
               </div>
             </div>
           </div>
         </div>
 
-        <div className="abd-card" style={{ padding: '16px 20px' }}>
-          <div className="d-flex align-items-center gap-3">
+        <div className="abd-card abd-secondary-card" style={{ padding: '16px 20px' }}>
+          <div className="d-flex align-items-center gap-3 abd-secondary-inner">
             <div
+              className="abd-secondary-icon"
               style={{
                 width: '36px',
                 height: '36px',
@@ -349,20 +352,21 @@ export default function AdminBillingDashboardPage() {
             >
               <Sparkles size={18} />
             </div>
-            <div>
-              <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: '#64748b' }}>
+            <div style={{ minWidth: 0 }}>
+              <div className="abd-secondary-label" style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: '#64748b' }}>
                 ট্রায়াল কনভার্সন হার
               </div>
-              <div style={{ fontSize: '18px', fontWeight: 800 }}>
+              <div className="abd-secondary-val" style={{ fontSize: '18px', fontWeight: 800 }}>
                 {kpis.trial_conversion_rate || 0}%
               </div>
             </div>
           </div>
         </div>
 
-        <div className="abd-card" style={{ padding: '16px 20px' }}>
-          <div className="d-flex align-items-center gap-3">
+        <div className="abd-card abd-secondary-card" style={{ padding: '16px 20px' }}>
+          <div className="d-flex align-items-center gap-3 abd-secondary-inner">
             <div
+              className="abd-secondary-icon"
               style={{
                 width: '36px',
                 height: '36px',
@@ -377,11 +381,11 @@ export default function AdminBillingDashboardPage() {
             >
               <Tag size={18} />
             </div>
-            <div>
-              <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: '#64748b' }}>
+            <div style={{ minWidth: 0 }}>
+              <div className="abd-secondary-label" style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: '#64748b' }}>
                 ব্যবহৃত কুপন
               </div>
-              <div style={{ fontSize: '18px', fontWeight: 800 }}>
+              <div className="abd-secondary-val" style={{ fontSize: '18px', fontWeight: 800 }}>
                 {kpis.total_coupons_used || 0}
               </div>
             </div>
@@ -404,7 +408,7 @@ export default function AdminBillingDashboardPage() {
             </div>
           </div>
 
-          <div style={{ width: '100%', height: 280, marginTop: 12 }}>
+          <div className="abd-chart-box" style={{ width: '100%', height: 280, marginTop: 12 }}>
             {trend.length === 0 ? (
               <div className="d-flex align-items-center justify-content-center h-100 text-muted" style={{ fontSize: '13px' }}>
                 গত ৩০ দিনে কোনো লেনদেনের তথ্য পাওয়া যায়নি।

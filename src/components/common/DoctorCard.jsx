@@ -8,6 +8,8 @@ import { getMediaUrl } from '../../utils/mediaUtils'
 import { getDoctorUrl, getBookingUrl } from '../../utils/identifierHelper'
 import { formatDistance, findNearestChamber, calculateDistance } from '../../utils/geoUtils'
 import OptimizedImage from './OptimizedImage'
+import VerifiedBadge from './VerifiedBadge'
+import TelemedicineBadgeButton from './TelemedicineBadgeButton'
 import { useFavorites } from '../../context/FavoritesContext'
 import { prefetchDoctor } from '../../hooks/useDoctorDetail'
 
@@ -17,14 +19,6 @@ const DEMO_AVATAR = DEFAULT_DOCTOR_AVATAR
 
 const enToBn = {'0':'০','1':'১','2':'২','3':'৩','4':'৪','5':'৫','6':'৬','7':'৭','8':'৮','9':'৯'};
 const toBnNum = (str) => (str !== null && str !== undefined && str !== '') ? String(str).replace(/\d/g, d => enToBn[d]) : '';
-
-// Verified Badge Icon (Green)
-const VerifiedBlueBadge = ({ size = 20 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path fillRule="evenodd" clipRule="evenodd" d="M10.374 2.378c.95-.504 2.102-.504 3.052 0l1.107.587c.453.24.966.35 1.478.318l1.247-.078c1.074-.067 2.072.51 2.52 1.487l.52 1.139c.212.467.553.858.986 1.133l1.054.67c.907.577 1.348 1.666 1.114 2.704l-.271 1.22c-.11.498-.07 1.016.117 1.49l.455 1.168c.394 1.012.046 2.167-.879 2.793l-1.071.724c-.439.297-.76.712-.927 1.199l-.409 1.185c-.352 1.026-1.378 1.684-2.457 1.579l-1.248-.121c-.512-.05-1.026.04-1.488.261l-1.127.549c-.968.472-2.12.472-3.088 0l-1.127-.549c-.462-.221-.976-.311-1.488-.261l-1.248.121c-1.079.105-2.105-.553-2.457-1.579l-.409-1.185c-.167-.487-.488-.902-.927-1.199l-1.071-.724c-.925-.626-1.273-1.781-.879-2.793l.455-1.168c.187-.474.227-.992.117-1.49l-.271-1.22c-.234-1.038.207-2.127 1.114-2.704l1.054-.67c.433-.275.774-.666.986-1.133l.52-1.139c.448-.977 1.446-1.554 2.52-1.487l1.247.078c.512.032 1.025-.078 1.478-.318l1.107-.587z" fill="#00B875"/>
-    <path fillRule="evenodd" clipRule="evenodd" d="M16.707 8.293a1 1 0 010 1.414l-5.5 5.5a1 1 0 01-1.414 0l-2.5-2.5a1 1 0 111.414-1.414L10.5 13.086l4.793-4.793a1 1 0 011.414 0z" fill="white"/>
-  </svg>
-)
 
 function DoctorCard({ doctor, index = 0, showBookingButton = true, viewMode = 'grid', userLocation = null }) {
   const navigate = useNavigate()
@@ -546,19 +540,12 @@ function DoctorCard({ doctor, index = 0, showBookingButton = true, viewMode = 'g
               style={{ objectFit: 'cover', objectPosition: 'top center', width: '100%', height: '100%', minHeight: '100%', flex: 1 }}
             />
 
-            {/* Verified Badge Icon (Top Right of Doctor Image) */}
-            <div style={{
-              position: 'absolute',
-              top: 8,
-              right: 8,
-              zIndex: 5,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.2))'
-            }}>
-              <VerifiedBlueBadge size={21} />
-            </div>
+            {/* Live Telemedicine Video Icon (Top Left of Doctor Image) */}
+            <TelemedicineBadgeButton
+              doctor={doctor}
+              size="md"
+              style={{ position: 'absolute', top: 8, left: 8, zIndex: 6 }}
+            />
 
             {/* Rating Badge (Bottom Right of Image — shown only when reviews exist) */}
             {reviewCountValue > 0 && (
@@ -603,12 +590,17 @@ function DoctorCard({ doctor, index = 0, showBookingButton = true, viewMode = 'g
                     color: '#0F172A',
                     margin: '0 0 4px 0',
                     fontFamily: "'Hind Siliguri', sans-serif",
-                    lineHeight: 1.3,
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap'
+                    lineHeight: 1.25,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    maxWidth: '100%',
+                    minWidth: 0
                   }} title={doctor.name}>
-                    {doctor.name}
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
+                      {doctor.name}
+                    </span>
+                    <VerifiedBadge size={19} title="ভেরিফায়েড চিকিৎসক" />
                   </h3>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 4 }}>
                     <span style={{
@@ -860,29 +852,26 @@ function DoctorCard({ doctor, index = 0, showBookingButton = true, viewMode = 'g
             objectPosition="top center"
             style={{ border: '1px solid #F1F5F9', objectFit: 'cover', objectPosition: 'top center', width: 90, height: 95 }}
           />
-          {/* Verified Badge Icon on Image Top Right */}
-          <div style={{
-            position: 'absolute',
-            top: -5,
-            right: -5,
-            zIndex: 5,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.18))'
-          }}>
-            <VerifiedBlueBadge size={19} />
-          </div>
         </div>
 
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0, paddingRight: 24 }}>
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0, paddingRight: 28 }}>
           <h4 style={{
-            fontWeight: 800, color: '#0F172A', fontSize: 15.5,
-            margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+            fontWeight: 800,
+            color: '#0F172A',
+            fontSize: 15.5,
+            margin: 0,
             fontFamily: "'Hind Siliguri', sans-serif",
-            lineHeight: 1.25
+            lineHeight: 1.25,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 5,
+            maxWidth: '100%',
+            minWidth: 0
           }} title={doctor.name}>
-            {doctor.name}
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
+              {doctor.name}
+            </span>
+            <VerifiedBadge size={17} title="ভেরিফায়েড চিকিৎসক" />
           </h4>
 
           <div style={{ marginTop: 2, marginBottom: 2, display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
@@ -921,6 +910,7 @@ function DoctorCard({ doctor, index = 0, showBookingButton = true, viewMode = 'g
                 আজ চেম্বার
               </span>
             )}
+            <TelemedicineBadgeButton doctor={doctor} size="sm" />
           </div>
 
           <div style={{ fontSize: 12, fontWeight: 600, color: '#64748B', fontFamily: "'Hind Siliguri', sans-serif", overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>

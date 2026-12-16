@@ -91,6 +91,7 @@ export default function MoneyReceiptModal({ show, onClose, payment }) {
 
   return (
     <div
+      className="mrm-backdrop"
       style={{
         position: 'fixed',
         inset: 0,
@@ -284,6 +285,7 @@ export default function MoneyReceiptModal({ show, onClose, payment }) {
 
             {/* Received By & Rubber Stamp Row - Balanced Top Gap & Solid Bold Stamp */}
             <div
+              className="mrm-sign-row"
               style={{
                 display: 'flex',
                 alignItems: 'flex-end',
@@ -293,9 +295,9 @@ export default function MoneyReceiptModal({ show, onClose, payment }) {
                 gap: 6,
               }}
             >
-              {/* Receiver Info - strictly one line */}
-              <div style={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
-                <div style={{ fontSize: 10.5, color: '#64748B', whiteSpace: 'nowrap' }}>
+              {/* Receiver Info */}
+              <div style={{ minWidth: 0, maxWidth: '42%' }}>
+                <div style={{ fontSize: 10.5, color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   Received By: <strong style={{ color: '#0F172A', fontWeight: 800 }}>{receivedBy}</strong>
                 </div>
                 <div style={{ fontSize: 9.5, color: '#94A3B8', marginTop: 1, whiteSpace: 'nowrap' }}>
@@ -321,6 +323,7 @@ export default function MoneyReceiptModal({ show, onClose, payment }) {
 
         {/* Modal Action Footer */}
         <div
+          className="mrm-footer"
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -334,7 +337,7 @@ export default function MoneyReceiptModal({ show, onClose, payment }) {
           <button
             type="button"
             onClick={onClose}
-            className="admin-btn admin-btn-outline"
+            className="admin-btn admin-btn-outline mrm-close-btn"
             style={{ padding: '7px 14px', fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap' }}
           >
             বন্ধ করুন
@@ -342,9 +345,11 @@ export default function MoneyReceiptModal({ show, onClose, payment }) {
           <button
             type="button"
             onClick={handlePrint}
+            className="mrm-print-btn"
             style={{
               display: 'inline-flex',
               alignItems: 'center',
+              justifyContent: 'center',
               gap: 6,
               padding: '7px 16px',
               borderRadius: 8,
@@ -363,6 +368,43 @@ export default function MoneyReceiptModal({ show, onClose, payment }) {
           </button>
         </div>
       </div>
+
+      <style>{`
+        @media (max-width: 640px) {
+          .mrm-backdrop {
+            padding: 0 !important;
+            align-items: flex-end !important;
+          }
+          .money-receipt-modal-box {
+            max-width: 100% !important;
+            border-radius: 20px 20px 0 0 !important;
+            max-height: 92vh !important;
+          }
+          .money-receipt-scroll-area {
+            padding: 10px 10px !important;
+          }
+          .money-receipt-container {
+            padding: 13px 11px !important;
+          }
+          .mrm-footer {
+            padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+            gap: 8px !important;
+          }
+          .mrm-close-btn {
+            flex: 0.45 1 0 !important;
+            height: 40px !important;
+            justify-content: center !important;
+            border-radius: 10px !important;
+          }
+          .mrm-print-btn {
+            flex: 1 1 0 !important;
+            height: 40px !important;
+            justify-content: center !important;
+            border-radius: 10px !important;
+            font-size: 13px !important;
+          }
+        }
+      `}</style>
     </div>
   )
 }

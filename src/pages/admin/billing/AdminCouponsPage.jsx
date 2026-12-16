@@ -223,21 +223,28 @@ export default function AdminCouponsPage() {
     })
   }, [coupons, entityFilter])
 
+  const getEntityLabel = (entity) => {
+    const val = (entity || '').toLowerCase()
+    if (val === 'doctor') return 'ডাক্তার'
+    if (val === 'hospital') return 'হাসপাতাল'
+    return 'সকল গ্রাহক'
+  }
+
   return (
-    <div className="ab-container">
+    <div className="ab-container ab-cpn-page">
       {/* ─── 1. PAGE HEADER ─── */}
-      <div className="ab-header">
-        <div>
-          <h1 className="ab-title">
+      <div className="ab-header ab-cpn-header">
+        <div className="ab-cpn-header-text">
+          <h1 className="ab-title ab-cpn-title">
             প্রমোশনাল কুপন ও ক্যাম্পেইন
             <span className="ab-title-badge">ডিসকাউন্ট ইঞ্জিন</span>
           </h1>
-          <p className="ab-subtitle">
+          <p className="ab-subtitle ab-cpn-subtitle">
             প্রমোশনাল ভাউচার তৈরি করুন, ব্যবহারের সীমা ও ক্যাম্পেইনের মাধ্যমে অর্জিত রাজস্ব ট্র্যাক করুন।
           </p>
         </div>
 
-        <div className="ab-header-actions">
+        <div className="ab-header-actions ab-cpn-header-actions">
           <button
             onClick={() => refetch()}
             className="ab-btn-refresh"
@@ -249,7 +256,7 @@ export default function AdminCouponsPage() {
           </button>
           <button
             onClick={openCreate}
-            className="ab-btn-primary"
+            className="ab-btn-primary ab-cpn-create-btn"
             disabled={!hasPermission('billing.plans.manage')}
             title={!hasPermission('billing.plans.manage') ? 'পর্যাপ্ত অনুমতি নেই' : undefined}
           >
@@ -314,19 +321,24 @@ export default function AdminCouponsPage() {
               onClick={() => setEntityFilter('all')}
               className={`ab-segmented-btn ${entityFilter === 'all' ? 'active' : ''}`}
             >
-              সকল গ্রাহক
+              <span className="ab-cpn-desktop-label">সকল গ্রাহক</span>
+              <span className="ab-cpn-mobile-label">সকল</span>
             </button>
             <button
               onClick={() => setEntityFilter('doctor')}
               className={`ab-segmented-btn ${entityFilter === 'doctor' ? 'active' : ''}`}
             >
-              <Stethoscope size={13} /> ডাক্তারদের জন্য
+              <Stethoscope size={13} />
+              <span className="ab-cpn-desktop-label">ডাক্তারদের জন্য</span>
+              <span className="ab-cpn-mobile-label">ডাক্তার</span>
             </button>
             <button
               onClick={() => setEntityFilter('hospital')}
               className={`ab-segmented-btn ${entityFilter === 'hospital' ? 'active' : ''}`}
             >
-              <Building2 size={13} /> হাসপাতালের জন্য
+              <Building2 size={13} />
+              <span className="ab-cpn-desktop-label">হাসপাতালের জন্য</span>
+              <span className="ab-cpn-mobile-label">হাসপাতাল</span>
             </button>
           </div>
         </div>
@@ -351,12 +363,12 @@ export default function AdminCouponsPage() {
         <div className="ab-error-state" role="status" aria-live="polite">
           <AlertTriangle size={20} />
           <span>{error}</span>
-          <button onClick={loadCoupons} className="ab-btn-secondary">পুনরায় চেষ্টা করুন</button>
+          <button onClick={() => refetch()} className="ab-btn-secondary">পুনরায় চেষ্টা করুন</button>
         </div>
       )}
 
-      {/* ─── 6. COUPONS TABLE ─── */}
-      <div className="ab-card-table ab-fade-in">
+      {/* ─── 6. COUPONS TABLE (Desktop) & CARDS (Mobile) ─── */}
+      <div className="ab-card-table ab-fade-in ab-cpn-desktop-table">
         <div className="ab-table-responsive">
           <table className="ab-table" aria-busy={loading}>
             <thead>
@@ -410,7 +422,7 @@ export default function AdminCouponsPage() {
                       </td>
                       <td>
                         <span className="ab-badge ab-badge-blue">
-                          {cpn.applies_to_entity === 'Doctor' ? 'ডাক্তার' : cpn.applies_to_entity === 'Hospital' ? 'হাসপাতাল' : 'সকল গ্রাহক'}
+                          {getEntityLabel(cpn.applies_to_entity)}
                         </span>
                       </td>
                       <td>
@@ -471,6 +483,118 @@ export default function AdminCouponsPage() {
         </div>
       </div>
 
+      {/* ─── 6B. MOBILE NATIVE VOUCHER CARDS (≤640px) ─── */}
+      <div className="ab-cpn-mobile-list" aria-busy={loading}>
+        {loading ? (
+          Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="ab-cpn-mcard">
+              <div className="ab-cpn-mcard-top">
+                <div style={{ flex: 1 }}>
+                  <div className="ab-skeleton" style={{ height: '16px', width: '48%', marginBottom: '6px' }} />
+                  <div className="ab-skeleton" style={{ height: '20px', width: '34%', borderRadius: '999px' }} />
+                </div>
+                <div className="ab-skeleton" style={{ height: '22px', width: '64px', borderRadius: '999px' }} />
+              </div>
+              <div className="ab-skeleton" style={{ height: '58px', width: '100%', borderRadius: '10px', margin: '10px 0' }} />
+              <div className="ab-skeleton" style={{ height: '36px', width: '100%', borderRadius: '9px' }} />
+            </div>
+          ))
+        ) : filteredCoupons.length === 0 ? (
+          <div className="ab-cpn-mempty">
+            <Tag size={34} className="ab-empty-icon" />
+            <div className="ab-empty-title">কোনো কুপন পাওয়া যায়নি</div>
+            <div className="ab-empty-sub">ডিসকাউন্ট সুবিধা দিতে আপনার প্রথম কুপন ক্যাম্পেইন তৈরি করুন</div>
+          </div>
+        ) : (
+          filteredCoupons.map((cpn) => {
+            const isPercent = cpn.discount_type === 'percentage'
+            const pctUsed = cpn.max_redemptions
+              ? Math.min(100, Math.round(((cpn.times_redeemed || 0) / cpn.max_redemptions) * 100))
+              : 0
+            const canManage = hasPermission('billing.plans.manage')
+
+            return (
+              <div key={cpn.id} className={`ab-cpn-mcard ${cpn.is_active ? 'is-active' : 'is-inactive'}`}>
+                <div className="ab-cpn-mcard-top">
+                  <div className="ab-cpn-mcard-codeblock">
+                    <div className="ab-cpn-mcard-code">{cpn.code}</div>
+                    <div className="ab-cpn-mcard-badges">
+                      <span className="ab-badge ab-badge-purple ab-cpn-mcard-chip">
+                        {isPercent ? `${cpn.discount_value}% ছাড়` : `৳${cpn.discount_value} ফিক্সড`}
+                      </span>
+                      <span className="ab-badge ab-badge-blue ab-cpn-mcard-chip">
+                        {getEntityLabel(cpn.applies_to_entity)}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="ab-cpn-mcard-status">
+                    {cpn.is_active ? (
+                      <span className="ab-badge ab-badge-emerald">সক্রিয়</span>
+                    ) : (
+                      <span className="ab-badge ab-badge-slate">নিষ্ক্রিয়</span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="ab-cpn-mcard-meta">
+                  <div className="ab-cpn-mcard-statrow">
+                    <div>
+                      <div className="ab-cpn-mcard-statlabel">ব্যবহার ও সীমা</div>
+                      <div className="ab-cpn-mcard-statval">
+                        {cpn.times_redeemed || 0} / {cpn.max_redemptions ?? '∞'}{' '}
+                        <span className="ab-cpn-mcard-pct">({pctUsed}%)</span>
+                      </div>
+                    </div>
+                    <div style={{ textAlign: 'right' }}>
+                      <div className="ab-cpn-mcard-statlabel">অর্জিত রাজস্ব</div>
+                      <div className="ab-cpn-mcard-rev">
+                        ৳{Number(cpn.revenue_generated || 0).toLocaleString()}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="ab-cpn-mcard-bar">
+                    <div style={{ width: `${pctUsed}%` }} />
+                  </div>
+
+                  <div className="ab-cpn-mcard-expiry">
+                    <Calendar size={12} />
+                    <span>
+                      {cpn.valid_until
+                        ? `মেয়াদ: ${new Date(cpn.valid_until).toLocaleDateString('bn-BD')} পর্যন্ত`
+                        : 'মেয়াদহীন'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="ab-cpn-mcard-actions">
+                  <button
+                    type="button"
+                    onClick={() => openEdit(cpn)}
+                    className="ab-btn-secondary ab-cpn-mcard-btn"
+                    disabled={!canManage}
+                    title={!canManage ? 'পর্যাপ্ত অনুমতি নেই' : 'কুপন সম্পাদনা করুন'}
+                    aria-label={`Edit coupon ${cpn.code}`}
+                  >
+                    <Edit2 size={13} /> সম্পাদনা করুন
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(cpn)}
+                    className="ab-btn-secondary ab-cpn-mcard-btn ab-cpn-mcard-btn-del"
+                    disabled={!canManage}
+                    title={!canManage ? 'পর্যাপ্ত অনুমতি নেই' : 'কুপন মুছুন'}
+                    aria-label={`Delete coupon ${cpn.code}`}
+                  >
+                    <Trash2 size={13} /> মুছুন
+                  </button>
+                </div>
+              </div>
+            )
+          })
+        )}
+      </div>
+
       {/* ─── 7. PAGINATION ─── */}
       {meta.last_page > 1 && (
         <div className="ab-pagination">
@@ -498,23 +622,28 @@ export default function AdminCouponsPage() {
 
       {/* ─── 8. CREATE / EDIT COUPON MODAL ─── */}
       {showModal && (
-        <div className="ab-modal-backdrop" onClick={() => setShowModal(false)}>
-          <div className="ab-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="ab-modal-header">
-              <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: 'var(--ab-text)' }}>
+        <div className="ab-modal-backdrop ab-cpn-modal-backdrop" onClick={() => setShowModal(false)}>
+          <div className="ab-modal ab-cpn-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="ab-cpn-drag-bar" aria-hidden="true">
+              <span />
+            </div>
+
+            <div className="ab-modal-header ab-cpn-modal-header">
+              <h2 className="ab-cpn-modal-title">
                 {editingCoupon ? `কুপন সম্পাদনা: ${editingCoupon.code}` : 'নতুন প্রমোশনাল ক্যাম্পেইন তৈরি'}
               </h2>
               <button
+                type="button"
                 onClick={() => setShowModal(false)}
-                style={{ background: 'transparent', border: 'none', color: 'var(--ab-text-muted)', cursor: 'pointer', padding: '4px' }}
+                className="ab-cpn-modal-close"
                 aria-label="Close coupon form"
               >
                 <X size={18} />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit}>
-              <div className="ab-modal-body">
+            <form onSubmit={handleSubmit} className="ab-cpn-modal-form">
+              <div className="ab-modal-body ab-cpn-modal-body">
                 <div className="ab-form-group">
                   <label className="ab-form-label">প্রমোশনাল ভাউচার কোড *</label>
                   <input
@@ -601,25 +730,23 @@ export default function AdminCouponsPage() {
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '10px' }}>
+                <label htmlFor="coupon_is_active" className="ab-cpn-toggle-card">
                   <input
                     type="checkbox"
                     id="coupon_is_active"
                     checked={form.is_active}
                     onChange={(e) => setForm({ ...form, is_active: e.target.checked })}
-                    style={{ width: '16px', height: '16px', accentColor: '#00b875' }}
+                    style={{ width: '16px', height: '16px', accentColor: '#00b875', flexShrink: 0 }}
                   />
-                  <label htmlFor="coupon_is_active" style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--ab-text)', cursor: 'pointer' }}>
-                    সক্রিয় ক্যাম্পেইন (গ্রাহকরা চেকআউটে ব্যবহার করতে পারবেন)
-                  </label>
-                </div>
+                  <span>সক্রিয় ক্যাম্পেইন (গ্রাহকরা চেকআউটে ব্যবহার করতে পারবেন)</span>
+                </label>
               </div>
 
-              <div className="ab-modal-footer">
+              <div className="ab-modal-footer ab-cpn-modal-footer">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="ab-btn-secondary"
+                  className="ab-btn-secondary ab-cpn-footer-cancel"
                 >
                   বাতিল
                 </button>
@@ -627,7 +754,7 @@ export default function AdminCouponsPage() {
                   type="submit"
                   disabled={saving || !hasPermission('billing.plans.manage')}
                   title={!hasPermission('billing.plans.manage') ? 'পর্যাপ্ত অনুমতি নেই' : undefined}
-                  className="ab-btn-primary"
+                  className="ab-btn-primary ab-cpn-footer-save"
                 >
                   {saving ? (
                     <>
@@ -635,7 +762,9 @@ export default function AdminCouponsPage() {
                     </>
                   ) : (
                     <>
-                      <Check size={15} /> ক্যাম্পেইন সংরক্ষণ করুন
+                      <Check size={15} />
+                      <span className="ab-cpn-desktop-label">ক্যাম্পেইন সংরক্ষণ করুন</span>
+                      <span className="ab-cpn-mobile-label">সংরক্ষণ করুন</span>
                     </>
                   )}
                 </button>
@@ -644,6 +773,463 @@ export default function AdminCouponsPage() {
           </div>
         </div>
       )}
+
+      {/* ─── SCOPED STYLES (Desktop Defaults + Mobile ≤640px App Upgrade) ─── */}
+      <style>{`
+        .ab-cpn-mobile-list,
+        .ab-cpn-drag-bar,
+        .ab-cpn-mobile-label {
+          display: none;
+        }
+        .ab-cpn-modal-title {
+          margin: 0;
+          font-size: 18px;
+          font-weight: 800;
+          color: var(--ab-text);
+          line-height: 1.3;
+        }
+        .ab-cpn-modal-close {
+          background: transparent;
+          border: none;
+          color: var(--ab-text-muted);
+          cursor: pointer;
+          padding: 4px;
+          border-radius: 8px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+        .ab-cpn-toggle-card {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          margin-top: 10px;
+          font-size: 13.5px;
+          font-weight: 600;
+          color: var(--ab-text);
+          cursor: pointer;
+        }
+
+        @media (max-width: 640px) {
+          /* Remove double container padding inside .admin-content */
+          .ab-container.ab-cpn-page {
+            padding: 0 0 28px !important;
+            max-width: 100%;
+            overflow-x: hidden;
+          }
+
+          /* 1. Compact Header + 1-Row Action Bar */
+          .ab-cpn-page .ab-cpn-header {
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 10px !important;
+            margin-bottom: 12px !important;
+          }
+          .ab-cpn-page .ab-cpn-title {
+            font-size: 17px !important;
+            line-height: 1.3 !important;
+            gap: 6px !important;
+            flex-wrap: wrap;
+          }
+          .ab-cpn-page .ab-title-badge {
+            font-size: 9.5px !important;
+            padding: 2px 7px !important;
+          }
+          .ab-cpn-page .ab-cpn-subtitle {
+            font-size: 11.5px !important;
+            line-height: 1.45 !important;
+            margin-top: 4px !important;
+          }
+          .ab-cpn-page .ab-cpn-header-actions {
+            display: flex !important;
+            flex-direction: row !important;
+            align-items: center !important;
+            gap: 8px !important;
+            width: 100% !important;
+          }
+          .ab-cpn-page .ab-btn-refresh {
+            width: 38px !important;
+            height: 38px !important;
+            border-radius: 10px !important;
+            flex-shrink: 0;
+          }
+          .ab-cpn-page .ab-cpn-create-btn {
+            flex: 1 !important;
+            justify-content: center !important;
+            min-height: 38px;
+            font-size: 13px !important;
+            border-radius: 10px !important;
+          }
+
+          /* 2. Quick Nav Tabs */
+          .ab-cpn-page .ab-quick-nav {
+            margin-bottom: 12px !important;
+            gap: 6px !important;
+          }
+          .ab-cpn-page .ab-quick-link {
+            padding: 6px 11px !important;
+            font-size: 11.5px !important;
+            border-radius: 9px !important;
+          }
+
+          /* 3. Crisp 2x2 KPI Deck */
+          .ab-cpn-page .ab-kpi-deck {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 8px !important;
+            margin-bottom: 12px !important;
+          }
+          .ab-cpn-page .ab-kpi-card {
+            padding: 10px 11px !important;
+            border-radius: 12px !important;
+          }
+          .ab-cpn-page .ab-kpi-label {
+            font-size: 10.5px !important;
+            gap: 4px !important;
+            margin-bottom: 6px !important;
+            line-height: 1.25;
+          }
+          .ab-cpn-page .ab-kpi-label svg {
+            flex-shrink: 0;
+          }
+          .ab-cpn-page .ab-kpi-value {
+            font-size: 19px !important;
+            line-height: 1.2 !important;
+          }
+          .ab-cpn-page .ab-kpi-footnote {
+            font-size: 10px !important;
+            margin-top: 4px !important;
+            line-height: 1.3 !important;
+          }
+
+          /* 4. Toolbar: 3-Col Segmented Entity Filter + Full-Width Search */
+          .ab-cpn-page .ab-toolbar {
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 8px !important;
+            padding: 10px !important;
+            border-radius: 12px !important;
+            margin-bottom: 12px !important;
+          }
+          .ab-cpn-page .ab-toolbar-left,
+          .ab-cpn-page .ab-toolbar-right {
+            width: 100% !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 8px !important;
+          }
+          .ab-cpn-page .ab-segmented-group {
+            display: grid !important;
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            width: 100% !important;
+            gap: 4px !important;
+            padding: 3px !important;
+          }
+          .ab-cpn-page .ab-segmented-btn {
+            justify-content: center !important;
+            padding: 8px 4px !important;
+            font-size: 11.5px !important;
+            gap: 4px !important;
+            white-space: nowrap;
+          }
+          .ab-cpn-page .ab-search-box {
+            width: 100% !important;
+            min-width: 0 !important;
+          }
+          .ab-cpn-page .ab-search-input {
+            width: 100% !important;
+            font-size: 13px !important;
+            padding-top: 9px !important;
+            padding-bottom: 9px !important;
+          }
+
+          .ab-cpn-desktop-label {
+            display: none !important;
+          }
+          .ab-cpn-mobile-label {
+            display: inline !important;
+          }
+
+          /* 5. Hide Desktop Table, Show Native Mobile Voucher Cards */
+          .ab-cpn-page .ab-cpn-desktop-table {
+            display: none !important;
+          }
+          .ab-cpn-page .ab-cpn-mobile-list {
+            display: flex !important;
+            flex-direction: column;
+            gap: 10px;
+          }
+          .ab-cpn-mcard {
+            background: var(--ab-surface, #ffffff);
+            border: 1px solid var(--ab-border, #e2e8f0);
+            border-left-width: 3.5px;
+            border-radius: 13px;
+            padding: 12px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+          }
+          .ab-cpn-mcard.is-active   { border-left-color: #8b5cf6; }
+          .ab-cpn-mcard.is-inactive { border-left-color: #94a3b8; }
+
+          .ab-cpn-mcard-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 10px;
+          }
+          .ab-cpn-mcard-codeblock {
+            flex: 1;
+            min-width: 0;
+          }
+          .ab-cpn-mcard-code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 15px;
+            font-weight: 900;
+            color: #8b5cf6;
+            letter-spacing: 0.05em;
+            word-break: break-all;
+            line-height: 1.25;
+            margin-bottom: 5px;
+          }
+          .ab-cpn-mcard-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+          }
+          .ab-cpn-mcard-chip {
+            font-size: 10.5px !important;
+            padding: 2px 7px !important;
+          }
+          .ab-cpn-mcard-status {
+            flex-shrink: 0;
+          }
+          .ab-cpn-mcard-status .ab-badge {
+            font-size: 10.5px !important;
+            padding: 2px 8px !important;
+          }
+
+          .ab-cpn-mcard-meta {
+            background: var(--ab-card-header, #f8fafc);
+            border: 1px solid var(--ab-border, #e2e8f0);
+            border-radius: 10px;
+            padding: 9px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            margin-bottom: 10px;
+          }
+          .ab-cpn-mcard-statrow {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+          }
+          .ab-cpn-mcard-statlabel {
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--ab-text-dim);
+            margin-bottom: 1px;
+          }
+          .ab-cpn-mcard-statval {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--ab-text);
+          }
+          .ab-cpn-mcard-pct {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--ab-text-muted);
+          }
+          .ab-cpn-mcard-rev {
+            font-size: 14px;
+            font-weight: 800;
+            color: #00b875;
+          }
+          .ab-cpn-mcard-bar {
+            width: 100%;
+            height: 5px;
+            border-radius: 999px;
+            background: var(--ab-pill-bg, #e2e8f0);
+            overflow: hidden;
+          }
+          .ab-cpn-mcard-bar > div {
+            height: 100%;
+            background: #8b5cf6;
+            border-radius: 999px;
+            transition: width 0.25s ease;
+          }
+          .ab-cpn-mcard-expiry {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11px;
+            color: var(--ab-text-muted);
+          }
+
+          .ab-cpn-mcard-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+          }
+          .ab-cpn-mcard-btn {
+            flex: 1;
+            justify-content: center !important;
+            padding: 8px 10px !important;
+            font-size: 12px !important;
+            font-weight: 700 !important;
+            border-radius: 9px !important;
+            min-height: 36px;
+          }
+          .ab-cpn-mcard-btn-del {
+            flex: 0 0 auto;
+            padding: 8px 12px !important;
+            color: #ef4444 !important;
+            border-color: rgba(239, 68, 68, 0.32) !important;
+            background: rgba(239, 68, 68, 0.06) !important;
+          }
+
+          .ab-cpn-mempty {
+            background: var(--ab-surface, #ffffff);
+            border: 1px solid var(--ab-border, #e2e8f0);
+            border-radius: 14px;
+            padding: 36px 16px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+          }
+
+          /* 6. Compact 1-Row Pagination */
+          .ab-cpn-page .ab-pagination {
+            flex-direction: row !important;
+            justify-content: space-between !important;
+            align-items: center !important;
+            gap: 8px !important;
+            margin-top: 14px !important;
+          }
+          .ab-cpn-page .ab-pagination .ab-btn-secondary {
+            padding: 7px 11px !important;
+            font-size: 11.5px !important;
+          }
+          .ab-cpn-page .ab-pagination-info {
+            font-size: 11.5px !important;
+            text-align: center;
+          }
+
+          /* 7. Bottom-Sheet Create / Edit Coupon Modal */
+          .ab-cpn-modal-backdrop {
+            padding: 0 !important;
+            align-items: flex-end !important;
+          }
+          .ab-cpn-modal {
+            width: 100% !important;
+            max-width: 100% !important;
+            max-height: 92vh !important;
+            border-radius: 20px 20px 0 0 !important;
+            display: flex !important;
+            flex-direction: column !important;
+            overflow: hidden !important;
+            margin: 0 !important;
+          }
+          .ab-cpn-drag-bar {
+            display: flex !important;
+            justify-content: center;
+            padding: 8px 0 4px;
+            flex-shrink: 0;
+          }
+          .ab-cpn-drag-bar span {
+            width: 38px;
+            height: 4px;
+            border-radius: 999px;
+            background: var(--ab-border, #cbd5e1);
+          }
+          .ab-cpn-modal-header {
+            padding: 8px 14px 12px !important;
+            display: flex !important;
+            flex-direction: row !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            gap: 10px !important;
+            flex-shrink: 0;
+          }
+          .ab-cpn-modal-title {
+            font-size: 15.5px !important;
+            line-height: 1.3 !important;
+            flex: 1;
+            min-width: 0;
+          }
+          .ab-cpn-modal-close {
+            width: 32px !important;
+            height: 32px !important;
+            border-radius: 9px !important;
+            background: var(--ab-card-header, #f1f5f9) !important;
+            border: 1px solid var(--ab-border, #e2e8f0) !important;
+            color: var(--ab-text-muted) !important;
+          }
+          .ab-cpn-modal-form {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-height: 0;
+            overflow: hidden;
+          }
+          .ab-cpn-modal-body {
+            padding: 12px 14px 16px !important;
+            overflow-y: auto !important;
+            flex: 1 !important;
+            -webkit-overflow-scrolling: touch;
+          }
+          .ab-cpn-modal-body .ab-form-row {
+            grid-template-columns: 1fr !important;
+            gap: 0 !important;
+          }
+          .ab-cpn-modal-body .ab-form-group {
+            margin-bottom: 12px !important;
+          }
+          .ab-cpn-modal-body .ab-form-label {
+            font-size: 12px !important;
+            margin-bottom: 5px !important;
+          }
+          .ab-cpn-modal-body .ab-form-input,
+          .ab-cpn-modal-body .ab-form-select {
+            font-size: 14px !important;
+            padding: 9px 11px !important;
+            border-radius: 9px !important;
+          }
+          .ab-cpn-toggle-card {
+            background: var(--ab-card-header, #f8fafc);
+            border: 1px solid var(--ab-border, #e2e8f0);
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 12.5px;
+            line-height: 1.35;
+            margin-top: 4px;
+          }
+          .ab-cpn-modal-footer {
+            padding: 10px 14px max(12px, env(safe-area-inset-bottom)) !important;
+            display: flex !important;
+            flex-direction: row !important;
+            gap: 8px !important;
+            flex-shrink: 0;
+            background: var(--ab-surface, #ffffff);
+            border-top: 1px solid var(--ab-border, #e2e8f0);
+          }
+          .ab-cpn-footer-cancel {
+            flex: 0 0 auto !important;
+            padding: 9px 16px !important;
+            min-height: 40px;
+            justify-content: center !important;
+          }
+          .ab-cpn-footer-save {
+            flex: 1 !important;
+            padding: 9px 12px !important;
+            min-height: 40px;
+            justify-content: center !important;
+            font-size: 13px !important;
+          }
+        }
+      `}</style>
     </div>
   )
 }

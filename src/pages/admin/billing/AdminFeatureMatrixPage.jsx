@@ -169,20 +169,20 @@ export default function AdminFeatureMatrixPage() {
   }, [matrix, plans])
 
   return (
-    <div className="ab-container">
+    <div className="ab-container ab-mx-page">
       {/* ─── 1. PAGE HEADER ─── */}
-      <div className="ab-header">
-        <div>
-          <h1 className="ab-title">
-            প্ল্যান ফিচার সুবিধা ম্যাট্রিক্স
+      <div className="ab-header ab-mx-header">
+        <div style={{ minWidth: 0 }}>
+          <h1 className="ab-title ab-mx-title">
+            <span>প্ল্যান ফিচার সুবিধা ম্যাট্রিক্স</span>
             <span className="ab-title-badge">অ্যাক্সেস কন্ট্রোল</span>
           </h1>
-          <p className="ab-subtitle">
+          <p className="ab-subtitle ab-mx-subtitle">
             সকল টিয়ারের প্ল্যানে ফিচারের অনুমতি, ব্যবহার সীমা এবং কোটা কনফিগার ও সিঙ্ক করুন।
           </p>
         </div>
 
-        <div className="ab-header-actions">
+        <div className="ab-header-actions ab-mx-header-actions">
           <button
             onClick={() => refetch()}
             className="ab-btn-refresh"
@@ -196,7 +196,7 @@ export default function AdminFeatureMatrixPage() {
             onClick={handleSave}
             disabled={saving || loading || !hasPermission('billing.plans.manage')}
             title={!hasPermission('billing.plans.manage') ? 'অনুমতি নেই' : undefined}
-            className="ab-btn-primary"
+            className="ab-btn-primary ab-mx-save-btn"
             aria-label="Save matrix changes"
           >
             <Save size={16} /> {saving ? 'সংরক্ষণ হচ্ছে...' : 'ম্যাট্রিক্স পরিবর্তন সংরক্ষণ করুন'}
@@ -210,7 +210,7 @@ export default function AdminFeatureMatrixPage() {
       {/* ─── 3. KPI METRICS DECK ─── */}
       <div className="ab-kpi-deck">
         <div className="ab-kpi-card">
-          <div className="abp-kpi-label">
+          <div className="ab-kpi-label">
             <span>মোট নির্ধারিত সুবিধা</span>
             <Sparkles size={15} color="#8b5cf6" />
           </div>
@@ -276,7 +276,7 @@ export default function AdminFeatureMatrixPage() {
         <div className="ab-error-state" role="alert">
           <AlertTriangle size={20} />
           <span>{error}</span>
-          <button onClick={loadData} className="ab-btn-secondary">পুনরায় চেষ্টা</button>
+          <button onClick={() => refetch()} className="ab-btn-secondary">পুনরায় চেষ্টা</button>
         </div>
       )}
 
@@ -345,7 +345,7 @@ export default function AdminFeatureMatrixPage() {
         </div>
       ) : (
         <div className="ab-card-table ab-fade-in">
-          <div className="ab-table-responsive">
+          <div className="ab-table-responsive ab-mx-desktop-table">
             <table className="ab-table">
               <thead>
                 <tr>
@@ -445,8 +445,323 @@ export default function AdminFeatureMatrixPage() {
 
             </table>
           </div>
+
+          {/* Native Mobile Feature Control Cards */}
+          <div className="ab-mx-mobile-list">
+            {filteredMatrix.length === 0 ? (
+              <div style={{ padding: '32px 16px', textAlign: 'center', color: 'var(--ab-text-muted)', fontSize: '13px' }}>
+                কোনো মিল পাওয়া যায়নি
+              </div>
+            ) : (
+              filteredMatrix.map((row) => {
+                const enabledCount = filteredPlans.filter((p) => row.plans[p.id]?.is_enabled).length
+                const canManage = hasPermission('billing.plans.manage')
+
+                return (
+                  <div key={row.feature_key} className="ab-mx-mob-card">
+                    <div className="ab-mx-mob-head">
+                      <div style={{ minWidth: 0 }}>
+                        <div className="ab-mx-mob-fname">{row.feature_name}</div>
+                        <div className="ab-mx-mob-fkey">{row.feature_key}</div>
+                      </div>
+                      <span className="ab-mx-mob-count">
+                        {enabledCount}/{filteredPlans.length} চালু
+                      </span>
+                    </div>
+
+                    <div className="ab-mx-mob-plans">
+                      {filteredPlans.map((plan) => {
+                        const pf = row.plans[plan.id] || { is_enabled: false, quota_limit: -1 }
+                        const isDoctor = (plan.target_entity || '').toLowerCase() === 'doctor'
+                        return (
+                          <div key={plan.id} className={`ab-mx-mob-plan-row ${pf.is_enabled ? 'is-on' : ''}`}>
+                            <div className="ab-mx-mob-plan-info">
+                              <div className="ab-mx-mob-plan-name">{plan.name}</div>
+                              <div className="ab-mx-mob-plan-meta">
+                                <span style={{ color: isDoctor ? '#3b82f6' : '#8b5cf6', fontWeight: 700, textTransform: 'uppercase' }}>
+                                  {plan.tier} • {isDoctor ? 'ডাক্তার' : 'হাসপাতাল'}
+                                </span>
+                                <span>• ৳{Number(plan.price).toLocaleString()}</span>
+                              </div>
+                            </div>
+
+                            <div className="ab-mx-mob-controls">
+                              {pf.is_enabled && (
+                                <div className="ab-mx-mob-quota-wrap">
+                                  <input
+                                    type="number"
+                                    title="Enter quota limit or -1 for unlimited"
+                                    aria-label={`Quota for ${row.feature_name} on ${plan.name}`}
+                                    value={pf.quota_limit}
+                                    onChange={(e) => handleLimitChange(row.feature_key, plan.id, e.target.value)}
+                                    disabled={!canManage}
+                                    className={`ab-mx-mob-quota-input ${pf.quota_limit === -1 ? 'is-inf' : ''}`}
+                                  />
+                                  {pf.quota_limit === -1 && <span className="ab-mx-mob-inf">∞</span>}
+                                </div>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => handleToggle(row.feature_key, plan.id)}
+                                disabled={!canManage}
+                                className={`ab-mx-mob-toggle ${pf.is_enabled ? 'is-on' : ''}`}
+                                aria-pressed={pf.is_enabled}
+                              >
+                                {pf.is_enabled ? <Check size={15} strokeWidth={3} /> : <X size={14} />}
+                              </button>
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )
+              })
+            )}
+          </div>
         </div>
       )}
+
+      <style>{`
+        .ab-mx-mobile-list {
+          display: none;
+        }
+        @media (max-width: 640px) {
+          .ab-mx-page {
+            padding: 0 0 28px !important;
+          }
+          .ab-mx-header {
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 10px !important;
+            margin-bottom: 12px !important;
+          }
+          .ab-mx-title {
+            font-size: 1.08rem !important;
+            line-height: 1.3 !important;
+            flex-wrap: wrap !important;
+            gap: 6px !important;
+          }
+          .ab-mx-title .ab-title-badge {
+            font-size: 10px !important;
+            padding: 2px 7px !important;
+          }
+          .ab-mx-subtitle {
+            font-size: 11.5px !important;
+            line-height: 1.4 !important;
+            margin-top: 4px !important;
+          }
+          .ab-mx-header-actions {
+            width: 100% !important;
+            display: flex !important;
+            align-items: center !important;
+            gap: 8px !important;
+          }
+          .ab-mx-header-actions .ab-btn-refresh {
+            width: 38px !important;
+            height: 38px !important;
+            flex-shrink: 0 !important;
+          }
+          .ab-mx-save-btn {
+            flex: 1 1 auto !important;
+            height: 38px !important;
+            justify-content: center !important;
+            font-size: 12.5px !important;
+          }
+          .ab-mx-page .abt-quick-nav {
+            margin-bottom: 14px !important;
+            padding: 4px 2px 10px 2px !important;
+          }
+          .ab-mx-page .abt-nav-link {
+            padding: 6px 11px !important;
+            font-size: 11.5px !important;
+          }
+
+          /* 2x2 KPI Deck */
+          .ab-mx-page .ab-kpi-deck {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 8px !important;
+            margin-bottom: 14px !important;
+          }
+          .ab-mx-page .ab-kpi-card {
+            padding: 10px 11px !important;
+            border-radius: 12px !important;
+          }
+          .ab-mx-page .ab-kpi-label {
+            font-size: 10px !important;
+            gap: 4px !important;
+          }
+          .ab-mx-page .ab-kpi-value {
+            font-size: 1.35rem !important;
+            margin: 4px 0 2px !important;
+          }
+          .ab-mx-page .ab-kpi-footnote {
+            font-size: 10px !important;
+            line-height: 1.3 !important;
+          }
+
+          /* Toolbar */
+          .ab-mx-page .ab-toolbar {
+            gap: 8px !important;
+            margin-bottom: 12px !important;
+          }
+          .ab-mx-page .ab-segmented-group {
+            width: 100% !important;
+            display: grid !important;
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            gap: 3px !important;
+            padding: 3px !important;
+          }
+          .ab-mx-page .ab-segmented-btn {
+            width: 100% !important;
+            justify-content: center !important;
+            padding: 7px 4px !important;
+            font-size: 10.5px !important;
+            white-space: nowrap !important;
+          }
+          .ab-mx-page .ab-search-box {
+            width: 100% !important;
+          }
+
+          /* Swap Sticky Wide Matrix Table for Clean Feature Cards */
+          .ab-mx-desktop-table {
+            display: none !important;
+          }
+          .ab-mx-mobile-list {
+            display: flex !important;
+            flex-direction: column;
+            gap: 10px;
+            padding: 10px;
+          }
+          .ab-mx-mob-card {
+            background: var(--ab-card, #ffffff);
+            border: 1px solid var(--ab-border, #e2e8f0);
+            border-radius: 13px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+          }
+          .ab-mx-mob-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 10px 12px;
+            background: var(--ab-card-header, #f8fafc);
+            border-bottom: 1px solid var(--ab-border, #e2e8f0);
+          }
+          .ab-mx-mob-fname {
+            font-size: 13.5px;
+            font-weight: 800;
+            color: var(--ab-text, #0f172a);
+            line-height: 1.25;
+          }
+          .ab-mx-mob-fkey {
+            font-family: monospace;
+            font-size: 10.5px;
+            color: var(--ab-text-dim, #64748b);
+            margin-top: 1px;
+          }
+          .ab-mx-mob-count {
+            font-size: 10px;
+            font-weight: 800;
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: rgba(0, 184, 117, 0.12);
+            color: #009661;
+            white-space: nowrap;
+            flex-shrink: 0;
+          }
+          .ab-mx-mob-plans {
+            display: flex;
+            flex-direction: column;
+          }
+          .ab-mx-mob-plan-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 9px 12px;
+            border-bottom: 1px solid var(--ab-border, #f1f5f9);
+          }
+          .ab-mx-mob-plan-row:last-child {
+            border-bottom: none;
+          }
+          .ab-mx-mob-plan-row.is-on {
+            background: rgba(0, 184, 117, 0.025);
+          }
+          .ab-mx-mob-plan-info {
+            min-width: 0;
+            flex: 1 1 auto;
+          }
+          .ab-mx-mob-plan-name {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--ab-text, #0f172a);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+          .ab-mx-mob-plan-meta {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 4px;
+            font-size: 10px;
+            color: var(--ab-text-dim, #64748b);
+            margin-top: 2px;
+          }
+          .ab-mx-mob-controls {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            flex-shrink: 0;
+          }
+          .ab-mx-mob-quota-wrap {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+          }
+          .ab-mx-mob-quota-input {
+            width: 58px;
+            height: 30px;
+            text-align: center;
+            font-size: 11.5px;
+            font-weight: 800;
+            padding: 3px 5px;
+            border-radius: 7px;
+            border: 1px solid var(--ab-input-border, #cbd5e1);
+            background: var(--ab-input-bg, #ffffff);
+            color: var(--ab-text, #0f172a);
+          }
+          .ab-mx-mob-quota-input.is-inf {
+            color: #00b875;
+            border-color: rgba(0, 184, 117, 0.4);
+          }
+          .ab-mx-mob-inf {
+            font-size: 11px;
+            font-weight: 800;
+            color: #00b875;
+          }
+          .ab-mx-mob-toggle {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            border: 1px solid var(--ab-border, #e2e8f0);
+            background: var(--ab-pill-bg, #f1f5f9);
+            color: var(--ab-text-dim, #64748b);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+          }
+          .ab-mx-mob-toggle.is-on {
+            background: rgba(0, 184, 117, 0.16);
+            border-color: rgba(0, 184, 117, 0.35);
+            color: #00b875;
+          }
+        }
+      `}</style>
     </div>
   )
 }

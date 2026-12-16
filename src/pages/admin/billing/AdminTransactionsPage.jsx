@@ -257,20 +257,20 @@ export default function AdminTransactionsPage() {
   }
 
   return (
-    <div className="ab-container">
+    <div className="ab-container ab-tx-page">
       {/* ─── 1. PAGE HEADER ─── */}
-      <div className="ab-header">
-        <div>
-          <h1 className="ab-title">
+      <div className="ab-header ab-tx-header">
+        <div className="ab-tx-header-text">
+          <h1 className="ab-title ab-tx-title">
             লেনদেন ও নিরাপত্তা পর্যবেক্ষণ
             <span className="ab-title-badge">নিরাপত্তা গার্ড</span>
           </h1>
-          <p className="ab-subtitle">
+          <p className="ab-subtitle ab-tx-subtitle">
             ডিজিটাল গেটওয়ে লেনদেন অডিট করুন, ম্যানুয়াল ব্যাংক স্লিপ যাচাই করুন এবং সন্দেহজনক লেনদেন পর্যবেক্ষণ করুন।
           </p>
         </div>
 
-        <div className="ab-header-actions">
+        <div className="ab-header-actions ab-tx-header-actions">
           <button
             onClick={() => refetch()}
             className="ab-btn-refresh"
@@ -386,16 +386,16 @@ export default function AdminTransactionsPage() {
       </div>
 
       {/* ─── 5. ERROR STATE (page-level, outside modal) ─── */}
-      {actionError && !selectedTx && (
+      {(actionError || error) && !selectedTx && (
         <div className="ab-error-state" role="alert" aria-live="polite">
           <AlertTriangle size={20} />
-          <span>{actionError}</span>
+          <span>{actionError || error}</span>
           <button onClick={() => refetch()} className="ab-btn-secondary">পুনরায় চেষ্টা করুন</button>
         </div>
       )}
 
-      {/* ─── 6. TRANSACTIONS TABLE ─── */}
-      <div className="ab-card-table ab-fade-in">
+      {/* ─── 6. TRANSACTIONS TABLE (Desktop) & CARDS (Mobile) ─── */}
+      <div className="ab-card-table ab-fade-in ab-tx-desktop-table">
         <div className="ab-table-responsive">
           <table className="ab-table" aria-busy={loading}>
             <thead>
@@ -529,6 +529,137 @@ export default function AdminTransactionsPage() {
         </div>
       </div>
 
+      {/* ─── 6B. MOBILE NATIVE TRANSACTION CARDS (≤640px) ─── */}
+      <div className="ab-tx-mobile-list" aria-busy={loading}>
+        {loading ? (
+          Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="ab-tx-mcard ab-tx-mcard-skeleton">
+              <div className="ab-tx-mcard-top">
+                <div style={{ flex: 1 }}>
+                  <div className="ab-skeleton" style={{ height: '14px', width: '58%', marginBottom: '6px' }} />
+                  <div className="ab-skeleton" style={{ height: '11px', width: '40%' }} />
+                </div>
+                <div className="ab-skeleton" style={{ height: '22px', width: '74px', borderRadius: '999px' }} />
+              </div>
+              <div className="ab-skeleton" style={{ height: '48px', width: '100%', borderRadius: '10px', margin: '10px 0' }} />
+              <div className="ab-skeleton" style={{ height: '36px', width: '100%', borderRadius: '9px' }} />
+            </div>
+          ))
+        ) : transactions.length === 0 ? (
+          <div className="ab-tx-mempty">
+            <CreditCard size={34} className="ab-empty-icon" />
+            <div className="ab-empty-title">কোনো লেনদেন পাওয়া যায়নি</div>
+            <div className="ab-empty-sub">ফিল্টার পরিবর্তন করে অথবা অন্য ট্যাবে চেষ্টা করুন</div>
+          </div>
+        ) : (
+          transactions.map((tx) => {
+            const isManual = tx.gateway === 'manual_offline' || tx.payment_method === 'manual_offline'
+            const hasFraud = tx.has_fraud_alert || (tx.fraud_score && tx.fraud_score > 50)
+            const canApprove = hasPermission('billing.manual.approve')
+            const refCode = tx.gateway_transaction_reference || tx.transaction_reference || tx.gateway_transaction_id || `TXN-${tx.id}`
+            const senderId = tx.sender_identifier || tx.sender_number
+            const channelName = tx.gateway_payload?.payment_method?.replace('_', ' ') || tx.gateway_title || tx.payment_method || tx.gateway || 'ম্যানুয়াল'
+
+            let accentClass = 'is-slate'
+            if (hasFraud || tx.status === 'rejected' || tx.status === 'failed') {
+              accentClass = 'is-rose'
+            } else if (tx.status === 'verified' || tx.status === 'completed' || tx.status === 'paid') {
+              accentClass = 'is-emerald'
+            } else if (tx.status === 'pending') {
+              accentClass = 'is-amber'
+            }
+
+            return (
+              <div key={tx.id} className={`ab-tx-mcard ${accentClass}`}>
+                <div className="ab-tx-mcard-top">
+                  <div className="ab-tx-mcard-idblock">
+                    <div className="ab-tx-mcard-ref">{refCode}</div>
+                    <div className="ab-tx-mcard-sender">
+                      {senderId ? `প্রেরক: ${senderId}` : `আইডি #${tx.id}`}
+                    </div>
+                  </div>
+                  <div className="ab-tx-mcard-amountblock">
+                    <div className="ab-tx-mcard-amount">
+                      ৳{Number(tx.amount || 0).toLocaleString()}
+                      <span className="ab-tx-mcard-curr">{tx.currency || 'BDT'}</span>
+                    </div>
+                    <div className="ab-tx-mcard-status">{getStatusBadge(tx)}</div>
+                  </div>
+                </div>
+
+                <div className="ab-tx-mcard-meta">
+                  <div className="ab-tx-mcard-metarow">
+                    <span className="ab-tx-mcard-channel">
+                      {isManual ? <Smartphone size={13} color="#f59e0b" /> : <CreditCard size={13} color="#3b82f6" />}
+                      <span>{channelName}</span>
+                    </span>
+                    {hasFraud ? (
+                      <span className="ab-badge ab-badge-rose ab-tx-mcard-risk">
+                        <ShieldAlert size={11} /> উচ্চ ঝুঁকি ({tx.fraud_score || 'সতর্কতা'})
+                      </span>
+                    ) : (
+                      <span className="ab-badge ab-badge-emerald ab-tx-mcard-risk">
+                        <ShieldCheck size={11} /> সুরক্ষিত
+                      </span>
+                    )}
+                  </div>
+                  <div className="ab-tx-mcard-time">
+                    <Clock size={12} />
+                    <span>{tx.created_at ? new Date(tx.created_at).toLocaleString('bn-BD') : '—'}</span>
+                  </div>
+                </div>
+
+                <div className="ab-tx-mcard-actions">
+                  {isManual && tx.status === 'pending' ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedTx(tx)
+                          setActionType('approve')
+                          setVerificationNote('')
+                          fetchSlipBlob(tx.id)
+                        }}
+                        className="ab-btn-primary ab-tx-mcard-btn"
+                        disabled={actionProcessing || !canApprove}
+                        title={!canApprove ? 'পর্যাপ্ত অনুমতি নেই' : undefined}
+                        aria-label="Approve transaction"
+                      >
+                        <Check size={14} /> যাচাই
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedTx(tx)
+                          setActionType('reject')
+                          setVerificationNote('')
+                          fetchSlipBlob(tx.id)
+                        }}
+                        className="ab-btn-secondary ab-tx-mcard-btn ab-tx-mcard-btn-reject"
+                        disabled={actionProcessing || !canApprove}
+                        title={!canApprove ? 'পর্যাপ্ত অনুমতি নেই' : undefined}
+                        aria-label="Reject transaction"
+                      >
+                        <X size={14} /> প্রত্যাখ্যান
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleOpenSlip(tx)}
+                      className="ab-btn-secondary ab-tx-mcard-btn ab-tx-mcard-btn-full"
+                      aria-label="View payment slip"
+                    >
+                      <Eye size={14} /> লেনদেন পরিদর্শন করুন
+                    </button>
+                  )}
+                </div>
+              </div>
+            )
+          })
+        )}
+      </div>
+
       {/* ─── 7. PAGINATION ─── */}
       {meta.last_page > 1 && (
         <div className="ab-pagination">
@@ -556,31 +687,38 @@ export default function AdminTransactionsPage() {
 
       {/* ─── 8. AUDIT / SLIP INSPECTION MODAL ─── */}
       {selectedTx && (
-        <div className="ab-modal-backdrop" onClick={handleCloseModal}>
-          <div className="ab-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="ab-modal-header">
-              <div>
-                <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: 'var(--ab-text)' }}>
+        <div className="ab-modal-backdrop ab-tx-modal-backdrop" onClick={handleCloseModal}>
+          <div className="ab-modal ab-tx-viewer-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="ab-tx-drag-bar" aria-hidden="true">
+              <span />
+            </div>
+
+            <div className="ab-modal-header ab-tx-modal-header">
+              <div className="ab-tx-modal-titleblock">
+                <h2 className="ab-tx-modal-title">
                   {actionType === 'approve'
                     ? 'ম্যানুয়াল অফলাইন পেমেন্ট অনুমোদন'
                     : actionType === 'reject'
                     ? 'ম্যানুয়াল পেমেন্টের অনুরোধ প্রত্যাখ্যান'
                     : 'লেনদেন নিরীক্ষা ও বিস্তারিত তথ্য'}
                 </h2>
-                <div style={{ fontSize: '12px', color: 'var(--ab-text-muted)', marginTop: '2px' }}>
-                  রেফারেন্স: {selectedTx.gateway_transaction_reference || selectedTx.transaction_reference || `TXN-${selectedTx.id}`} • পরিমাণ: ৳{Number(selectedTx.amount).toLocaleString()}
+                <div className="ab-tx-modal-sub">
+                  <span>রেফারেন্স: <strong>{selectedTx.gateway_transaction_reference || selectedTx.transaction_reference || `TXN-${selectedTx.id}`}</strong></span>
+                  <span className="ab-tx-modal-dot">•</span>
+                  <span>পরিমাণ: <strong>৳{Number(selectedTx.amount).toLocaleString()}</strong></span>
                 </div>
               </div>
               <button
+                type="button"
                 onClick={handleCloseModal}
-                style={{ background: 'transparent', border: 'none', color: 'var(--ab-text-muted)', cursor: 'pointer', padding: '4px' }}
+                className="ab-tx-modal-close"
                 aria-label="Close modal"
               >
-                <X size={20} />
+                <X size={18} />
               </button>
             </div>
 
-            <div className="ab-modal-body">
+            <div className="ab-modal-body ab-tx-modal-body">
               {/* Alert Feedback */}
               {actionError && (
                 <div
@@ -602,23 +740,27 @@ export default function AdminTransactionsPage() {
               )}
 
               {/* Payment Details Grid */}
-              <div style={{ background: 'var(--ab-card-header)', border: '1px solid var(--ab-border)', borderRadius: '12px', padding: '14px', marginBottom: '16px' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', fontSize: '12.5px' }}>
-                  <div>
-                    <span style={{ color: 'var(--ab-text-muted)' }}>পেমেন্ট চ্যানেল:</span>{' '}
-                    <strong style={{ textTransform: 'uppercase' }}>{selectedTx.gateway_payload?.payment_method?.replace('_', ' ') || selectedTx.gateway_title || selectedTx.payment_method || selectedTx.gateway}</strong>
+              <div className="ab-tx-detail-box">
+                <div className="ab-tx-detail-grid">
+                  <div className="ab-tx-detail-row">
+                    <span className="ab-tx-detail-label">পেমেন্ট চ্যানেল</span>
+                    <strong className="ab-tx-detail-val" style={{ textTransform: 'uppercase' }}>
+                      {selectedTx.gateway_payload?.payment_method?.replace('_', ' ') || selectedTx.gateway_title || selectedTx.payment_method || selectedTx.gateway}
+                    </strong>
                   </div>
-                  <div>
-                    <span style={{ color: 'var(--ab-text-muted)' }}>প্রেরকের নম্বর:</span>{' '}
-                    <strong>{selectedTx.sender_identifier || selectedTx.sender_number || 'N/A'}</strong>
+                  <div className="ab-tx-detail-row">
+                    <span className="ab-tx-detail-label">প্রেরকের নম্বর</span>
+                    <strong className="ab-tx-detail-val">{selectedTx.sender_identifier || selectedTx.sender_number || 'N/A'}</strong>
                   </div>
-                  <div>
-                    <span style={{ color: 'var(--ab-text-muted)' }}>তারিখ ও সময়:</span>{' '}
-                    <strong>{new Date(selectedTx.created_at).toLocaleString('bn-BD')}</strong>
+                  <div className="ab-tx-detail-row">
+                    <span className="ab-tx-detail-label">তারিখ ও সময়</span>
+                    <strong className="ab-tx-detail-val">{selectedTx.created_at ? new Date(selectedTx.created_at).toLocaleString('bn-BD') : '—'}</strong>
                   </div>
-                  <div>
-                    <span style={{ color: 'var(--ab-text-muted)' }}>নিরাপত্তা নিরীক্ষা:</span>{' '}
-                    <strong>{selectedTx.has_fraud_alert ? 'সতর্কতা চিহ্নিত' : 'স্বাভাবিক / সুরক্ষিত'}</strong>
+                  <div className="ab-tx-detail-row">
+                    <span className="ab-tx-detail-label">নিরাপত্তা নিরীক্ষা</span>
+                    <strong className={`ab-tx-detail-val ${selectedTx.has_fraud_alert ? 'is-alert' : 'is-safe'}`}>
+                      {selectedTx.has_fraud_alert ? 'সতর্কতা চিহ্নিত' : 'স্বাভাবিক / সুরক্ষিত'}
+                    </strong>
                   </div>
                 </div>
               </div>
@@ -627,7 +769,7 @@ export default function AdminTransactionsPage() {
               {(slipModalUrl || slipLoading || selectedTx.manual_payment_slip_path) && (
                 <div style={{ marginBottom: '16px' }}>
                   <label className="ab-form-label">সংযুক্ত পেমেন্ট স্লিপের ছবি</label>
-                  <div style={{ border: '1px solid var(--ab-border)', borderRadius: '10px', overflow: 'hidden', textAlign: 'center', background: '#0f172a', minHeight: '160px', maxHeight: '240px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '6px' }}>
+                  <div className="ab-tx-slip-frame">
                     {slipLoading ? (
                       <div style={{ color: '#94a3b8', fontSize: '12px' }}>পেমেন্ট স্লিপ লোড হচ্ছে...</div>
                     ) : slipModalUrl ? (
@@ -664,11 +806,11 @@ export default function AdminTransactionsPage() {
               )}
             </div>
 
-            <div className="ab-modal-footer">
+            <div className={`ab-modal-footer ab-tx-modal-footer ${actionType === 'approve' || actionType === 'reject' ? 'has-action' : 'only-close'}`}>
               <button
                 type="button"
                 onClick={handleCloseModal}
-                className="ab-btn-secondary"
+                className="ab-btn-secondary ab-tx-footer-close"
                 disabled={actionProcessing}
                 aria-label="Close modal"
               >
@@ -679,7 +821,7 @@ export default function AdminTransactionsPage() {
                 <button
                   type="button"
                   onClick={handleManualAction}
-                  className="ab-btn-primary"
+                  className="ab-btn-primary ab-tx-footer-submit"
                   style={{
                     background: actionType === 'approve' ? '#00b875' : '#ef4444',
                     borderColor: actionType === 'approve' ? '#00b875' : '#ef4444',
@@ -692,11 +834,15 @@ export default function AdminTransactionsPage() {
                     </>
                   ) : actionType === 'approve' ? (
                     <>
-                      <Check size={15} /> অনুমোদন ও সাবস্ক্রিপশন সক্রিয় করুন
+                      <Check size={15} />
+                      <span className="ab-tx-desktop-label">অনুমোদন ও সাবস্ক্রিপশন সক্রিয় করুন</span>
+                      <span className="ab-tx-mobile-label">অনুমোদন করুন</span>
                     </>
                   ) : (
                     <>
-                      <X size={15} /> প্রত্যাখ্যান নিশ্চিত করুন
+                      <X size={15} />
+                      <span className="ab-tx-desktop-label">প্রত্যাখ্যান নিশ্চিত করুন</span>
+                      <span className="ab-tx-mobile-label">প্রত্যাখ্যান করুন</span>
                     </>
                   )}
                 </button>
@@ -705,6 +851,542 @@ export default function AdminTransactionsPage() {
           </div>
         </div>
       )}
+
+      {/* ─── SCOPED STYLES (Desktop Defaults + Mobile ≤640px App Upgrade) ─── */}
+      <style>{`
+        .ab-tx-mobile-list,
+        .ab-tx-drag-bar,
+        .ab-tx-mobile-label {
+          display: none;
+        }
+        .ab-tx-modal-title {
+          margin: 0;
+          font-size: 18px;
+          font-weight: 800;
+          color: var(--ab-text);
+          line-height: 1.3;
+        }
+        .ab-tx-modal-sub {
+          font-size: 12px;
+          color: var(--ab-text-muted);
+          margin-top: 3px;
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 6px;
+        }
+        .ab-tx-modal-close {
+          background: transparent;
+          border: none;
+          color: var(--ab-text-muted);
+          cursor: pointer;
+          padding: 4px;
+          border-radius: 8px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+        .ab-tx-detail-box {
+          background: var(--ab-card-header);
+          border: 1px solid var(--ab-border);
+          border-radius: 12px;
+          padding: 14px;
+          margin-bottom: 16px;
+        }
+        .ab-tx-detail-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 10px 14px;
+          font-size: 12.5px;
+        }
+        .ab-tx-detail-row {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 4px;
+          align-items: baseline;
+        }
+        .ab-tx-detail-label {
+          color: var(--ab-text-muted);
+        }
+        .ab-tx-detail-label::after {
+          content: ':';
+        }
+        .ab-tx-detail-val {
+          color: var(--ab-text);
+          font-weight: 700;
+        }
+        .ab-tx-detail-val.is-alert {
+          color: #ef4444;
+        }
+        .ab-tx-detail-val.is-safe {
+          color: #059669;
+        }
+        .ab-tx-slip-frame {
+          border: 1px solid var(--ab-border);
+          border-radius: 10px;
+          overflow: hidden;
+          text-align: center;
+          background: #0f172a;
+          min-height: 160px;
+          max-height: 240px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 6px;
+        }
+
+        @media (max-width: 640px) {
+          /* Remove double container padding inside .admin-content */
+          .ab-container.ab-tx-page {
+            padding: 0 0 28px !important;
+            max-width: 100%;
+            overflow-x: hidden;
+          }
+
+          /* 1. Compact 1-Row Header */
+          .ab-tx-page .ab-tx-header {
+            flex-direction: row !important;
+            align-items: flex-start !important;
+            justify-content: space-between !important;
+            gap: 10px !important;
+            margin-bottom: 12px !important;
+          }
+          .ab-tx-page .ab-tx-header-text {
+            flex: 1;
+            min-width: 0;
+          }
+          .ab-tx-page .ab-tx-title {
+            font-size: 17px !important;
+            line-height: 1.3 !important;
+            gap: 6px !important;
+            flex-wrap: wrap;
+          }
+          .ab-tx-page .ab-title-badge {
+            font-size: 9.5px !important;
+            padding: 2px 7px !important;
+          }
+          .ab-tx-page .ab-tx-subtitle {
+            font-size: 11.5px !important;
+            line-height: 1.45 !important;
+            margin-top: 4px !important;
+          }
+          .ab-tx-page .ab-tx-header-actions {
+            flex-shrink: 0;
+            width: auto !important;
+            margin-top: 1px;
+          }
+          .ab-tx-page .ab-btn-refresh {
+            width: 36px !important;
+            height: 36px !important;
+            border-radius: 10px !important;
+          }
+
+          /* 2. Quick Nav Tabs */
+          .ab-tx-page .ab-quick-nav {
+            margin-bottom: 12px !important;
+            gap: 6px !important;
+          }
+          .ab-tx-page .ab-quick-link {
+            padding: 6px 11px !important;
+            font-size: 11.5px !important;
+            border-radius: 9px !important;
+          }
+
+          /* 3. Crisp 2x2 KPI Deck */
+          .ab-tx-page .ab-kpi-deck {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 8px !important;
+            margin-bottom: 12px !important;
+          }
+          .ab-tx-page .ab-kpi-card {
+            padding: 10px 11px !important;
+            border-radius: 12px !important;
+          }
+          .ab-tx-page .ab-kpi-label {
+            font-size: 10.5px !important;
+            gap: 4px !important;
+            margin-bottom: 6px !important;
+            line-height: 1.25;
+          }
+          .ab-tx-page .ab-kpi-label svg {
+            flex-shrink: 0;
+          }
+          .ab-tx-page .ab-kpi-value {
+            font-size: 19px !important;
+            line-height: 1.2 !important;
+          }
+          .ab-tx-page .ab-kpi-footnote {
+            font-size: 10px !important;
+            margin-top: 4px !important;
+            line-height: 1.3 !important;
+          }
+
+          /* 4. Compact Toolbar: 2-col Segmented Tabs + Full-width Filters */
+          .ab-tx-page .ab-toolbar {
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 8px !important;
+            padding: 10px !important;
+            border-radius: 12px !important;
+            margin-bottom: 12px !important;
+          }
+          .ab-tx-page .ab-toolbar-left,
+          .ab-tx-page .ab-toolbar-right {
+            width: 100% !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 8px !important;
+          }
+          .ab-tx-page .ab-segmented-group {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            width: 100% !important;
+            gap: 4px !important;
+            padding: 3px !important;
+          }
+          .ab-tx-page .ab-segmented-btn {
+            justify-content: center !important;
+            padding: 8px 6px !important;
+            font-size: 11px !important;
+            gap: 4px !important;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+          .ab-tx-page .ab-select {
+            width: 100% !important;
+            min-width: 0 !important;
+            font-size: 12.5px !important;
+            padding: 9px 12px !important;
+            border-radius: 9px !important;
+          }
+          .ab-tx-page .ab-search-box {
+            width: 100% !important;
+            min-width: 0 !important;
+          }
+          .ab-tx-page .ab-search-input {
+            width: 100% !important;
+            font-size: 13px !important;
+            padding-top: 9px !important;
+            padding-bottom: 9px !important;
+          }
+
+          /* 5. Hide Desktop Table, Show Native Mobile Cards */
+          .ab-tx-page .ab-tx-desktop-table {
+            display: none !important;
+          }
+          .ab-tx-page .ab-tx-mobile-list {
+            display: flex !important;
+            flex-direction: column;
+            gap: 10px;
+          }
+          .ab-tx-mcard {
+            background: var(--ab-surface, #ffffff);
+            border: 1px solid var(--ab-border, #e2e8f0);
+            border-left-width: 3.5px;
+            border-radius: 13px;
+            padding: 12px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+          }
+          .ab-tx-mcard.is-emerald { border-left-color: #10b981; }
+          .ab-tx-mcard.is-amber   { border-left-color: #f59e0b; }
+          .ab-tx-mcard.is-rose    { border-left-color: #ef4444; }
+          .ab-tx-mcard.is-slate   { border-left-color: #94a3b8; }
+
+          .ab-tx-mcard-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 10px;
+          }
+          .ab-tx-mcard-idblock {
+            flex: 1;
+            min-width: 0;
+          }
+          .ab-tx-mcard-ref {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--ab-text);
+            word-break: break-all;
+            line-height: 1.3;
+          }
+          .ab-tx-mcard-sender {
+            font-size: 11px;
+            color: var(--ab-text-dim);
+            margin-top: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+          .ab-tx-mcard-amountblock {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 4px;
+            flex-shrink: 0;
+          }
+          .ab-tx-mcard-amount {
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--ab-text);
+            line-height: 1.15;
+            display: inline-flex;
+            align-items: baseline;
+            gap: 4px;
+          }
+          .ab-tx-mcard-curr {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--ab-text-dim);
+          }
+          .ab-tx-mcard-status .ab-badge {
+            font-size: 10.5px !important;
+            padding: 2px 8px !important;
+          }
+
+          .ab-tx-mcard-meta {
+            background: var(--ab-card-header, #f8fafc);
+            border: 1px solid var(--ab-border, #e2e8f0);
+            border-radius: 10px;
+            padding: 8px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 10px;
+          }
+          .ab-tx-mcard-metarow {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+          }
+          .ab-tx-mcard-channel {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ab-text);
+            text-transform: capitalize;
+          }
+          .ab-tx-mcard-risk {
+            font-size: 10.5px !important;
+            padding: 2px 7px !important;
+          }
+          .ab-tx-mcard-time {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11px;
+            color: var(--ab-text-muted);
+          }
+
+          .ab-tx-mcard-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+          }
+          .ab-tx-mcard-btn {
+            flex: 1;
+            justify-content: center !important;
+            padding: 8px 10px !important;
+            font-size: 12px !important;
+            font-weight: 700 !important;
+            border-radius: 9px !important;
+            min-height: 36px;
+          }
+          .ab-tx-mcard-btn-reject {
+            color: #ef4444 !important;
+            border-color: rgba(239, 68, 68, 0.35) !important;
+            background: rgba(239, 68, 68, 0.06) !important;
+          }
+          .ab-tx-mcard-btn-full {
+            width: 100%;
+          }
+
+          .ab-tx-mempty {
+            background: var(--ab-surface, #ffffff);
+            border: 1px solid var(--ab-border, #e2e8f0);
+            border-radius: 14px;
+            padding: 36px 16px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+          }
+
+          /* 6. Compact 1-Row Pagination */
+          .ab-tx-page .ab-pagination {
+            flex-direction: row !important;
+            justify-content: space-between !important;
+            align-items: center !important;
+            gap: 8px !important;
+            margin-top: 14px !important;
+          }
+          .ab-tx-page .ab-pagination .ab-btn-secondary {
+            padding: 7px 11px !important;
+            font-size: 11.5px !important;
+          }
+          .ab-tx-page .ab-pagination-info {
+            font-size: 11.5px !important;
+            text-align: center;
+          }
+
+          /* 7. Bottom-Sheet Audit / Slip Inspection Modal */
+          .ab-tx-modal-backdrop {
+            padding: 0 !important;
+            align-items: flex-end !important;
+          }
+          .ab-tx-viewer-modal {
+            width: 100% !important;
+            max-width: 100% !important;
+            max-height: 92vh !important;
+            border-radius: 20px 20px 0 0 !important;
+            display: flex !important;
+            flex-direction: column !important;
+            overflow: hidden !important;
+            margin: 0 !important;
+          }
+          .ab-tx-drag-bar {
+            display: flex !important;
+            justify-content: center;
+            padding: 8px 0 4px;
+            flex-shrink: 0;
+          }
+          .ab-tx-drag-bar span {
+            width: 38px;
+            height: 4px;
+            border-radius: 999px;
+            background: var(--ab-border, #cbd5e1);
+          }
+          .ab-tx-modal-header {
+            padding: 8px 14px 12px !important;
+            display: flex !important;
+            flex-direction: row !important;
+            align-items: flex-start !important;
+            justify-content: space-between !important;
+            gap: 10px !important;
+            flex-shrink: 0;
+          }
+          .ab-tx-modal-titleblock {
+            flex: 1;
+            min-width: 0;
+          }
+          .ab-tx-modal-title {
+            font-size: 15.5px !important;
+            line-height: 1.3 !important;
+          }
+          .ab-tx-modal-sub {
+            font-size: 11.5px !important;
+            gap: 4px !important;
+            margin-top: 4px !important;
+            word-break: break-word;
+          }
+          .ab-tx-modal-close {
+            width: 32px !important;
+            height: 32px !important;
+            border-radius: 9px !important;
+            background: var(--ab-card-header, #f1f5f9) !important;
+            border: 1px solid var(--ab-border, #e2e8f0) !important;
+            color: var(--ab-text-muted) !important;
+          }
+          .ab-tx-modal-body {
+            padding: 12px 14px 16px !important;
+            overflow-y: auto !important;
+            flex: 1 !important;
+            -webkit-overflow-scrolling: touch;
+          }
+          .ab-tx-detail-box {
+            padding: 10px 12px !important;
+            border-radius: 12px !important;
+            margin-bottom: 12px !important;
+          }
+          .ab-tx-detail-grid {
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 0 !important;
+          }
+          .ab-tx-detail-row {
+            display: flex !important;
+            flex-direction: row !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            gap: 10px !important;
+            padding: 7px 0 !important;
+            border-bottom: 1px dashed var(--ab-border, #e2e8f0);
+            font-size: 12px !important;
+          }
+          .ab-tx-detail-row:last-child {
+            border-bottom: none;
+            padding-bottom: 2px !important;
+          }
+          .ab-tx-detail-row:first-child {
+            padding-top: 2px !important;
+          }
+          .ab-tx-detail-label::after {
+            content: '';
+          }
+          .ab-tx-detail-label {
+            flex-shrink: 0;
+            font-size: 11.5px;
+          }
+          .ab-tx-detail-val {
+            text-align: right;
+            word-break: break-word;
+            font-size: 12px;
+          }
+          .ab-tx-slip-frame {
+            min-height: 140px !important;
+            max-height: 210px !important;
+          }
+          .ab-tx-modal-body .ab-form-label {
+            font-size: 12px !important;
+            line-height: 1.4 !important;
+          }
+          .ab-tx-modal-body .ab-form-textarea {
+            font-size: 13.5px !important;
+            padding: 10px 11px !important;
+          }
+          .ab-tx-modal-footer {
+            padding: 10px 14px max(12px, env(safe-area-inset-bottom)) !important;
+            display: flex !important;
+            flex-direction: row !important;
+            gap: 8px !important;
+            flex-shrink: 0;
+            background: var(--ab-surface, #ffffff);
+            border-top: 1px solid var(--ab-border, #e2e8f0);
+          }
+          .ab-tx-modal-footer.only-close .ab-tx-footer-close {
+            width: 100% !important;
+            justify-content: center !important;
+            min-height: 40px;
+          }
+          .ab-tx-modal-footer.has-action .ab-tx-footer-close {
+            flex: 0 0 auto !important;
+            padding: 9px 14px !important;
+            min-height: 40px;
+            justify-content: center !important;
+          }
+          .ab-tx-modal-footer.has-action .ab-tx-footer-submit {
+            flex: 1 !important;
+            padding: 9px 12px !important;
+            min-height: 40px;
+            justify-content: center !important;
+            font-size: 13px !important;
+          }
+          .ab-tx-desktop-label {
+            display: none !important;
+          }
+          .ab-tx-mobile-label {
+            display: inline !important;
+          }
+        }
+      `}</style>
     </div>
   )
 }

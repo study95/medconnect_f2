@@ -334,21 +334,21 @@ export default function PaymentListPage() {
   ]
 
   return (
-    <div className="admin-container">
+    <div className="admin-container pay-page">
       {/* Page Header */}
-      <div className="admin-page-header">
+      <div className="admin-page-header pay-page-header">
         <div>
-          <h2 className="admin-page-title" style={{ color: 'var(--admin-text)' }}>
-            <span style={{ marginRight: 12 }}>💳</span>
+          <h2 className="admin-page-title pay-page-title" style={{ color: 'var(--admin-text)' }}>
+            <span style={{ marginRight: 10 }}>💳</span>
             Patient Payments & Money Receipts
           </h2>
-          <p className="admin-page-subtitle" style={{ color: 'var(--admin-text-muted)' }}>
+          <p className="admin-page-subtitle pay-page-subtitle" style={{ color: 'var(--admin-text-muted)' }}>
             Appointment consultation fees, counter cash collection logs, and printable money receipts
           </p>
         </div>
       </div>
 
-      {/* Compact Single-Row Financial KPI Badges */}
+      {/* Compact Financial KPI Badges */}
       <div className="payments-kpi-grid">
         {kpiCards.map((card) => (
           <div
@@ -367,6 +367,7 @@ export default function PaymentListPage() {
             <div className="payments-kpi-content">
               <span className="payments-kpi-title">{card.title}</span>
               <div className="payments-kpi-value">{card.count}</div>
+              <span className="payments-kpi-sub">{card.sub}</span>
             </div>
             {card.isActive && (
               <span className="payments-kpi-active-badge">✓</span>
@@ -396,32 +397,34 @@ export default function PaymentListPage() {
           dateTo && { key: 'dateTo', label: `To: ${dateTo}`, onRemove: () => setDateTo('') },
         ].filter(Boolean)}
       >
-        <div style={{ minWidth: 160 }}>
-          <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--admin-text-muted)', marginBottom: 4, textTransform: 'uppercase' }}>Payment Status</label>
-          <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} style={{ width: '100%', height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid var(--admin-border)', background: 'var(--admin-card-bg)', color: 'var(--admin-text)' }}>
-            {PAYMENT_STATUSES.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
-          </select>
-        </div>
-        <div style={{ minWidth: 160 }}>
-          <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--admin-text-muted)', marginBottom: 4, textTransform: 'uppercase' }}>Payment Method</label>
-          <select value={methodFilter} onChange={e => setMethodFilter(e.target.value)} style={{ width: '100%', height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid var(--admin-border)', background: 'var(--admin-card-bg)', color: 'var(--admin-text)' }}>
-            {PAYMENT_METHODS.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
-          </select>
-        </div>
-        <div style={{ minWidth: 140 }}>
-          <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--admin-text-muted)', marginBottom: 4, textTransform: 'uppercase' }}>Date From</label>
-          <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} style={{ width: '100%', height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid var(--admin-border)', background: 'var(--admin-card-bg)', color: 'var(--admin-text)' }} />
-        </div>
-        <div style={{ minWidth: 140 }}>
-          <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--admin-text-muted)', marginBottom: 4, textTransform: 'uppercase' }}>Date To</label>
-          <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} style={{ width: '100%', height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid var(--admin-border)', background: 'var(--admin-card-bg)', color: 'var(--admin-text)' }} />
+        <div className="pay-filter-fields" style={{ display: 'contents' }}>
+          <div style={{ minWidth: 160 }}>
+            <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--admin-text-muted)', marginBottom: 4, textTransform: 'uppercase' }}>Payment Status</label>
+            <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} style={{ width: '100%', height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid var(--admin-border)', background: 'var(--admin-card-bg)', color: 'var(--admin-text)' }}>
+              {PAYMENT_STATUSES.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
+            </select>
+          </div>
+          <div style={{ minWidth: 160 }}>
+            <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--admin-text-muted)', marginBottom: 4, textTransform: 'uppercase' }}>Payment Method</label>
+            <select value={methodFilter} onChange={e => setMethodFilter(e.target.value)} style={{ width: '100%', height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid var(--admin-border)', background: 'var(--admin-card-bg)', color: 'var(--admin-text)' }}>
+              {PAYMENT_METHODS.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
+            </select>
+          </div>
+          <div style={{ minWidth: 140 }}>
+            <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--admin-text-muted)', marginBottom: 4, textTransform: 'uppercase' }}>Date From</label>
+            <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} style={{ width: '100%', height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid var(--admin-border)', background: 'var(--admin-card-bg)', color: 'var(--admin-text)' }} />
+          </div>
+          <div style={{ minWidth: 140 }}>
+            <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--admin-text-muted)', marginBottom: 4, textTransform: 'uppercase' }}>Date To</label>
+            <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} style={{ width: '100%', height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid var(--admin-border)', background: 'var(--admin-card-bg)', color: 'var(--admin-text)' }} />
+          </div>
         </div>
       </ListToolbar>
 
       {/* Table Card */}
-      <div className="admin-card">
+      <div className="admin-card pay-ledger-card">
         <div
-          className="admin-card-header"
+          className="admin-card-header pay-ledger-header"
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -436,6 +439,7 @@ export default function PaymentListPage() {
           </div>
 
           <div
+            className="pay-records-pill"
             style={{
               fontSize: 13,
               fontWeight: 600,
@@ -444,9 +448,10 @@ export default function PaymentListPage() {
               padding: '4px 10px',
               borderRadius: 8,
               border: '1px solid var(--admin-border, #E2E8F0)',
+              whiteSpace: 'nowrap',
             }}
           >
-            <strong style={{ color: 'var(--admin-text, #0F172A)' }}>{totalCount}</strong> Records Found
+            <strong style={{ color: 'var(--admin-text, #0F172A)' }}>{totalCount}</strong> Records
           </div>
         </div>
 
@@ -455,185 +460,263 @@ export default function PaymentListPage() {
         ) : filtered.length === 0 ? (
           <EmptyState hasFilters={Boolean(methodFilter !== 'all' || statusFilter !== 'all' || dateFrom || dateTo || search)} searchQuery={search} onClearFilters={clearFilters} onClearSearch={() => setSearch('')} icon="💳" title="No payment records found" description="No transactions match your search or filter settings." />
         ) : (
-          <div className="admin-table-wrapper">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>Transaction ID</th>
-                  <th>Patient Details</th>
-                  <th>Doctor / Service</th>
-                  <th>Consultation Fee</th>
-                  <th>Method</th>
-                  <th>Payment Status</th>
-                  <th style={{ textAlign: 'center' }}>মানি রিসিট (Receipt)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {paginatedData.map(pay => {
-                  const pStatus = (pay.payment_status || '').toLowerCase()
-                  const isCancelled = pay.status?.toLowerCase() === 'cancelled' || pay.status?.toLowerCase() === 'rejected'
-                  const isPaid = pStatus === 'paid' || pay.status?.toLowerCase() === 'completed'
-                  const isRefunded = pStatus === 'refunded'
+          <>
+            <div className="admin-table-wrapper pay-desktop-table">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Transaction ID</th>
+                    <th>Patient Details</th>
+                    <th>Doctor / Service</th>
+                    <th>Consultation Fee</th>
+                    <th>Method</th>
+                    <th>Payment Status</th>
+                    <th style={{ textAlign: 'center' }}>মানি রিসিট (Receipt)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {paginatedData.map(pay => {
+                    const pStatus = (pay.payment_status || '').toLowerCase()
+                    const isCancelled = pay.status?.toLowerCase() === 'cancelled' || pay.status?.toLowerCase() === 'rejected'
+                    const isPaid = pStatus === 'paid' || pay.status?.toLowerCase() === 'completed'
+                    const isRefunded = pStatus === 'refunded'
 
-                  return (
-                    <tr key={pay.id} style={{ transition: 'background 0.15s' }}>
-                      {/* Transaction ID */}
-                      <td>
-                        <CompactUlid value={pay.transaction_id || `TXN-${pay.id}`} />
-                        <div style={{ fontSize: 10, color: 'var(--admin-text-muted)', marginTop: 2 }}>
-                          {pay.appointment_date ? new Date(pay.appointment_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '—'}
-                          {pay.serial_number ? ` • #${pay.serial_number}` : ''}
-                        </div>
-                      </td>
+                    return (
+                      <tr key={pay.id} style={{ transition: 'background 0.15s' }}>
+                        {/* Transaction ID */}
+                        <td>
+                          <CompactUlid value={pay.transaction_id || `TXN-${pay.id}`} />
+                          <div style={{ fontSize: 10, color: 'var(--admin-text-muted)', marginTop: 2 }}>
+                            {pay.appointment_date ? new Date(pay.appointment_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '—'}
+                            {pay.serial_number ? ` • #${pay.serial_number}` : ''}
+                          </div>
+                        </td>
 
-                      {/* Patient Details */}
-                      <td>
-                        <div style={{ fontWeight: 700, color: 'var(--admin-text)' }}>
-                          {pay.patient?.name || pay.user_name || pay.patient_name || 'Patient'}
-                        </div>
-                        <div style={{ fontSize: 11, color: 'var(--admin-text-muted)' }}>
-                          📞 {pay.patient?.phone || pay.user_phone || pay.patient_phone || '—'}
-                          {pay.patient?.age || pay.patient_age ? ` • ${pay.patient?.age || pay.patient_age}y` : ''}
-                        </div>
-                      </td>
+                        {/* Patient Details */}
+                        <td>
+                          <div style={{ fontWeight: 700, color: 'var(--admin-text)' }}>
+                            {pay.patient?.name || pay.user_name || pay.patient_name || 'Patient'}
+                          </div>
+                          <div style={{ fontSize: 11, color: 'var(--admin-text-muted)' }}>
+                            📞 {pay.patient?.phone || pay.user_phone || pay.patient_phone || '—'}
+                            {pay.patient?.age || pay.patient_age ? ` • ${pay.patient?.age || pay.patient_age}y` : ''}
+                          </div>
+                        </td>
 
-                      {/* Doctor / Service */}
-                      <td>
-                        <div style={{ fontWeight: 600, color: 'var(--admin-text)' }}>
-                          {pay.doctor?.name || pay.doctor_name || 'Medical Specialist'}
-                        </div>
-                        <div style={{ fontSize: 11, color: 'var(--admin-text-muted)' }}>
-                          📍 {pay.hospital?.name || pay.hospital_name || pay.chamber?.name || 'Chamber Consultation'}
-                        </div>
-                      </td>
+                        {/* Doctor / Service */}
+                        <td>
+                          <div style={{ fontWeight: 600, color: 'var(--admin-text)' }}>
+                            {pay.doctor?.name || pay.doctor_name || 'Medical Specialist'}
+                          </div>
+                          <div style={{ fontSize: 11, color: 'var(--admin-text-muted)' }}>
+                            📍 {pay.hospital?.name || pay.hospital_name || pay.chamber?.name || 'Chamber Consultation'}
+                          </div>
+                        </td>
 
-                      {/* Consultation Fee */}
-                      <td>
-                        <span style={{ fontWeight: 800, color: '#00A88C', fontSize: 14 }}>
-                          ৳{Number(pay.fee || pay.amount || pay.total_amount || 0).toLocaleString()}
-                        </span>
-                      </td>
+                        {/* Consultation Fee */}
+                        <td>
+                          <span style={{ fontWeight: 800, color: '#00A88C', fontSize: 14 }}>
+                            ৳{Number(pay.fee || pay.amount || pay.total_amount || 0).toLocaleString()}
+                          </span>
+                        </td>
 
-                      {/* Method */}
-                      <td>
-                        <span style={{ textTransform: 'uppercase', fontSize: 10.5, fontWeight: 700, padding: '3px 8px', borderRadius: 6, background: 'var(--admin-bg, #F1F5F9)', color: 'var(--admin-text, #475569)', border: '1px solid var(--admin-border, #E2E8F0)' }}>
-                          {pay.payment_method || 'CASH'}
-                        </span>
-                      </td>
+                        {/* Method */}
+                        <td>
+                          <span style={{ textTransform: 'uppercase', fontSize: 10.5, fontWeight: 700, padding: '3px 8px', borderRadius: 6, background: 'var(--admin-bg, #F1F5F9)', color: 'var(--admin-text, #475569)', border: '1px solid var(--admin-border, #E2E8F0)' }}>
+                            {pay.payment_method || 'CASH'}
+                          </span>
+                        </td>
 
-                      {/* Status */}
-                      <td>
-                        {isCancelled ? (
-                          <span
+                        {/* Status */}
+                        <td>
+                          {isCancelled ? (
+                            <span
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 4,
+                                fontSize: 10.5,
+                                fontWeight: 800,
+                                padding: '3px 8px',
+                                borderRadius: 6,
+                                background: 'rgba(239, 68, 68, 0.12)',
+                                color: '#DC2626',
+                                border: '1px solid rgba(239, 68, 68, 0.25)',
+                              }}
+                            >
+                              ✕ CANCELLED
+                            </span>
+                          ) : isRefunded ? (
+                            <span
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 4,
+                                fontSize: 10.5,
+                                fontWeight: 800,
+                                padding: '3px 8px',
+                                borderRadius: 6,
+                                background: 'rgba(147, 51, 234, 0.12)',
+                                color: '#7C3AED',
+                                border: '1px solid rgba(147, 51, 234, 0.25)',
+                              }}
+                            >
+                              ↩ REFUNDED
+                            </span>
+                          ) : isPaid ? (
+                            <span
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 4,
+                                fontSize: 10.5,
+                                fontWeight: 800,
+                                padding: '3px 8px',
+                                borderRadius: 6,
+                                background: 'rgba(16, 185, 129, 0.12)',
+                                color: '#059669',
+                                border: '1px solid rgba(16, 185, 129, 0.25)',
+                              }}
+                            >
+                              ✓ PAID
+                            </span>
+                          ) : (
+                            <span
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 4,
+                                fontSize: 10.5,
+                                fontWeight: 800,
+                                padding: '3px 8px',
+                                borderRadius: 6,
+                                background: 'rgba(245, 158, 11, 0.12)',
+                                color: '#D97706',
+                                border: '1px solid rgba(245, 158, 11, 0.25)',
+                              }}
+                            >
+                              ⏳ UNPAID
+                            </span>
+                          )}
+                        </td>
+
+                        {/* Receipt Action Only */}
+                        <td style={{ textAlign: 'center' }}>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenReceipt(pay)}
                             style={{
                               display: 'inline-flex',
                               alignItems: 'center',
-                              gap: 4,
-                              fontSize: 10.5,
+                              gap: 5,
+                              padding: '6px 14px',
+                              borderRadius: 8,
+                              border: '1.5px solid #0284C7',
+                              background: 'rgba(2, 132, 199, 0.08)',
+                              color: '#0284C7',
+                              fontSize: 12,
                               fontWeight: 800,
-                              padding: '3px 8px',
-                              borderRadius: 6,
-                              background: 'rgba(239, 68, 68, 0.12)',
-                              color: '#DC2626',
-                              border: '1px solid rgba(239, 68, 68, 0.25)',
+                              cursor: 'pointer',
+                              boxShadow: '0 1px 3px rgba(2, 132, 199, 0.1)',
+                              transition: 'all 0.15s ease',
                             }}
-                          >
-                            ✕ CANCELLED
-                          </span>
-                        ) : isRefunded ? (
-                          <span
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                              fontSize: 10.5,
-                              fontWeight: 800,
-                              padding: '3px 8px',
-                              borderRadius: 6,
-                              background: 'rgba(147, 51, 234, 0.12)',
-                              color: '#7C3AED',
-                              border: '1px solid rgba(147, 51, 234, 0.25)',
+                            onMouseEnter={(e) => {
+                              e.currentTarget.style.background = '#0284C7'
+                              e.currentTarget.style.color = '#FFFFFF'
                             }}
-                          >
-                            ↩ REFUNDED
-                          </span>
-                        ) : isPaid ? (
-                          <span
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                              fontSize: 10.5,
-                              fontWeight: 800,
-                              padding: '3px 8px',
-                              borderRadius: 6,
-                              background: 'rgba(16, 185, 129, 0.12)',
-                              color: '#059669',
-                              border: '1px solid rgba(16, 185, 129, 0.25)',
+                            onMouseLeave={(e) => {
+                              e.currentTarget.style.background = 'rgba(2, 132, 199, 0.08)'
+                              e.currentTarget.style.color = '#0284C7'
                             }}
+                            title="মানি রিসিট ও ভাউচার দেখুন / প্রিন্ট করুন"
                           >
-                            ✓ PAID
-                          </span>
-                        ) : (
-                          <span
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                              fontSize: 10.5,
-                              fontWeight: 800,
-                              padding: '3px 8px',
-                              borderRadius: 6,
-                              background: 'rgba(245, 158, 11, 0.12)',
-                              color: '#D97706',
-                              border: '1px solid rgba(245, 158, 11, 0.25)',
-                            }}
-                          >
-                            ⏳ UNPAID
-                          </span>
-                        )}
-                      </td>
+                            <Printer size={14} />
+                            <span>রিসিট</span>
+                          </button>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
 
-                      {/* Receipt Action Only */}
-                      <td style={{ textAlign: 'center' }}>
-                        <button
-                          type="button"
-                          onClick={() => handleOpenReceipt(pay)}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 5,
-                            padding: '6px 14px',
-                            borderRadius: 8,
-                            border: '1.5px solid #0284C7',
-                            background: 'rgba(2, 132, 199, 0.08)',
-                            color: '#0284C7',
-                            fontSize: 12,
-                            fontWeight: 800,
-                            cursor: 'pointer',
-                            boxShadow: '0 1px 3px rgba(2, 132, 199, 0.1)',
-                            transition: 'all 0.15s ease',
-                          }}
-                          onMouseEnter={(e) => {
-                            e.currentTarget.style.background = '#0284C7'
-                            e.currentTarget.style.color = '#FFFFFF'
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.style.background = 'rgba(2, 132, 199, 0.08)'
-                            e.currentTarget.style.color = '#0284C7'
-                          }}
-                          title="মানি রিসিট ও ভাউচার দেখুন / প্রিন্ট করুন"
+            {/* Native Mobile Payment Ledger Cards */}
+            <div className="pay-mobile-list">
+              {paginatedData.map((pay) => {
+                const pStatus = (pay.payment_status || '').toLowerCase()
+                const isCancelled = pay.status?.toLowerCase() === 'cancelled' || pay.status?.toLowerCase() === 'rejected'
+                const isPaid = pStatus === 'paid' || pay.status?.toLowerCase() === 'completed'
+                const isRefunded = pStatus === 'refunded'
+                const patientName = pay.patient?.name || pay.user_name || pay.patient_name || 'Patient'
+                const patientPhone = pay.patient?.phone || pay.user_phone || pay.patient_phone || '—'
+                const patientAge = pay.patient?.age || pay.patient_age
+                const doctorName = pay.doctor?.name || pay.doctor_name || 'Medical Specialist'
+                const hospitalName = pay.hospital?.name || pay.hospital_name || pay.chamber?.name || 'Chamber Consultation'
+                const feeAmt = Number(pay.fee || pay.amount || pay.total_amount || 0).toLocaleString()
+                const dateLabel = pay.appointment_date
+                  ? new Date(pay.appointment_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+                  : '—'
+
+                return (
+                  <div
+                    key={pay.id}
+                    className={`pay-mob-card ${
+                      isCancelled ? 'is-cancelled' : isRefunded ? 'is-refunded' : isPaid ? 'is-paid' : 'is-unpaid'
+                    }`}
+                  >
+                    {/* Top Row: Patient + Amount/Status */}
+                    <div className="pay-mob-top">
+                      <div className="pay-mob-patient">
+                        <div className="pay-mob-name">{patientName}</div>
+                        <div className="pay-mob-phone">
+                          📞 {patientPhone}
+                          {patientAge ? ` • ${patientAge}y` : ''}
+                        </div>
+                      </div>
+                      <div className="pay-mob-amount-col">
+                        <div className="pay-mob-amount">৳{feeAmt}</div>
+                        <span
+                          className={`pay-mob-status ${
+                            isCancelled ? 'is-cancelled' : isRefunded ? 'is-refunded' : isPaid ? 'is-paid' : 'is-unpaid'
+                          }`}
                         >
-                          <Printer size={14} />
-                          <span>রিসিট</span>
-                        </button>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
+                          {isCancelled ? '✕ CANCELLED' : isRefunded ? '↩ REFUNDED' : isPaid ? '✓ PAID' : '⏳ UNPAID'}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Middle Strip: Doctor & Hospital */}
+                    <div className="pay-mob-service">
+                      <div className="pay-mob-doctor">🩺 {doctorName}</div>
+                      <div className="pay-mob-meta-row">
+                        <span className="pay-mob-hosp">📍 {hospitalName}</span>
+                        <span className="pay-mob-date">
+                          {dateLabel}{pay.serial_number ? ` • #${pay.serial_number}` : ''}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Bottom Row: TXN ID + Method + Receipt Button */}
+                    <div className="pay-mob-footer">
+                      <div className="pay-mob-txn-group">
+                        <CompactUlid value={pay.transaction_id || `TXN-${pay.id}`} />
+                        <span className="pay-mob-method">{pay.payment_method || 'CASH'}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenReceipt(pay)}
+                        className="pay-mob-receipt-btn"
+                      >
+                        <Printer size={13} />
+                        <span>রিসিট</span>
+                      </button>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </>
         )}
       </div>
 
@@ -783,6 +866,288 @@ export default function PaymentListPage() {
           align-items: center;
           justify-content: center;
           line-height: 1;
+        }
+        .payments-kpi-sub {
+          display: none;
+        }
+        .pay-mobile-list {
+          display: none;
+        }
+
+        @media (max-width: 640px) {
+          .pay-page {
+            padding: 0 0 24px !important;
+          }
+          .pay-page-header {
+            margin-bottom: 12px !important;
+          }
+          .pay-page-title {
+            font-size: 1.12rem !important;
+            line-height: 1.3 !important;
+            margin-bottom: 4px !important;
+          }
+          .pay-page-subtitle {
+            font-size: 11.5px !important;
+            line-height: 1.4 !important;
+          }
+
+          /* 2x3 Clean KPI Grid on Mobile */
+          .admin-content .pay-page .payments-kpi-grid,
+          .pay-page .payments-kpi-grid {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 8px !important;
+            overflow: visible !important;
+            padding-bottom: 0 !important;
+            margin-bottom: 12px !important;
+          }
+          .pay-page .payments-kpi-card {
+            flex: initial !important;
+            padding: 9px 10px !important;
+            border-radius: 12px !important;
+            gap: 8px !important;
+            min-height: 58px !important;
+          }
+          .pay-page .payments-kpi-icon {
+            width: 30px !important;
+            height: 30px !important;
+            border-radius: 9px !important;
+          }
+          .pay-page .payments-kpi-title {
+            font-size: 10px !important;
+          }
+          .pay-page .payments-kpi-value {
+            font-size: 14.5px !important;
+            margin-top: 1px !important;
+          }
+          .pay-page .payments-kpi-sub {
+            display: block !important;
+            font-size: 9.5px;
+            font-weight: 600;
+            color: var(--admin-text-muted, #64748B);
+            margin-top: 1px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+
+          /* 2-Col Filter Drawer inside ListToolbar */
+          .pay-page .pay-filter-fields {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 8px !important;
+            width: 100% !important;
+          }
+          .pay-page .pay-filter-fields > div {
+            min-width: 0 !important;
+            width: 100% !important;
+          }
+          .pay-page .pay-filter-fields select,
+          .pay-page .pay-filter-fields input {
+            font-size: 12px !important;
+            height: 36px !important;
+            padding: 0 8px !important;
+          }
+
+          /* Ledger Card Header stays 1 row */
+          .admin-content .pay-page .pay-ledger-header {
+            flex-direction: row !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            padding: 12px 14px !important;
+            gap: 8px !important;
+          }
+          .pay-ledger-header .admin-card-title {
+            font-size: 13.5px !important;
+          }
+          .pay-records-pill {
+            font-size: 11px !important;
+            padding: 3px 8px !important;
+          }
+
+          /* Swap Desktop Table for Native Mobile Cards */
+          .pay-desktop-table {
+            display: none !important;
+          }
+          .pay-mobile-list {
+            display: flex !important;
+            flex-direction: column;
+            gap: 10px;
+            padding: 10px;
+          }
+          .pay-mob-card {
+            background: var(--admin-card-bg, #FFFFFF);
+            border: 1px solid var(--admin-border, #E2E8F0);
+            border-left: 3.5px solid #00A88C;
+            border-radius: 13px;
+            padding: 11px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+          }
+          .pay-mob-card.is-unpaid {
+            border-left-color: #F59E0B;
+          }
+          .pay-mob-card.is-refunded {
+            border-left-color: #7C3AED;
+          }
+          .pay-mob-card.is-cancelled {
+            border-left-color: #DC2626;
+          }
+          .pay-mob-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+          }
+          .pay-mob-patient {
+            min-width: 0;
+            flex: 1 1 auto;
+          }
+          .pay-mob-name {
+            font-size: 13.5px;
+            font-weight: 800;
+            color: var(--admin-text, #0F172A);
+            line-height: 1.25;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+          .pay-mob-phone {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--admin-text-muted, #64748B);
+            margin-top: 2px;
+          }
+          .pay-mob-amount-col {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 3px;
+            flex-shrink: 0;
+          }
+          .pay-mob-amount {
+            font-size: 15.5px;
+            font-weight: 900;
+            color: #00A88C;
+            line-height: 1.1;
+          }
+          .pay-mob-status {
+            display: inline-flex;
+            align-items: center;
+            font-size: 9.5px;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 999px;
+            letter-spacing: 0.02em;
+            white-space: nowrap;
+          }
+          .pay-mob-status.is-paid {
+            background: rgba(16, 185, 129, 0.12);
+            color: #059669;
+            border: 1px solid rgba(16, 185, 129, 0.25);
+          }
+          .pay-mob-status.is-unpaid {
+            background: rgba(245, 158, 11, 0.12);
+            color: #D97706;
+            border: 1px solid rgba(245, 158, 11, 0.25);
+          }
+          .pay-mob-status.is-refunded {
+            background: rgba(147, 51, 234, 0.12);
+            color: #7C3AED;
+            border: 1px solid rgba(147, 51, 234, 0.25);
+          }
+          .pay-mob-status.is-cancelled {
+            background: rgba(239, 68, 68, 0.12);
+            color: #DC2626;
+            border: 1px solid rgba(239, 68, 68, 0.25);
+          }
+          .pay-mob-service {
+            background: var(--admin-bg, #F8FAFC);
+            border: 1px solid var(--admin-border, #E2E8F0);
+            border-radius: 9px;
+            padding: 7px 9px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+          }
+          .pay-mob-doctor {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--admin-text, #1E293B);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+          .pay-mob-meta-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 10.5px;
+            font-weight: 600;
+            color: var(--admin-text-muted, #64748B);
+          }
+          .pay-mob-hosp {
+            min-width: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+          .pay-mob-date {
+            flex-shrink: 0;
+            white-space: nowrap;
+            color: var(--admin-text, #334155);
+            font-weight: 700;
+          }
+          .pay-mob-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-top: 8px;
+            border-top: 1px dashed var(--admin-border, #E2E8F0);
+          }
+          .pay-mob-txn-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+            flex-wrap: wrap;
+          }
+          .pay-mob-method {
+            text-transform: uppercase;
+            font-size: 9.5px;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 6px;
+            background: var(--admin-bg, #F1F5F9);
+            color: var(--admin-text, #475569);
+            border: 1px solid var(--admin-border, #E2E8F0);
+            white-space: nowrap;
+          }
+          .pay-mob-receipt-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            height: 32px;
+            padding: 0 13px;
+            border-radius: 8px;
+            border: 1.5px solid #0284C7;
+            background: rgba(2, 132, 199, 0.08);
+            color: #0284C7;
+            font-size: 11.5px;
+            font-weight: 800;
+            cursor: pointer;
+            flex-shrink: 0;
+            white-space: nowrap;
+          }
+          .pay-mob-receipt-btn:active {
+            background: #0284C7;
+            color: #FFFFFF;
+          }
         }
       `}} />
     </div>

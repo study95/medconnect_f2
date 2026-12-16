@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Container, Row, Col } from 'react-bootstrap'
 import BreadcrumbHUD from '../../components/common/BreadcrumbHUD'
 import HeroBottomWave from '../../components/common/HeroBottomWave'
+import useTabSwipe from '../../hooks/useTabSwipe'
 import { getContent } from '../../utils/contentService'
 import { 
   ShieldCheck, 
@@ -27,20 +28,54 @@ import {
 
 export default function LegalPage() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const validTabs = ['terms', 'privacy', 'refund', 'subscription', 'billing']
+  const validTabs = useMemo(() => ['terms', 'privacy', 'refund', 'subscription', 'billing'], [])
   const tabParam = searchParams.get('tab')
   const [activeTab, setActiveTab] = useState(tabParam && validTabs.includes(tabParam) ? tabParam : 'terms')
+  const [tabAnimDir, setTabAnimDir] = useState('')
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 992 : false
+  )
   const [cms, setCms] = useState(getContent())
   const [searchQuery, setSearchQuery] = useState('')
   const [copiedClause, setCopiedClause] = useState(null)
 
+  const activeTabRef = useRef(activeTab)
+  const mobileStickyBarRef = useRef(null)
+  const mobileTabNavRef = useRef(null)
+  const mobileTabBtnRefs = useRef({})
+  const contentTopRef = useRef(null)
+
+  useEffect(() => {
+    activeTabRef.current = activeTab
+  }, [activeTab])
+
+  useEffect(() => {
+    const handleResize = () => setIsMobileViewport(window.innerWidth < 992)
+    window.addEventListener('resize', handleResize, { passive: true })
+    return () => window.removeEventListener('resize', handleResize)
+  }, [])
+
+  // Center the active tab pill smoothly inside the mobile sticky tab bar
+  useEffect(() => {
+    const rafId = requestAnimationFrame(() => {
+      const container = mobileTabNavRef.current
+      const btn = mobileTabBtnRefs.current[activeTab]
+      if (container && btn && container.scrollWidth > container.clientWidth) {
+        const targetLeft = btn.offsetLeft - (container.clientWidth - btn.clientWidth) / 2
+        container.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' })
+      }
+    })
+    return () => cancelAnimationFrame(rafId)
+  }, [activeTab])
+
+  // Sync only when URL query param changes externally (avoid double-bounce on local switch)
   useEffect(() => {
     const target = tabParam && validTabs.includes(tabParam) ? tabParam : 'terms'
-    if (target !== activeTab) {
+    if (target !== activeTabRef.current) {
+      activeTabRef.current = target
       setActiveTab(target)
-      window.scrollTo({ top: 0, behavior: 'smooth' })
     }
-  }, [tabParam])
+  }, [tabParam, validTabs])
 
   useEffect(() => {
     const handleUpdate = () => setCms(getContent())
@@ -48,11 +83,55 @@ export default function LegalPage() {
     return () => window.removeEventListener('cms-updated', handleUpdate)
   }, [])
 
-  const handleTabSelect = (tabId) => {
+  const handleTabSelect = useCallback((tabId, explicitDir = '') => {
+    if (!tabId || !validTabs.includes(tabId)) return
+    const current = activeTabRef.current
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 992
+
+    if (isMobile && tabId !== current) {
+      let dir = explicitDir
+      if (!dir) {
+        const currIdx = validTabs.indexOf(current)
+        const nextIdx = validTabs.indexOf(tabId)
+        if (currIdx !== -1 && nextIdx !== -1) {
+          dir = nextIdx > currIdx ? 'left' : 'right'
+        }
+      }
+      setTabAnimDir(dir)
+    } else if (!isMobile) {
+      setTabAnimDir('')
+    }
+
+    activeTabRef.current = tabId
     setActiveTab(tabId)
-    setSearchParams({ tab: tabId })
+    setSearchParams({ tab: tabId }, { replace: true })
     setSearchQuery('')
-  }
+
+    if (contentTopRef.current) {
+      if (isMobile) {
+        const headerHeight = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--header-height'), 10) || 58
+        const stickyHeight = mobileStickyBarRef.current ? mobileStickyBarRef.current.offsetHeight : 54
+        const targetY = Math.max(
+          0,
+          contentTopRef.current.getBoundingClientRect().top + window.pageYOffset - headerHeight - stickyHeight - 8
+        )
+        if (window.pageYOffset > targetY + 8) {
+          window.scrollTo({ top: targetY, behavior: 'auto' })
+        }
+      } else {
+        // Desktop: always bring the newly selected policy document cleanly to the top below fixed navbar
+        const targetY = Math.max(0, contentTopRef.current.getBoundingClientRect().top + window.pageYOffset - 118)
+        window.scrollTo({ top: targetY, behavior: 'smooth' })
+      }
+    }
+  }, [validTabs, setSearchParams])
+
+  const tabSwipeHandlers = useTabSwipe({
+    enabled: isMobileViewport,
+    tabs: validTabs,
+    activeTab,
+    onChangeTab: (nextTab, dir) => handleTabSelect(nextTab, dir),
+  })
 
   const handleCopyClause = (clauseNum, text) => {
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -65,42 +144,47 @@ export default function LegalPage() {
   const tabs = [
     { 
       id: 'terms', 
-      title: 'ব্যবহারের শর্তাবলী', 
+      title: 'ব্যবহারের শর্তাবলী',
+      shortTitle: 'শর্তাবলী',
       englishTitle: 'Terms of Service',
       category: 'সাধারণ ও রোগী',
-      icon: <ShieldCheck size={18} />,
+      icon: <ShieldCheck size={16} />,
       updatedDate: cms.legal_terms?.updated_date || 'অক্টোবর ২০২৬'
     },
     { 
       id: 'privacy', 
-      title: 'গোপনীয়তা ও ডেটা সুরক্ষা', 
+      title: 'গোপনীয়তা ও ডেটা সুরক্ষা',
+      shortTitle: 'গোপনীয়তা',
       englishTitle: 'Privacy & Data Protection',
       category: 'তথ্য নিরাপত্তা',
-      icon: <Lock size={18} />,
+      icon: <Lock size={16} />,
       updatedDate: cms.legal_privacy?.updated_date || 'অক্টোবর ২০২৬'
     },
     { 
       id: 'refund', 
-      title: 'রিফান্ড ও বাতিলকরণ নীতি', 
+      title: 'রিফান্ড ও বাতিলকরণ নীতি',
+      shortTitle: 'রিফান্ড',
       englishTitle: 'Refund & Cancellation Policy',
       category: 'পেমেন্ট ও রিফান্ড',
-      icon: <RotateCcw size={18} />,
+      icon: <RotateCcw size={16} />,
       updatedDate: cms.legal_refund?.updated_date || 'অক্টোবর ২০২৬'
     },
     { 
       id: 'subscription', 
-      title: 'মাস্টার সাবস্ক্রিপশন চুক্তি (B2B)', 
+      title: 'মাস্টার সাবস্ক্রিপশন চুক্তি (B2B)',
+      shortTitle: 'সাবস্ক্রিপশন',
       englishTitle: 'Master Subscription Agreement',
       category: 'ডাক্তার ও হাসপাতাল',
-      icon: <FileCheck2 size={18} />,
+      icon: <FileCheck2 size={16} />,
       updatedDate: cms.legal_subscription?.updated_date || 'অক্টোবর ২০২৬'
     },
     { 
       id: 'billing', 
-      title: 'বিলিং, মূসক ও প্রোরেশন নীতি', 
+      title: 'বিলিং, মূসক ও প্রোরেশন নীতি',
+      shortTitle: 'বিলিং ও মূসক',
       englishTitle: 'Enterprise Billing & Tax Policy',
       category: 'অর্থ ও ট্যাক্স',
-      icon: <CreditCard size={18} />,
+      icon: <CreditCard size={16} />,
       updatedDate: cms.legal_billing?.updated_date || 'অক্টোবর ২০২৬'
     }
   ]
@@ -375,52 +459,59 @@ export default function LegalPage() {
         }
         .legal-hero-highlight {
           color: #FEF08A;
-          display: inline-block;
-          font-weight: 900;
+          display: inline;
+          font-weight: 700;
         }
 
-        /* ── MOBILE HORIZONTAL PILL NAV ── */
-        .legal-mobile-nav {
+        /* ── MOBILE STICKY HORIZONTAL PILL NAV ── */
+        .legal-mobile-sticky-bar {
           display: none;
+          position: sticky;
+          top: var(--header-height, 58px);
+          z-index: 40;
+          background: #FFFFFF;
+          border-bottom: 1px solid #E2E8F0;
+          box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+          -webkit-font-smoothing: antialiased;
+        }
+        .legal-mobile-nav {
+          display: flex;
+          align-items: center;
           gap: 8px;
           overflow-x: auto;
-          padding: 10px 4px 6px;
-          margin-top: -26px;
-          margin-bottom: 20px;
+          padding: 10px 12px;
           -webkit-overflow-scrolling: touch;
           scrollbar-width: none;
-          position: relative;
-          z-index: 10;
         }
         .legal-mobile-nav::-webkit-scrollbar {
           display: none !important;
           height: 0 !important;
         }
         @media (max-width: 991px) {
-          .legal-mobile-nav {
-            display: flex;
+          .legal-mobile-sticky-bar {
+            display: block;
           }
         }
         .legal-mobile-tab-btn {
           white-space: nowrap;
-          padding: 9px 16px;
-          border-radius: 99px;
+          padding: 7px 14px;
+          border-radius: 999px;
           font-size: 13px;
-          font-weight: 700;
+          font-weight: 600;
           border: 1.5px solid #E2E8F0;
-          background: #FFFFFF;
-          color: #475569;
+          background: #F8FAFC;
+          color: #334155;
           display: inline-flex;
           align-items: center;
-          gap: 7px;
+          gap: 6px;
           cursor: pointer;
           flex-shrink: 0;
-          transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-          box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+          line-height: 1.25;
+          transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
           font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
         }
         .legal-mobile-tab-btn:hover {
-          background: #F8FAFC;
+          background: #F1F5F9;
           border-color: #CBD5E1;
           color: #0F172A;
         }
@@ -428,19 +519,48 @@ export default function LegalPage() {
           border-color: #00B875 !important;
           background: #00B875 !important;
           color: #FFFFFF !important;
-          box-shadow: 0 4px 14px rgba(0, 184, 117, 0.3) !important;
-          font-weight: 800 !important;
+          box-shadow: 0 3px 10px rgba(0, 184, 117, 0.26) !important;
+          font-weight: 700 !important;
+        }
+        @keyframes legalTabSlideFromRight {
+          from { opacity: 0; transform: translateX(14px); }
+          to { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes legalTabSlideFromLeft {
+          from { opacity: 0; transform: translateX(-14px); }
+          to { opacity: 1; transform: translateX(0); }
+        }
+        .legal-swipe-region {
+          overflow-x: clip;
+          -webkit-font-smoothing: antialiased;
+        }
+        .legal-tab-panel-anim.swipe-in-left {
+          animation: legalTabSlideFromRight 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .legal-tab-panel-anim.swipe-in-right {
+          animation: legalTabSlideFromLeft 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        @keyframes legalDesktopFadeIn {
+          from { opacity: 0; transform: translateY(6px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .legal-desktop-fade {
+          animation: legalDesktopFadeIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         /* ── SIDEBAR DESKTOP ── */
         .legal-sidebar-card {
           background: #FFFFFF;
-          border-radius: 20px;
-          padding: 20px 16px;
-          border: 1.5px solid #E2E8F0;
-          box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
+          border-radius: 18px;
+          padding: 16px 14px;
+          border: 1px solid #E2E8F0;
+          box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
           position: sticky;
-          top: 100px;
+          top: 118px;
+          max-height: calc(100vh - 134px);
+          overflow-y: auto;
+          scrollbar-width: thin;
         }
         @media (max-width: 991px) {
           .legal-sidebar-card {
@@ -451,82 +571,83 @@ export default function LegalPage() {
         .legal-tab-btn {
           width: 100%;
           text-align: left;
-          padding: 14px 16px;
-          border-radius: 14px;
-          border: 1.5px solid transparent;
+          padding: 10px 12px;
+          border-radius: 12px;
+          border: 1px solid transparent;
           background: #F8FAFC;
           color: #334155;
-          font-weight: 700;
-          font-size: 14px;
-          transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+          font-weight: 600;
+          font-size: 13.5px;
+          transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
           cursor: pointer;
           display: flex;
           align-items: center;
-          gap: 12px;
+          gap: 10px;
           font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
           position: relative;
         }
         .legal-tab-btn:hover {
           background: #F1F5F9;
           color: #0F172A;
-          transform: translateX(3px);
+          border-color: #E2E8F0;
         }
         .legal-tab-btn.active {
           background: #ECFDF5;
           border-color: #A7F3D0;
-          color: #064E3B;
-          box-shadow: 0 4px 14px rgba(0, 184, 117, 0.12);
+          color: #065F46;
+          font-weight: 700;
+          box-shadow: 0 3px 10px rgba(0, 184, 117, 0.1);
         }
         .legal-tab-btn.active .tab-icon-box {
           background: #00B875;
-          color: white;
+          color: #FFFFFF;
         }
 
         /* ── MAIN DOCUMENT CONTAINER ── */
         .legal-doc-card {
           background: #FFFFFF;
-          border-radius: 24px;
-          padding: 38px 36px;
-          border: 1.5px solid #E2E8F0;
-          box-shadow: 0 12px 36px rgba(15, 23, 42, 0.04);
+          border-radius: 20px;
+          padding: 28px 32px;
+          border: 1px solid #E2E8F0;
+          box-shadow: 0 8px 28px rgba(15, 23, 42, 0.04);
           position: relative;
         }
 
         .legal-doc-header {
-          border-bottom: 1.5px solid #E2E8F0;
-          padding-bottom: 24px;
-          margin-bottom: 26px;
+          border-bottom: 1px solid #E2E8F0;
+          padding-bottom: 18px;
+          margin-bottom: 20px;
         }
         .legal-doc-meta-row {
           display: flex;
           align-items: center;
           justify-content: space-between;
           gap: 12px;
-          margin-bottom: 16px;
+          margin-bottom: 12px;
         }
         .legal-doc-header-badges {
           display: flex;
           align-items: center;
-          gap: 10px;
+          gap: 8px;
           flex-wrap: wrap;
         }
         .legal-doc-badge-pill {
-          padding: 4px 12px;
+          padding: 4px 11px;
           border-radius: 99px;
           background: #ECFDF5;
           color: #065F46;
           border: 1px solid #A7F3D0;
           font-size: 12px;
-          font-weight: 800;
+          font-weight: 600;
           display: inline-flex;
           align-items: center;
           gap: 6px;
           white-space: nowrap;
         }
         .legal-doc-date-pill {
-          font-size: 12.5px;
+          font-size: 12px;
           color: #64748B;
-          font-weight: 700;
+          font-weight: 600;
           display: inline-flex;
           align-items: center;
           gap: 6px;
@@ -545,62 +666,63 @@ export default function LegalPage() {
           display: inline-flex;
           align-items: center;
           gap: 6px;
-          padding: 7px 16px;
-          border-radius: 12px;
-          border: 1.5px solid #E2E8F0;
+          padding: 7px 14px;
+          border-radius: 10px;
+          border: 1px solid #E2E8F0;
           background: #F8FAFC;
-          color: #0F172A;
-          font-weight: 800;
+          color: #334155;
+          font-weight: 600;
           font-size: 13px;
           cursor: pointer;
-          transition: all 0.2s ease;
+          transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
           font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
           white-space: nowrap;
         }
         .legal-print-btn:hover {
           background: #F1F5F9;
           border-color: #CBD5E1;
+          color: #0F172A;
         }
         .legal-print-btn-text {
           display: inline;
         }
 
         .clause-item {
-          padding: 20px 22px;
-          border-radius: 16px;
+          padding: 18px 20px;
+          border-radius: 14px;
           background: #FFFFFF;
-          border: 1.5px solid #F1F5F9;
-          transition: all 0.2s ease;
+          border: 1px solid #E2E8F0;
+          transition: border-color 0.18s ease, box-shadow 0.18s ease;
         }
         .clause-item:hover {
           border-color: #CBD5E1;
-          box-shadow: 0 6px 18px rgba(15, 23, 42, 0.03);
+          box-shadow: 0 4px 14px rgba(15, 23, 42, 0.035);
         }
         .clause-header {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 12px;
-          margin-bottom: 12px;
+          gap: 10px;
+          margin-bottom: 10px;
         }
         .clause-badge-wrap {
           flex-shrink: 0;
         }
         .clause-badge {
           font-size: 12px;
-          font-weight: 900;
-          color: #064E3B;
+          font-weight: 700;
+          color: #065F46;
           background: #ECFDF5;
           border: 1px solid #A7F3D0;
-          padding: 3px 10px;
+          padding: 3px 9px;
           border-radius: 8px;
           display: inline-flex;
           align-items: center;
           white-space: nowrap;
         }
         .clause-heading {
-          font-weight: 800;
-          font-size: 17px;
+          font-weight: 700;
+          font-size: 16px;
           color: #0F172A;
           margin: 0;
           flex: 1;
@@ -611,7 +733,7 @@ export default function LegalPage() {
           background: #F8FAFC;
           color: #64748B;
           font-size: 11.5px;
-          font-weight: 700;
+          font-weight: 600;
           cursor: pointer;
           display: inline-flex;
           align-items: center;
@@ -685,60 +807,57 @@ export default function LegalPage() {
           .legal-hero-badge {
             display: inline-flex !important;
             align-items: center !important;
-            white-space: nowrap !important;
+            white-space: normal !important;
             max-width: 100% !important;
             padding: 5px 12px !important;
-            font-size: clamp(9px, 2.75vw, 10.5px) !important;
-            margin-bottom: 12px !important;
-            line-height: 1 !important;
+            font-size: 11.5px !important;
+            font-weight: 600 !important;
+            margin-bottom: 10px !important;
+            line-height: 1.35 !important;
             gap: 6px !important;
-            overflow: hidden !important;
-            text-overflow: ellipsis !important;
-            background: rgba(0, 255, 176, 0.10) !important;
-            border: 1px solid rgba(0, 255, 176, 0.35) !important;
-            box-shadow: 0 0 16px rgba(0, 255, 176, 0.16) !important;
-            color: #A7F3D0 !important;
+            background: rgba(255, 255, 255, 0.16) !important;
+            border: 1px solid rgba(255, 255, 255, 0.30) !important;
+            box-shadow: none !important;
+            color: #FFFFFF !important;
           }
           .legal-hero-badge span {
-            white-space: nowrap !important;
-            overflow: hidden !important;
-            text-overflow: ellipsis !important;
-            font-size: clamp(9px, 2.75vw, 10.5px) !important;
-            color: #A7F3D0 !important;
+            white-space: normal !important;
+            font-size: 11.5px !important;
+            line-height: 1.35 !important;
+            color: #FFFFFF !important;
           }
           .legal-hero-badge svg {
-            width: 12px !important;
-            height: 12px !important;
+            width: 14px !important;
+            height: 14px !important;
             flex-shrink: 0 !important;
-            color: #00FFB0 !important;
+            color: #A7F3D0 !important;
           }
           .legal-hero-title {
             font-size: 21px !important;
+            font-weight: 700 !important;
             line-height: 1.32 !important;
             margin-bottom: 8px !important;
-            text-shadow: 0 2px 16px rgba(0, 0, 0, 0.5) !important;
-            letter-spacing: -0.2px !important;
+            text-shadow: none !important;
+            letter-spacing: -0.01em !important;
           }
           .legal-hero-desc {
-            font-size: 12.5px !important;
+            font-size: 13px !important;
             line-height: 1.58 !important;
-            margin-bottom: 8px !important;
-            color: rgba(255, 255, 255, 0.9) !important;
-            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4) !important;
+            margin-bottom: 4px !important;
+            color: rgba(236, 253, 245, 0.94) !important;
+            text-shadow: none !important;
           }
           .legal-hero-highlights {
             display: none !important; /* Removes cluttered highlight boxes on mobile */
           }
           .legal-mobile-nav {
-            margin-top: -18px !important;
-            margin-bottom: 16px !important;
-            padding: 4px 2px 8px !important;
+            padding: 9px 12px !important;
             gap: 7px !important;
           }
           .legal-mobile-tab-btn {
-            padding: 8px 14px !important;
-            font-size: 12.5px !important;
-            border-radius: 99px !important;
+            padding: 7px 13px !important;
+            font-size: 12.8px !important;
+            border-radius: 999px !important;
             gap: 6px !important;
           }
           .legal-mobile-tab-btn svg {
@@ -899,7 +1018,7 @@ export default function LegalPage() {
         }
         @media (max-width: 767.98px) {
           .legal-hero {
-            padding: 18px 0 54px !important;
+            padding: 18px 0 42px !important;
           }
         }
       `}</style>
@@ -918,32 +1037,30 @@ export default function LegalPage() {
               <div className="legal-hero-badge" style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: 8,
-                background: 'rgba(0, 255, 176, 0.10)',
-                backdropFilter: 'blur(12px)',
-                WebkitBackdropFilter: 'blur(12px)',
-                border: '1px solid rgba(0, 255, 176, 0.32)',
-                padding: '6px 14px',
-                borderRadius: 99,
+                gap: 7,
+                background: 'rgba(255, 255, 255, 0.16)',
+                backdropFilter: 'blur(8px)',
+                WebkitBackdropFilter: 'blur(8px)',
+                border: '1px solid rgba(255, 255, 255, 0.28)',
+                padding: '5px 14px',
+                borderRadius: 999,
                 fontSize: 12.5,
-                fontWeight: 700,
-                marginBottom: 16,
-                color: '#A7F3D0',
-                boxShadow: '0 0 20px rgba(0, 255, 176, 0.18)',
-                whiteSpace: 'nowrap'
+                fontWeight: 600,
+                lineHeight: 1.35,
+                marginBottom: 14,
+                color: '#FFFFFF',
               }}>
-                <Scale size={15} color="#00FFB0" style={{ flexShrink: 0 }} />
-                <span style={{ whiteSpace: 'nowrap' }}>গণপ্রজাতন্ত্রী বাংলাদেশের প্রচলিত আইন ও তথ্য সুরক্ষা নীতি সমর্থিত</span>
+                <Scale size={14} color="#A7F3D0" style={{ flexShrink: 0 }} />
+                <span>বাংলাদেশ আইন ও তথ্য সুরক্ষা নীতি সমর্থিত</span>
               </div>
 
               <h1 className="legal-hero-title" style={{ 
-                color: 'white', 
-                fontWeight: 900, 
-                fontSize: 'clamp(26px, 4.5vw, 42px)', 
-                lineHeight: 1.25, 
-                marginBottom: 14,
-                letterSpacing: '-0.3px',
-                textShadow: '0 2px 20px rgba(0, 0, 0, 0.35)'
+                color: '#FFFFFF', 
+                fontWeight: 700, 
+                fontSize: 'clamp(24px, 3.8vw, 40px)', 
+                lineHeight: 1.28, 
+                marginBottom: 12,
+                letterSpacing: '-0.01em',
               }}>
                 আইনি ও অফিসিয়াল{' '}
                 <span className="legal-hero-highlight">পলিসি ফ্রেমওয়ার্ক</span>
@@ -1052,51 +1169,55 @@ export default function LegalPage() {
             </Col>
           </Row>
         </Container>
-        <HeroBottomWave fill="#F8FAFC" />
+        <HeroBottomWave fill={isMobileViewport ? '#FFFFFF' : '#F8FAFC'} />
       </section>
 
-      {/* ── MOBILE HORIZONTAL PILL NAV (TOUCH-OPTIMIZED) ── */}
-      <Container>
-        <div className="legal-mobile-nav">
+      {/* ── MOBILE STICKY HORIZONTAL PILL NAV (TOUCH-OPTIMIZED) ── */}
+      <div
+        ref={mobileStickyBarRef}
+        className="legal-mobile-sticky-bar"
+        data-no-tab-swipe="true"
+      >
+        <div ref={mobileTabNavRef} className="legal-mobile-nav">
           {tabs.map((tab) => {
             const isActive = activeTab === tab.id
             return (
               <button
                 key={tab.id}
                 type="button"
+                ref={(el) => (mobileTabBtnRefs.current[tab.id] = el)}
                 onClick={() => handleTabSelect(tab.id)}
                 className={`legal-mobile-tab-btn ${isActive ? 'active' : ''}`}
               >
                 {tab.icon}
-                <span>{tab.title}</span>
+                <span>{tab.shortTitle}</span>
               </button>
             )
           })}
         </div>
-      </Container>
+      </div>
 
       {/* ── MAIN CONTENT SECTION ── */}
-      <Container style={{ marginTop: 20 }}>
+      <div ref={contentTopRef} className="legal-swipe-region" {...tabSwipeHandlers}>
+      <Container style={{ marginTop: isMobileViewport ? 14 : 20 }}>
         <Row className="g-4">
           {/* DESKTOP SIDEBAR */}
           <Col lg={4} xl={3}>
             <div className="legal-sidebar-card">
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, padding: '0 4px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, padding: '0 4px' }}>
                 <span style={{ 
-                  fontSize: 11.5, 
-                  fontWeight: 900, 
-                  textTransform: 'uppercase', 
-                  letterSpacing: '0.08em', 
-                  color: '#64748B' 
+                  fontSize: 12, 
+                  fontWeight: 700, 
+                  color: '#475569' 
                 }}>
-                  আইনি নথিসমূহ (Policies)
+                  আইনি নথিসমূহ
                 </span>
-                <span style={{ fontSize: 11, fontWeight: 700, background: '#F1F5F9', color: '#475569', padding: '2px 8px', borderRadius: 99 }}>
+                <span style={{ fontSize: 11, fontWeight: 600, background: '#F1F5F9', color: '#475569', padding: '2px 8px', borderRadius: 99 }}>
                   ৫টি বিভাগ
                 </span>
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {tabs.map(tab => {
                   const isActive = activeTab === tab.id
                   return (
@@ -1107,25 +1228,28 @@ export default function LegalPage() {
                       className={`legal-tab-btn ${isActive ? 'active' : ''}`}
                     >
                       <div className="tab-icon-box" style={{ 
-                        width: 36, 
-                        height: 36, 
-                        borderRadius: 10, 
-                        background: isActive ? '#00B875' : '#F1F5F9', 
+                        width: 32, 
+                        height: 32, 
+                        borderRadius: 9, 
+                        background: isActive ? '#00B875' : '#FFFFFF', 
+                        border: isActive ? 'none' : '1px solid #E2E8F0',
                         color: isActive ? '#FFFFFF' : '#64748B', 
                         display: 'flex', 
                         alignItems: 'center', 
                         justifyContent: 'center', 
                         flexShrink: 0,
-                        transition: 'all 0.2s ease'
+                        transition: 'background-color 0.18s ease, color 0.18s ease'
                       }}>
                         {tab.icon}
                       </div>
-                      <div style={{ flexGrow: 1, overflow: 'hidden' }}>
-                        <div style={{ fontSize: 14, fontWeight: isActive ? 800 : 700, color: isActive ? '#064E3B' : '#0F172A', lineHeight: 1.3 }}>
+                      <div style={{ flexGrow: 1, minWidth: 0 }}>
+                        <div style={{
+                          fontSize: 13.5,
+                          fontWeight: isActive ? 700 : 600,
+                          color: isActive ? '#065F46' : '#1E293B',
+                          lineHeight: 1.35
+                        }}>
                           {tab.title}
-                        </div>
-                        <div style={{ fontSize: 11.5, color: '#64748B', marginTop: 2, fontWeight: 500 }}>
-                          {tab.englishTitle}
                         </div>
                       </div>
                     </button>
@@ -1133,35 +1257,36 @@ export default function LegalPage() {
                 })}
               </div>
 
-              {/* Quick Legal Help Desk Box */}
+              {/* Compact Legal Help Desk Box */}
               <div style={{
-                marginTop: 24,
-                padding: '16px 16px',
-                borderRadius: 16,
+                marginTop: 14,
+                padding: '12px 14px',
+                borderRadius: 14,
                 background: '#F0FDF4',
-                border: '1.5px solid #BBF7D0'
+                border: '1px solid #BBF7D0'
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#065F46', fontWeight: 800, fontSize: 13, marginBottom: 6 }}>
-                  <HelpCircle size={16} color="#00B875" />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 7, color: '#065F46', fontWeight: 700, fontSize: 13, marginBottom: 4 }}>
+                  <HelpCircle size={15} color="#00B875" />
                   <span>আইনি উপদেষ্টা ডেস্ক</span>
                 </div>
-                <p style={{ fontSize: 12, color: '#334155', margin: 0, lineHeight: 1.5 }}>
-                  শর্তাবলী বা চুক্তির বিষয়ে যেকোনো প্রাতিষ্ঠানিক ব্যাখ্যার জন্য ইমেইল করুন:
+                <p style={{ fontSize: 12, color: '#334155', margin: 0, lineHeight: 1.45 }}>
+                  যেকোনো প্রাতিষ্ঠানিক ব্যাখ্যার জন্য ইমেইল করুন:
                 </p>
                 <a 
                   href="mailto:legal@doctorbooklet.com.bd" 
                   style={{ 
-                    fontSize: 12.5, 
-                    fontWeight: 800, 
-                    color: '#00B875', 
+                    fontSize: 12, 
+                    fontWeight: 700, 
+                    color: '#059669', 
                     textDecoration: 'none', 
                     display: 'inline-flex', 
                     alignItems: 'center', 
-                    gap: 4, 
-                    marginTop: 6 
+                    gap: 5, 
+                    marginTop: 6,
+                    wordBreak: 'break-all'
                   }}
                 >
-                  <Mail size={13} />
+                  <Mail size={13} style={{ flexShrink: 0 }} />
                   <span>legal@doctorbooklet.com.bd</span>
                 </a>
               </div>
@@ -1170,7 +1295,10 @@ export default function LegalPage() {
 
           {/* MAIN DOCUMENT VIEWER */}
           <Col lg={8} xl={9}>
-            <div className="legal-doc-card">
+            <div
+              key={`legal-panel-${activeTab}`}
+              className={`legal-doc-card ${isMobileViewport && tabAnimDir ? `legal-tab-panel-anim swipe-in-${tabAnimDir}` : (!isMobileViewport ? 'legal-desktop-fade' : '')}`}
+            >
               {/* Document Header Bar */}
               <div className="legal-doc-header">
                 <div className="legal-doc-meta-row">
@@ -1200,11 +1328,11 @@ export default function LegalPage() {
                 </div>
 
                 <h2 className="legal-doc-title" style={{ 
-                  fontWeight: 900, 
-                  fontSize: 'clamp(22px, 3vw, 28px)', 
+                  fontWeight: 700, 
+                  fontSize: 'clamp(20px, 2.8vw, 26px)', 
                   color: '#0F172A', 
                   marginBottom: 8,
-                  letterSpacing: '-0.3px'
+                  letterSpacing: '-0.01em'
                 }}>
                   {activeContent.title}
                 </h2>
@@ -1216,18 +1344,18 @@ export default function LegalPage() {
 
               {/* Callout Notice */}
               <div className="legal-notice-box" style={{ 
-                padding: '18px 22px', 
-                borderRadius: 16, 
+                padding: '14px 18px', 
+                borderRadius: 14, 
                 background: '#F0FDF4', 
-                borderLeft: '4px solid #00B875',
+                borderLeft: '3.5px solid #00B875',
                 borderTop: '1px solid #BBF7D0',
                 borderRight: '1px solid #BBF7D0',
                 borderBottom: '1px solid #BBF7D0',
-                marginBottom: 28 
+                marginBottom: 20 
               }}>
-                <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-                  <FileText size={22} color="#00B875" style={{ flexShrink: 0, marginTop: 2 }} />
-                  <p style={{ margin: 0, fontSize: 13.5, color: '#064E3B', lineHeight: 1.65, fontWeight: 600 }}>
+                <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+                  <FileText size={20} color="#00B875" style={{ flexShrink: 0, marginTop: 2 }} />
+                  <p style={{ margin: 0, fontSize: 13.5, color: '#064E3B', lineHeight: 1.6, fontWeight: 500 }}>
                     {activeContent.notice}
                   </p>
                 </div>
@@ -1365,7 +1493,7 @@ export default function LegalPage() {
                     borderRadius: 12,
                     background: '#00B875',
                     color: 'white',
-                    fontWeight: 800,
+                    fontWeight: 700,
                     fontSize: 13.5,
                     textDecoration: 'none',
                     boxShadow: '0 4px 14px rgba(0, 184, 117, 0.25)',
@@ -1381,6 +1509,7 @@ export default function LegalPage() {
           </Col>
         </Row>
       </Container>
+      </div>
     </div>
   )
 }

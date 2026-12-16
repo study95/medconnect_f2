@@ -1305,9 +1305,9 @@ export default function SerialDisplayManagerPage() {
   }
 
   return (
-    <div className="admin-container" style={{ maxWidth: 1400, margin: '0 auto', paddingBottom: 60 }}>
+    <div className="admin-container sdm-page" style={{ maxWidth: 1400, margin: '0 auto', paddingBottom: 60 }}>
       {/* ── Page Header Bar ── */}
-      <div style={{
+      <div className="sdm-header-card" style={{
         display: 'flex',
         justifyContent: 'space-between',
         alignItems: 'flex-start',
@@ -1320,38 +1320,40 @@ export default function SerialDisplayManagerPage() {
         border: '1px solid var(--admin-border)',
         boxShadow: '0 4px 20px rgba(0,0,0,0.04)'
       }}>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
-            <span style={{ 
+        <div className="sdm-header-left" style={{ minWidth: 0, flex: '1 1 280px' }}>
+          <div className="sdm-header-title-row" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 4 }}>
+            <span className="sdm-header-icon" style={{ 
               display: 'inline-flex', alignItems: 'center', justifyContent: 'center', 
-              width: 36, height: 36, borderRadius: 10, background: 'rgba(0, 184, 117, 0.12)', color: '#00B875' 
+              width: 36, height: 36, borderRadius: 10, background: 'rgba(0, 184, 117, 0.12)', color: '#00B875', flexShrink: 0 
             }}>
               <Tv size={20} />
             </span>
-            <h2 style={{ fontSize: '1.4rem', fontWeight: 800, margin: 0, color: 'var(--admin-text)' }}>
+            <h2 className="sdm-header-title" style={{ fontSize: '1.4rem', fontWeight: 800, margin: 0, color: 'var(--admin-text)' }}>
               সিরিয়াল ডিসপ্লে ও লাইভ কিউ কন্ট্রোল
             </h2>
-            <span style={{ 
-              fontSize: 11, fontWeight: 800, color: '#00B875', background: 'rgba(0, 184, 117, 0.1)', 
-              padding: '3px 8px', borderRadius: 6, textTransform: 'uppercase', letterSpacing: '0.5px' 
-            }}>
-              {isDoctorOnly ? 'Doctor Control Panel' : 'Live Monitor'}
-            </span>
-            <span style={{ 
-              fontSize: 11, fontWeight: 700, 
-              color: wsConnected ? '#10B981' : '#F59E0B', 
-              background: wsConnected ? 'rgba(16, 185, 129, 0.12)' : 'rgba(245, 158, 11, 0.12)', 
-              padding: '3px 8px', borderRadius: 6, display: 'inline-flex', alignItems: 'center', gap: 5 
-            }}>
+            <div className="sdm-header-badges" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
               <span style={{ 
-                width: 6, height: 6, borderRadius: '50%', 
-                background: wsConnected ? '#10B981' : '#F59E0B',
-                boxShadow: wsConnected ? '0 0 6px #10B981' : 'none'
-              }} />
-              {wsConnected ? 'রিয়েল-টাইম লাইভ' : 'পোলিং সক্রিয়'}
-            </span>
+                fontSize: 11, fontWeight: 800, color: '#00B875', background: 'rgba(0, 184, 117, 0.1)', 
+                padding: '3px 8px', borderRadius: 6, textTransform: 'uppercase', letterSpacing: '0.5px' 
+              }}>
+                {isDoctorOnly ? 'Doctor Control Panel' : 'Live Monitor'}
+              </span>
+              <span style={{ 
+                fontSize: 11, fontWeight: 700, 
+                color: wsConnected ? '#10B981' : '#F59E0B', 
+                background: wsConnected ? 'rgba(16, 185, 129, 0.12)' : 'rgba(245, 158, 11, 0.12)', 
+                padding: '3px 8px', borderRadius: 6, display: 'inline-flex', alignItems: 'center', gap: 5 
+              }}>
+                <span style={{ 
+                  width: 6, height: 6, borderRadius: '50%', 
+                  background: wsConnected ? '#10B981' : '#F59E0B',
+                  boxShadow: wsConnected ? '0 0 6px #10B981' : 'none'
+                }} />
+                {wsConnected ? 'রিয়েল-টাইম লাইভ' : 'পোলিং সক্রিয়'}
+              </span>
+            </div>
           </div>
-          <p style={{ margin: 0, fontSize: 13, color: 'var(--admin-text-muted)', fontWeight: 500 }}>
+          <p className="sdm-header-subtitle" style={{ margin: 0, fontSize: 13, color: 'var(--admin-text-muted)', fontWeight: 500 }}>
             {isDoctorOnly 
               ? 'আপনার চেম্বার নির্বাচন করুন, তারিখ অনুযায়ী রানিং সেশন মনিটর করুন এবং লাইভ সিরিয়াল পরিচালনা করুন।'
               : 'হাসপাতাল ভিত্তিক ডাক্তার অনুযায়ী সিরিয়াল পরিচালনা করুন এবং পেশাদার টিভি ডিসপ্লে বোর্ড মনিটর করুন।'}
@@ -1359,7 +1361,7 @@ export default function SerialDisplayManagerPage() {
         </div>
 
         {/* Top Control Tools */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div className="sdm-header-tools" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {/* Sound Toggle */}
           <button
             onClick={() => {
@@ -1369,8 +1371,8 @@ export default function SerialDisplayManagerPage() {
               if (next) soundService.playChime()
               toast.success(next ? 'সাউন্ড এলার্ট চালু হয়েছে' : 'সাউন্ড এলার্ট বন্ধ')
             }}
-            className={`admin-btn ${soundEnabled ? 'admin-btn-primary' : 'admin-btn-outline'}`}
-            style={{ display: 'flex', alignItems: 'center', gap: 6, height: 38, borderRadius: 9 }}
+            className={`admin-btn sdm-sound-btn ${soundEnabled ? 'admin-btn-primary' : 'admin-btn-outline'}`}
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, height: 38, borderRadius: 9 }}
             title={soundEnabled ? 'সাউন্ড বন্ধ করুন' : 'সাউন্ড চালু করুন'}
           >
             {soundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
@@ -1382,7 +1384,7 @@ export default function SerialDisplayManagerPage() {
             type="button"
             onClick={handleManualRefresh}
             disabled={loading || isManualRefreshing}
-            className="admin-btn admin-btn-outline"
+            className="admin-btn admin-btn-outline sdm-refresh-btn"
             style={{
               height: 38,
               width: 38,
@@ -1504,6 +1506,410 @@ export default function SerialDisplayManagerPage() {
           opacity: 0 !important;
           transform: scale(0.94) translateY(12px) !important;
           transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important;
+        }
+        .sdm-wait-mobile-list {
+          display: none;
+        }
+        @media (max-width: 640px) {
+          .sdm-page {
+            padding: 0 0 40px !important;
+          }
+          /* Header Card */
+          .sdm-header-card {
+            padding: 14px !important;
+            border-radius: 14px !important;
+            gap: 10px !important;
+            margin-bottom: 12px !important;
+          }
+          .sdm-header-title-row {
+            gap: 8px !important;
+            margin-bottom: 6px !important;
+          }
+          .sdm-header-icon {
+            width: 32px !important;
+            height: 32px !important;
+            border-radius: 9px !important;
+          }
+          .sdm-header-title {
+            font-size: 1.05rem !important;
+            line-height: 1.25 !important;
+            flex: 1 1 180px !important;
+          }
+          .sdm-header-badges {
+            width: 100% !important;
+            gap: 6px !important;
+          }
+          .sdm-header-subtitle {
+            font-size: 11.5px !important;
+            line-height: 1.4 !important;
+          }
+          .sdm-header-tools {
+            width: 100% !important;
+            display: flex !important;
+            gap: 8px !important;
+          }
+          .sdm-sound-btn {
+            flex: 1 1 auto !important;
+            height: 36px !important;
+            justify-content: center !important;
+          }
+          .sdm-refresh-btn {
+            height: 36px !important;
+            width: 40px !important;
+          }
+
+          /* Filter & Mode Bar */
+          .serial-filter-bar-grid {
+            grid-template-columns: 1fr !important;
+            gap: 9px !important;
+            padding: 12px !important;
+            margin-bottom: 12px !important;
+            border-radius: 14px !important;
+          }
+          .serial-filter-bar-grid label {
+            font-size: 10px !important;
+            margin-bottom: 4px !important;
+          }
+
+          /* 2x2 + Wide 5th KPI Cards */
+          .admin-content .sdm-page .sdm-kpi-grid,
+          .sdm-page .sdm-kpi-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 8px !important;
+            margin-bottom: 14px !important;
+          }
+          .sdm-kpi-card {
+            padding: 10px 12px !important;
+            border-radius: 12px !important;
+          }
+          .sdm-kpi-card-wide {
+            grid-column: 1 / -1 !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            padding: 10px 14px !important;
+          }
+          .sdm-kpi-card-wide .sdm-kpi-val {
+            margin-top: 0 !important;
+          }
+          .sdm-kpi-label {
+            font-size: 10px !important;
+          }
+          .sdm-kpi-val {
+            font-size: 1.25rem !important;
+            margin-top: 2px !important;
+          }
+
+          /* Chambers Carousel */
+          .sdm-chambers-sec {
+            margin-bottom: 14px !important;
+          }
+          .sdm-chambers-head {
+            gap: 8px !important;
+            margin-bottom: 10px !important;
+          }
+          .sdm-chamber-mode-pills {
+            width: 100% !important;
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+          }
+          .sdm-chamber-mode-pills button {
+            text-align: center !important;
+            padding: 5px 6px !important;
+          }
+          .sdm-room-tv-bar {
+            width: 100% !important;
+            justify-content: space-between !important;
+            background: var(--admin-card-bg) !important;
+            border: 1px solid var(--admin-border) !important;
+            border-radius: 10px !important;
+            padding: 6px 10px !important;
+          }
+          .sdm-chamber-strip {
+            gap: 10px !important;
+            scroll-snap-type: x mandatory !important;
+            -webkit-overflow-scrolling: touch !important;
+            padding-bottom: 6px !important;
+          }
+          .sdm-chamber-card {
+            min-width: 262px !important;
+            max-width: 280px !important;
+            padding: 12px 13px !important;
+            border-radius: 13px !important;
+            scroll-snap-align: start !important;
+          }
+
+          /* Off-day warning */
+          .sdm-offday-banner {
+            padding: 12px 13px !important;
+            margin-bottom: 14px !important;
+            gap: 10px !important;
+          }
+          .sdm-offday-btn {
+            width: 100% !important;
+            justify-content: center !important;
+          }
+
+          /* Controller Canvas */
+          .sdm-controller-grid {
+            gap: 14px !important;
+          }
+          .sdm-col-stack {
+            gap: 12px !important;
+          }
+          .sdm-doc-profile-card {
+            padding: 12px 14px !important;
+            border-radius: 14px !important;
+          }
+          .sdm-doc-avatar {
+            width: 40px !important;
+            height: 40px !important;
+            border-radius: 10px !important;
+          }
+
+          /* Break Banner */
+          .sdm-break-banner-row2 {
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 8px !important;
+          }
+          .sdm-break-time-pill {
+            width: 100% !important;
+            justify-content: center !important;
+            font-size: 11.5px !important;
+          }
+          .sdm-break-resume-btn {
+            width: 100% !important;
+            height: 38px !important;
+            justify-content: center !important;
+          }
+
+          /* Currently Serving Dark Hero */
+          .sdm-hero-box {
+            padding: 15px 13px !important;
+            border-radius: 16px !important;
+          }
+          .sdm-serving-inner {
+            padding: 14px 10px !important;
+            border-radius: 13px !important;
+            margin: 6px 0 12px !important;
+          }
+          .sdm-hero-serial {
+            font-size: 3.35rem !important;
+            margin: 4px 0 !important;
+          }
+          .sdm-hero-patient {
+            font-size: 1.12rem !important;
+          }
+          .admin-content .sdm-page .sdm-serving-actions,
+          .sdm-page .sdm-serving-actions {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 8px !important;
+          }
+          .sdm-serving-btn {
+            height: 42px !important;
+            font-size: 12px !important;
+            padding: 0 8px !important;
+            white-space: nowrap !important;
+          }
+          .sdm-primary-call-row {
+            gap: 8px !important;
+            margin-top: 12px !important;
+            padding-top: 12px !important;
+          }
+          .sdm-call-next-btn {
+            height: 44px !important;
+            font-size: 12.5px !important;
+            padding: 0 10px !important;
+            white-space: nowrap !important;
+          }
+          .sdm-break-trigger-btn {
+            height: 44px !important;
+            padding: 0 12px !important;
+            font-size: 12px !important;
+            white-space: nowrap !important;
+          }
+
+          /* Next in Line */
+          .sdm-next-inline-card {
+            padding: 12px 14px !important;
+            border-radius: 12px !important;
+          }
+          .sdm-next-inline-name {
+            font-size: 13.5px !important;
+          }
+
+          /* Waiting Queue Card Header & Native Mobile Cards */
+          .admin-content .sdm-page .sdm-card-header-row {
+            flex-direction: row !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            padding: 12px 14px !important;
+            gap: 8px !important;
+          }
+          .admin-content .sdm-page .sdm-card-header-row .admin-card-title {
+            font-size: 14px !important;
+            margin: 0 !important;
+          }
+          .sdm-wait-body {
+            max-height: 420px !important;
+          }
+          .sdm-wait-desktop-table {
+            display: none !important;
+          }
+          .sdm-wait-mobile-list {
+            display: flex !important;
+            flex-direction: column;
+            gap: 8px;
+            padding: 10px;
+          }
+          .sdm-wait-mob-card {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 11px;
+            border-radius: 12px;
+            background: var(--admin-bg);
+            border: 1px solid var(--admin-border);
+          }
+          .sdm-wait-mob-card.is-next {
+            background: rgba(0, 184, 117, 0.05);
+            border-color: rgba(0, 184, 117, 0.35);
+          }
+          .sdm-wait-mob-serial {
+            min-width: 44px;
+            height: 40px;
+            padding: 0 6px;
+            border-radius: 10px;
+            background: var(--admin-card-bg);
+            border: 1px solid var(--admin-border);
+            color: var(--admin-text);
+            font-family: monospace;
+            font-size: 13.5px;
+            font-weight: 900;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+          }
+          .sdm-wait-mob-serial.is-next {
+            background: rgba(0, 184, 117, 0.14);
+            border-color: rgba(0, 184, 117, 0.35);
+            color: #00B875;
+          }
+          .sdm-wait-mob-info {
+            flex: 1 1 auto;
+            min-width: 0;
+          }
+          .sdm-wait-mob-name {
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--admin-text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+          .sdm-wait-mob-meta {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--admin-text-muted);
+            margin-top: 2px;
+          }
+          .sdm-wait-mob-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            margin-top: 4px;
+            padding: 2px 7px;
+            border-radius: 6px;
+            border: 1px solid transparent;
+            font-size: 10px;
+            font-weight: 700;
+          }
+          .sdm-wait-mob-call {
+            height: 32px !important;
+            padding: 0 11px !important;
+            border-radius: 8px !important;
+            font-size: 11.5px !important;
+            font-weight: 800 !important;
+            flex-shrink: 0 !important;
+            white-space: nowrap !important;
+          }
+          .sdm-history-row {
+            padding: 9px 12px !important;
+          }
+
+          /* View Mode 2: Overview Grid */
+          .sdm-overview-head {
+            gap: 10px !important;
+            margin-bottom: 12px !important;
+          }
+          .sdm-overview-title {
+            font-size: 1rem !important;
+          }
+          .sdm-overview-tv-btn {
+            width: 100% !important;
+            justify-content: center !important;
+            height: 40px !important;
+            font-size: 13px !important;
+          }
+          .sdm-overview-grid {
+            gap: 12px !important;
+          }
+
+          /* Native Bottom-Sheet Modals */
+          .sdm-modal-backdrop {
+            padding: 0 !important;
+            align-items: flex-end !important;
+          }
+          .sdm-modal-sheet {
+            max-width: 100% !important;
+            max-height: 90vh !important;
+            border-radius: 20px 20px 0 0 !important;
+          }
+          .sdm-modal-active-break {
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 8px !important;
+          }
+          .sdm-modal-active-break button {
+            width: 100% !important;
+            justify-content: center !important;
+          }
+          .admin-content .sdm-page .sdm-break-reason-grid,
+          .sdm-page .sdm-break-reason-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 7px !important;
+          }
+          .sdm-break-reason-grid button {
+            padding: 8px 9px !important;
+            font-size: 11.5px !important;
+          }
+          .sdm-modal-footer {
+            padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+            gap: 8px !important;
+          }
+          .sdm-modal-footer button:first-child {
+            flex: 0.42 1 0 !important;
+            justify-content: center !important;
+            padding: 0 10px !important;
+          }
+          .sdm-modal-footer button:last-child {
+            flex: 1 1 0 !important;
+            justify-content: center !important;
+            padding: 0 12px !important;
+            font-size: 12px !important;
+          }
+          .sdm-qr-sheet {
+            max-width: 100% !important;
+            border-radius: 20px 20px 0 0 !important;
+            padding: 20px 16px calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+            margin: 0 !important;
+          }
         }
       `}</style>
       <div className="serial-filter-bar-grid">
@@ -1715,47 +2121,47 @@ export default function SerialDisplayManagerPage() {
       </div>
 
       {/* ── Summary Counters Bar ── */}
-      <div style={{
+      <div className="sdm-kpi-grid" style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
         gap: 14,
         marginBottom: 24
       }}>
-        <div className="admin-card" style={{ padding: '16px 20px', borderLeft: '4px solid #00B875' }}>
-          <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--admin-text-muted)', textTransform: 'uppercase' }}>
+        <div className="admin-card sdm-kpi-card" style={{ padding: '16px 20px', borderLeft: '4px solid #00B875' }}>
+          <div className="sdm-kpi-label" style={{ fontSize: 11, fontWeight: 800, color: 'var(--admin-text-muted)', textTransform: 'uppercase' }}>
             {isDoctorOnly ? 'মোট চেম্বার' : 'সক্রিয় চেম্বার'}
           </div>
-          <div style={{ fontSize: '1.6rem', fontWeight: 900, color: '#00B875', marginTop: 4 }}>
+          <div className="sdm-kpi-val" style={{ fontSize: '1.6rem', fontWeight: 900, color: '#00B875', marginTop: 4 }}>
             {toBn(activeDoctorsList.length || hospitalSummary.total_chambers || 0)} <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--admin-text-muted)' }}>টি</span>
           </div>
         </div>
 
-        <div className="admin-card" style={{ padding: '16px 20px', borderLeft: '4px solid #3B82F6' }}>
-          <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--admin-text-muted)', textTransform: 'uppercase' }}>
+        <div className="admin-card sdm-kpi-card" style={{ padding: '16px 20px', borderLeft: '4px solid #3B82F6' }}>
+          <div className="sdm-kpi-label" style={{ fontSize: 11, fontWeight: 800, color: 'var(--admin-text-muted)', textTransform: 'uppercase' }}>
             {isDoctorOnly ? 'আজকের রানিং সেশন' : 'রানিং সেশন'}
           </div>
-          <div style={{ fontSize: '1.6rem', fontWeight: 900, color: '#3B82F6', marginTop: 4 }}>
+          <div className="sdm-kpi-val" style={{ fontSize: '1.6rem', fontWeight: 900, color: '#3B82F6', marginTop: 4 }}>
             {toBn(hospitalSummary.active_sessions || (currentlyServing ? 1 : 0))} <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--admin-text-muted)' }}>{isDoctorOnly ? 'টি সক্রিয়' : 'জন ডাক্তার'}</span>
           </div>
         </div>
 
-        <div className="admin-card" style={{ padding: '16px 20px', borderLeft: '4px solid #F59E0B' }}>
-          <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--admin-text-muted)', textTransform: 'uppercase' }}>মোট অপেক্ষমাণ</div>
-          <div style={{ fontSize: '1.6rem', fontWeight: 900, color: '#F59E0B', marginTop: 4 }}>
+        <div className="admin-card sdm-kpi-card" style={{ padding: '16px 20px', borderLeft: '4px solid #F59E0B' }}>
+          <div className="sdm-kpi-label" style={{ fontSize: 11, fontWeight: 800, color: 'var(--admin-text-muted)', textTransform: 'uppercase' }}>মোট অপেক্ষমাণ</div>
+          <div className="sdm-kpi-val" style={{ fontSize: '1.6rem', fontWeight: 900, color: '#F59E0B', marginTop: 4 }}>
             {toBn(isDoctorOnly ? (stats.total_waiting || 0) : (hospitalSummary.total_waiting || 0))} <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--admin-text-muted)' }}>জন</span>
           </div>
         </div>
 
-        <div className="admin-card" style={{ padding: '16px 20px', borderLeft: '4px solid #10B981' }}>
-          <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--admin-text-muted)', textTransform: 'uppercase' }}>সম্পন্ন সেবা</div>
-          <div style={{ fontSize: '1.6rem', fontWeight: 900, color: '#10B981', marginTop: 4 }}>
+        <div className="admin-card sdm-kpi-card" style={{ padding: '16px 20px', borderLeft: '4px solid #10B981' }}>
+          <div className="sdm-kpi-label" style={{ fontSize: 11, fontWeight: 800, color: 'var(--admin-text-muted)', textTransform: 'uppercase' }}>সম্পন্ন সেবা</div>
+          <div className="sdm-kpi-val" style={{ fontSize: '1.6rem', fontWeight: 900, color: '#10B981', marginTop: 4 }}>
             {toBn(isDoctorOnly ? (stats.total_completed || 0) : (hospitalSummary.total_completed || 0))} <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--admin-text-muted)' }}>জন</span>
           </div>
         </div>
 
-        <div className="admin-card" style={{ padding: '16px 20px', borderLeft: '4px solid #8B5CF6' }}>
-          <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--admin-text-muted)', textTransform: 'uppercase' }}>মোট বুকিং</div>
-          <div style={{ fontSize: '1.6rem', fontWeight: 900, color: '#8B5CF6', marginTop: 4 }}>
+        <div className="admin-card sdm-kpi-card sdm-kpi-card-wide" style={{ padding: '16px 20px', borderLeft: '4px solid #8B5CF6' }}>
+          <div className="sdm-kpi-label" style={{ fontSize: 11, fontWeight: 800, color: 'var(--admin-text-muted)', textTransform: 'uppercase' }}>মোট বুকিং</div>
+          <div className="sdm-kpi-val" style={{ fontSize: '1.6rem', fontWeight: 900, color: '#8B5CF6', marginTop: 4 }}>
             {toBn(isDoctorOnly ? (stats.total_booked || 0) : (hospitalSummary.total_booked || 0))} <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--admin-text-muted)' }}>টি</span>
           </div>
         </div>
@@ -1765,9 +2171,9 @@ export default function SerialDisplayManagerPage() {
       {viewMode === 'controller' && (
         <div>
           {/* Doctor Chamber / Session Selection Cards */}
-          <div style={{ marginBottom: 20 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, flexWrap: 'wrap', gap: 10 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <div className="sdm-chambers-sec" style={{ marginBottom: 20 }}>
+            <div className="sdm-chambers-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, flexWrap: 'wrap', gap: 10 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <span style={{ fontSize: 12, fontWeight: 800, color: 'var(--admin-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                   {isDoctorOnly ? 'আপনার চেম্বার ও সেশন সমূহ' : `ডাক্তার চেম্বার নির্বাচন করুন (${toBn(displayedDoctorsList.length)} জন)`}
                 </span>
@@ -1776,7 +2182,7 @@ export default function SerialDisplayManagerPage() {
                 </span>
 
                 {isDoctorOnly && (
-                  <div style={{
+                  <div className="sdm-chamber-mode-pills" style={{
                     display: 'inline-flex',
                     background: 'var(--admin-bg)',
                     borderRadius: 8,
@@ -1824,7 +2230,7 @@ export default function SerialDisplayManagerPage() {
                 )}
               </div>
               {currentChamberQueue && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div className="sdm-room-tv-bar" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <span
                     style={{
                       fontSize: 11,
@@ -1856,13 +2262,15 @@ export default function SerialDisplayManagerPage() {
                     href={singleTvUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    style={{ fontSize: 12, fontWeight: 700, color: '#00B875', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 4 }}
+                    className="sdm-room-tv-link"
+                    style={{ fontSize: 12, fontWeight: 700, color: '#00B875', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}
                   >
                     <ExternalLink size={13} /> রুমের টিভি স্ক্রিন
                   </a>
                   <button
                     onClick={() => openQrModal(`${currentChamberQueue.doctor?.name || currentChamberQueue.doctor?.name_bn} - রুম ডিসপ্লে`, singleTvUrl)}
-                    style={{ background: 'none', border: 'none', color: 'var(--admin-text-muted)', cursor: 'pointer', padding: 0 }}
+                    className="sdm-room-qr-btn"
+                    style={{ background: 'none', border: 'none', color: 'var(--admin-text-muted)', cursor: 'pointer', padding: 0, display: 'inline-flex', alignItems: 'center' }}
                     title="রুম QR কোড"
                   >
                     <QrCode size={14} />
@@ -1871,7 +2279,7 @@ export default function SerialDisplayManagerPage() {
               )}
             </div>
 
-            <div style={{
+            <div className="sdm-chamber-strip" style={{
               display: 'flex',
               gap: 12,
               overflowX: 'auto',
@@ -1920,6 +2328,7 @@ export default function SerialDisplayManagerPage() {
                     <div
                       key={dq.chamber?.id}
                       onClick={() => setSelectedChamberId(dq.chamber?.id?.toString())}
+                      className="sdm-chamber-card"
                       style={{
                         minWidth: 280,
                         maxWidth: 320,
@@ -1996,7 +2405,7 @@ export default function SerialDisplayManagerPage() {
 
           {/* Off-Day Notification / Schedule Switcher when selected date is not active for this chamber */}
           {currentChamberQueue && !isCurrentChamberScheduledToday && (
-            <div style={{
+            <div className="sdm-offday-banner" style={{
               background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.08) 0%, rgba(245, 158, 11, 0.03) 100%)',
               border: '1px solid rgba(245, 158, 11, 0.25)',
               borderRadius: 14,
@@ -2008,9 +2417,9 @@ export default function SerialDisplayManagerPage() {
               flexWrap: 'wrap',
               gap: 12
             }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <AlertCircle size={22} color="#F59E0B" />
-                <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: '1 1 220px' }}>
+                <AlertCircle size={22} color="#F59E0B" style={{ flexShrink: 0 }} />
+                <div style={{ minWidth: 0 }}>
                   <div style={{ fontSize: 13, fontWeight: 800, color: 'var(--admin-text)' }}>
                     নির্বাচিত তারিখে ({formatDateBn(selectedDate)} - {selectedDayBn}) এই চেম্বারের নির্ধারিত সেশন নেই
                   </div>
@@ -2023,7 +2432,7 @@ export default function SerialDisplayManagerPage() {
               {currentChamberQueue.chamber?.day && (
                 <button
                   onClick={() => setSelectedDate(getNextDateForDay(currentChamberQueue.chamber?.day))}
-                  className="admin-btn admin-btn-sm"
+                  className="admin-btn admin-btn-sm sdm-offday-btn"
                   style={{
                     background: '#F59E0B',
                     color: '#fff',
@@ -2034,6 +2443,7 @@ export default function SerialDisplayManagerPage() {
                     fontSize: 12,
                     display: 'flex',
                     alignItems: 'center',
+                    justifyContent: 'center',
                     gap: 6
                   }}
                 >
@@ -2045,21 +2455,21 @@ export default function SerialDisplayManagerPage() {
 
           {/* Main Queue Controller Canvas */}
           {currentChamberQueue && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 20 }}>
+            <div className="sdm-controller-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 20 }}>
               
               {/* Left Column: Currently Serving Hero & Quick Controls */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+              <div className="sdm-col-stack" style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
                 {/* Doctor Chamber Profile Card */}
-                <div className="admin-card" style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                    <div style={{
-                      width: 46, height: 46, borderRadius: 12,
+                <div className="admin-card sdm-doc-profile-card" style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: 1 }}>
+                    <div className="sdm-doc-avatar" style={{
+                      width: 46, height: 46, borderRadius: 12, flexShrink: 0,
                       background: 'rgba(0, 184, 117, 0.1)', color: '#00B875',
                       display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 18
                     }}>
                       <Stethoscope size={24} />
                     </div>
-                    <div>
+                    <div style={{ minWidth: 0 }}>
                       <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--admin-text)' }}>
                         {currentChamberQueue.doctor?.name || currentChamberQueue.doctor?.name_bn}
                       </div>
@@ -2074,11 +2484,11 @@ export default function SerialDisplayManagerPage() {
                     </div>
                   </div>
 
-                  <div style={{ textAlign: 'right' }}>
+                  <div className="sdm-doc-fee-box" style={{ textAlign: 'right', flexShrink: 0 }}>
                     <div style={{ fontSize: 11, color: 'var(--admin-text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
                       পরামর্শ ফি
                     </div>
-                    <div style={{ fontSize: 15, fontWeight: 900, color: '#00B875' }}>
+                    <div style={{ fontSize: 15, fontWeight: 900, color: '#00B875', whiteSpace: 'nowrap' }}>
                       ৳ {toBn(currentChamberQueue.chamber?.fee || 500)}
                     </div>
                   </div>
@@ -2182,7 +2592,7 @@ export default function SerialDisplayManagerPage() {
                     </div>
 
                     {/* Row 2: Bottom Status (Return Time Pill) and Resume Button */}
-                    <div style={{
+                    <div className="sdm-break-banner-row2" style={{
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
@@ -2191,9 +2601,10 @@ export default function SerialDisplayManagerPage() {
                       borderTop: '1px solid rgba(245, 158, 11, 0.22)'
                     }}>
                       {/* Estimated return time pill */}
-                      <div style={{
+                      <div className="sdm-break-time-pill" style={{
                         display: 'inline-flex',
                         alignItems: 'center',
+                        justifyContent: 'center',
                         gap: 6,
                         fontSize: 12,
                         color: '#92400E',
@@ -2215,7 +2626,7 @@ export default function SerialDisplayManagerPage() {
                         type="button"
                         onClick={() => handleEndBreak(currentChamberQueue?.chamber?.id)}
                         disabled={isEndingBreak}
-                        className="admin-btn admin-btn-sm"
+                        className="admin-btn admin-btn-sm sdm-break-resume-btn"
                         style={{
                           height: 35,
                           padding: '0 16px',
@@ -2227,6 +2638,7 @@ export default function SerialDisplayManagerPage() {
                           fontSize: 12.5,
                           display: 'inline-flex',
                           alignItems: 'center',
+                          justifyContent: 'center',
                           gap: 6,
                           cursor: isEndingBreak ? 'not-allowed' : 'pointer',
                           opacity: isEndingBreak ? 0.75 : 1,
@@ -2249,7 +2661,7 @@ export default function SerialDisplayManagerPage() {
                 )}
 
                 {/* Currently Serving Hero Box */}
-                <div style={{
+                <div className="sdm-hero-box" style={{
                   background: 'linear-gradient(145deg, #0F172A 0%, #132E27 100%)',
                   borderRadius: 20,
                   padding: '24px',
@@ -2298,14 +2710,14 @@ export default function SerialDisplayManagerPage() {
                   </div>
 
                   {currentlyServing ? (
-                    <div style={{ padding: '16px 12px', background: 'rgba(255, 255, 255, 0.04)', borderRadius: 16, border: '1px solid rgba(255, 255, 255, 0.08)', margin: '8px 0 16px', textAlign: 'center' }}>
+                    <div className="sdm-serving-inner" style={{ padding: '16px 12px', background: 'rgba(255, 255, 255, 0.04)', borderRadius: 16, border: '1px solid rgba(255, 255, 255, 0.08)', margin: '8px 0 16px', textAlign: 'center' }}>
                       <div style={{ fontSize: 12, color: '#94A3B8', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '1px' }}>
                         চলতি টোকেন / সিরিয়াল
                       </div>
-                      <div style={{ fontSize: '4.5rem', fontWeight: 900, color: '#34D399', lineHeight: 1.1, margin: '6px 0', textShadow: '0 4px 20px rgba(52,211,153,0.35)' }}>
+                      <div className="sdm-hero-serial" style={{ fontSize: '4.5rem', fontWeight: 900, color: '#34D399', lineHeight: 1.1, margin: '6px 0', textShadow: '0 4px 20px rgba(52,211,153,0.35)' }}>
                         {formatSerial3(currentlyServing.serial_number)}
                       </div>
-                      <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#FFFFFF' }}>
+                      <div className="sdm-hero-patient" style={{ fontSize: '1.35rem', fontWeight: 800, color: '#FFFFFF' }}>
                         {currentlyServing.patient_name || 'রোগীর নাম'}
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, marginTop: 8, flexWrap: 'wrap' }}>
@@ -2378,12 +2790,12 @@ export default function SerialDisplayManagerPage() {
                           )
                         )}
 
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                        <div className="sdm-serving-actions" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                           <button
                             type="button"
                             onClick={() => handleComplete(currentlyServing.id)}
                             disabled={actionLoading}
-                            className="admin-btn"
+                            className="admin-btn sdm-serving-btn"
                             style={{
                               background: '#10B981', color: '#fff', border: 'none',
                               height: 44, borderRadius: 10, fontWeight: 800, fontSize: 13,
@@ -2400,7 +2812,7 @@ export default function SerialDisplayManagerPage() {
                                 type="button"
                                 onClick={() => handleNoShow(currentlyServing.id)}
                                 disabled={actionLoading || hasPrescription}
-                                className="admin-btn"
+                                className="admin-btn sdm-serving-btn"
                                 style={{
                                   background: hasPrescription ? 'rgba(255, 255, 255, 0.08)' : '#EF4444',
                                   color: hasPrescription ? '#94A3B8' : '#fff',
@@ -2420,7 +2832,7 @@ export default function SerialDisplayManagerPage() {
                                 }}
                                 title={hasPrescription ? 'প্রেসক্রিপশন তৈরি হওয়ায় অনুপস্থিত মার্ক করা সম্ভব নয়' : 'অনুপস্থিত (No-Show)'}
                               >
-                                <UserX size={16} /> অনুপস্থিত (No-Show)
+                                <UserX size={16} /> অনুপস্থিত
                               </button>
                             )
                           })()}
@@ -2447,14 +2859,15 @@ export default function SerialDisplayManagerPage() {
                   )}
 
                   {/* Primary Next Patient Call Trigger & Quick Break Button */}
-                  <div style={{ display: 'flex', gap: 10, marginTop: 16, paddingTop: 16, borderTop: '1px solid rgba(255,255,255,0.1)' }}>
+                  <div className="sdm-primary-call-row" style={{ display: 'flex', gap: 10, marginTop: 16, paddingTop: 16, borderTop: '1px solid rgba(255,255,255,0.1)' }}>
                     <button
                       type="button"
                       onClick={() => handleCallNext()}
                       disabled={actionLoading || waitingPatients.length === 0 || currentChamberQueue.chamber?.is_on_break}
-                      className="admin-btn"
+                      className="admin-btn sdm-call-next-btn"
                       style={{
                         flex: 1,
+                        minWidth: 0,
                         height: 48,
                         background: 'linear-gradient(135deg, #00B875 0%, #059669 100%)',
                         color: '#FFFFFF',
@@ -2471,17 +2884,18 @@ export default function SerialDisplayManagerPage() {
                         opacity: waitingPatients.length === 0 || currentChamberQueue.chamber?.is_on_break ? 0.6 : 1
                       }}
                     >
-                      <Play size={17} fill="#FFFFFF" /> পরবর্তী সিরিয়াল ডাকুন {nextInLine ? `(${formatSerial3(nextInLine.serial_number)})` : ''}
+                      <Play size={17} fill="#FFFFFF" style={{ flexShrink: 0 }} /> পরবর্তী সিরিয়াল ডাকুন {nextInLine ? `(${formatSerial3(nextInLine.serial_number)})` : ''}
                     </button>
 
                     <button
                       type="button"
                       onClick={() => handleOpenBreakModal()}
-                      className="admin-btn"
+                      className="admin-btn sdm-break-trigger-btn"
                       style={{
                         height: 48,
                         padding: '0 16px',
                         borderRadius: 12,
+                        flexShrink: 0,
                         background: (currentChamberQueue.chamber?.is_on_break && !isDismissingBreakBanner) ? '#F59E0B' : 'rgba(255,255,255,0.08)',
                         color: (currentChamberQueue.chamber?.is_on_break && !isDismissingBreakBanner) ? '#000000' : '#FFFFFF',
                         border: (currentChamberQueue.chamber?.is_on_break && !isDismissingBreakBanner) ? '1px solid #F59E0B' : '1px solid rgba(255,255,255,0.15)',
@@ -2489,6 +2903,7 @@ export default function SerialDisplayManagerPage() {
                         fontSize: 13,
                         display: 'flex',
                         alignItems: 'center',
+                        justifyContent: 'center',
                         gap: 6,
                         cursor: 'pointer',
                         transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)'
@@ -2503,13 +2918,13 @@ export default function SerialDisplayManagerPage() {
 
                 {/* Next in Line Preview Box */}
                 {nextInLine && (
-                  <div className="admin-card" style={{ padding: '16px 20px', borderLeft: '4px solid #3B82F6' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div>
+                  <div className="admin-card sdm-next-inline-card" style={{ padding: '16px 20px', borderLeft: '4px solid #3B82F6' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                      <div style={{ minWidth: 0, flex: 1 }}>
                         <div style={{ fontSize: 11, fontWeight: 800, color: '#3B82F6', textTransform: 'uppercase' }}>
                           পরবর্তী অপেক্ষমাণ রোগী (NEXT IN LINE)
                         </div>
-                        <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--admin-text)', marginTop: 4 }}>
+                        <div className="sdm-next-inline-name" style={{ fontSize: 16, fontWeight: 800, color: 'var(--admin-text)', marginTop: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                           সিরিয়াল {formatSerial3(nextInLine.serial_number)} — {nextInLine.patient_name}
                         </div>
                       </div>
@@ -2517,7 +2932,7 @@ export default function SerialDisplayManagerPage() {
                         onClick={() => handleCallNext(nextInLine.id)}
                         disabled={actionLoading}
                         className="admin-btn admin-btn-sm admin-btn-primary"
-                        style={{ borderRadius: 8, padding: '6px 14px', fontSize: 12 }}
+                        style={{ borderRadius: 8, padding: '6px 14px', fontSize: 12, flexShrink: 0, whiteSpace: 'nowrap' }}
                       >
                         এখনই ডাকুন
                       </button>
@@ -2527,101 +2942,147 @@ export default function SerialDisplayManagerPage() {
               </div>
 
               {/* Right Column: Waiting Queue List & History */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+              <div className="sdm-col-stack" style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
                 {/* Waiting Patients List Table */}
                 <div className="admin-card" style={{ flex: 1 }}>
-                  <div className="admin-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div className="admin-card-header sdm-card-header-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <h3 className="admin-card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <Users size={18} color="#00B875" /> অপেক্ষমাণ কিউ তালিকা
                     </h3>
-                    <span style={{ fontSize: 12, fontWeight: 800, background: 'rgba(0, 184, 117, 0.1)', color: '#00B875', padding: '4px 10px', borderRadius: 20 }}>
+                    <span style={{ fontSize: 12, fontWeight: 800, background: 'rgba(0, 184, 117, 0.1)', color: '#00B875', padding: '4px 10px', borderRadius: 20, whiteSpace: 'nowrap' }}>
                       {toBn(waitingPatients.length)} জন লাইনে
                     </span>
                   </div>
 
-                  <div className="admin-card-body" style={{ padding: 0, maxHeight: 360, overflowY: 'auto' }}>
+                  <div className="admin-card-body sdm-wait-body" style={{ padding: 0, maxHeight: 360, overflowY: 'auto' }}>
                     {waitingPatients.length === 0 ? (
                       <div style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--admin-text-muted)' }}>
                         <div style={{ fontSize: 32, marginBottom: 8 }}>🎉</div>
                         <div style={{ fontWeight: 700 }}>বর্তমানে কোনো অপেক্ষমাণ রোগী নেই</div>
                       </div>
                     ) : (
-                      <table className="admin-table">
-                        <thead>
-                          <tr>
-                            <th style={{ width: 80 }}>সিরিয়াল</th>
-                            <th>রোগীর নাম</th>
-                            <th>সময় / বয়স</th>
-                            <th style={{ textAlign: 'right' }}>একশন</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {waitingPatients.map((p, idx) => (
-                            <tr key={p.id}>
-                              <td>
-                                <span style={{
-                                  display: 'inline-block', padding: '4px 10px', borderRadius: 8,
-                                  background: idx === 0 ? 'rgba(0, 184, 117, 0.15)' : 'var(--admin-bg)',
-                                  color: idx === 0 ? '#00B875' : 'var(--admin-text)',
-                                  fontWeight: 800, fontSize: 13,
-                                  fontFamily: 'monospace'
-                                }}>
-                                  {formatSerial3(p.serial_number)}
-                                </span>
-                              </td>
-                              <td>
-                                <div style={{ fontWeight: 700, color: 'var(--admin-text)' }}>{p.patient_name}</div>
-                                {p.estimated_wait_minutes > 0 && (
-                                  <div style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>
-                                    আনুমানিক ডাক: ~{toBn(Math.max(5, p.estimated_wait_minutes - 5))}–{toBn(p.estimated_wait_minutes)} মি. পর
-                                  </div>
-                                )}
-                              </td>
-                              <td>
-                                <div style={{ fontSize: 12, color: 'var(--admin-text)', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                                  <span>{p.appointment_time ? formatTime12h(p.appointment_time) : '—'}</span>
-                                  {p.patient_age && (
-                                    <span style={{ fontSize: 11, color: 'var(--admin-text-muted)' }}>
-                                      • {toBn(p.patient_age)} বছর
-                                    </span>
+                      <>
+                        <table className="admin-table sdm-wait-desktop-table">
+                          <thead>
+                            <tr>
+                              <th style={{ width: 80 }}>সিরিয়াল</th>
+                              <th>রোগীর নাম</th>
+                              <th>সময় / বয়স</th>
+                              <th style={{ textAlign: 'right' }}>একশন</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {waitingPatients.map((p, idx) => (
+                              <tr key={p.id}>
+                                <td>
+                                  <span style={{
+                                    display: 'inline-block', padding: '4px 10px', borderRadius: 8,
+                                    background: idx === 0 ? 'rgba(0, 184, 117, 0.15)' : 'var(--admin-bg)',
+                                    color: idx === 0 ? '#00B875' : 'var(--admin-text)',
+                                    fontWeight: 800, fontSize: 13,
+                                    fontFamily: 'monospace'
+                                  }}>
+                                    {formatSerial3(p.serial_number)}
+                                  </span>
+                                </td>
+                                <td>
+                                  <div style={{ fontWeight: 700, color: 'var(--admin-text)' }}>{p.patient_name}</div>
+                                  {p.estimated_wait_minutes > 0 && (
+                                    <div style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>
+                                      আনুমানিক ডাক: ~{toBn(Math.max(5, p.estimated_wait_minutes - 5))}–{toBn(p.estimated_wait_minutes)} মি. পর
+                                    </div>
                                   )}
+                                </td>
+                                <td>
+                                  <div style={{ fontSize: 12, color: 'var(--admin-text)', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                                    <span>{p.appointment_time ? formatTime12h(p.appointment_time) : '—'}</span>
+                                    {p.patient_age && (
+                                      <span style={{ fontSize: 11, color: 'var(--admin-text-muted)' }}>
+                                        • {toBn(p.patient_age)} বছর
+                                      </span>
+                                    )}
+                                  </div>
+                                  {(() => {
+                                    const waitBadge = isSelectedDateToday ? getPatientActualWaitBadge(p, currentChamberQueue.chamber?.start_time) : null
+                                    if (!waitBadge) return null
+                                    return (
+                                      <div style={{
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: 4,
+                                        marginTop: 4,
+                                        padding: '2px 8px',
+                                        borderRadius: 6,
+                                        fontSize: 10.5,
+                                        fontWeight: 700,
+                                        color: waitBadge.color,
+                                        background: waitBadge.bg,
+                                        border: `1px solid ${waitBadge.border}`
+                                      }}>
+                                        {waitBadge.severity === 'high' ? '🔴' : waitBadge.severity === 'medium' ? '⚠️' : waitBadge.severity === 'low' ? '⌛' : '🟢'} {waitBadge.text}
+                                      </div>
+                                    )
+                                  })()}
+                                </td>
+                                <td style={{ textAlign: 'right' }}>
+                                  <button
+                                    onClick={() => handleCallNext(p.id)}
+                                    disabled={actionLoading}
+                                    className="admin-btn admin-btn-sm admin-btn-outline"
+                                    style={{ borderRadius: 8, padding: '4px 10px', fontSize: 11 }}
+                                  >
+                                    ডাকুন
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+
+                        {/* Mobile Native Waiting Queue Cards */}
+                        <div className="sdm-wait-mobile-list">
+                          {waitingPatients.map((p, idx) => {
+                            const waitBadge = isSelectedDateToday ? getPatientActualWaitBadge(p, currentChamberQueue.chamber?.start_time) : null
+                            return (
+                              <div key={p.id} className={`sdm-wait-mob-card ${idx === 0 ? 'is-next' : ''}`}>
+                                <div className={`sdm-wait-mob-serial ${idx === 0 ? 'is-next' : ''}`}>
+                                  {formatSerial3(p.serial_number)}
                                 </div>
-                                {(() => {
-                                  const waitBadge = isSelectedDateToday ? getPatientActualWaitBadge(p, currentChamberQueue.chamber?.start_time) : null
-                                  if (!waitBadge) return null
-                                  return (
-                                    <div style={{
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      gap: 4,
-                                      marginTop: 4,
-                                      padding: '2px 8px',
-                                      borderRadius: 6,
-                                      fontSize: 10.5,
-                                      fontWeight: 700,
-                                      color: waitBadge.color,
-                                      background: waitBadge.bg,
-                                      border: `1px solid ${waitBadge.border}`
-                                    }}>
+                                <div className="sdm-wait-mob-info">
+                                  <div className="sdm-wait-mob-name">{p.patient_name}</div>
+                                  <div className="sdm-wait-mob-meta">
+                                    <span>{p.appointment_time ? formatTime12h(p.appointment_time) : '—'}</span>
+                                    {p.patient_age && <span>• {toBn(p.patient_age)} বছর</span>}
+                                    {p.estimated_wait_minutes > 0 && (
+                                      <span>• ~{toBn(Math.max(5, p.estimated_wait_minutes - 5))}–{toBn(p.estimated_wait_minutes)} মি.</span>
+                                    )}
+                                  </div>
+                                  {waitBadge && (
+                                    <div
+                                      className="sdm-wait-mob-badge"
+                                      style={{
+                                        color: waitBadge.color,
+                                        background: waitBadge.bg,
+                                        borderColor: waitBadge.border
+                                      }}
+                                    >
                                       {waitBadge.severity === 'high' ? '🔴' : waitBadge.severity === 'medium' ? '⚠️' : waitBadge.severity === 'low' ? '⌛' : '🟢'} {waitBadge.text}
                                     </div>
-                                  )
-                                })()}
-                              </td>
-                              <td style={{ textAlign: 'right' }}>
+                                  )}
+                                </div>
                                 <button
+                                  type="button"
                                   onClick={() => handleCallNext(p.id)}
                                   disabled={actionLoading}
-                                  className="admin-btn admin-btn-sm admin-btn-outline"
-                                  style={{ borderRadius: 8, padding: '4px 10px', fontSize: 11 }}
+                                  className={`admin-btn admin-btn-sm sdm-wait-mob-call ${idx === 0 ? 'admin-btn-primary' : 'admin-btn-outline'}`}
                                 >
                                   ডাকুন
                                 </button>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      </>
                     )}
                   </div>
                 </div>
@@ -2629,21 +3090,21 @@ export default function SerialDisplayManagerPage() {
                 {/* Completed Patients Summary Box */}
                 {completedPatients.length > 0 && (
                   <div className="admin-card">
-                    <div className="admin-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div className="admin-card-header sdm-card-header-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <h3 className="admin-card-title" style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#10B981' }}>
                         <CheckCircle2 size={16} /> সম্পন্ন পরামর্শ ({toBn(completedPatients.length)})
                       </h3>
                     </div>
-                    <div className="admin-card-body" style={{ padding: 0, maxHeight: 180, overflowY: 'auto' }}>
+                    <div className="admin-card-body" style={{ padding: 0, maxHeight: 210, overflowY: 'auto' }}>
                       <div style={{ display: 'flex', flexDirection: 'column' }}>
                         {completedPatients.map((p) => (
-                          <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 16px', borderBottom: '1px solid var(--admin-border)' }}>
-                            <div>
-                              <span style={{ fontWeight: 800, color: '#10B981', marginRight: 8, fontFamily: 'monospace' }}>{formatSerial3(p.serial_number)}</span>
-                              <span style={{ fontSize: 13, color: 'var(--admin-text)' }}>{p.patient_name}</span>
+                          <div key={p.id} className="sdm-history-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '8px 16px', borderBottom: '1px solid var(--admin-border)' }}>
+                            <div style={{ minWidth: 0, display: 'flex', alignItems: 'center', gap: 8, flex: 1 }}>
+                              <span style={{ fontWeight: 800, color: '#10B981', fontFamily: 'monospace', flexShrink: 0 }}>{formatSerial3(p.serial_number)}</span>
+                              <span style={{ fontSize: 13, color: 'var(--admin-text)', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.patient_name}</span>
                             </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                              <span style={{ fontSize: 11, color: 'var(--admin-text-muted)' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                              <span style={{ fontSize: 11, color: 'var(--admin-text-muted)', whiteSpace: 'nowrap' }}>
                                 {p.serving_completed_at ? new Date(p.serving_completed_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'সম্পন্ন'}
                               </span>
                               {!isManager && (isDoctor || isAdmin) && (
@@ -2653,9 +3114,9 @@ export default function SerialDisplayManagerPage() {
                                     onClick={() => navigate(`/admin/prescriptions/view/${p.prescription_id || p.id}?return_to=/admin/serial-display`)}
                                     className="admin-btn admin-btn-sm"
                                     style={{
-                                      borderRadius: 6, padding: '2px 8px', fontSize: 11, fontWeight: 700,
+                                      borderRadius: 6, padding: '3px 8px', fontSize: 11, fontWeight: 700,
                                       background: 'rgba(16,185,129,0.12)', color: '#10B981', border: '1px solid rgba(16,185,129,0.3)',
-                                      display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer'
+                                      display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer', whiteSpace: 'nowrap'
                                     }}
                                     title="প্রেসক্রিপশন দেখুন"
                                   >
@@ -2667,9 +3128,9 @@ export default function SerialDisplayManagerPage() {
                                     onClick={() => navigate(`/admin/prescriptions/create?appointment_id=${p.id}&return_to=/admin/serial-display`)}
                                     className="admin-btn admin-btn-sm"
                                     style={{
-                                      borderRadius: 6, padding: '2px 8px', fontSize: 11, fontWeight: 700,
+                                      borderRadius: 6, padding: '3px 8px', fontSize: 11, fontWeight: 700,
                                       background: 'rgba(59,130,246,0.1)', color: '#3B82F6', border: '1px solid rgba(59,130,246,0.25)',
-                                      display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer'
+                                      display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer', whiteSpace: 'nowrap'
                                     }}
                                     title="প্রেসক্রিপশন লিখুন"
                                   >
@@ -2688,7 +3149,7 @@ export default function SerialDisplayManagerPage() {
                 {/* No-Show / Missed Patients Box */}
                 {noShowPatients.length > 0 && (
                   <div className="admin-card">
-                    <div className="admin-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div className="admin-card-header sdm-card-header-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <h3 className="admin-card-title" style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#EF4444' }}>
                         <UserX size={16} /> অনুপস্থিত রোগী ({toBn(noShowPatients.length)})
                       </h3>
@@ -2696,16 +3157,16 @@ export default function SerialDisplayManagerPage() {
                     <div className="admin-card-body" style={{ padding: 0 }}>
                       <div style={{ display: 'flex', flexDirection: 'column' }}>
                         {noShowPatients.map((p) => (
-                          <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 16px', borderBottom: '1px solid var(--admin-border)' }}>
-                            <div>
-                              <span style={{ fontWeight: 800, color: 'var(--admin-text)', marginRight: 8, fontFamily: 'monospace' }}>{formatSerial3(p.serial_number)}</span>
-                              <span style={{ fontSize: 13, color: 'var(--admin-text)' }}>{p.patient_name}</span>
+                          <div key={p.id} className="sdm-history-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '10px 16px', borderBottom: '1px solid var(--admin-border)' }}>
+                            <div style={{ minWidth: 0, display: 'flex', alignItems: 'center', gap: 8, flex: 1 }}>
+                              <span style={{ fontWeight: 800, color: 'var(--admin-text)', fontFamily: 'monospace', flexShrink: 0 }}>{formatSerial3(p.serial_number)}</span>
+                              <span style={{ fontSize: 13, color: 'var(--admin-text)', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.patient_name}</span>
                             </div>
                             <button
                               onClick={() => handleRecall(p.id)}
                               disabled={actionLoading}
                               className="admin-btn admin-btn-sm admin-btn-outline"
-                              style={{ borderRadius: 8, fontSize: 11, display: 'flex', alignItems: 'center', gap: 4 }}
+                              style={{ borderRadius: 8, fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 4, flexShrink: 0, whiteSpace: 'nowrap' }}
                             >
                               <RotateCcw size={12} /> কিউ-তে আনুন
                             </button>
@@ -2724,9 +3185,9 @@ export default function SerialDisplayManagerPage() {
       {/* ── View Mode 2: Chamber Overview Live Grid ── */}
       {viewMode === 'overview' && (
         <div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 10 }}>
+          <div className="sdm-overview-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 10 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <h3 style={{ fontSize: '1.2rem', fontWeight: 800, margin: 0, color: 'var(--admin-text)' }}>
+              <h3 className="sdm-overview-title" style={{ fontSize: '1.2rem', fontWeight: 800, margin: 0, color: 'var(--admin-text)' }}>
                 {isDoctorOnly ? 'আপনার চেম্বার সেশন ওভারভিউ' : 'হাসপাতাল ওভারভিউ ও টিভি ডিসপ্লে প্রিভিউ'}
               </h3>
               {isDoctorOnly && (
@@ -2779,8 +3240,8 @@ export default function SerialDisplayManagerPage() {
               href={isDoctorOnly && singleTvUrl ? singleTvUrl : hospitalTvUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="admin-btn admin-btn-primary"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, textDecoration: 'none', borderRadius: 10 }}
+              className="admin-btn admin-btn-primary sdm-overview-tv-btn"
+              style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, textDecoration: 'none', borderRadius: 10 }}
             >
               <Maximize2 size={16} /> ফুলস্ক্রিন টিভি বোর্ড খুলুন
             </a>
@@ -2816,7 +3277,7 @@ export default function SerialDisplayManagerPage() {
               )}
             </div>
           ) : (
-            <div style={{
+            <div className="sdm-overview-grid" style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
               gap: 20
@@ -2964,42 +3425,42 @@ export default function SerialDisplayManagerPage() {
 
       {/* ── Session Break & Notice Modal ── */}
       {showBreakModal && (
-        <div
-          onClick={(e) => {
-            if (e.target === e.currentTarget) handleCloseBreakModalSmooth()
-          }}
-          className={isClosingBreakModal ? 'break-modal-backdrop-out' : 'break-modal-backdrop-in'}
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: 'rgba(0,0,0,0.65)',
-            backdropFilter: 'blur(5px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 9999,
-            padding: '16px'
-          }}
-        >
           <div
-            className={isClosingBreakModal ? 'break-modal-content-out' : 'break-modal-content-in'}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) handleCloseBreakModalSmooth()
+            }}
+            className={`sdm-modal-backdrop ${isClosingBreakModal ? 'break-modal-backdrop-out' : 'break-modal-backdrop-in'}`}
             style={{
-              background: 'var(--admin-card-bg)',
-              width: '100%',
-              maxWidth: 540,
-              maxHeight: '92vh',
-              borderRadius: 20,
-              border: '1px solid var(--admin-border)',
-              boxShadow: '0 25px 60px rgba(0,0,0,0.35)',
-              position: 'relative',
+              position: 'fixed',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              background: 'rgba(0,0,0,0.65)',
+              backdropFilter: 'blur(5px)',
               display: 'flex',
-              flexDirection: 'column',
-              overflow: 'hidden'
+              alignItems: 'center',
+              justifyContent: 'center',
+              zIndex: 9999,
+              padding: '16px'
             }}
           >
+            <div
+              className={`sdm-modal-sheet ${isClosingBreakModal ? 'break-modal-content-out' : 'break-modal-content-in'}`}
+              style={{
+                background: 'var(--admin-card-bg)',
+                width: '100%',
+                maxWidth: 540,
+                maxHeight: '92vh',
+                borderRadius: 20,
+                border: '1px solid var(--admin-border)',
+                boxShadow: '0 25px 60px rgba(0,0,0,0.35)',
+                position: 'relative',
+                display: 'flex',
+                flexDirection: 'column',
+                overflow: 'hidden'
+              }}
+            >
             {/* Modal Sticky Header */}
             <div style={{
               display: 'flex',
@@ -3064,7 +3525,7 @@ export default function SerialDisplayManagerPage() {
             }}>
               {/* If Currently on Break: Top Active Banner */}
               {(breakTargetChamber?.chamber?.is_on_break || currentChamberQueue?.chamber?.is_on_break) && (
-                <div style={{
+                <div className="sdm-modal-active-break" style={{
                   background: 'linear-gradient(135deg, #FEF3C7 0%, #FFFBEB 100%)',
                   border: '1.5px solid #F59E0B',
                   borderRadius: 12,
@@ -3152,7 +3613,7 @@ export default function SerialDisplayManagerPage() {
                 <label style={{ display: 'block', fontSize: 12, fontWeight: 800, color: 'var(--admin-text)', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.3px' }}>
                   ১. বিরতির কারণ নির্বাচন করুন (Break Reason)
                 </label>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
+                <div className="sdm-break-reason-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
                   {[
                     { label: '🕌 নামাজের বিরতি', value: 'নামাজের বিরতি' },
                     { label: '🍽️ লাঞ্চ বিরতি', value: 'লাঞ্চ বিরতি' },
@@ -3237,7 +3698,7 @@ export default function SerialDisplayManagerPage() {
             </div>
 
             {/* Modal Clean Sticky Footer */}
-            <div style={{
+            <div className="sdm-modal-footer" style={{
               display: 'flex',
               gap: 10,
               justifyContent: 'flex-end',
@@ -3295,22 +3756,28 @@ export default function SerialDisplayManagerPage() {
 
       {/* ── QR Code & Share Display Modal ── */}
       {showQrModal && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          background: 'rgba(0,0,0,0.7)',
-          backdropFilter: 'blur(5px)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 9999,
-          padding: '16px',
-          overflowY: 'auto'
-        }}>
-          <div style={{
+        <div
+          className="sdm-modal-backdrop"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowQrModal(false)
+          }}
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: 'rgba(0,0,0,0.7)',
+            backdropFilter: 'blur(5px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 9999,
+            padding: '16px',
+            overflowY: 'auto'
+          }}
+        >
+          <div className="sdm-qr-sheet" style={{
             background: 'var(--admin-card-bg)',
             width: '100%',
             maxWidth: 440,

@@ -5,6 +5,7 @@ import { getHospitalUrl } from '../../utils/identifierHelper'
 import { IconMapPin, IconPhone, IconMail, IconWorld, IconShieldCheck, IconHeart, IconPlus, IconShare, IconCamera, IconEye, IconCalendarEvent, IconCheck, IconNavigation, IconDirections, IconStethoscope, IconStarFilled } from '@tabler/icons-react'
 import { toast } from 'react-hot-toast'
 import OptimizedImage from './OptimizedImage'
+import VerifiedBadge from './VerifiedBadge'
 import { useFavorites } from '../../context/FavoritesContext'
 import { calculateDistance, formatDistance, getGoogleMapsDirectionsUrl, toBengaliNumerals } from '../../utils/geoUtils'
 import { prefetchHospital } from '../../hooks/useHospitalDetail'
@@ -260,6 +261,13 @@ function HospitalCard({ hospital, index = 0, viewMode = 'list', userLocation = n
     return raw
   })()
 
+  const isVerifiedHospital = Boolean(
+    hospital?.is_active ||
+    hospital?.license_number ||
+    hospital?.top_10_hospital === 'yes' ||
+    hospital?.verification_status === 'approved'
+  )
+
   /* ── 1. COMPACT MAP VIEW CARD (Matching Right Column in Map Screenshot) ── */
   if (viewMode === 'map-compact') {
     return (
@@ -298,9 +306,22 @@ function HospitalCard({ hospital, index = 0, viewMode = 'list', userLocation = n
 
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minWidth: 0 }}>
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-              <h4 style={{ fontSize: 13.5, fontWeight: 800, color: '#0F172A', margin: '0 0 2px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {hospital.name}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 6 }}>
+              <h4 style={{
+                fontSize: 13.5,
+                fontWeight: 800,
+                color: '#0F172A',
+                margin: '0 0 2px 0',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+                maxWidth: '100%',
+                minWidth: 0
+              }} title={hospital.name}>
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
+                  {hospital.name}
+                </span>
+                {isVerifiedHospital && <VerifiedBadge size={14} title="যাচাইকৃত প্রতিষ্ঠান" />}
               </h4>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
                 <button
@@ -516,9 +537,15 @@ function HospitalCard({ hospital, index = 0, viewMode = 'list', userLocation = n
                       color: '#0F172A',
                       margin: 0,
                       fontFamily: "'Hind Siliguri', sans-serif",
-                      lineHeight: 1.3
+                      lineHeight: 1.25,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 5,
+                      maxWidth: '100%',
+                      minWidth: 0
                     }}>
-                      {hospital.name}
+                      <span>{hospital.name}</span>
+                      {isVerifiedHospital && <VerifiedBadge size={18} title="যাচাইকৃত প্রতিষ্ঠান" />}
                     </h3>
                     <span style={{
                       background: '#F1F5F9',
@@ -794,12 +821,23 @@ function HospitalCard({ hospital, index = 0, viewMode = 'list', userLocation = n
           />
         </div>
 
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 5, minWidth: 0 }}>
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 5, minWidth: 0, paddingRight: 34 }}>
           <h4 style={{
-            fontWeight: 800, color: '#0F172A', fontSize: 15, lineHeight: 1.3,
-            margin: 0, paddingRight: 32, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'
+            fontWeight: 800,
+            color: '#0F172A',
+            fontSize: 15,
+            lineHeight: 1.25,
+            margin: 0,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 5,
+            maxWidth: '100%',
+            minWidth: 0
           }} title={hospital.name}>
-            {hospital.name}
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
+              {hospital.name}
+            </span>
+            {isVerifiedHospital && <VerifiedBadge size={16} title="যাচাইকৃত প্রতিষ্ঠান" />}
           </h4>
 
           {/* Location + Inline Distance Pill (Keeps vertical height uniform across all cards) */}
