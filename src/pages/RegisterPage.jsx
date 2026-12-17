@@ -18,6 +18,7 @@ import { validateStrongPassword } from '../utils/passwordValidator'
 import LegalDocumentModal from '../components/common/LegalDocumentModal'
 import CustomCheckbox from '../components/common/CustomCheckbox'
 import TurnstileWidget, { isTurnstileEnabled } from '../components/common/TurnstileWidget'
+import AuthMobileIllustration from '../components/common/AuthMobileIllustration'
 import { useRuntimeConfig } from '../utils/runtimeConfig'
 import { useSiteSettings } from '../utils/contentService'
 import { getMediaUrl } from '../utils/mediaUtils'
@@ -1095,6 +1096,22 @@ const RegisterPage = () => {
     <div className="auth-premium-wrapper">
       <div className="auth-mesh-bg" />
 
+      {/* MOBILE CLEAN HERO ILLUSTRATION (Zero Clutter, Hidden on Desktop >991px) */}
+      <div className="auth-mobile-hero">
+        {step !== 3 && (
+          <div className="auth-mobile-hero-illus">
+            <AuthMobileIllustration variant={step === 2 ? 'forgot' : 'register'} height={108} />
+          </div>
+        )}
+        <h1 className="auth-mobile-hero-title">
+          {step === 1
+            ? 'রেজিস্টার'
+            : step === 2
+            ? 'ওটিপি যাচাই'
+            : 'নিবন্ধন সফল'}
+        </h1>
+      </div>
+
       {/* SPLIT CONTAINER CENTERED IN PAGE */}
       <div className="auth-split-container fade-in-up">
         
@@ -1140,10 +1157,54 @@ const RegisterPage = () => {
             {step !== 3 && (
               <>
                 <Form.Group style={{ marginBottom: 6 }}>
-                  <Form.Label className="auth-label-premium">
+                  <Form.Label className="auth-label-premium auth-mobile-hide">
                     অ্যাকাউন্টের ধরন (Account Type) <span style={{ color: '#EF4444', marginLeft: 2, fontWeight: 700 }}>*</span>
                   </Form.Label>
-                  <div className="input-group-premium" style={{ position: 'relative' }}>
+
+                  {/* Mobile 1-Tap Clean Segmented Role Switcher */}
+                  <div className="auth-mobile-role-grid" role="radiogroup" aria-label="অ্যাকাউন্টের ধরন">
+                    {[
+                      { key: 'patient', label: 'রোগী', icon: <User size={15} /> },
+                      { key: 'doctor', label: 'ডাক্তার', icon: <ShieldCheck size={15} /> },
+                      { key: 'hospital', label: 'হাসপাতাল', icon: <Hotel size={15} /> },
+                    ].map((opt) => {
+                      const isActive = role === opt.key
+                      return (
+                        <button
+                          key={opt.key}
+                          type="button"
+                          role="radio"
+                          aria-checked={isActive}
+                          className={`auth-mobile-role-card ${isActive ? 'active' : ''}`}
+                          onClick={() => {
+                            setRole(opt.key)
+                            setFieldErrors(prev => ({ ...prev, role: '' }))
+                            navigate(`/register/${opt.key}`, { replace: true })
+                          }}
+                        >
+                          <span className="auth-mobile-role-icon">{opt.icon}</span>
+                          <span className="auth-mobile-role-label">{opt.label}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+
+                  {/* Mobile Clean Centered 1-Line Role Status */}
+                  <div className={`auth-mobile-role-status ${role ? `is-${role}` : ''}`}>
+                    <span className="auth-mobile-role-dot" aria-hidden="true" />
+                    <span>
+                      {role === 'patient'
+                        ? 'রোগী হিসেবে রেজিস্টার করছেন'
+                        : role === 'doctor'
+                        ? 'ডাক্তার হিসেবে রেজিস্টার করছেন'
+                        : role === 'hospital'
+                        ? 'হাসপাতাল হিসেবে রেজিস্টার করছেন'
+                        : 'অ্যাকাউন্টের ধরন বেছে নিন'}
+                    </span>
+                  </div>
+
+                  {/* Desktop Dropdown */}
+                  <div className="input-group-premium auth-desktop-role-select" style={{ position: 'relative' }}>
                     <span className="input-icon-premium" style={{ color: role ? cfg.color : '#94A3B8' }}>
                       {role ? cfg.icon : <User size={15} />}
                     </span>
@@ -1190,11 +1251,11 @@ const RegisterPage = () => {
                   </p>
                 )}
 
-                {/* Dynamic Role Selected Message */}
+                {/* Dynamic Role Selected Message (Desktop only — Mobile segmented pill shows active role) */}
                 {role && (
                   <p
                     key={role}
-                    className="fade-in-up"
+                    className="fade-in-up auth-mobile-hide"
                     style={{
                       display: 'flex',
                       alignItems: 'center',
@@ -1217,10 +1278,10 @@ const RegisterPage = () => {
             {/* ===== STEP 1: MOBILE VERIFICATION ===== */}
             {step === 1 && (
               <div className="slide-in-right" key="step1">
-                <h3 style={{ fontWeight: 800, color: '#0F172A', fontSize: 22, marginBottom: 4, letterSpacing: '-0.5px' }}>
+                <h3 className="auth-mobile-hide" style={{ fontWeight: 800, color: '#0F172A', fontSize: 22, marginBottom: 4, letterSpacing: '-0.5px' }}>
                   মোবাইল নম্বর যাচাই
                 </h3>
-                <p style={{ color: '#64748B', fontWeight: 500, fontSize: 13.5, marginBottom: 20 }}>
+                <p className="auth-mobile-hide" style={{ color: '#64748B', fontWeight: 500, fontSize: 13.5, marginBottom: 20 }}>
                   আপনার সক্রিয় মোবাইল নম্বর দিন
                 </p>
 
@@ -1264,31 +1325,31 @@ const RegisterPage = () => {
                 )}
 
                 <Form.Group style={{ marginBottom: 18 }}>
-                  <Form.Label className="auth-label-premium" style={{ color: !role ? '#94A3B8' : undefined }}>
+                  <Form.Label className="auth-label-premium auth-mobile-hide" style={{ color: !role ? '#94A3B8' : undefined }}>
                     মোবাইল নম্বর <span style={{ color: !role ? '#94A3B8' : '#EF4444', marginLeft: 2, fontWeight: 700 }}>*</span> {!role && <LockKeyhole size={12} style={{ marginLeft: 4, opacity: 0.6 }} />}
                   </Form.Label>
                   <div
                     className="input-group-premium"
                     onClick={handleLockedFieldClick}
                     style={{
-                      cursor: !role ? 'not-allowed' : undefined,
-                      opacity: !role ? 0.55 : 1,
-                      transition: 'opacity 0.3s',
+                      cursor: !role ? 'pointer' : undefined,
+                      opacity: !role ? 0.92 : 1,
+                      transition: 'opacity 0.25s',
                       position: 'relative',
                     }}
                   >
                     {!role && (
                       <div style={{
                         position: 'absolute', inset: 0, zIndex: 10,
-                        borderRadius: 10, cursor: 'not-allowed',
-                        background: 'rgba(248,250,252,0.6)',
+                        borderRadius: 12, cursor: 'pointer',
+                        background: 'transparent',
                       }} />
                     )}
                     <span className="input-icon-premium"><Phone size={17} /></span>
                     <Form.Control
-                      name="mobile" type="tel" placeholder="01XXXXXXXXX"
+                      name="mobile" type="tel" placeholder="মোবাইল নম্বর"
                       value={form.mobile} onChange={handleChange} required
-                      className="auth-input-premium" disabled={otpSent || !role}
+                      className={`auth-input-premium ${!otpSent ? 'auth-reg-mobile-input' : ''}`} disabled={otpSent || !role}
                       style={{ paddingRight: 118, cursor: (!otpSent && !role) ? 'not-allowed' : undefined }}
                       maxLength={11}
                       onKeyDown={(e) => {
@@ -1303,6 +1364,7 @@ const RegisterPage = () => {
                     {!otpSent ? (
                       <button
                         type="button"
+                        className="auth-mobile-hide"
                         onClick={() => role ? handleSendOTP() : handleLockedFieldClick()}
                         disabled={loading || !role || (form.mobile || '').replace(/[^\d]/g, '').length < 11 || otpTimer > 0 || throttleTimer > 0 || (isTurnstileEnabled() && !turnstileToken)}
                         style={{
@@ -1377,10 +1439,38 @@ const RegisterPage = () => {
 
                   {/* Step 1 Anti-Bot Security Verification Widget */}
                   {!otpSent && (
-                    <TurnstileWidget
-                      onVerify={setTurnstileToken}
-                      resetKey={turnstileResetKey}
-                    />
+                    <div className="auth-turnstile-wrap" style={{ marginTop: 10 }}>
+                      <TurnstileWidget
+                        onVerify={setTurnstileToken}
+                        resetKey={turnstileResetKey}
+                      />
+                    </div>
+                  )}
+
+                  {/* Mobile Full-Width Pill OTP CTA (matches Login & Forgot Password app flow) */}
+                  {!otpSent && (
+                    <button
+                      type="button"
+                      className="w-100 auth-btn-premium auth-mobile-only-cta"
+                      onClick={() => role ? handleSendOTP() : handleLockedFieldClick()}
+                      disabled={loading || !role || (form.mobile || '').replace(/[^\d]/g, '').length < 11 || otpTimer > 0 || throttleTimer > 0 || (isTurnstileEnabled() && !turnstileToken)}
+                    >
+                      {loading ? (
+                        <>
+                          <span className="spinner-border spinner-border-sm" style={{ width: 15, height: 15 }} role="status" aria-hidden="true" />
+                          <span>ওটিপি পাঠানো হচ্ছে...</span>
+                        </>
+                      ) : otpTimer > 0 ? (
+                        <span>অপেক্ষা করুন ({formatCountdown(otpTimer)})</span>
+                      ) : throttleTimer > 0 ? (
+                        <span>অপেক্ষা করুন ({formatCountdown(throttleTimer)})</span>
+                      ) : (
+                        <>
+                          <span>ওটিপি পাঠান</span>
+                          <ArrowRight size={17} />
+                        </>
+                      )}
+                    </button>
                   )}
 
                   {/* Cooldown notice if number was changed while cooldown is active */}

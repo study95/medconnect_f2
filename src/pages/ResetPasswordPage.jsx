@@ -4,6 +4,7 @@ import { Form, Button } from 'react-bootstrap'
 import axiosInstance from '../api/axiosInstance'
 import { validateStrongPassword } from '../utils/passwordValidator'
 import PasswordInput from '../components/common/PasswordInput'
+import AuthMobileIllustration from '../components/common/AuthMobileIllustration'
 import { useSiteSettings } from '../utils/contentService'
 import { getMediaUrl } from '../utils/mediaUtils'
 import {
@@ -96,6 +97,16 @@ export default function ResetPasswordPage() {
     <div className="auth-premium-wrapper">
       <div className="auth-mesh-bg" />
 
+      {/* MOBILE CLEAN HERO ILLUSTRATION (Zero Clutter, Hidden on Desktop >991px) */}
+      <div className="auth-mobile-hero">
+        <div className="auth-mobile-hero-illus">
+          <AuthMobileIllustration variant="forgot" height={110} />
+        </div>
+        <h1 className="auth-mobile-hero-title">
+          {isSuccess ? 'পাসওয়ার্ড পরিবর্তিত হয়েছে' : 'নতুন পাসওয়ার্ড'}
+        </h1>
+      </div>
+
       {/* SPLIT CONTAINER CENTERED IN PAGE */}
       <div className="auth-split-container fade-in-up" style={{ maxWidth: 880 }}>
 
@@ -144,8 +155,8 @@ export default function ResetPasswordPage() {
         <div className="auth-form-panel" style={{ padding: '38px 36px' }}>
           <div className="slide-in-right">
 
-            {/* Mobile Header Logo */}
-            <div className="d-lg-none text-center mb-4">
+            {/* Mobile Header Logo (Hidden since Mobile App Hero is active) */}
+            <div className="d-none text-center mb-4">
               <Link to="/" className="text-decoration-none d-inline-block">
                 <img
                   src={site?.logo_url ? getMediaUrl(site.logo_url, '/doctorBookletLogo.png') : '/doctorBookletLogo.png'}
@@ -156,8 +167,9 @@ export default function ResetPasswordPage() {
               </Link>
             </div>
 
-            {/* Icon Badge */}
+            {/* Icon Badge (Desktop only — Mobile has top illustration) */}
             <div
+              className="auth-mobile-hide"
               style={{
                 width: 48,
                 height: 48,
@@ -175,8 +187,8 @@ export default function ResetPasswordPage() {
               <KeyRound size={24} />
             </div>
 
-            {/* Form Title & Subtitle */}
-            <div style={{ marginBottom: 20 }}>
+            {/* Form Title & Subtitle (Desktop only — Mobile has top title) */}
+            <div className="auth-mobile-hide" style={{ marginBottom: 20 }}>
               <h2 style={{ fontWeight: 800, color: '#0F172A', fontSize: 22, marginBottom: 6, letterSpacing: '-0.4px' }}>
                 নতুন পাসওয়ার্ড নির্ধারণ করুন
               </h2>
@@ -233,13 +245,14 @@ export default function ResetPasswordPage() {
             ) : (
               <Form onSubmit={handleSubmit}>
                 <Form.Group style={{ marginBottom: 16 }}>
-                  <Form.Label className="auth-label-premium">ইমেইল এড্রেস</Form.Label>
+                  <Form.Label className="auth-label-premium auth-mobile-hide">ইমেইল এড্রেস</Form.Label>
                   <div className="input-group-premium" style={{ position: 'relative' }}>
                     <span className="input-icon-premium" style={{ color: '#00B875' }}>
                       <Mail size={17} />
                     </span>
                     <Form.Control
                       type="email"
+                      placeholder="ইমেইল এড্রেস"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       readOnly={!!emailParam}
@@ -255,25 +268,25 @@ export default function ResetPasswordPage() {
                 </Form.Group>
 
                 <Form.Group style={{ marginBottom: 16 }}>
-                  <Form.Label className="auth-label-premium">নতুন পাসওয়ার্ড (New Password)</Form.Label>
+                  <Form.Label className="auth-label-premium auth-mobile-hide">নতুন পাসওয়ার্ড (New Password)</Form.Label>
                   <PasswordInput
                     className="auth-input-premium"
                     name="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="কমপক্ষে ৬ অক্ষর"
+                    placeholder="নতুন পাসওয়ার্ড"
                     showStrength={false}
                   />
                 </Form.Group>
 
                 <Form.Group style={{ marginBottom: 22 }}>
-                  <Form.Label className="auth-label-premium">পাসওয়ার্ড নিশ্চিত করুন (Confirm Password)</Form.Label>
+                  <Form.Label className="auth-label-premium auth-mobile-hide">পাসওয়ার্ড নিশ্চিত করুন (Confirm Password)</Form.Label>
                   <PasswordInput
                     className="auth-input-premium"
                     name="password_confirmation"
                     value={password_confirmation}
                     onChange={(e) => setPasswordConfirmation(e.target.value)}
-                    placeholder="পুনরায় নতুন পাসওয়ার্ড দিন"
+                    placeholder="পাসওয়ার্ড নিশ্চিত করুন"
                     showStrength={false}
                   />
                 </Form.Group>

@@ -23,6 +23,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'react-hot-toast'
 import TurnstileWidget, { isTurnstileEnabled } from '../components/common/TurnstileWidget'
+import AuthMobileIllustration from '../components/common/AuthMobileIllustration'
 
 export default function ForgotPasswordPage() {
   const navigate = useNavigate()
@@ -362,24 +363,34 @@ export default function ForgotPasswordPage() {
     <div className="fp-page-container">
       <div className="fp-content-wrapper">
 
-        {/* ===== MAIN WHITE CARD ===== */}
+        {/* ===== MAIN WHITE CARD (Pure White Clean App Screen on Mobile) ===== */}
         <div className="fp-main-card">
 
-          {/* Top Illustration */}
+          {/* Mobile Minimal Thin Progress Bar (Zero Text Clutter, Hidden on Desktop >991px) */}
+          <div className="fp-mobile-stepper" aria-hidden="true">
+            {[1, 2, 3].map((s) => (
+              <span key={s} className={`fp-mstep-bar ${step >= s ? 'active' : ''}`} />
+            ))}
+          </div>
+
+          {/* Top Illustration (Desktop keeps existing PNG; Mobile shows razor-sharp Rail-Sheba style vector) */}
           <div className="fp-illustration-wrapper">
             <img
               src="/images/forgot-password-hero.png"
               alt="পাসওয়ার্ড ভুলে গেছেন"
-              className="fp-illustration-img"
+              className="fp-illustration-img fp-desktop-illus"
               loading="eager"
             />
+            <div className="fp-mobile-illus">
+              <AuthMobileIllustration variant="forgot" height={116} />
+            </div>
           </div>
 
           {/* Headline & Subtitle Dynamic per Step */}
           {step === 1 && (
             <>
               <h1 className="fp-main-title">পাসওয়ার্ড ভুলে গেছেন?</h1>
-              <p className="fp-main-subtitle">
+              <p className="fp-main-subtitle fp-mobile-hide">
                 নিবন্ধিত মোবাইল নম্বরটি দিয়ে ওটিপি পাঠায়ে নতুন পাসওয়ার্ড সেট করুন।
               </p>
             </>
@@ -387,17 +398,17 @@ export default function ForgotPasswordPage() {
 
           {step === 2 && (
             <>
-              <h1 className="fp-main-title">ওটিপি কোড যাচাই করুন</h1>
+              <h1 className="fp-main-title">ওটিপি কোড দিন</h1>
               <p className="fp-main-subtitle">
-                <strong>{mobile}</strong> নম্বরে পাঠানো ৬ সংখ্যার কোডটি নিচে লিখুন।
+                <strong>{mobile}</strong> নম্বরে ৬ সংখ্যার কোড পাঠানো হয়েছে
               </p>
             </>
           )}
 
           {step === 3 && (
             <>
-              <h1 className="fp-main-title">নতুন পাসওয়ার্ড সেট করুন</h1>
-              <p className="fp-main-subtitle">
+              <h1 className="fp-main-title">নতুন পাসওয়ার্ড</h1>
+              <p className="fp-main-subtitle fp-mobile-hide">
                 আপনার অ্যাকাউন্টের সুরক্ষায় একটি শক্তিশালী নতুন পাসওয়ার্ড লিখুন।
               </p>
             </>
@@ -424,13 +435,13 @@ export default function ForgotPasswordPage() {
           {step === 1 && (
             <form onSubmit={handleSendOtp} className="fp-form">
               <div className="fp-field-group">
-                <label className="fp-field-label">মোবাইল নম্বর</label>
+                <label className="fp-field-label fp-mobile-hide">মোবাইল নম্বর</label>
                 <div className="fp-input-wrapper fp-input-wrapper-inline-btn">
                   <Smartphone size={18} className="fp-input-icon" />
                   <input
                     type="tel"
                     className="fp-text-input"
-                    placeholder="01XXXXXXXXX"
+                    placeholder="মোবাইল নম্বর"
                     value={mobile}
                     onChange={handleMobileChange}
                     maxLength={11}
@@ -451,10 +462,29 @@ export default function ForgotPasswordPage() {
                     )}
                   </button>
                 </div>
-                <TurnstileWidget
-                  onVerify={setTurnstileToken}
-                  resetKey={turnstileResetKey}
-                />
+                <div className="fp-turnstile-wrap">
+                  <TurnstileWidget
+                    onVerify={setTurnstileToken}
+                    resetKey={turnstileResetKey}
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={loading || mobile.length !== 11 || (isTurnstileEnabled() && !turnstileToken)}
+                  className="fp-submit-btn fp-mobile-otp-submit"
+                >
+                  {loading ? (
+                    <>
+                      <RefreshCw size={17} className="fp-spin-anim" />
+                      <span>ওটিপি পাঠানো হচ্ছে...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>ওটিপি পাঠান</span>
+                      <ArrowRight size={17} />
+                    </>
+                  )}
+                </button>
               </div>
             </form>
           )}
@@ -547,13 +577,13 @@ export default function ForgotPasswordPage() {
           {step === 3 && (
             <form onSubmit={handleResetPassword} className="fp-form">
               <div className="fp-field-group">
-                <label className="fp-field-label">নতুন পাসওয়ার্ড</label>
+                <label className="fp-field-label fp-mobile-hide">নতুন পাসওয়ার্ড</label>
                 <div className="fp-input-wrapper">
                   <Lock size={18} className="fp-input-icon" />
                   <input
                     type={showPassword ? 'text' : 'password'}
                     className="fp-text-input"
-                    placeholder="কমপক্ষে ৮ অক্ষরের পাসওয়ার্ড"
+                    placeholder="নতুন পাসওয়ার্ড"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     autoFocus
@@ -569,13 +599,13 @@ export default function ForgotPasswordPage() {
               </div>
 
               <div className="fp-field-group">
-                <label className="fp-field-label">পাসওয়ার্ড নিশ্চিত করুন</label>
+                <label className="fp-field-label fp-mobile-hide">পাসওয়ার্ড নিশ্চিত করুন</label>
                 <div className="fp-input-wrapper">
                   <Lock size={18} className="fp-input-icon" />
                   <input
                     type={showConfirmPassword ? 'text' : 'password'}
                     className="fp-text-input"
-                    placeholder="একই পাসওয়ার্ড আবার লিখুন"
+                    placeholder="পাসওয়ার্ড নিশ্চিত করুন"
                     value={passwordConfirmation}
                     onChange={(e) => setPasswordConfirmation(e.target.value)}
                   />
@@ -651,17 +681,31 @@ export default function ForgotPasswordPage() {
       {/* ===== CSS STYLES ===== */}
       <style>{`
         .fp-page-container {
-          min-height: calc(100vh - 58px);
+          min-height: calc(100vh / var(--site-zoom, 1));
+          min-height: calc(100dvh / var(--site-zoom, 1));
           width: 100%;
           background: #F0FDF4;
           background: linear-gradient(180deg, #F0FDF4 0%, #E6F8EE 50%, #F0FDF4 100%);
           display: flex;
           flex-direction: column;
           align-items: center;
-          justify-content: flex-start;
-          padding: 24px 16px 90px 16px;
+          justify-content: center;
+          padding: 24px 16px;
           box-sizing: border-box;
           font-family: 'Inter', 'Hind Siliguri', system-ui, -apple-system, sans-serif;
+        }
+
+        .fp-mobile-stepper,
+        .fp-mobile-otp-submit,
+        .fp-mobile-illus {
+          display: none;
+        }
+
+        .fp-turnstile-wrap {
+          width: 100%;
+          display: flex;
+          justify-content: center;
+          overflow: hidden;
         }
 
         .fp-content-wrapper {
@@ -1033,46 +1077,162 @@ export default function ForgotPasswordPage() {
           to { transform: rotate(360deg); }
         }
 
-        /* Responsive */
+        /* Responsive — Clean Minimal Native Mobile App Experience */
         @media (max-width: 991px) {
           .fp-page-container {
-            margin-top: 59px !important;
-            min-height: calc(100vh - 59px) !important;
-            padding: 20px 14px 85px 14px !important;
-          }
-        }
-
-        @media (max-width: 480px) {
-          .fp-page-container {
             margin-top: 58px !important;
-            padding: 16px 12px 85px 12px !important;
+            min-height: calc(100vh - 58px) !important;
+            min-height: calc(100dvh - 58px) !important;
+            padding: 8px 0 calc(84px + env(safe-area-inset-bottom, 12px)) 0 !important;
+            justify-content: center !important;
+            align-items: center !important;
+            background: #FAFAFA !important;
+            overflow-x: hidden;
+          }
+
+          .fp-content-wrapper {
+            max-width: 420px !important;
+            width: 100% !important;
           }
 
           .fp-main-card {
-            padding: 20px 14px;
-            border-radius: 20px;
+            width: 100%;
+            border-radius: 0 !important;
+            border: none !important;
+            box-shadow: none !important;
+            background: transparent !important;
+            padding: 18px 20px 18px !important;
+          }
+
+          .fp-desktop-illus {
+            display: none !important;
+          }
+
+          .fp-mobile-illus {
+            display: flex !important;
+            align-items: center;
+            justify-content: center;
+          }
+
+          /* Minimal 3-bar progress strip */
+          .fp-mobile-stepper {
+            display: flex !important;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            width: 96px;
+            margin: 0 auto 14px;
+          }
+
+          .fp-mstep-bar {
+            flex: 1;
+            height: 3.5px;
+            border-radius: 999px;
+            background: #E2E8F0;
+            transition: background 0.25s ease;
+          }
+
+          .fp-mstep-bar.active {
+            background: #009968;
+          }
+
+          .fp-illustration-wrapper {
+            margin-bottom: 12px;
           }
 
           .fp-main-title {
-            font-size: 18.5px;
+            font-size: 20px;
+            margin-bottom: 5px;
+            color: #334155;
           }
 
           .fp-main-subtitle {
             font-size: 13px;
-            margin-bottom: 18px;
+            margin-bottom: 20px;
+            color: #64748B;
           }
 
-          .fp-otp-box {
-            width: 42px;
-            height: 48px;
-            font-size: 18px;
+          .fp-input-wrapper {
+            background: #FFFFFF !important;
+            border: 1.5px solid #CBD5E1 !important;
+            border-radius: 12px !important;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+          }
+
+          .fp-input-wrapper:focus-within {
+            background: #FFFFFF !important;
+            border-color: #009968 !important;
+            box-shadow: 0 0 0 3px rgba(0, 153, 104, 0.14) !important;
+          }
+
+          .fp-input-wrapper-inline-btn {
+            padding-right: 12px !important;
           }
 
           .fp-inline-otp-btn {
-            padding: 0 10px;
-            font-size: 12px;
-            gap: 4px;
-            height: 38px;
+            display: none !important;
+          }
+
+          .fp-mobile-otp-submit {
+            display: inline-flex !important;
+            margin-top: 10px;
+          }
+
+          .fp-text-input {
+            font-size: 15px !important;
+            height: 52px !important;
+            background: transparent !important;
+          }
+
+          .fp-submit-btn {
+            min-height: 50px !important;
+            border-radius: 999px !important;
+            font-size: 15px !important;
+            font-weight: 800 !important;
+            background: #009968 !important;
+            box-shadow: 0 4px 14px rgba(0, 153, 104, 0.24) !important;
+          }
+
+          .fp-submit-btn:disabled {
+            background: #7BB1A0 !important;
+            color: #FFFFFF !important;
+            opacity: 0.92 !important;
+          }
+
+          .fp-otp-inputs-grid {
+            display: grid !important;
+            grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+            gap: 8px !important;
+            width: 100% !important;
+          }
+
+          .fp-otp-box {
+            width: 100% !important;
+            min-width: 0 !important;
+            height: 52px !important;
+            font-size: 20px !important;
+            border-radius: 13px !important;
+            background: #F4F6F8 !important;
+            border: 1.5px solid transparent !important;
+          }
+
+          .fp-otp-box:focus,
+          .fp-otp-box.fp-otp-filled {
+            background: #FFFFFF !important;
+            border-color: #00B875 !important;
+          }
+
+          .fp-card-divider {
+            margin: 18px 0 14px !important;
+          }
+
+          .fp-helpline-link,
+          .fp-mobile-hide {
+            display: none !important;
+          }
+
+          .fp-main-title {
+            margin-bottom: 16px !important;
           }
         }
       `}</style>

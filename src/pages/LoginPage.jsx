@@ -7,6 +7,7 @@ import { getMediaUrl } from '../utils/mediaUtils'
 import { User, ShieldCheck, Hotel, Mail, Lock, Shield, Clock, CalendarCheck, Heart, Eye, EyeOff, ArrowRight, ChevronDown, AlertTriangle, AlertCircle, LockKeyhole, Smartphone, KeyRound, RefreshCw, CheckCircle2 } from 'lucide-react'
 import CustomCheckbox from '../components/common/CustomCheckbox'
 import TurnstileWidget, { isTurnstileEnabled } from '../components/common/TurnstileWidget'
+import AuthMobileIllustration from '../components/common/AuthMobileIllustration'
 import '../styles/auth-premium.css'
 
 const toBnDigits = (val) => String(val ?? '').replace(/\d/g, (d) => ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'][Number(d)])
@@ -396,6 +397,16 @@ function LoginPage() {
     <div className="auth-premium-wrapper">
       <div className="auth-mesh-bg" />
 
+      {/* MOBILE CLEAN HERO ILLUSTRATION (Zero Clutter, Hidden on Desktop >991px) */}
+      <div className="auth-mobile-hero">
+        <div className="auth-mobile-hero-illus">
+          <AuthMobileIllustration variant={twoFactorState ? 'forgot' : 'login'} height={110} />
+        </div>
+        <h1 className="auth-mobile-hero-title">
+          {twoFactorState ? 'নিরাপত্তা যাচাই' : 'লগইন'}
+        </h1>
+      </div>
+
       {/* SPLIT CONTAINER CENTERED IN PAGE */}
       <div className="auth-split-container fade-in-up">
         
@@ -741,8 +752,8 @@ function LoginPage() {
           })() : (
           <div className="slide-in-right">
             
-            {/* Header */}
-            <div style={{ marginBottom: 14 }}>
+            {/* Header (Desktop only — Mobile shows App Hero above) */}
+            <div className="auth-desktop-only-head" style={{ marginBottom: 14 }}>
               <h2 style={{ fontWeight: 800, color: '#0F172A', fontSize: 22, marginBottom: 2, letterSpacing: '-0.5px' }}>
                 স্বাগতম 👋
               </h2>
@@ -751,10 +762,54 @@ function LoginPage() {
               </p>
             </div>
 
-            {/* Account Type Selection Dropdown */}
-            <Form.Group style={{ marginBottom: 4 }}>
-              <Form.Label className="auth-label-premium">অ্যাকাউন্টের ধরন (Account Type)</Form.Label>
-              <div className="input-group-premium" style={{ position: 'relative' }}>
+            {/* Account Type Selection (Desktop Dropdown + Mobile 1-Tap App Cards) */}
+            <Form.Group style={{ marginBottom: 6 }}>
+              <Form.Label className="auth-label-premium auth-mobile-hide">অ্যাকাউন্টের ধরন (Account Type)</Form.Label>
+
+              {/* Mobile 1-Tap Clean Segmented Role Switcher */}
+              <div className="auth-mobile-role-grid" role="radiogroup" aria-label="অ্যাকাউন্টের ধরন">
+                {[
+                  { key: 'patient', label: 'রোগী', icon: <User size={15} /> },
+                  { key: 'doctor', label: 'ডাক্তার', icon: <ShieldCheck size={15} /> },
+                  { key: 'hospital', label: 'হাসপাতাল', icon: <Hotel size={15} /> },
+                ].map((opt) => {
+                  const isActive = role === opt.key
+                  return (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      role="radio"
+                      aria-checked={isActive}
+                      className={`auth-mobile-role-card ${isActive ? 'active' : ''}`}
+                      onClick={() => {
+                        setRole(opt.key)
+                        setFieldErrors(prev => ({ ...prev, role: '' }))
+                        navigate(`/login/${opt.key}`, { replace: true, state: location.state })
+                      }}
+                    >
+                      <span className="auth-mobile-role-icon">{opt.icon}</span>
+                      <span className="auth-mobile-role-label">{opt.label}</span>
+                    </button>
+                  )
+                })}
+              </div>
+
+              {/* Mobile Clean Centered 1-Line Role Status */}
+              <div className={`auth-mobile-role-status ${role ? `is-${role}` : ''}`}>
+                <span className="auth-mobile-role-dot" aria-hidden="true" />
+                <span>
+                  {role === 'patient'
+                    ? 'রোগী হিসেবে লগইন করছেন'
+                    : role === 'doctor'
+                    ? 'ডাক্তার হিসেবে লগইন করছেন'
+                    : role === 'hospital'
+                    ? 'হাসপাতাল হিসেবে লগইন করছেন'
+                    : 'অ্যাকাউন্টের ধরন বেছে নিন'}
+                </span>
+              </div>
+
+              {/* Desktop Dropdown */}
+              <div className="input-group-premium auth-desktop-role-select" style={{ position: 'relative' }}>
                 <span className="input-icon-premium" style={{ color: role ? cfg.color : '#94A3B8' }}>
                   {role ? cfg.icon : <User size={16} />}
                 </span>
@@ -801,11 +856,11 @@ function LoginPage() {
               </p>
             )}
 
-            {/* Dynamic Role Selected Message */}
+            {/* Dynamic Role Selected Message (Desktop only — Mobile segmented tab already shows active role) */}
             {role && (
               <p
                 key={role}
-                className="fade-in-up"
+                className="fade-in-up auth-mobile-hide"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -828,31 +883,31 @@ function LoginPage() {
             <Form onSubmit={handleSubmit}>
               {/* Email or Mobile Field */}
               <Form.Group style={{ marginBottom: 14 }}>
-                <Form.Label className="auth-label-premium" style={{ color: !role ? '#94A3B8' : undefined }}>
+                <Form.Label className="auth-label-premium auth-mobile-hide" style={{ color: !role ? '#94A3B8' : undefined }}>
                   ইমেইল অথবা মোবাইল নম্বর {!role && <LockKeyhole size={12} style={{ marginLeft: 4, opacity: 0.6 }} />}
                 </Form.Label>
                 <div
                   className="input-group-premium"
                   onClick={handleLockedFieldClick}
                   style={{
-                    cursor: !role ? 'not-allowed' : undefined,
-                    opacity: !role ? 0.55 : 1,
-                    transition: 'opacity 0.3s',
+                    cursor: !role ? 'pointer' : undefined,
+                    opacity: !role ? 0.92 : 1,
+                    transition: 'opacity 0.25s',
                     position: 'relative',
                   }}
                 >
                   {!role && (
                     <div style={{
                       position: 'absolute', inset: 0, zIndex: 10,
-                      borderRadius: 0, cursor: 'not-allowed',
-                      background: 'rgba(248,250,252,0.6)',
+                      borderRadius: 12, cursor: 'pointer',
+                      background: 'transparent',
                     }} />
                   )}
                   <span className="input-icon-premium"><Mail size={17} /></span>
                   <Form.Control
                     id="login-identifier"
                     type="text"
-                    placeholder="01XXXXXXXXX অথবা name@example.com"
+                    placeholder="মোবাইল নম্বর / ইমেইল"
                     value={identifier}
                     onChange={e => {
                       setIdentifier(e.target.value)
@@ -873,31 +928,31 @@ function LoginPage() {
 
               {/* Password Field */}
               <Form.Group style={{ marginBottom: 16 }}>
-                <Form.Label className="auth-label-premium mb-0" style={{ color: !role ? '#94A3B8' : undefined }}>
+                <Form.Label className="auth-label-premium auth-mobile-hide mb-0" style={{ color: !role ? '#94A3B8' : undefined }}>
                   পাসওয়ার্ড {!role && <LockKeyhole size={12} style={{ marginLeft: 4, opacity: 0.6 }} />}
                 </Form.Label>
                 <div
                   className="input-group-premium mt-1.5"
                   onClick={handleLockedFieldClick}
                   style={{
-                    cursor: !role ? 'not-allowed' : undefined,
-                    opacity: !role ? 0.55 : 1,
-                    transition: 'opacity 0.3s',
+                    cursor: !role ? 'pointer' : undefined,
+                    opacity: !role ? 0.92 : 1,
+                    transition: 'opacity 0.25s',
                     position: 'relative',
                   }}
                 >
                   {!role && (
                     <div style={{
                       position: 'absolute', inset: 0, zIndex: 10,
-                      borderRadius: 0, cursor: 'not-allowed',
-                      background: 'rgba(248,250,252,0.6)',
+                      borderRadius: 12, cursor: 'pointer',
+                      background: 'transparent',
                     }} />
                   )}
                   <span className="input-icon-premium"><Lock size={17} /></span>
                   <Form.Control
                     id="login-password"
                     type={showPass ? 'text' : 'password'}
-                    placeholder="••••••••"
+                    placeholder="পাসওয়ার্ড"
                     value={password}
                     onChange={e => {
                       setPassword(e.target.value)
@@ -926,15 +981,15 @@ function LoginPage() {
                 )}
 
                 {/* Turnstile Anti-Bot Widget (Clean bKash style placement) */}
-                <div style={{ margin: '8px 0 4px', width: '100%' }}>
+                <div className="auth-turnstile-wrap" style={{ margin: '8px 0 4px', width: '100%' }}>
                   <TurnstileWidget
                     onVerify={setTurnstileToken}
                     resetKey={turnstileResetKey}
                   />
                 </div>
 
-                {/* Forgot Password Link below Turnstile */}
-                <div style={{ textAlign: 'right', marginTop: 4, marginBottom: 8 }}>
+                {/* Forgot Password Link below Turnstile (Desktop only — Mobile puts it centered below Login CTA) */}
+                <div className="auth-mobile-hide" style={{ textAlign: 'right', marginTop: 4, marginBottom: 8 }}>
                   <Link 
                     to={{
                       pathname: '/forgot-password',
@@ -1024,12 +1079,26 @@ function LoginPage() {
               </Button>
             </Form>
 
+            {/* Centered Forgot Password Link (Mobile Rail-Sheba style) */}
+            <div className="auth-mobile-forgot-wrap">
+              <Link
+                to={{
+                  pathname: '/forgot-password',
+                  search: identifier?.trim() ? `?phone=${encodeURIComponent(identifier.trim())}` : ''
+                }}
+                state={{ phone: identifier?.trim() || '', identifier: identifier?.trim() || '' }}
+                className="auth-mobile-forgot-link"
+              >
+                পাসওয়ার্ড ভুলে গেছেন?
+              </Link>
+            </div>
+
             {/* Footer */}
-            <div style={{ marginTop: 16, textAlign: 'center' }}>
-              <p style={{ fontSize: 13, fontWeight: 500, color: '#64748B', margin: 0 }}>
+            <div style={{ marginTop: 22, textAlign: 'center' }}>
+              <p style={{ fontSize: 13.5, fontWeight: 500, color: '#64748B', margin: 0 }}>
                 অ্যাকাউন্ট নেই?{' '}
-                <Link to={role ? `/register/${role}` : '/register'} style={{ color: '#0D9488', fontWeight: 700, textDecoration: 'none' }}>
-                  এখানে রেজিস্টার করুন
+                <Link to={role ? `/register/${role}` : '/register'} style={{ color: '#008F63', fontWeight: 800, textDecoration: 'none' }}>
+                  রেজিস্টার করুন
                 </Link>
               </p>
             </div>
