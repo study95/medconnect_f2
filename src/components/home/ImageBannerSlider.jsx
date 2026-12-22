@@ -84,10 +84,9 @@ export default function ImageBannerSlider() {
               swiper.params.navigation.prevEl = prevRef.current
               swiper.params.navigation.nextEl = nextRef.current
             }}
-            spaceBetween={8}
-            slidesPerView={1.16}
+            spaceBetween={12}
+            slidesPerView={1}
             breakpoints={{
-              576: { slidesPerView: 1.18, spaceBetween: 12 },
               768: { slidesPerView: 1.22, spaceBetween: 16 },
               992: { slidesPerView: 1.24, spaceBetween: 20 },
               1200: { slidesPerView: 1.26, spaceBetween: 22 },
@@ -283,43 +282,42 @@ export default function ImageBannerSlider() {
           .image-slide-card { aspect-ratio: 16 / 8 !important; min-height: 180px !important; }
         }
 
-        /* 576px - 767px (slidesPerView: 1.18 -> clean tablet/large-phone ratio) */
-        @media (max-width: 767px) and (min-width: 576px) {
-          .image-banner-swiper .swiper-slide .image-slide-card { aspect-ratio: 16 / 7.8 !important; min-height: auto !important; }
-        }
-
-        /* Mobile View: Clean App-Style Peeking Slider (No Indicator Dots / Arrows) */
+        /* Mobile View: Exact match to upper Hero Mobile Banner Slider (full width, 14px side padding, 16/7 aspect ratio) */
         @media (max-width: 767px) {
           .image-banner-slider-section {
             padding: 8px 0 8px !important;
           }
           .image-banner-slider-section .container-fluid {
-            padding-left: 0 !important;
-            padding-right: 0 !important;
+            max-width: 500px !important;
+            padding-left: 14px !important;
+            padding-right: 14px !important;
           }
           .image-banner-edge-left,
-          .image-banner-edge-right {
-            width: 10px;
-          }
+          .image-banner-edge-right,
           .image-banner-prev-btn,
           .image-banner-next-btn,
           .image-banner-swiper .swiper-pagination {
             display: none !important;
           }
           .image-banner-swiper {
-            padding: 6px 0 10px !important;
+            padding: 4px 0 8px !important;
+            overflow: hidden !important;
           }
-          .image-banner-swiper .swiper-slide .image-slide-card {
-            border-radius: 14px !important;
-            aspect-ratio: 16 / 8 !important;
-            min-height: auto !important;
-          }
+          .image-banner-swiper .swiper-slide .image-slide-card,
           .image-banner-swiper .swiper-slide-active .image-slide-card,
           .image-banner-swiper .swiper-slide-duplicate-active .image-slide-card {
-            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.11), 0 2px 5px rgba(15, 23, 42, 0.05) !important;
+            border-radius: 16px !important;
+            aspect-ratio: 16 / 7 !important;
+            min-height: auto !important;
+            transform: none !important;
+            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08) !important;
           }
           .image-banner-swiper .swiper-slide .image-slide-img {
-            border-radius: 13px !important;
+            border-radius: 15px !important;
+            filter: none !important;
+          }
+          .image-banner-swiper .swiper-slide .image-slide-veil {
+            display: none !important;
           }
         }
 

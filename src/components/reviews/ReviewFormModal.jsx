@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react'
-import { Modal, Button, Form } from 'react-bootstrap'
+import { createPortal } from 'react-dom'
+import { Button, Form } from 'react-bootstrap'
 import StarRating from './StarRating'
 import { useCreateReview, useUpdateReview } from '../../features/reviews/useReviews'
 import { normalizeReviewPayload, getReviewErrorMessage } from '../../features/reviews/mappers'
 import { RATING_LABELS } from '../../features/reviews/constants'
+import { useBottomSheetGestures, animateBottomSheetClose } from '../../hooks/useBottomSheetGestures'
 import {
   Sparkles,
   Users,
@@ -14,9 +16,21 @@ import {
   Info,
   Building2,
   Stethoscope,
+  X,
 } from 'lucide-react'
 import { useDialog } from '../../hooks/useDialog'
 import { DIALOG_MESSAGES } from '../../utils/dialogMessages'
+
+const MAX_REVIEW_WORDS = 100
+const MAX_REVIEW_CHARS = 700
+
+const countWords = (text) => {
+  const trimmed = (text || '').trim()
+  if (!trimmed) return 0
+  return trimmed.split(/\s+/).filter(Boolean).length
+}
+
+const toBnDigits = (num) => String(num).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d] || d)
 
 /**
  * Enterprise Review Form Modal — Fully Localized for Bengali UX
@@ -64,72 +78,68 @@ export default function ReviewFormModal({
   const updateReviewMutation = useUpdateReview()
   const isSubmitting = createReviewMutation.isPending || updateReviewMutation.isPending
 
+  const overlayRef = useRef(null)
   const sheetRef = useRef(null)
-  const isDragging = useRef(false)
-  const startY = useRef(0)
-  const currentDragY = useRef(0)
+  const bodyRef = useRef(null)
+  const isExpandedRef = useRef(false)
+  const [isExpanded, setIsExpanded] = useState(false)
+  const lastDragEndTimeRef = useRef(0)
+  const isClosingRef = useRef(false)
 
+  const handleAnimatedClose = useCallback(() => {
+    if (isSubmitting || isClosingRef.current) return
+    isClosingRef.current = true
+    animateBottomSheetClose({
+      sheetRef,
+      overlayRef,
+      onDone: () => {
+        isClosingRef.current = false
+        setIsExpanded(false)
+        isExpandedRef.current = false
+        if (onHide) onHide()
+      },
+    })
+  }, [isSubmitting, onHide])
+
+  // Reset expansion/closing state when opening + lock body scroll + Escape to close
   useEffect(() => {
     if (!show) return
-    const sheet = sheetRef.current
-    if (!sheet) return
+    isClosingRef.current = false
+    setIsExpanded(false)
+    isExpandedRef.current = false
 
-    const handleTouchStart = (e) => {
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return
-      if (e.target.closest('button') || e.target.closest('a')) return
-      const isHandle = Boolean(e.target.closest('.review-sheet-drag-zone') || e.target.closest('.modal-header'))
-      if (!isHandle) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
 
-      const touch = e.touches[0]
-      startY.current = touch.clientY
-      currentDragY.current = 0
-      isDragging.current = false
-    }
-
-    const handleTouchMove = (e) => {
-      if (e.touches.length > 1) return
-      const touch = e.touches[0]
-      const deltaY = touch.clientY - startY.current
-      if (deltaY > 5) {
-        if (e.cancelable) e.preventDefault()
-        isDragging.current = true
-        currentDragY.current = deltaY
-        sheet.style.transition = 'none'
-        sheet.style.transform = `translateY(${deltaY}px)`
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape' && !isSubmitting) {
+        handleAnimatedClose()
       }
     }
-
-    const handleTouchEnd = (e) => {
-      if (!isDragging.current) return
-      isDragging.current = false
-      const endTouch = e.changedTouches ? e.changedTouches[0] : null
-      const finalDeltaY = Math.max(currentDragY.current, endTouch ? endTouch.clientY - startY.current : currentDragY.current)
-
-      if (finalDeltaY > 55) {
-        sheet.style.transition = 'transform 0.25s cubic-bezier(0.32, 0.72, 0, 1)'
-        sheet.style.transform = 'translateY(100%)'
-        setTimeout(() => {
-          if (onHide && !isSubmitting) onHide()
-          if (sheet) sheet.style.transform = ''
-        }, 250)
-      } else {
-        sheet.style.transition = 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
-        sheet.style.transform = ''
-      }
-    }
-
-    sheet.addEventListener('touchstart', handleTouchStart, { passive: true })
-    sheet.addEventListener('touchmove', handleTouchMove, { passive: false })
-    sheet.addEventListener('touchend', handleTouchEnd, { passive: true })
-    sheet.addEventListener('touchcancel', handleTouchEnd, { passive: true })
+    window.addEventListener('keydown', onKeyDown)
 
     return () => {
-      sheet.removeEventListener('touchstart', handleTouchStart)
-      sheet.removeEventListener('touchmove', handleTouchMove)
-      sheet.removeEventListener('touchend', handleTouchEnd)
-      sheet.removeEventListener('touchcancel', handleTouchEnd)
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKeyDown)
     }
-  }, [show, onHide, isSubmitting])
+  }, [show, isSubmitting, handleAnimatedClose])
+
+  // YouTube-style 2-stage snap (70dvh <-> 92dvh) & scroll-aware drag gestures (identical to Home search modal)
+  useBottomSheetGestures({
+    isOpen: show,
+    sheetRef,
+    overlayRef,
+    bodyRef,
+    isExpandedRef,
+    setIsExpanded,
+    lastDragEndTimeRef,
+    onClose: handleAnimatedClose,
+    handleSelectors: ['.review-sheet-drag-zone', '.review-sheet-header'],
+    excludeSelectors: ['.review-sheet-header button', '.review-sheet-footer'],
+    backdropAlpha: 0.55,
+    mobileOnly: true,
+    enableExpand: true,
+  })
 
   // Initialize or recover draft state
   useEffect(() => {
@@ -208,14 +218,15 @@ export default function ReviewFormModal({
     }
 
     const trimmedComment = comment.trim()
-    if (!trimmedComment) {
-      errs.comment = isHospital
-        ? 'অনুগ্রহ করে হাসপাতালের সেবা ও পরিবেশ সম্পর্কে আপনার অভিজ্ঞতার বিবরণ লিখুন।'
-        : 'অনুগ্রহ করে ডাক্তারের সাথে আপনার অভিজ্ঞতার বিবরণ লিখুন।'
-    } else if (trimmedComment.length < 10) {
-      errs.comment = 'আপনার মতামত অন্তত ১০ অক্ষরের হতে হবে।'
-    } else if (trimmedComment.length > 1000) {
-      errs.comment = 'আপনার মতামত ১,০০০ অক্ষরের বেশি হতে পারবে না।'
+    const wordCount = countWords(trimmedComment)
+    if (!trimmedComment || wordCount < 1) {
+      errs.comment = 'অনুগ্রহ করে অন্তত ১টি শব্দে আপনার মতামত লিখুন।'
+    } else if (trimmedComment.length < 2) {
+      errs.comment = 'মতামত অন্তত ২ অক্ষরের হতে হবে।'
+    } else if (wordCount > MAX_REVIEW_WORDS) {
+      errs.comment = `মতামত সর্বোচ্চ ${toBnDigits(MAX_REVIEW_WORDS)} শব্দের মধ্যে লিখুন (এখন ${toBnDigits(wordCount)} শব্দ)।`
+    } else if (trimmedComment.length > MAX_REVIEW_CHARS) {
+      errs.comment = `মতামত সর্বোচ্চ ${toBnDigits(MAX_REVIEW_CHARS)} অক্ষরের মধ্যে লিখুন।`
     }
 
     if (title && title.length > 150) {
@@ -277,7 +288,16 @@ export default function ReviewFormModal({
       }
 
       if (onSuccess) onSuccess()
-      onHide()
+      animateBottomSheetClose({
+        sheetRef,
+        overlayRef,
+        onDone: () => {
+          isClosingRef.current = false
+          setIsExpanded(false)
+          isExpandedRef.current = false
+          if (onHide) onHide()
+        },
+      })
     } catch (err) {
       const serverMessage = getReviewErrorMessage(err)
       
@@ -319,84 +339,229 @@ export default function ReviewFormModal({
     ? (hospital?.address || hospital?.district?.name || 'হাসপাতাল ও চিকিৎসাকেন্দ্র')
     : (doctor?.specialty?.name || appointment?.specialty_name || 'ক্লিনিক্যাল কনসালটেশন')
 
-  return (
-    <Modal
-      show={show}
-      onHide={isSubmitting ? undefined : onHide}
-      centered
-      size="lg"
-      backdrop="static"
-      keyboard={!isSubmitting}
-      className="review-form-modal"
-    >
+  if (!show || typeof document === 'undefined') return null
+
+  return createPortal(
+    <>
       <style dangerouslySetInnerHTML={{ __html: `
+        .review-sheet-overlay {
+          position: fixed;
+          inset: 0;
+          background-color: rgba(15, 23, 42, 0.55);
+          z-index: 1090;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          animation: reviewOverlayFadeIn 0.24s ease-out;
+          padding: 20px;
+          font-family: 'Hind Siliguri', sans-serif;
+        }
+        @keyframes reviewOverlayFadeIn {
+          from { background-color: rgba(15, 23, 42, 0); }
+          to { background-color: rgba(15, 23, 42, 0.55); }
+        }
+        .review-sheet-container {
+          background: #FFFFFF;
+          width: 100%;
+          max-width: 720px;
+          max-height: 88vh;
+          border-radius: 24px;
+          display: flex;
+          flex-direction: column;
+          overflow: hidden;
+          box-shadow: 0 25px 60px rgba(0, 0, 0, 0.28);
+          animation: reviewModalScale 0.25s cubic-bezier(0.165, 0.84, 0.44, 1);
+          will-change: transform;
+        }
+        @keyframes reviewModalScale {
+          from { opacity: 0; transform: scale(0.95) translateY(10px); }
+          to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .review-sheet-drag-zone {
+          display: none;
+          width: 100%;
+          align-items: center;
+          justify-content: center;
+          padding: 10px 0 4px 0;
+          cursor: grab;
+          background: #FFFFFF;
+          flex-shrink: 0;
+          touch-action: none;
+          user-select: none;
+        }
+        .review-sheet-drag-bar {
+          width: 42px;
+          height: 4.5px;
+          border-radius: 999px;
+          background: #CBD5E1;
+        }
+        .review-sheet-header {
+          padding: 20px 24px 12px 24px;
+          display: flex;
+          align-items: flex-start;
+          justify-content: space-between;
+          gap: 12px;
+          flex-shrink: 0;
+          border-bottom: 1px solid #F1F5F9;
+        }
+        .review-modal-form {
+          display: flex;
+          flex-direction: column;
+          flex: 1;
+          min-height: 0;
+          overflow: hidden;
+        }
+        .review-sheet-body {
+          flex: 1 1 auto;
+          min-height: 0;
+          overflow-y: auto;
+          overscroll-behavior: contain;
+          -webkit-overflow-scrolling: touch;
+          padding: 16px 24px;
+        }
+        .review-sheet-footer {
+          flex-shrink: 0;
+          padding: 14px 24px 18px 24px;
+          border-top: 1px solid #F1F5F9;
+          background: #FFFFFF;
+          display: flex;
+          align-items: center;
+          justify-content: flex-end;
+          gap: 10px;
+        }
+        .review-close-btn {
+          width: 34px;
+          height: 34px;
+          border-radius: 50%;
+          border: 1px solid #E2E8F0;
+          background: #F8FAFC;
+          color: #475569;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+          cursor: pointer;
+          transition: background 0.15s ease, color 0.15s ease;
+        }
+        .review-close-btn:hover {
+          background: #F1F5F9;
+          color: #0F172A;
+        }
         @media (max-width: 767.98px) {
-          .review-form-modal .modal-dialog {
-            margin: 0 !important;
-            position: fixed !important;
-            bottom: 0 !important;
-            left: 0 !important;
-            right: 0 !important;
-            width: 100% !important;
+          .review-sheet-overlay {
+            padding: 0 !important;
+            align-items: flex-end !important;
+            touch-action: none;
+            overscroll-behavior: none;
+            overscroll-behavior-y: none;
+          }
+          .review-sheet-container {
             max-width: 100% !important;
-            transform: none !important;
-          }
-          .review-form-modal .modal-content {
+            height: 70vh !important;
+            height: 70dvh !important;
+            max-height: 72dvh !important;
             border-radius: 20px 20px 0 0 !important;
-            border: none !important;
-            max-height: 88vh !important;
-            max-height: 88dvh !important;
-            display: flex !important;
-            flex-direction: column !important;
-            overflow: hidden !important;
-            animation: reviewSheetSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) !important;
+            animation: reviewSheetSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) !important;
+            overscroll-behavior: none;
+            overscroll-behavior-y: none;
+            transition: height 0.32s cubic-bezier(0.16, 1, 0.3, 1), max-height 0.32s cubic-bezier(0.16, 1, 0.3, 1);
           }
-          .review-form-modal .modal-body {
-            overflow-y: auto !important;
-            -webkit-overflow-scrolling: touch !important;
+          .review-sheet-container.is-expanded {
+            height: 92vh !important;
+            height: 92dvh !important;
+            max-height: 94dvh !important;
           }
           @keyframes reviewSheetSlideUp {
             from { transform: translateY(100%); }
             to { transform: translateY(0); }
           }
+          .review-sheet-drag-zone {
+            display: flex !important;
+          }
+          .review-sheet-header {
+            padding: 6px 16px 12px 16px !important;
+            cursor: grab;
+            touch-action: none;
+            user-select: none;
+          }
+          .review-sheet-body {
+            padding: 14px 16px 16px 16px !important;
+            touch-action: pan-y;
+          }
+          .review-sheet-footer {
+            padding: 12px 16px max(14px, env(safe-area-inset-bottom)) 16px !important;
+          }
+          .review-sheet-footer .review-cancel-btn {
+            flex: 0 0 auto !important;
+            padding: 10px 18px !important;
+          }
+          .review-sheet-footer .review-submit-btn {
+            flex: 1 1 auto !important;
+            justify-content: center !important;
+            padding: 10px 18px !important;
+          }
         }
       ` }} />
-      <div ref={sheetRef} style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
-        {/* Top Drag Indicator Handle Bar */}
-        <div
-          className="review-sheet-drag-zone d-md-none"
-          style={{
-            width: '100%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '12px 0 4px 0',
-            cursor: 'grab',
-            background: '#FFFFFF',
-            flexShrink: 0
-          }}
-        >
-          <div style={{ width: 44, height: 4.5, borderRadius: 999, background: '#CBD5E1' }} />
-        </div>
-        <Modal.Header closeButton={!isSubmitting} className="border-bottom-0 pb-0 pt-3 pt-md-4 px-4">
-          <div>
-            <Modal.Title className="fw-bold text-dark fs-5 mb-1">
-              {isEditing
-                ? (isHospital ? 'হাসপাতাল রিভিউ পরিবর্তন করুন' : 'আপনার রিভিউ পরিবর্তন করুন')
-                : (isHospital ? 'হাসপাতালের অভিজ্ঞতা শেয়ার করুন' : 'ডাক্তার দেখানোর অভিজ্ঞতা শেয়ার করুন')}
-            </Modal.Title>
-            <div className="text-muted small">
-              {isHospital
-                ? 'আপনার সৎ মতামত অন্য রোগীদের সঠিক চিকিৎসাকেন্দ্র ও হাসপাতাল নির্বাচন করতে সাহায্য করবে।'
-                : 'আপনার সৎ মতামত অন্য রোগীদের সঠিক ডাক্তার নির্বাচন করতে সাহায্য করবে।'}
-            </div>
-          </div>
-        </Modal.Header>
 
-      <Form onSubmit={handleSubmit}>
-        <Modal.Body className="px-4 py-3">
-          {/* Informational Card (Why your feedback matters) */}
-          <div className="p-3 rounded-3 bg-info-subtle border border-info-subtle mb-3">
+      <div
+        ref={overlayRef}
+        className="review-sheet-overlay"
+        onClick={handleAnimatedClose}
+        role="dialog"
+        aria-modal="true"
+      >
+        <div
+          ref={sheetRef}
+          className={`review-sheet-container ${isExpanded ? 'is-expanded' : ''}`}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {/* Top Drag Indicator Handle Bar (Swipe down to dismiss, tap to expand/collapse) */}
+          <div
+            className="review-sheet-drag-zone"
+            onClick={() => {
+              if (Date.now() - lastDragEndTimeRef.current < 250) return
+              const next = !isExpandedRef.current
+              setIsExpanded(next)
+              isExpandedRef.current = next
+              if (sheetRef.current) {
+                sheetRef.current.style.transition = 'height 0.32s cubic-bezier(0.16, 1, 0.3, 1), max-height 0.32s cubic-bezier(0.16, 1, 0.3, 1)'
+                sheetRef.current.style.height = next ? '92dvh' : '70dvh'
+                sheetRef.current.style.maxHeight = next ? '92dvh' : '70dvh'
+              }
+            }}
+          >
+            <div className="review-sheet-drag-bar" />
+          </div>
+
+          <div className="review-sheet-header">
+            <div style={{ minWidth: 0 }}>
+              <h5 className="fw-bold text-dark mb-0 mb-md-1" style={{ fontSize: '1.08rem', lineHeight: 1.3 }}>
+                {isEditing
+                  ? (isHospital ? 'হাসপাতাল রিভিউ পরিবর্তন করুন' : 'আপনার রিভিউ পরিবর্তন করুন')
+                  : (isHospital ? 'হাসপাতালের অভিজ্ঞতা শেয়ার করুন' : 'ডাক্তার দেখানোর অভিজ্ঞতা শেয়ার করুন')}
+              </h5>
+              <div className="text-muted small d-none d-md-block">
+                {isHospital
+                  ? 'আপনার সৎ মতামত অন্য রোগীদের সঠিক চিকিৎসাকেন্দ্র ও হাসপাতাল নির্বাচন করতে সাহায্য করবে।'
+                  : 'আপনার সৎ মতামত অন্য রোগীদের সঠিক ডাক্তার নির্বাচন করতে সাহায্য করবে।'}
+              </div>
+            </div>
+            {!isSubmitting && (
+              <button
+                type="button"
+                className="review-close-btn"
+                onClick={handleAnimatedClose}
+                aria-label="বন্ধ করুন"
+              >
+                <X size={18} strokeWidth={2.2} />
+              </button>
+            )}
+          </div>
+
+          <Form onSubmit={handleSubmit} className="review-modal-form">
+            <div ref={bodyRef} className="review-sheet-body">
+          {/* Informational Card — Full on Desktop, Sleek 1-line Hint on Mobile */}
+          <div className="d-none d-md-block p-3 rounded-3 bg-info-subtle border border-info-subtle mb-3">
             <div className="fw-bold text-dark small d-flex align-items-center gap-2 mb-2">
               <Info size={16} className="text-primary flex-shrink-0" />
               আপনার মতামত কেন গুরুত্বপূর্ণ?
@@ -417,34 +582,34 @@ export default function ReviewFormModal({
           </div>
 
           {/* Target Info Subheader */}
-          <div className="p-3 rounded-3 bg-light border border-light-subtle d-flex align-items-center gap-3 mb-4">
+          <div className="p-2 p-md-3 rounded-3 bg-light border border-light-subtle d-flex align-items-center gap-3 mb-3 mb-md-4">
             <div
               className={`rounded-circle ${isHospital ? 'bg-success-subtle text-success' : 'bg-primary-subtle text-primary'} fw-bold d-flex align-items-center justify-content-center flex-shrink-0`}
-              style={{ width: '42px', height: '42px', fontSize: '1.1rem' }}
+              style={{ width: '40px', height: '40px', fontSize: '1.05rem' }}
             >
-              {isHospital ? <Building2 size={22} /> : <Stethoscope size={22} />}
+              {isHospital ? <Building2 size={20} /> : <Stethoscope size={20} />}
             </div>
-            <div>
-              <div className="fw-bold text-dark">{targetTitle}</div>
-              <div className="text-muted extra-small">
+            <div style={{ minWidth: 0 }}>
+              <div className="fw-bold text-dark text-truncate" style={{ fontSize: '0.95rem' }}>{targetTitle}</div>
+              <div className="text-muted text-truncate" style={{ fontSize: '0.78rem' }}>
                 {targetSubtitle}
               </div>
             </div>
           </div>
 
           {/* Primary Overall Star Rating */}
-          <div className="text-center mb-4 p-3 rounded-4 bg-primary-subtle border border-primary-subtle">
-            <label className="fw-bold text-dark d-block mb-1 fs-6">
+          <div className="text-center mb-3 mb-md-4 p-3 rounded-4 bg-primary-subtle border border-primary-subtle">
+            <label className="fw-bold text-dark d-block mb-1" style={{ fontSize: '0.95rem' }}>
               {isHospital ? 'হাসপাতালের সেবা ও পরিবেশ সম্পর্কে আপনার রেটিং' : 'আপনার সামগ্রিক অভিজ্ঞতা কেমন ছিল?'} <span className="text-danger">*</span>
             </label>
-            <div className="text-muted small mb-2">
+            <div className="text-muted small mb-2 d-none d-md-block">
               {isHospital
                 ? 'এই হাসপাতালের চিকিৎসা পরিবেশ ও সার্বিক সেবার ভিত্তিতে রেটিং দিন।'
                 : 'এই ডাক্তারের সেবা সম্পর্কে আপনার অভিজ্ঞতার ভিত্তিতে রেটিং দিন।'}
             </div>
             <StarRating
               rating={rating}
-              size={32}
+              size={30}
               readOnly={false}
               onChange={(val) => {
                 setRating(val)
@@ -460,24 +625,24 @@ export default function ReviewFormModal({
 
           {/* Sub-Dimension Clinical / Facility Metrics (Optional) - Only for Hospital Reviews */}
           {Boolean(isHospital) && (
-            <div className="mb-4">
+            <div className="mb-3 mb-md-4">
               <label className="fw-bold text-dark small d-block mb-2">
                 বিস্তারিত মূল্যায়ন <span className="text-muted fw-normal">(ঐচ্ছিক)</span>
               </label>
-              <div className="row g-3">
+              <div className="row g-2 g-md-3">
                 {/* Cleanliness */}
                 <div className="col-12 col-md-4">
-                  <div className="p-3 rounded-3 border border-light-subtle bg-white text-center h-100 d-flex flex-column justify-content-between">
-                    <div>
-                      <div className="d-flex align-items-center justify-content-center gap-1 text-primary small fw-semibold mb-1">
+                  <div className="px-3 py-2 p-md-3 rounded-3 border border-light-subtle bg-white h-100 d-flex flex-row flex-md-column align-items-center justify-content-between text-md-center gap-2">
+                    <div className="text-start text-md-center">
+                      <div className="d-flex align-items-center justify-content-start justify-content-md-center gap-1 text-primary small fw-semibold mb-0 mb-md-1">
                         <Sparkles size={14} />
                         পরিচ্ছন্নতা ও পরিবেশ
                       </div>
-                      <div className="extra-small text-muted mb-2" style={{ fontSize: '0.75rem' }}>
+                      <div className="extra-small text-muted d-none d-md-block mb-2" style={{ fontSize: '0.75rem' }}>
                         হাসপাতাল প্রাঙ্গণ ও ওয়ার্ড কতটা পরিষ্কার ছিল?
                       </div>
                     </div>
-                    <div>
+                    <div className="flex-shrink-0">
                       <StarRating
                         rating={cleanlinessRating}
                         size={18}
@@ -486,9 +651,9 @@ export default function ReviewFormModal({
                           setCleanlinessRating(val)
                           handleFieldChange('cleanliness_rating', val)
                         }}
-                        className="justify-content-center my-1"
+                        className="justify-content-end justify-content-md-center my-0 my-md-1"
                       />
-                      <div className="extra-small text-muted mt-1" style={{ fontSize: '0.75rem' }}>
+                      <div className="extra-small text-muted mt-1 d-none d-md-block" style={{ fontSize: '0.75rem' }}>
                         {cleanlinessRating > 0 ? `${cleanlinessRating} তারকা` : 'রেটিং দিন'}
                       </div>
                     </div>
@@ -497,17 +662,17 @@ export default function ReviewFormModal({
 
                 {/* Staff Behavior */}
                 <div className="col-12 col-md-4">
-                  <div className="p-3 rounded-3 border border-light-subtle bg-white text-center h-100 d-flex flex-column justify-content-between">
-                    <div>
-                      <div className="d-flex align-items-center justify-content-center gap-1 text-success small fw-semibold mb-1">
+                  <div className="px-3 py-2 p-md-3 rounded-3 border border-light-subtle bg-white h-100 d-flex flex-row flex-md-column align-items-center justify-content-between text-md-center gap-2">
+                    <div className="text-start text-md-center">
+                      <div className="d-flex align-items-center justify-content-start justify-content-md-center gap-1 text-success small fw-semibold mb-0 mb-md-1">
                         <Users size={14} />
                         স্টাফদের ব্যবহার
                       </div>
-                      <div className="extra-small text-muted mb-2" style={{ fontSize: '0.75rem' }}>
+                      <div className="extra-small text-muted d-none d-md-block mb-2" style={{ fontSize: '0.75rem' }}>
                         নার্স, রিসেপশন ও কর্মীদের আচরণ কেমন ছিল?
                       </div>
                     </div>
-                    <div>
+                    <div className="flex-shrink-0">
                       <StarRating
                         rating={staffRating}
                         size={18}
@@ -516,9 +681,9 @@ export default function ReviewFormModal({
                           setStaffRating(val)
                           handleFieldChange('staff_rating', val)
                         }}
-                        className="justify-content-center my-1"
+                        className="justify-content-end justify-content-md-center my-0 my-md-1"
                       />
-                      <div className="extra-small text-muted mt-1" style={{ fontSize: '0.75rem' }}>
+                      <div className="extra-small text-muted mt-1 d-none d-md-block" style={{ fontSize: '0.75rem' }}>
                         {staffRating > 0 ? `${staffRating} তারকা` : 'রেটিং দিন'}
                       </div>
                     </div>
@@ -527,17 +692,17 @@ export default function ReviewFormModal({
 
                 {/* Wait Time */}
                 <div className="col-12 col-md-4">
-                  <div className="p-3 rounded-3 border border-light-subtle bg-white text-center h-100 d-flex flex-column justify-content-between">
-                    <div>
-                      <div className="d-flex align-items-center justify-content-center gap-1 text-info small fw-semibold mb-1">
+                  <div className="px-3 py-2 p-md-3 rounded-3 border border-light-subtle bg-white h-100 d-flex flex-row flex-md-column align-items-center justify-content-between text-md-center gap-2">
+                    <div className="text-start text-md-center">
+                      <div className="d-flex align-items-center justify-content-start justify-content-md-center gap-1 text-info small fw-semibold mb-0 mb-md-1">
                         <Clock size={14} />
                         অপেক্ষার সময়
                       </div>
-                      <div className="extra-small text-muted mb-2" style={{ fontSize: '0.75rem' }}>
+                      <div className="extra-small text-muted d-none d-md-block mb-2" style={{ fontSize: '0.75rem' }}>
                         টিকিট, টেস্ট বা সেবা পেতে কেমন সময় লেগেছে?
                       </div>
                     </div>
-                    <div>
+                    <div className="flex-shrink-0">
                       <StarRating
                         rating={waitTimeRating}
                         size={18}
@@ -546,9 +711,9 @@ export default function ReviewFormModal({
                           setWaitTimeRating(val)
                           handleFieldChange('wait_time_rating', val)
                         }}
-                        className="justify-content-center my-1"
+                        className="justify-content-end justify-content-md-center my-0 my-md-1"
                       />
-                      <div className="extra-small text-muted mt-1" style={{ fontSize: '0.75rem' }}>
+                      <div className="extra-small text-muted mt-1 d-none d-md-block" style={{ fontSize: '0.75rem' }}>
                         {waitTimeRating > 0 ? `${waitTimeRating} তারকা` : 'রেটিং দিন'}
                       </div>
                     </div>
@@ -579,30 +744,53 @@ export default function ReviewFormModal({
           </Form.Group>
 
           {/* Detailed Comment (Required) */}
-          <Form.Group className="mb-3">
-            <div className="d-flex align-items-center justify-content-between mb-1">
-              <Form.Label className="fw-semibold text-dark small mb-0">
-                আপনার অভিজ্ঞতা বিস্তারিত লিখুন <span className="text-danger">*</span>
-              </Form.Label>
-              <span className={`extra-small ${comment.length < 10 ? 'text-muted' : 'text-success fw-semibold'}`}>
-                {comment.length} / ১০০০ অক্ষর (সর্বনিম্ন ১০)
-              </span>
-            </div>
-            <Form.Control
-              as="textarea"
-              rows={4}
-              placeholder={isHospital ? 'হাসপাতালের সার্বিক পরিবেশ, পরিষ্কার-পরিচ্ছন্নতা, নার্স ও কর্মীদের ব্যবহার, জরুরি বিভাগ বা ডায়াগনস্টিক সুবিধা সম্পর্কে লিখুন।' : 'ডাক্তারের ব্যবহার, রোগ ব্যাখ্যা, চিকিৎসার মান, চেম্বারের পরিবেশ বা আপনার অভিজ্ঞতা সম্পর্কে লিখুন।'}
-              value={comment}
-              maxLength={1000}
-              onChange={(e) => {
-                setComment(e.target.value)
-                handleFieldChange('comment', e.target.value)
-              }}
-              isInvalid={Boolean(errors.comment)}
-              className="rounded-3 lh-base"
-            />
-            {errors.comment && <Form.Control.Feedback type="invalid">{errors.comment}</Form.Control.Feedback>}
-          </Form.Group>
+          {(() => {
+            const wordCount = countWords(comment)
+            const isOverLimit = wordCount > MAX_REVIEW_WORDS || comment.length > MAX_REVIEW_CHARS
+            const isValidCount = wordCount >= 1 && !isOverLimit
+            return (
+              <Form.Group className="mb-3">
+                <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
+                  <Form.Label className="fw-semibold text-dark small mb-0" style={{ whiteSpace: 'nowrap' }}>
+                    আপনার মতামত <span className="text-danger">*</span>
+                  </Form.Label>
+                  <span
+                    style={{
+                      fontSize: '0.76rem',
+                      fontWeight: 600,
+                      whiteSpace: 'nowrap',
+                      padding: '2px 8px',
+                      borderRadius: 999,
+                      background: isOverLimit ? '#FEF2F2' : isValidCount ? '#ECFDF5' : '#F1F5F9',
+                      color: isOverLimit ? '#DC2626' : isValidCount ? '#059669' : '#64748B',
+                    }}
+                  >
+                    {toBnDigits(wordCount)} / {toBnDigits(MAX_REVIEW_WORDS)} শব্দ
+                  </span>
+                </div>
+                <Form.Control
+                  as="textarea"
+                  rows={3}
+                  placeholder={isHospital ? 'হাসপাতালের সেবা ও পরিবেশ কেমন লেগেছে লিখুন...' : 'ডাক্তারের ব্যবহার ও চিকিৎসা কেমন লেগেছে লিখুন...'}
+                  value={comment}
+                  maxLength={MAX_REVIEW_CHARS}
+                  onChange={(e) => {
+                    setComment(e.target.value)
+                    handleFieldChange('comment', e.target.value)
+                  }}
+                  isInvalid={Boolean(errors.comment) || isOverLimit}
+                  className="rounded-3 lh-base"
+                  style={{ fontSize: '0.9rem', resize: 'none' }}
+                />
+                {errors.comment && <Form.Control.Feedback type="invalid">{errors.comment}</Form.Control.Feedback>}
+                {!errors.comment && isOverLimit && (
+                  <div className="text-danger mt-1" style={{ fontSize: '0.78rem' }}>
+                    সর্বোচ্চ {toBnDigits(MAX_REVIEW_WORDS)} শব্দের মধ্যে লিখুন।
+                  </div>
+                )}
+              </Form.Group>
+            )
+          })()}
 
           {/* Edit Reason (When editing) */}
           {isEditing && (
@@ -621,54 +809,64 @@ export default function ReviewFormModal({
             </Form.Group>
           )}
 
-          {/* Anonymous Patient Toggle Switch */}
-          <div className="p-3 rounded-3 bg-light border border-light-subtle mt-3">
+          {/* Anonymous Patient Toggle Row — Clean & Compact */}
+          <label
+            htmlFor="anonymous-review-switch"
+            className="d-flex align-items-center justify-content-between gap-3 px-3 py-2 rounded-3 bg-light border border-light-subtle mt-2"
+            style={{ cursor: 'pointer' }}
+          >
+            <div className="d-flex align-items-center gap-2" style={{ minWidth: 0 }}>
+              <ShieldCheck size={18} className="text-primary flex-shrink-0" />
+              <div style={{ minWidth: 0 }}>
+                <div className="fw-semibold text-dark" style={{ fontSize: '0.86rem', lineHeight: 1.25 }}>
+                  নাম গোপন রাখুন
+                </div>
+                <div className="text-muted" style={{ fontSize: '0.74rem', lineHeight: 1.3 }}>
+                  নামের বদলে &apos;যাচাইকৃত রোগী&apos; দেখাবে
+                </div>
+              </div>
+            </div>
             <Form.Check
               type="switch"
               id="anonymous-review-switch"
-              label={
-                <span className="fw-semibold text-dark small d-flex align-items-center gap-1">
-                  <ShieldCheck size={16} className="text-primary" />
-                  আমার নাম গোপন রাখুন
-                </span>
-              }
               checked={isAnonymous}
               onChange={(e) => {
                 setIsAnonymous(e.target.checked)
                 handleFieldChange('is_anonymous', e.target.checked)
               }}
+              className="m-0 flex-shrink-0"
+              style={{ paddingLeft: '2.5em' }}
             />
-            <div className="text-muted extra-small mt-1 ps-4 lh-base">
-              এটি নির্বাচন করলে আপনার নাম প্রকাশ করা হবে না। আপনার পরিচয়ের পরিবর্তে <strong>&apos;যাচাইকৃত রোগী&apos;</strong> লেখা থাকবে। তবে আপনার অ্যাপয়েন্টমেন্ট যাচাই করা থাকবে।
+          </label>
             </div>
-          </div>
-        </Modal.Body>
 
-        <Modal.Footer className="border-top-0 pt-0 pb-4 px-4 d-flex align-items-center justify-content-end gap-2">
-          <Button variant="light" onClick={onHide} disabled={isSubmitting} className="rounded-pill px-4">
-            বাতিল
-          </Button>
-          <Button
-            type="submit"
-            variant="primary"
-            disabled={isSubmitting}
-            className="rounded-pill px-4 d-inline-flex align-items-center gap-2 shadow-sm"
-          >
-            {isSubmitting ? (
-              <>
-                <Loader2 size={16} className="spinner-border spinner-border-sm" style={{ borderWidth: 2 }} />
-                <span>সংরক্ষণ করা হচ্ছে...</span>
-              </>
-            ) : (
-              <>
-                <CheckCircle2 size={16} />
-                <span>{isEditing ? 'রিভিউ আপডেট করুন' : 'রিভিউ প্রকাশ করুন'}</span>
-              </>
-            )}
-          </Button>
-        </Modal.Footer>
-      </Form>
+            <div className="review-sheet-footer">
+              <Button variant="light" onClick={handleAnimatedClose} disabled={isSubmitting} className="rounded-pill px-4 review-cancel-btn">
+                বাতিল
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={isSubmitting}
+                className="rounded-pill px-4 d-inline-flex align-items-center gap-2 shadow-sm review-submit-btn"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 size={16} className="spinner-border spinner-border-sm" style={{ borderWidth: 2 }} />
+                    <span>সংরক্ষণ করা হচ্ছে...</span>
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 size={16} />
+                    <span>{isEditing ? 'রিভিউ আপডেট করুন' : 'রিভিউ প্রকাশ করুন'}</span>
+                  </>
+                )}
+              </Button>
+            </div>
+          </Form>
+        </div>
       </div>
-    </Modal>
+    </>,
+    document.body
   )
 }

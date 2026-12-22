@@ -139,7 +139,7 @@ function ProfilePage() {
 
   const {
     divisions, districts, upazilas, unions,
-    setSelectedDivision, setSelectedDistrict, setSelectedUpazila, setSelectedUnion,
+    setSelectedDivision, setSelectedDistrict, setSelectedUpazila, setSelectedUnion, setAllLocations,
     loadingDivisions, loadingDistricts, loadingUpazilas, loadingUnions
   } = useLocations()
 
@@ -416,10 +416,10 @@ function ProfilePage() {
         date_of_birth: pat?.date_of_birth || '',
         gender: pat?.gender || '',
         blood_group: pat?.blood_group || '',
-        division_id: divId || '',
-        district_id: distId || '',
-        upazila_id: upzId || '',
-        union_id: uniId || '',
+        division_id: divId ? String(divId) : '',
+        district_id: distId ? String(distId) : '',
+        upazila_id: upzId ? String(upzId) : '',
+        union_id: uniId ? String(uniId) : '',
         bmdc_number: doc?.bmdc || '',
         nid: doc?.nid || agt?.nid_number || '',
         specialty: doc?.specialty?.name_bn || doc?.specialty?.name || '',
@@ -436,9 +436,12 @@ function ProfilePage() {
       const photoUrl = data?.photo || agt?.photo || doc?.photo || hosp?.photo || pat?.photo || user?.photo || user?.agent?.photo
       if (photoUrl) setPhotoPreview(photoUrl)
 
-      if (divId) setSelectedDivision(String(divId))
-      if (distId) setTimeout(() => setSelectedDistrict(String(distId)), 300)
-      if (upzId) setTimeout(() => setSelectedUpazila(String(upzId)), 600)
+      setAllLocations({
+        division_id: divId ? String(divId) : '',
+        district_id: distId ? String(distId) : '',
+        upazila_id: upzId ? String(upzId) : '',
+        union_id: uniId ? String(uniId) : '',
+      })
     } catch (err) {
       if (user) {
         setProfileData(user)
@@ -515,12 +518,29 @@ function ProfilePage() {
   }
 
   const handleSave = async () => {
-    setSaving(true)
     setSaveSuccessMsg('')
     setSaveErrorMsg('')
+
+    if (form.division_id && !form.district_id) {
+      setSaveErrorMsg('অনুগ্রহ করে জেলা নির্বাচন করুন।')
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      return
+    }
+    if (form.district_id && !form.upazila_id) {
+      setSaveErrorMsg('অনুগ্রহ করে উপজেলা / থানা নির্বাচন করুন।')
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      return
+    }
+
+    setSaving(true)
     try {
       const formData = new FormData()
+      const nullableLocationKeys = new Set(['division_id', 'district_id', 'upazila_id', 'union_id'])
       Object.keys(form).forEach(key => {
+        if (nullableLocationKeys.has(key)) {
+          formData.append(key, form[key] ?? '')
+          return
+        }
         if (form[key] !== '' && form[key] !== null && form[key] !== undefined) formData.append(key, form[key])
       })
       if (photo) formData.append('photo', photo)
@@ -531,7 +551,7 @@ function ProfilePage() {
       setPhoto(null)
       setEditing(false)
       await fetchCurrentUser()
-      loadProfile()
+      await loadProfile()
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (err) {
       const status = err.response?.status
@@ -563,11 +583,11 @@ function ProfilePage() {
   const isDoctorUser = userType === 'doctor' || isDoctor
   const displayName = form.name || user?.name || 'ব্যবহারকারী'
 
-  // Location Names
-  const currentDivName = divisions.find(d => String(d.id) === String(form.division_id))?.name || ''
-  const currentDistName = districts.find(d => String(d.id) === String(form.district_id))?.name || ''
-  const currentUpzName = upazilas.find(u => String(u.id) === String(form.upazila_id))?.name || ''
-  const currentUniName = unions.find(u => String(u.id) === String(form.union_id))?.name || ''
+  // Location Names (respect parent-child hierarchy so stale child names never show)
+  const currentDivName = form.division_id ? (divisions.find(d => String(d.id) === String(form.division_id))?.name || '') : ''
+  const currentDistName = form.division_id && form.district_id ? (districts.find(d => String(d.id) === String(form.district_id))?.name || '') : ''
+  const currentUpzName = form.district_id && form.upazila_id ? (upazilas.find(u => String(u.id) === String(form.upazila_id))?.name || '') : ''
+  const currentUniName = form.upazila_id && form.union_id ? (unions.find(u => String(u.id) === String(form.union_id))?.name || '') : ''
 
   const fullAddress = [currentUniName, currentUpzName, currentDistName, currentDivName].filter(Boolean).join(', ')
 

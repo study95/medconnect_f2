@@ -39,6 +39,20 @@ function AppNavbar() {
   const site = useSiteSettings()
   const siteLogo = site?.logo_url ? getMediaUrl(site.logo_url, '/doctorBookletLogo.png') : '/doctorBookletLogo.png'
   const siteName = site?.name || 'Doctor Booklet'
+  const rawUserPhoto =
+    user?.photo ||
+    user?.profile_pic ||
+    user?.doctor?.photo ||
+    user?.hospital?.logo_url ||
+    user?.hospital?.photo_url ||
+    user?.hospital?.photo ||
+    user?.agent?.photo ||
+    null
+  const userAvatarUrl = isLoggedIn && rawUserPhoto ? getMediaUrl(rawUserPhoto, '') : ''
+  const [avatarImgError, setAvatarImgError] = useState(false)
+  useEffect(() => {
+    setAvatarImgError(false)
+  }, [userAvatarUrl])
   const navigate = useNavigate()
   const location = useLocation()
   const [scrolled, setScrolled] = useState(false)
@@ -1407,6 +1421,7 @@ function AppNavbar() {
             font-weight: 700;
             font-size: 14px;
             flex-shrink: 0;
+            overflow: hidden;
           }
           .mobile-drawer-user-info {
             display: flex;
@@ -2252,9 +2267,28 @@ function AppNavbar() {
                 >
                   <div
                     className="mobile-drawer-user-avatar"
-                    style={{ background: getColor(user?.name) }}
+                    style={
+                      userAvatarUrl && !avatarImgError
+                        ? { background: '#F1F5F9', border: '1.5px solid rgba(15, 23, 42, 0.08)' }
+                        : { background: getColor(user?.name) }
+                    }
                   >
-                    {getInitials(user?.name)}
+                    {userAvatarUrl && !avatarImgError ? (
+                      <img
+                        src={userAvatarUrl}
+                        alt={user?.name || 'Profile'}
+                        onError={() => setAvatarImgError(true)}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          objectPosition: 'center top',
+                          display: 'block'
+                        }}
+                      />
+                    ) : (
+                      getInitials(user?.name)
+                    )}
                   </div>
                   <div className="mobile-drawer-user-info">
                     <div className="mobile-drawer-user-name">{user?.name}</div>

@@ -1,15 +1,27 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { IconNavigation, IconLock, IconX, IconCheck, IconLoader2 } from '@tabler/icons-react'
+import {
+  IconNavigation,
+  IconLock,
+  IconX,
+  IconCheck,
+  IconLoader2,
+  IconHelpCircle,
+  IconRefresh,
+  IconMapPin,
+} from '@tabler/icons-react'
 
-const AUTO_DISMISS_MS = 8000
-const SWIPE_THRESHOLD_PX = 60
+const SWIPE_THRESHOLD_PX = 65
+
+// In-memory dismissal flag: stays dismissed during SPA route switches,
+// but resets automatically on any page reload / hard refresh.
+let dismissedUntilReload = false
 
 /**
  * LocationPromptBanner
- * Slim, compact floating toast-style prompt for live location on discovery pages.
- * - No bulky left accent strip
- * - Auto-dismisses after 8 seconds (pauses on hover/touch/loading)
- * - Swipe left or right to dismiss smoothly on mobile & desktop
+ * Eye-catching, interactive floating location card for discovery pages.
+ * - Never auto-hides: stays until user activates, clicks close (×), or swipes left/right
+ * - High-contrast emerald gradient with animated GPS radar pulse so it stands out over white cards
+ * - Interactive denied-permission helper with expandable 1-step guide + retry button
  */
 export default function LocationPromptBanner({
   userLocation = null,
@@ -21,18 +33,9 @@ export default function LocationPromptBanner({
   onSuccess,
 }) {
   const [isVisible, setIsVisible] = useState(false)
-  const [dismissed, setDismissed] = useState(() => {
-    try {
-      return (
-        sessionStorage.getItem('doctorbooklet_loc_prompt_dismissed') === '1' ||
-        sessionStorage.getItem('medconnect_loc_prompt_dismissed') === '1'
-      )
-    } catch {
-      return false
-    }
-  })
+  const [dismissed, setDismissed] = useState(() => dismissedUntilReload)
   const [justActivated, setJustActivated] = useState(false)
-  const [isPaused, setIsPaused] = useState(false)
+  const [showDeniedGuide, setShowDeniedGuide] = useState(false)
   const [dragX, setDragX] = useState(0)
   const [isDragging, setIsDragging] = useState(false)
   const [exitDir, setExitDir] = useState(0) // -1 left, 1 right, 0 none
@@ -44,14 +47,14 @@ export default function LocationPromptBanner({
   const isDenied = permissionStatus === 'denied' || error?.isPermissionDenied
   const hasLocation = Boolean(userLocation?.latitude && userLocation?.longitude)
 
-  // Delayed entrance (1.5s) if location not yet active and not dismissed
+  // Delayed entrance (1.2s) if location not yet active and not dismissed
   useEffect(() => {
     if (hasLocation || dismissed) {
       setIsVisible(false)
       setJustActivated(false)
       return
     }
-    const timer = setTimeout(() => setIsVisible(true), 1500)
+    const timer = setTimeout(() => setIsVisible(true), 1200)
     return () => clearTimeout(timer)
   }, [hasLocation, dismissed])
 
@@ -62,11 +65,7 @@ export default function LocationPromptBanner({
     setDragX(0)
     setExitDir(0)
     if (rememberSession) {
-      try {
-        sessionStorage.setItem('doctorbooklet_loc_prompt_dismissed', '1')
-      } catch {
-        // ignore
-      }
+      dismissedUntilReload = true
     }
   }, [])
 
@@ -79,15 +78,6 @@ export default function LocationPromptBanner({
     }
   }, [finalizeDismiss])
 
-  // Auto-dismiss after AUTO_DISMISS_MS (pauses while hovered, dragged, loading, or showing success)
-  useEffect(() => {
-    if (!isVisible || justActivated || loading || isPaused || isDragging || exitDir !== 0) return
-    const timer = setTimeout(() => {
-      handleDismiss(0)
-    }, AUTO_DISMISS_MS)
-    return () => clearTimeout(timer)
-  }, [isVisible, justActivated, loading, isPaused, isDragging, exitDir, handleDismiss])
-
   // Touch swipe handlers (left or right)
   const handleTouchStart = (e) => {
     if (e.target.closest('button')) return
@@ -95,7 +85,6 @@ export default function LocationPromptBanner({
     startXRef.current = t.clientX
     startYRef.current = t.clientY
     axisLockedRef.current = null
-    setIsPaused(true)
   }
 
   const handleTouchMove = (e) => {
@@ -123,7 +112,6 @@ export default function LocationPromptBanner({
       setDragX(0)
     }
     setIsDragging(false)
-    setIsPaused(false)
     axisLockedRef.current = null
   }
 
@@ -133,12 +121,13 @@ export default function LocationPromptBanner({
     try {
       const res = await onRequestLocation()
       if (res?.latitude && res?.longitude) {
+        setShowDeniedGuide(false)
         setJustActivated(true)
         if (onSuccess) onSuccess(res)
         setTimeout(() => {
           setIsVisible(false)
           setJustActivated(false)
-        }, 1400)
+        }, 1800)
       }
     } catch {
       // Handled via permissionStatus / error state
@@ -149,12 +138,15 @@ export default function LocationPromptBanner({
     return null
   }
 
-  const shortMessage =
+  const entityLabel =
     entityType === 'hospital'
-      ? 'কাছের হাসপাতাল দেখতে লোকেশন অন করুন'
+      ? 'হাসপাতাল'
       : entityType === 'pharmacy'
-        ? 'কাছের ফার্মেসি দেখতে লোকেশন অন করুন'
-        : 'কাছের ডাক্তার দেখতে লোকেশন অন করুন'
+        ? 'ফার্মেসি'
+        : 'ডাক্তার'
+
+  const titleText = `কাছের ${entityLabel} খুঁজছেন?`
+  const subtitleText = `দূরত্বসহ নিকটস্থ ${entityLabel} দেখুন এক ক্লিকে`
 
   const translateX = exitDir !== 0 ? `${exitDir * 120}%` : `${dragX}px`
   const swipeOpacity = exitDir !== 0 ? 0 : Math.max(0.25, 1 - Math.abs(dragX) / 220)
@@ -163,8 +155,6 @@ export default function LocationPromptBanner({
     <>
       <div
         className="location-prompt-banner-wrapper"
-        onMouseEnter={() => setIsPaused(true)}
-        onMouseLeave={() => setIsPaused(false)}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
@@ -175,168 +165,116 @@ export default function LocationPromptBanner({
           transform: `translateX(${translateX})`,
           opacity: swipeOpacity,
           transition: isDragging ? 'none' : 'transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease',
-          animation: !isDragging && exitDir === 0 ? 'slideUpPrompt 0.35s cubic-bezier(0.16, 1, 0.3, 1)' : 'none',
+          animation: !isDragging && exitDir === 0 ? 'slideUpPrompt 0.38s cubic-bezier(0.16, 1, 0.3, 1)' : 'none',
           touchAction: 'pan-y',
         }}
       >
         <div
-          style={{
-            background: '#FFFFFF',
-            borderRadius: 14,
-            border: isDenied ? '1px solid #FECACA' : '1px solid #E2E8F0',
-            boxShadow: '0 10px 28px -6px rgba(15, 23, 42, 0.16), 0 4px 10px rgba(15, 23, 42, 0.06)',
-            padding: '10px 12px',
-            position: 'relative',
-            overflow: 'hidden',
-            fontFamily: "'Hind Siliguri', sans-serif",
-          }}
+          className={`loc-prompt-card ${justActivated ? 'is-success' : isDenied ? 'is-denied' : 'is-default'}`}
         >
+          {/* Decorative soft glow */}
+          <div className="loc-prompt-glow" aria-hidden="true" />
+
           {justActivated ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div
-                style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: 10,
-                  background: '#ECFDF5',
-                  color: '#059669',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                }}
-              >
-                <IconCheck size={18} stroke={2.5} />
+            <div className="loc-prompt-row">
+              <div className="loc-prompt-icon-badge is-success">
+                <IconCheck size={19} stroke={2.6} />
               </div>
-              <span style={{ fontSize: 13, fontWeight: 700, color: '#065F46' }}>
-                লোকেশন সক্রিয় হয়েছে!
-              </span>
+              <div className="loc-prompt-copy">
+                <div className="loc-prompt-title">লোকেশন সক্রিয় হয়েছে!</div>
+                <div className="loc-prompt-sub">আপনার সবচেয়ে কাছের {entityLabel} সাজানো হচ্ছে...</div>
+              </div>
             </div>
           ) : isDenied ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div
-                style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: 10,
-                  background: '#FEF2F2',
-                  color: '#DC2626',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                }}
-              >
-                <IconLock size={16} stroke={2.2} />
+            <div style={{ position: 'relative', zIndex: 1 }}>
+              <div className="loc-prompt-row">
+                <div className="loc-prompt-icon-badge is-denied">
+                  <IconLock size={17} stroke={2.2} />
+                </div>
+
+                <div className="loc-prompt-copy">
+                  <div className="loc-prompt-title">লোকেশন অনুমতি বন্ধ আছে</div>
+                  <div className="loc-prompt-sub">দূরত্ব দেখতে লোকেশন চালু করুন</div>
+                </div>
+
+                <div className="loc-prompt-actions">
+                  <button
+                    type="button"
+                    className="loc-prompt-cta is-denied-cta"
+                    onClick={() => setShowDeniedGuide((v) => !v)}
+                  >
+                    <IconHelpCircle size={14} stroke={2.2} />
+                    <span>{showDeniedGuide ? 'লুকান' : 'কীভাবে?'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="loc-prompt-close"
+                    onClick={() => handleDismiss(0)}
+                    aria-label="বন্ধ করুন"
+                  >
+                    <IconX size={15} stroke={2.3} />
+                  </button>
+                </div>
               </div>
-              <span style={{ flex: 1, fontSize: 12.5, fontWeight: 600, color: '#991B1B', lineHeight: 1.35 }}>
-                ব্রাউজার সেটিংস থেকে লোকেশন অনুমতি দিন
-              </span>
-              <button
-                type="button"
-                onClick={() => handleDismiss(0)}
-                aria-label="বন্ধ করুন"
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  padding: 4,
-                  color: '#94A3B8',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  flexShrink: 0,
-                }}
-              >
-                <IconX size={16} />
-              </button>
+
+              {showDeniedGuide && (
+                <div className="loc-denied-guide">
+                  <div className="loc-denied-guide-text">
+                    <IconMapPin size={14} style={{ flexShrink: 0, marginTop: 2 }} />
+                    <span>
+                      ব্রাউজারের অ্যাড্রেস বারের <strong>🔒 আইকনে</strong> ট্যাপ করে <strong>Location → Allow</strong> দিন, তারপর নিচে ক্লিক করুন।
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="loc-denied-retry-btn"
+                    onClick={handleActivate}
+                    disabled={loading}
+                  >
+                    {loading ? <IconLoader2 size={13} className="loc-spin" /> : <IconRefresh size={13} stroke={2.3} />}
+                    <span>{loading ? 'যাচাই হচ্ছে...' : 'আবার চেষ্টা করুন'}</span>
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div
-                style={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: 10,
-                  background: '#ECFDF5',
-                  color: '#059669',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                }}
-              >
-                <IconNavigation size={17} stroke={2.2} />
+            <div className="loc-prompt-row">
+              {/* Animated GPS Radar Beacon */}
+              <div className="loc-prompt-icon-badge is-default">
+                <span className="loc-radar-ring" aria-hidden="true" />
+                <IconNavigation size={18} stroke={2.3} style={{ position: 'relative', zIndex: 1 }} />
               </div>
 
-              <span style={{ flex: 1, minWidth: 0, fontSize: 12.5, fontWeight: 700, color: '#0F172A', lineHeight: 1.35 }}>
-                {shortMessage}
-              </span>
+              <div className="loc-prompt-copy">
+                <div className="loc-prompt-title">{titleText}</div>
+                <div className="loc-prompt-sub">{subtitleText}</div>
+              </div>
 
-              <button
-                type="button"
-                onClick={handleActivate}
-                disabled={loading}
-                style={{
-                  background: '#059669',
-                  border: 'none',
-                  borderRadius: 999,
-                  padding: '6px 12px',
-                  fontSize: 12,
-                  fontWeight: 800,
-                  color: '#FFFFFF',
-                  cursor: loading ? 'not-allowed' : 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 4,
-                  whiteSpace: 'nowrap',
-                  flexShrink: 0,
-                }}
-              >
-                {loading ? <IconLoader2 size={14} className="animate-spin" /> : null}
-                <span>{loading ? 'অপেক্ষা...' : 'অন করুন'}</span>
-              </button>
+              <div className="loc-prompt-actions">
+                <button
+                  type="button"
+                  className="loc-prompt-cta"
+                  onClick={handleActivate}
+                  disabled={loading}
+                >
+                  {loading ? (
+                    <IconLoader2 size={14} className="loc-spin" />
+                  ) : (
+                    <IconNavigation size={13} stroke={2.5} />
+                  )}
+                  <span>{loading ? 'চালু হচ্ছে...' : 'অন করুন'}</span>
+                </button>
 
-              <button
-                type="button"
-                onClick={() => handleDismiss(0)}
-                aria-label="বন্ধ করুন"
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  padding: 2,
-                  color: '#94A3B8',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  flexShrink: 0,
-                }}
-              >
-                <IconX size={16} />
-              </button>
-            </div>
-          )}
-
-          {/* Ultra-slim 2px auto-dismiss progress bar */}
-          {!justActivated && !loading && (
-            <div
-              style={{
-                position: 'absolute',
-                left: 0,
-                right: 0,
-                bottom: 0,
-                height: 2,
-                background: '#F1F5F9',
-              }}
-            >
-              <div
-                style={{
-                  height: '100%',
-                  background: isDenied ? '#F87171' : '#10B981',
-                  transformOrigin: 'left center',
-                  animation: `locPromptShrink ${AUTO_DISMISS_MS}ms linear forwards`,
-                  animationPlayState: isPaused || isDragging ? 'paused' : 'running',
-                }}
-              />
+                <button
+                  type="button"
+                  className="loc-prompt-close"
+                  onClick={() => handleDismiss(0)}
+                  aria-label="বন্ধ করুন"
+                >
+                  <IconX size={15} stroke={2.3} />
+                </button>
+              </div>
             </div>
           )}
         </div>
@@ -346,24 +284,278 @@ export default function LocationPromptBanner({
         @keyframes slideUpPrompt {
           0% {
             opacity: 0;
-            transform: translateY(20px);
+            transform: translateY(22px) scale(0.97);
           }
           100% {
             opacity: 1;
-            transform: translateY(0);
+            transform: translateY(0) scale(1);
           }
         }
 
-        @keyframes locPromptShrink {
-          from { transform: scaleX(1); }
-          to { transform: scaleX(0); }
+        @keyframes locRadarPulse {
+          0% {
+            transform: scale(0.9);
+            opacity: 0.7;
+          }
+          70% {
+            transform: scale(1.65);
+            opacity: 0;
+          }
+          100% {
+            transform: scale(1.65);
+            opacity: 0;
+          }
+        }
+
+        @keyframes locSpin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+
+        .loc-spin {
+          animation: locSpin 0.9s linear infinite;
         }
 
         .location-prompt-banner-wrapper {
           bottom: 22px;
           right: 22px;
-          width: 390px;
-          max-width: calc(100vw - 28px);
+          width: 410px;
+          max-width: calc(100vw - 24px);
+        }
+
+        .loc-prompt-card {
+          position: relative;
+          overflow: hidden;
+          border-radius: 10px;
+          padding: 11px 12px;
+          font-family: 'Inter', 'Noto Sans Bengali', 'Hind Siliguri', sans-serif;
+          color: #0F172A;
+          transition: box-shadow 0.2s ease, transform 0.2s ease;
+        }
+
+        .loc-prompt-card.is-default {
+          background: linear-gradient(135deg, #FFFFFF 0%, #F0FDF9 100%);
+          border: 1px solid #A7F3D0;
+          box-shadow: 0 10px 26px -6px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(5, 150, 105, 0.08);
+        }
+
+        .loc-prompt-card.is-success {
+          background: #ECFDF5;
+          border: 1px solid #6EE7B7;
+          box-shadow: 0 10px 24px -6px rgba(5, 150, 105, 0.18);
+        }
+
+        .loc-prompt-card.is-denied {
+          background: #FFFFFF;
+          border: 1px solid #FECACA;
+          box-shadow: 0 10px 26px -6px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(239, 68, 68, 0.06);
+        }
+
+        .loc-prompt-glow {
+          display: none;
+        }
+
+        .loc-prompt-row {
+          position: relative;
+          z-index: 1;
+          display: flex;
+          align-items: center;
+          gap: 10px;
+        }
+
+        .loc-prompt-icon-badge {
+          position: relative;
+          width: 36px;
+          height: 36px;
+          border-radius: 8px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+
+        .loc-prompt-icon-badge.is-default {
+          background: #D1FAE5;
+          border: 1px solid #A7F3D0;
+          color: #059669;
+        }
+
+        .loc-prompt-icon-badge.is-success {
+          background: #059669;
+          color: #FFFFFF;
+        }
+
+        .loc-prompt-icon-badge.is-denied {
+          background: #FEF2F2;
+          border: 1px solid #FECACA;
+          color: #DC2626;
+        }
+
+        .loc-radar-ring {
+          position: absolute;
+          inset: 2px;
+          border-radius: 7px;
+          border: 1.5px solid rgba(5, 150, 105, 0.45);
+          animation: locRadarPulse 2.1s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+          pointer-events: none;
+        }
+
+        .loc-prompt-copy {
+          flex: 1;
+          min-width: 0;
+        }
+
+        .loc-prompt-title {
+          font-size: 13px;
+          font-weight: 800;
+          color: #0F172A;
+          line-height: 1.3;
+          letter-spacing: -0.01em;
+        }
+
+        .loc-prompt-card.is-success .loc-prompt-title {
+          color: #065F46;
+        }
+
+        .loc-prompt-sub {
+          font-size: 11.5px;
+          font-weight: 500;
+          color: #64748B;
+          line-height: 1.35;
+          margin-top: 2px;
+        }
+
+        .loc-prompt-card.is-success .loc-prompt-sub {
+          color: #047857;
+        }
+
+        .loc-prompt-card.is-denied .loc-prompt-sub {
+          color: #64748B;
+        }
+
+        .loc-prompt-actions {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          flex-shrink: 0;
+        }
+
+        .loc-prompt-cta {
+          appearance: none;
+          border: none;
+          background: #00B875;
+          color: #FFFFFF;
+          border-radius: 8px;
+          padding: 7px 12px;
+          font-size: 12px;
+          font-weight: 700;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          white-space: nowrap;
+          box-shadow: 0 2px 8px rgba(0, 184, 117, 0.25);
+          transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .loc-prompt-cta:hover:not(:disabled) {
+          background: #059669;
+          transform: translateY(-1px);
+          box-shadow: 0 4px 12px rgba(5, 150, 105, 0.3);
+        }
+
+        .loc-prompt-cta:active:not(:disabled) {
+          transform: scale(0.96);
+        }
+
+        .loc-prompt-cta:disabled {
+          opacity: 0.75;
+          cursor: not-allowed;
+        }
+
+        .loc-prompt-cta.is-denied-cta {
+          background: #F8FAFC;
+          color: #334155;
+          border: 1px solid #CBD5E1;
+          box-shadow: none;
+          padding: 6px 10px;
+        }
+
+        .loc-prompt-cta.is-denied-cta:hover {
+          background: #F1F5F9;
+          color: #0F172A;
+          transform: none;
+          box-shadow: none;
+        }
+
+        .loc-prompt-close {
+          appearance: none;
+          border: none;
+          width: 26px;
+          height: 26px;
+          border-radius: 7px;
+          background: #F1F5F9;
+          color: #64748B;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          flex-shrink: 0;
+          padding: 0;
+          transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+        }
+
+        .loc-prompt-close:hover {
+          background: #E2E8F0;
+          color: #0F172A;
+        }
+
+        .loc-prompt-close:active {
+          transform: scale(0.92);
+        }
+
+        .loc-denied-guide {
+          margin-top: 10px;
+          padding-top: 10px;
+          border-top: 1px solid #F1F5F9;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          animation: slideUpPrompt 0.22s ease;
+        }
+
+        .loc-denied-guide-text {
+          display: flex;
+          align-items: flex-start;
+          gap: 7px;
+          font-size: 12px;
+          line-height: 1.45;
+          color: #475569;
+        }
+
+        .loc-denied-retry-btn {
+          align-self: flex-start;
+          appearance: none;
+          border: none;
+          background: #00B875;
+          color: #FFFFFF;
+          border-radius: 8px;
+          padding: 6px 12px;
+          font-size: 12px;
+          font-weight: 700;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          transition: background 0.15s ease, transform 0.15s ease;
+        }
+
+        .loc-denied-retry-btn:hover:not(:disabled) {
+          background: #059669;
+        }
+
+        .loc-denied-retry-btn:active:not(:disabled) {
+          transform: scale(0.96);
         }
 
         @media (max-width: 768px) {
@@ -373,6 +565,30 @@ export default function LocationPromptBanner({
             right: 12px !important;
             width: auto !important;
             max-width: 100% !important;
+          }
+
+          .loc-prompt-card {
+            padding: 10px 11px;
+            border-radius: 10px;
+          }
+
+          .loc-prompt-icon-badge {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+          }
+
+          .loc-prompt-title {
+            font-size: 12.5px;
+          }
+
+          .loc-prompt-sub {
+            font-size: 11px;
+          }
+
+          .loc-prompt-cta {
+            padding: 6px 10px;
+            font-size: 11.5px;
           }
         }
       `}} />

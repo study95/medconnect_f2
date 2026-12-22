@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   IconHome,
@@ -11,6 +11,7 @@ import {
   IconUserFilled
 } from '@tabler/icons-react';
 import { useAuth } from '../../context/AuthContext';
+import { getMediaUrl } from '../../utils/mediaUtils';
 
 // Custom solid filled icons matching Tabler 24x24 filled style (YouTube-style active fill)
 function FilledStethoscopeIcon({ size = 22 }) {
@@ -52,7 +53,23 @@ function FilledHospitalIcon({ size = 22 }) {
 export default function FloatingBottomNav() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { isLoggedIn } = useAuth();
+  const { isLoggedIn, user } = useAuth();
+
+  const rawUserPhoto =
+    user?.photo ||
+    user?.profile_pic ||
+    user?.doctor?.photo ||
+    user?.hospital?.logo_url ||
+    user?.hospital?.photo_url ||
+    user?.hospital?.photo ||
+    user?.agent?.photo ||
+    null;
+  const userAvatarUrl = isLoggedIn && rawUserPhoto ? getMediaUrl(rawUserPhoto, '') : '';
+  const [avatarImgError, setAvatarImgError] = useState(false);
+
+  useEffect(() => {
+    setAvatarImgError(false);
+  }, [userAvatarUrl]);
 
   // Hide floating bottom nav ONLY on genuine doctor and hospital detail pages
   const isDetailPath = (prefix) => {
@@ -177,6 +194,33 @@ export default function FloatingBottomNav() {
         .mobile-nav-item.active .mobile-nav-label {
           font-weight: 700;
         }
+        .mobile-nav-avatar-ring {
+          width: 24px;
+          height: 24px;
+          border-radius: 50%;
+          padding: 1.5px;
+          border: 1.5px solid rgba(100, 116, 139, 0.35);
+          background: #FFFFFF;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          overflow: hidden;
+          box-sizing: border-box;
+          transition: border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+        .mobile-nav-item.active .mobile-nav-avatar-ring {
+          border: 2px solid #059669;
+          box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.14);
+        }
+        .mobile-nav-avatar-img {
+          width: 100%;
+          height: 100%;
+          border-radius: 50%;
+          object-fit: cover;
+          object-position: center top;
+          display: block;
+          background: #F1F5F9;
+        }
       `}</style>
 
       {/* YouTube-Style Clean Filled-Icon Bottom Nav Bar */}
@@ -193,7 +237,20 @@ export default function FloatingBottomNav() {
               style={{ color: active ? activeColor : mutedColor }}
             >
               <span className="mobile-nav-icon-wrap">
-                {active ? <IconComp size={22} /> : <IconComp size={22} stroke={1.75} />}
+                {item.id === 'account' && isLoggedIn && userAvatarUrl && !avatarImgError ? (
+                  <span className="mobile-nav-avatar-ring">
+                    <img
+                      src={userAvatarUrl}
+                      alt={user?.name || 'প্রোফাইল'}
+                      className="mobile-nav-avatar-img"
+                      onError={() => setAvatarImgError(true)}
+                    />
+                  </span>
+                ) : active ? (
+                  <IconComp size={22} />
+                ) : (
+                  <IconComp size={22} stroke={1.75} />
+                )}
               </span>
               {item.label && (
                 <span

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, memo } from 'react'
+import React, { useState, useEffect, useRef, useCallback, memo } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -11,6 +11,7 @@ import {
 } from '@tabler/icons-react'
 import { getMediaUrl, DEFAULT_DOCTOR_AVATAR } from '../../utils/mediaUtils'
 import { getDoctorUrl, getBookingUrl } from '../../utils/identifierHelper'
+import { useBottomSheetGestures, animateBottomSheetClose } from '../../hooks/useBottomSheetGestures'
 import OptimizedImage from './OptimizedImage'
 import VerifiedBadge from './VerifiedBadge'
 import './telemedicineBadge.css'
@@ -34,19 +35,57 @@ function resolveSpecialtyLabel(doctor) {
 
 function TelemedicineGuideModal({ doctor, showProfileAction = true, onClose }) {
   const navigate = useNavigate()
+  const overlayRef = useRef(null)
+  const sheetRef = useRef(null)
+  const bodyRef = useRef(null)
+  const isExpandedRef = useRef(false)
+  const [isExpanded, setIsExpanded] = useState(false)
+  const lastDragEndTimeRef = useRef(0)
+  const isClosingRef = useRef(false)
+
+  const handleAnimatedClose = useCallback(() => {
+    if (isClosingRef.current) return
+    isClosingRef.current = true
+    animateBottomSheetClose({
+      sheetRef,
+      overlayRef,
+      onDone: () => {
+        isClosingRef.current = false
+        setIsExpanded(false)
+        isExpandedRef.current = false
+        if (onClose) onClose()
+      },
+    })
+  }, [onClose])
 
   useEffect(() => {
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     const onKeyDown = (e) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') handleAnimatedClose()
     }
     document.addEventListener('keydown', onKeyDown)
     return () => {
       document.body.style.overflow = prevOverflow
       document.removeEventListener('keydown', onKeyDown)
     }
-  }, [onClose])
+  }, [handleAnimatedClose])
+
+  useBottomSheetGestures({
+    isOpen: true,
+    sheetRef,
+    overlayRef,
+    bodyRef,
+    isExpandedRef,
+    setIsExpanded,
+    lastDragEndTimeRef,
+    onClose: handleAnimatedClose,
+    handleSelectors: ['.tm-drag-bar', '.tm-modal-header'],
+    excludeSelectors: ['.tm-modal-header button', '.tm-modal-footer'],
+    backdropAlpha: 0.55,
+    mobileOnly: true,
+    enableExpand: true,
+  })
 
   const doctorPhoto =
     doctor?.photo || doctor?.photo_url || doctor?.image || doctor?.avatar || doctor?.profile_image
@@ -69,20 +108,35 @@ function TelemedicineGuideModal({ doctor, showProfileAction = true, onClose }) {
 
   const modalContent = (
     <div
+      ref={overlayRef}
       className="tm-modal-backdrop"
       role="dialog"
       aria-modal="true"
       aria-label="টেলিমেডিসিন পরামর্শ নির্দেশনা"
       onClick={(e) => {
         e.stopPropagation()
-        onClose()
+        handleAnimatedClose()
       }}
     >
       <div
-        className="tm-modal-card"
+        ref={sheetRef}
+        className={`tm-modal-card ${isExpanded ? 'is-expanded' : ''}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="tm-drag-bar" aria-hidden="true">
+        <div
+          className="tm-drag-bar"
+          onClick={() => {
+            if (Date.now() - lastDragEndTimeRef.current < 250) return
+            const next = !isExpandedRef.current
+            setIsExpanded(next)
+            isExpandedRef.current = next
+            if (sheetRef.current) {
+              sheetRef.current.style.transition = 'height 0.32s cubic-bezier(0.16, 1, 0.3, 1), max-height 0.32s cubic-bezier(0.16, 1, 0.3, 1)'
+              sheetRef.current.style.height = next ? '92dvh' : '70dvh'
+              sheetRef.current.style.maxHeight = next ? '92dvh' : '70dvh'
+            }
+          }}
+        >
           <span />
         </div>
 
@@ -103,7 +157,7 @@ function TelemedicineGuideModal({ doctor, showProfileAction = true, onClose }) {
             className="tm-modal-close"
             onClick={(e) => {
               e.stopPropagation()
-              onClose()
+              handleAnimatedClose()
             }}
             aria-label="বন্ধ করুন"
           >
@@ -112,7 +166,7 @@ function TelemedicineGuideModal({ doctor, showProfileAction = true, onClose }) {
         </div>
 
         {/* Body */}
-        <div className="tm-modal-body">
+        <div ref={bodyRef} className="tm-modal-body">
           {/* Doctor Mini Card */}
           <div className="tm-doc-strip">
             <div className="tm-doc-avatar">
@@ -199,7 +253,7 @@ function TelemedicineGuideModal({ doctor, showProfileAction = true, onClose }) {
               className="tm-btn-secondary"
               onClick={(e) => {
                 e.stopPropagation()
-                onClose()
+                handleAnimatedClose()
               }}
             >
               <span>বন্ধ করুন</span>

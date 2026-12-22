@@ -529,24 +529,43 @@ const TopSpecialtiesSlider = memo(function TopSpecialtiesSlider({ specialties: p
       </Container>
 
       {/* ── All Specialties Searchable Modal ── */}
-      <Modal show={showModal} onHide={() => setShowModal(false)} size="xl" centered scrollable>
-        <Modal.Header style={{ borderBottom: '1px solid #E2E8F0', padding: '20px 28px', background: '#FFFFFF' }}>
-          <div>
-            <Modal.Title style={{ fontWeight: 800, fontSize: 21, color: '#0F172A', fontFamily: "'Hind Siliguri', sans-serif" }}>
-              {language === 'bn' ? 'সকল বিশেষজ্ঞ সেবাসমূহ' : 'All Specialist Healthcare Services'}
-              <span style={{ fontSize: 14, color: '#059669', marginLeft: 10, fontWeight: 700, background: '#E8F8F2', padding: '3px 10px', borderRadius: 20 }}>
+      <Modal
+        show={showModal}
+        onHide={() => setShowModal(false)}
+        size="xl"
+        centered
+        scrollable
+        contentClassName="tss-specialties-modal-content"
+      >
+        <Modal.Header
+          style={{
+            borderBottom: '1px solid #E2E8F0',
+            padding: '20px 28px',
+            background: '#FFFFFF',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 16,
+          }}
+        >
+          <div style={{ minWidth: 0 }}>
+            <Modal.Title style={{ fontWeight: 800, fontSize: 21, color: '#0F172A', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+              <span>{language === 'bn' ? 'সকল বিশেষজ্ঞ সেবাসমূহ' : 'All Specialist Healthcare Services'}</span>
+              <span style={{ fontSize: 13.5, color: '#059669', fontWeight: 700, background: '#E8F8F2', padding: '3px 11px', borderRadius: 20 }}>
                 {allSpecialties.length} টি বিভাগ
               </span>
             </Modal.Title>
-            <p style={{ margin: '4px 0 0', fontSize: 13.5, color: '#64748B', fontFamily: "'Hind Siliguri', sans-serif" }}>
+            <p style={{ margin: '4px 0 0', fontSize: 13.5, color: '#64748B' }}>
               {language === 'bn' ? 'যেকোনো বিভাগ নির্বাচন করে সরাসরি ডাক্তারের তালিকা দেখুন' : 'Select any department to view matching specialist doctors'}
             </p>
           </div>
           <button
+            type="button"
+            aria-label="বন্ধ করুন"
             onClick={() => setShowModal(false)}
-            style={{ background: 'none', border: 'none', color: '#64748B', cursor: 'pointer', padding: 4 }}
+            className="tss-modal-close-btn"
           >
-            <IconX size={26} />
+            <IconX size={20} stroke={2.4} />
           </button>
         </Modal.Header>
 
@@ -600,6 +619,34 @@ const TopSpecialtiesSlider = memo(function TopSpecialtiesSlider({ specialties: p
 
       {/* ── Scoped Styling (Exact Match to Reference Image 2) ── */}
       <style>{`
+        .tss-specialties-modal-content {
+          border: none !important;
+          border-radius: 22px !important;
+          overflow: hidden !important;
+          box-shadow: 0 24px 64px rgba(15, 23, 42, 0.24) !important;
+        }
+        .tss-modal-close-btn {
+          width: 38px;
+          height: 38px;
+          border-radius: 50%;
+          border: 1px solid #E2E8F0;
+          background: #F8FAFC;
+          color: #475569;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          flex-shrink: 0;
+          margin-left: auto;
+          padding: 0;
+          transition: all 0.18s ease;
+        }
+        .tss-modal-close-btn:hover {
+          background: #FEE2E2;
+          border-color: #FECACA;
+          color: #DC2626;
+        }
+
         /* Card Container */
         .tss-spec-card {
           background: #FFFFFF;

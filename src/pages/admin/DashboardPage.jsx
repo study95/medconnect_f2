@@ -129,16 +129,21 @@ function ExecutiveMetricCard({ title, value, subtext, icon: Icon, badge, trendPo
 // Executive Subscription Cycle Tracker Card
 function SubscriptionCycleCard({ info, to }) {
   const {
-    planName = 'ফ্রি ট্রায়াল',
-    totalDays = 30,
+    planName = 'কোনো সক্রিয় প্যাকেজ নেই',
+    totalDays = 0,
     daysUsed = 0,
-    daysRemaining = 30,
+    daysRemaining = 0,
     percentUsed = 0,
     isTrial = false,
     isExpired = false,
+    hasNoPlan = false,
     isInstitutional = false,
     hospitalName = null,
+    status = 'none',
   } = info || {}
+
+  const isLoadingPlan = status === 'loading'
+  const isUnassigned = !isLoadingPlan && (hasNoPlan || (status === 'none' && !isExpired))
 
   // Determine status color theme
   let statusBadgeColor = '#10B981'
@@ -146,7 +151,17 @@ function SubscriptionCycleCard({ info, to }) {
   let statusBadgeText = 'সক্রিয়'
   let progressGradient = 'linear-gradient(90deg, #00A88C, #00C9A7)'
 
-  if (isExpired) {
+  if (isLoadingPlan) {
+    statusBadgeColor = '#64748B'
+    statusBadgeBg = 'rgba(100, 116, 139, 0.1)'
+    statusBadgeText = 'যাচাই চলছে'
+    progressGradient = '#94A3B8'
+  } else if (isUnassigned) {
+    statusBadgeColor = '#D97706'
+    statusBadgeBg = 'rgba(245, 158, 11, 0.1)'
+    statusBadgeText = 'প্যাকেজ নেই'
+    progressGradient = '#F59E0B'
+  } else if (isExpired) {
     statusBadgeColor = '#EF4444'
     statusBadgeBg = 'rgba(239, 68, 68, 0.1)'
     statusBadgeText = 'মেয়াদোত্তীর্ণ'
@@ -248,12 +263,27 @@ function SubscriptionCycleCard({ info, to }) {
             display: 'flex', alignItems: 'center', justifyContent: 'space-between',
             marginTop: 6, fontSize: 11, color: 'var(--admin-text-muted)'
           }}>
-            <span>
-              <strong style={{ color: 'var(--admin-text)', fontWeight: 700 }}>{daysUsed}</strong>/{totalDays} দিন ব্যবহৃত
-            </span>
-            <span style={{ fontWeight: 600, color: isExpired ? '#EF4444' : undefined }}>
-              {isExpired ? 'মেয়াদ শেষ (০ দিন)' : `${daysRemaining} দিন বাকি (${percentUsed}%)`}
-            </span>
+            {isLoadingPlan ? (
+              <span>প্যাকেজের তথ্য লোড হচ্ছে...</span>
+            ) : isUnassigned ? (
+              <>
+                <span>কোনো প্যাকেজ সক্রিয় নেই</span>
+                <span style={{ fontWeight: 600, color: '#D97706' }}>প্ল্যান শুরু করুন</span>
+              </>
+            ) : (
+              <>
+                <span>
+                  {totalDays > 0 ? (
+                    <>
+                      <strong style={{ color: 'var(--admin-text)', fontWeight: 700 }}>{daysUsed}</strong>/{totalDays} দিন ব্যবহৃত
+                    </>
+                  ) : 'মেয়াদ শেষ'}
+                </span>
+                <span style={{ fontWeight: 600, color: isExpired ? '#EF4444' : undefined }}>
+                  {isExpired ? 'মেয়াদ শেষ (০ দিন)' : `${daysRemaining} দিন বাকি (${percentUsed}%)`}
+                </span>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -264,7 +294,13 @@ function SubscriptionCycleCard({ info, to }) {
         fontSize: 12, color: 'var(--admin-text-muted)', fontWeight: 500,
         display: 'flex', alignItems: 'center', justifyContent: 'space-between'
       }}>
-        <span>{isExpired ? (isInstitutional ? 'হাসপাতালের প্যাকেজের মেয়াদ শেষ' : 'প্যাকেজের মেয়াদ শেষ') : (isInstitutional ? 'প্রাতিষ্ঠানিক সিট বিস্তারিত' : 'প্ল্যান ও রিনিউয়াল ম্যানেজ')}</span>
+        <span>
+          {isUnassigned
+            ? 'নতুন প্ল্যান বেছে নিন'
+            : isExpired
+            ? (isInstitutional ? 'হাসপাতালের প্যাকেজের মেয়াদ শেষ' : 'প্যাকেজের মেয়াদ শেষ')
+            : (isInstitutional ? 'প্রাতিষ্ঠানিক সিট বিস্তারিত' : 'প্ল্যান ও রিনিউয়াল ম্যানেজ')}
+        </span>
         <ArrowUpRight size={13} color="var(--admin-text-muted)" />
       </div>
     </div>
@@ -371,40 +407,62 @@ export default function DashboardPage() {
   })
 
   const subInfo = useMemo(() => {
-    // 1. From backend stats API if available
-    if (stats?.subscription?.has_subscription) {
+    // 1. From backend stats API if available (handles active, trialing, expired, and none truthfully)
+    if (stats?.subscription) {
       const s = stats.subscription
-      const totalDays = Math.max(1, Number(s.total_days) || 30)
-      const daysRemaining = Math.max(0, Number(s.days_remaining ?? 0))
-      const daysUsed = Math.max(0, Math.min(totalDays, Number(s.days_used ?? (totalDays - daysRemaining))))
-      const percentUsed = Math.min(100, Math.max(0, Math.round((daysUsed / totalDays) * 100)))
+      const hasSub = Boolean(s.has_subscription)
+      const isExpired = Boolean(s.is_expired)
+      const hasNoPlan = !hasSub && !isExpired && (s.status === 'none' || !s.has_previous_subscription)
+      const totalDays = Math.max(0, Number(s.total_days ?? 0))
+      const daysRemaining = isExpired || hasNoPlan ? 0 : Math.max(0, Number(s.days_remaining ?? 0))
+      const daysUsed = totalDays > 0
+        ? Math.max(0, Math.min(totalDays, Number(s.days_used ?? (totalDays - daysRemaining))))
+        : 0
+      const percentUsed = totalDays > 0
+        ? Math.min(100, Math.max(0, Number(s.percent_used ?? Math.round((daysUsed / totalDays) * 100))))
+        : (isExpired ? 100 : 0)
 
       return {
-        planName: s.plan_name || (s.is_trial ? 'ফ্রি ট্রায়াল' : 'স্ট্যান্ডার্ড প্যাকেজ'),
+        planName: s.plan_name || (hasNoPlan ? 'কোনো সক্রিয় প্যাকেজ নেই' : (s.is_trial ? 'ফ্রি ট্রায়াল' : 'স্ট্যান্ডার্ড প্যাকেজ')),
         totalDays,
         daysUsed,
         daysRemaining,
         percentUsed,
         isTrial: Boolean(s.is_trial),
-        isExpired: Boolean(s.is_expired),
+        isExpired,
+        hasNoPlan,
         isInstitutional: Boolean(s.is_institutional),
         hospitalName: s.hospital_name || null,
-        status: s.status || 'active'
+        status: s.status || (hasNoPlan ? 'none' : (isExpired ? 'expired' : 'active'))
       }
     }
 
-    // 2. From SubscriptionContext
-    if (subscriptionContext) {
+    // 2. From SubscriptionContext once loaded
+    if (subscriptionContext?.loaded) {
+      if (subscriptionContext.hasNoPlan) {
+        return {
+          planName: 'কোনো সক্রিয় প্যাকেজ নেই',
+          totalDays: 0,
+          daysUsed: 0,
+          daysRemaining: 0,
+          percentUsed: 0,
+          isTrial: false,
+          isExpired: false,
+          hasNoPlan: true,
+          status: 'none'
+        }
+      }
+
       const sub = subscriptionContext.subscription
       const isTrial = Boolean(subscriptionContext.isTrial)
       const isExpired = Boolean(subscriptionContext.isExpired)
 
-      let totalDays = isTrial ? 14 : 30
       const startsAt = sub?.current_period_starts_at ? new Date(sub.current_period_starts_at) : null
       const endsAt = sub?.current_period_ends_at ? new Date(sub.current_period_ends_at) : null
       const now = new Date()
 
-      if (startsAt && endsAt) {
+      let totalDays = Number(subscriptionContext.totalDays) || 0
+      if (totalDays <= 0 && startsAt && endsAt) {
         const diffMs = endsAt.getTime() - startsAt.getTime()
         totalDays = Math.max(1, Math.round(diffMs / (1000 * 60 * 60 * 24)))
       }
@@ -413,9 +471,15 @@ export default function DashboardPage() {
       if (remaining === null && endsAt) {
         remaining = Math.max(0, Math.ceil((endsAt.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)))
       }
-      const safeRemaining = Math.max(0, Number(remaining ?? (isTrial ? 14 : 30)))
-      const safeUsed = Math.max(0, Math.min(totalDays, totalDays - safeRemaining))
-      const percentUsed = Math.min(100, Math.max(0, Math.round((safeUsed / totalDays) * 100)))
+      const safeRemaining = isExpired ? 0 : Math.max(0, Number(remaining ?? 0))
+      if (totalDays <= 0 && safeRemaining > 0) {
+        totalDays = safeRemaining
+      }
+
+      const safeUsed = totalDays > 0 ? Math.max(0, Math.min(totalDays, totalDays - safeRemaining)) : 0
+      const percentUsed = totalDays > 0
+        ? Math.min(100, Math.max(0, Math.round((safeUsed / totalDays) * 100)))
+        : (isExpired ? 100 : 0)
 
       return {
         planName: subscriptionContext.planName || (isTrial ? 'ফ্রি ট্রায়াল' : 'স্ট্যান্ডার্ড প্যাকেজ'),
@@ -425,21 +489,24 @@ export default function DashboardPage() {
         percentUsed,
         isTrial,
         isExpired,
+        hasNoPlan: false,
         status: isExpired ? 'expired' : (isTrial ? 'trialing' : 'active')
       }
     }
 
+    // 3. Neutral loading fallback (never invent fake 14-day trial numbers)
     return {
-      planName: isDoctor ? 'ডাক্তার ফ্রি ট্রায়াল' : 'হাসপাতাল ফ্রি ট্রায়াল',
-      totalDays: 14,
-      daysUsed: 1,
-      daysRemaining: 13,
-      percentUsed: 7,
-      isTrial: true,
+      planName: 'প্যাকেজ যাচাই হচ্ছে...',
+      totalDays: 0,
+      daysUsed: 0,
+      daysRemaining: 0,
+      percentUsed: 0,
+      isTrial: false,
       isExpired: false,
-      status: 'trialing'
+      hasNoPlan: false,
+      status: 'loading'
     }
-  }, [stats?.subscription, subscriptionContext, isDoctor])
+  }, [stats?.subscription, subscriptionContext])
 
   const analyticsParams = useMemo(() => {
     if (isCustomTrend) {

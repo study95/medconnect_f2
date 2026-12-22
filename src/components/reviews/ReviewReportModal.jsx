@@ -1,15 +1,20 @@
-import React, { useState, useEffect, useRef } from 'react'
-import { Modal, Button, Form } from 'react-bootstrap'
+import React, { useState, useEffect, useCallback, useRef } from 'react'
+import { createPortal } from 'react-dom'
+import { Button, Form } from 'react-bootstrap'
 import StarRating from './StarRating'
 import { useReportReview } from '../../features/reviews/useReviews'
 import { formatReviewerName, getReviewErrorMessage } from '../../features/reviews/mappers'
 import { REPORT_REASONS } from '../../features/reviews/constants'
-import { Flag, AlertTriangle, ShieldCheck, Loader2, CheckCircle2, Info } from 'lucide-react'
+import { Flag, AlertTriangle, ShieldCheck, Loader2, Info, X } from 'lucide-react'
 import { useDialog } from '../../hooks/useDialog'
 import { DIALOG_MESSAGES } from '../../utils/dialogMessages'
+import { useBottomSheetGestures, animateBottomSheetClose } from '../../hooks/useBottomSheetGestures'
+
+const toBnDigits = (num) => String(num).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d] || d)
 
 /**
  * Enterprise Review Dispute & Abuse Reporting Modal
+ * Matches Home Search & Review Form YouTube-style 2-stage bottom sheet (70dvh <-> 92dvh).
  */
 export default function ReviewReportModal({
   show,
@@ -25,82 +30,73 @@ export default function ReviewReportModal({
   const reportMutation = useReportReview()
   const isSubmitting = reportMutation.isPending
 
+  const overlayRef = useRef(null)
   const sheetRef = useRef(null)
-  const isDragging = useRef(false)
-  const startY = useRef(0)
-  const currentDragY = useRef(0)
+  const bodyRef = useRef(null)
+  const isExpandedRef = useRef(false)
+  const [isExpanded, setIsExpanded] = useState(false)
+  const lastDragEndTimeRef = useRef(0)
+  const isClosingRef = useRef(false)
+
+  const handleAnimatedClose = useCallback(() => {
+    if (isSubmitting || isClosingRef.current) return
+    isClosingRef.current = true
+    animateBottomSheetClose({
+      sheetRef,
+      overlayRef,
+      onDone: () => {
+        isClosingRef.current = false
+        setIsExpanded(false)
+        isExpandedRef.current = false
+        if (onHide) onHide()
+      },
+    })
+  }, [isSubmitting, onHide])
+
+  const isOpen = Boolean(show && review)
 
   useEffect(() => {
-    if (!show) return
-    const sheet = sheetRef.current
-    if (!sheet) return
+    if (!isOpen) return
+    setReason('defamation')
+    setExplanation('')
+    setError('')
+    isClosingRef.current = false
+    setIsExpanded(false)
+    isExpandedRef.current = false
 
-    const handleTouchStart = (e) => {
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return
-      if (e.target.closest('button') || e.target.closest('a')) return
-      const isHandle = Boolean(e.target.closest('.review-sheet-drag-zone') || e.target.closest('.modal-header'))
-      if (!isHandle) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
 
-      const touch = e.touches[0]
-      startY.current = touch.clientY
-      currentDragY.current = 0
-      isDragging.current = false
-    }
-
-    const handleTouchMove = (e) => {
-      if (e.touches.length > 1) return
-      const touch = e.touches[0]
-      const deltaY = touch.clientY - startY.current
-      if (deltaY > 5) {
-        if (e.cancelable) e.preventDefault()
-        isDragging.current = true
-        currentDragY.current = deltaY
-        sheet.style.transition = 'none'
-        sheet.style.transform = `translateY(${deltaY}px)`
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape' && !isSubmitting) {
+        handleAnimatedClose()
       }
     }
-
-    const handleTouchEnd = (e) => {
-      if (!isDragging.current) return
-      isDragging.current = false
-      const endTouch = e.changedTouches ? e.changedTouches[0] : null
-      const finalDeltaY = Math.max(currentDragY.current, endTouch ? endTouch.clientY - startY.current : currentDragY.current)
-
-      if (finalDeltaY > 55) {
-        sheet.style.transition = 'transform 0.25s cubic-bezier(0.32, 0.72, 0, 1)'
-        sheet.style.transform = 'translateY(100%)'
-        setTimeout(() => {
-          if (onHide && !isSubmitting) onHide()
-          if (sheet) sheet.style.transform = ''
-        }, 250)
-      } else {
-        sheet.style.transition = 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
-        sheet.style.transform = ''
-      }
-    }
-
-    sheet.addEventListener('touchstart', handleTouchStart, { passive: true })
-    sheet.addEventListener('touchmove', handleTouchMove, { passive: false })
-    sheet.addEventListener('touchend', handleTouchEnd, { passive: true })
-    sheet.addEventListener('touchcancel', handleTouchEnd, { passive: true })
+    window.addEventListener('keydown', onKeyDown)
 
     return () => {
-      sheet.removeEventListener('touchstart', handleTouchStart)
-      sheet.removeEventListener('touchmove', handleTouchMove)
-      sheet.removeEventListener('touchend', handleTouchEnd)
-      sheet.removeEventListener('touchcancel', handleTouchEnd)
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKeyDown)
     }
-  }, [show, onHide, isSubmitting])
+  }, [isOpen, isSubmitting, handleAnimatedClose])
 
-  useEffect(() => {
-    if (show) {
-      setReason('defamation')
-      setExplanation('')
-      setError('')
-    }
-  }, [show])
+  useBottomSheetGestures({
+    isOpen,
+    sheetRef,
+    overlayRef,
+    bodyRef,
+    isExpandedRef,
+    setIsExpanded,
+    lastDragEndTimeRef,
+    onClose: handleAnimatedClose,
+    handleSelectors: ['.review-report-drag-zone', '.review-report-header'],
+    excludeSelectors: ['.review-report-header button', '.review-report-footer'],
+    backdropAlpha: 0.55,
+    mobileOnly: true,
+    enableExpand: true,
+  })
 
-  if (!review) return null
+  if (!isOpen || typeof document === 'undefined') return null
 
   const reviewerName = formatReviewerName(review)
 
@@ -144,7 +140,16 @@ export default function ReviewReportModal({
         message: DIALOG_MESSAGES.REVIEW_REPORT_SUCCESS.message,
       })
       if (onSuccess) onSuccess()
-      onHide()
+      animateBottomSheetClose({
+        sheetRef,
+        overlayRef,
+        onDone: () => {
+          isClosingRef.current = false
+          setIsExpanded(false)
+          isExpandedRef.current = false
+          if (onHide) onHide()
+        },
+      })
     } catch (err) {
       const msg = getReviewErrorMessage(err)
       setError(msg)
@@ -155,191 +160,352 @@ export default function ReviewReportModal({
     }
   }
 
-  return (
-    <Modal
-      show={show}
-      onHide={isSubmitting ? undefined : onHide}
-      centered
-      size="lg"
-      backdrop="static"
-      keyboard={!isSubmitting}
-      className="review-report-modal"
-    >
+  const trimmedLen = explanation.trim().length
+  const isValidLen = trimmedLen >= 10 && explanation.length <= 1000
+
+  return createPortal(
+    <>
       <style dangerouslySetInnerHTML={{ __html: `
+        .review-report-overlay {
+          position: fixed;
+          inset: 0;
+          background-color: rgba(15, 23, 42, 0.55);
+          z-index: 1090;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          animation: reviewReportOverlayIn 0.24s ease-out;
+          padding: 20px;
+          font-family: 'Hind Siliguri', sans-serif;
+        }
+        @keyframes reviewReportOverlayIn {
+          from { background-color: rgba(15, 23, 42, 0); }
+          to { background-color: rgba(15, 23, 42, 0.55); }
+        }
+        .review-report-sheet {
+          background: #FFFFFF;
+          width: 100%;
+          max-width: 640px;
+          max-height: 88vh;
+          border-radius: 24px;
+          display: flex;
+          flex-direction: column;
+          overflow: hidden;
+          box-shadow: 0 25px 60px rgba(0, 0, 0, 0.28);
+          animation: reviewReportScaleIn 0.25s cubic-bezier(0.165, 0.84, 0.44, 1);
+          will-change: transform;
+        }
+        @keyframes reviewReportScaleIn {
+          from { opacity: 0; transform: scale(0.95) translateY(10px); }
+          to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .review-report-drag-zone {
+          display: none;
+          width: 100%;
+          align-items: center;
+          justify-content: center;
+          padding: 10px 0 4px 0;
+          cursor: grab;
+          background: #FFFFFF;
+          flex-shrink: 0;
+          touch-action: none;
+          user-select: none;
+        }
+        .review-report-drag-bar {
+          width: 42px;
+          height: 4.5px;
+          border-radius: 999px;
+          background: #CBD5E1;
+        }
+        .review-report-header {
+          padding: 20px 24px 12px 24px;
+          display: flex;
+          align-items: flex-start;
+          justify-content: space-between;
+          gap: 12px;
+          flex-shrink: 0;
+          border-bottom: 1px solid #F1F5F9;
+        }
+        .review-report-form {
+          display: flex;
+          flex-direction: column;
+          flex: 1;
+          min-height: 0;
+          overflow: hidden;
+        }
+        .review-report-body {
+          flex: 1 1 auto;
+          min-height: 0;
+          overflow-y: auto;
+          overscroll-behavior: contain;
+          -webkit-overflow-scrolling: touch;
+          padding: 16px 24px;
+        }
+        .review-report-footer {
+          flex-shrink: 0;
+          padding: 14px 24px 18px 24px;
+          border-top: 1px solid #F1F5F9;
+          background: #FFFFFF;
+          display: flex;
+          align-items: center;
+          justify-content: flex-end;
+          gap: 10px;
+        }
+        .review-report-close-btn {
+          width: 34px;
+          height: 34px;
+          border-radius: 50%;
+          border: 1px solid #E2E8F0;
+          background: #F8FAFC;
+          color: #475569;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+          cursor: pointer;
+          transition: background 0.15s ease, color 0.15s ease;
+        }
+        .review-report-close-btn:hover {
+          background: #F1F5F9;
+          color: #0F172A;
+        }
         @media (max-width: 767.98px) {
-          .review-report-modal .modal-dialog {
-            margin: 0 !important;
-            position: fixed !important;
-            bottom: 0 !important;
-            left: 0 !important;
-            right: 0 !important;
-            width: 100% !important;
+          .review-report-overlay {
+            padding: 0 !important;
+            align-items: flex-end !important;
+            touch-action: none;
+            overscroll-behavior: none;
+            overscroll-behavior-y: none;
+          }
+          .review-report-sheet {
             max-width: 100% !important;
-            transform: none !important;
-          }
-          .review-report-modal .modal-content {
+            height: 70vh !important;
+            height: 70dvh !important;
+            max-height: 72dvh !important;
             border-radius: 20px 20px 0 0 !important;
-            border: none !important;
-            max-height: 88vh !important;
-            max-height: 88dvh !important;
-            display: flex !important;
-            flex-direction: column !important;
-            overflow: hidden !important;
-            animation: reviewReportSheetSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) !important;
+            animation: reviewReportSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) !important;
+            overscroll-behavior: none;
+            overscroll-behavior-y: none;
+            transition: height 0.32s cubic-bezier(0.16, 1, 0.3, 1), max-height 0.32s cubic-bezier(0.16, 1, 0.3, 1);
           }
-          .review-report-modal .modal-body {
-            overflow-y: auto !important;
-            -webkit-overflow-scrolling: touch !important;
+          .review-report-sheet.is-expanded {
+            height: 92vh !important;
+            height: 92dvh !important;
+            max-height: 94dvh !important;
           }
-          @keyframes reviewReportSheetSlideUp {
+          @keyframes reviewReportSlideUp {
             from { transform: translateY(100%); }
             to { transform: translateY(0); }
           }
+          .review-report-drag-zone {
+            display: flex !important;
+          }
+          .review-report-header {
+            padding: 6px 16px 12px 16px !important;
+            cursor: grab;
+            touch-action: none;
+            user-select: none;
+          }
+          .review-report-body {
+            padding: 14px 16px 16px 16px !important;
+            touch-action: pan-y;
+          }
+          .review-report-footer {
+            padding: 12px 16px max(14px, env(safe-area-inset-bottom)) 16px !important;
+          }
+          .review-report-footer .review-cancel-btn {
+            flex: 0 0 auto !important;
+            padding: 10px 18px !important;
+          }
+          .review-report-footer .review-submit-btn {
+            flex: 1 1 auto !important;
+            justify-content: center !important;
+            padding: 10px 18px !important;
+          }
         }
       ` }} />
-      <div ref={sheetRef} style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
-        {/* Top Drag Indicator Handle Bar */}
+
+      <div
+        ref={overlayRef}
+        className="review-report-overlay"
+        onClick={handleAnimatedClose}
+        role="dialog"
+        aria-modal="true"
+        aria-label="রিভিউ সম্পর্কে অভিযোগ"
+      >
         <div
-          className="review-sheet-drag-zone d-md-none"
-          style={{
-            width: '100%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '12px 0 4px 0',
-            cursor: 'grab',
-            background: '#FFFFFF',
-            flexShrink: 0
-          }}
+          ref={sheetRef}
+          className={`review-report-sheet ${isExpanded ? 'is-expanded' : ''}`}
+          onClick={(e) => e.stopPropagation()}
         >
-          <div style={{ width: 44, height: 4.5, borderRadius: 999, background: '#CBD5E1' }} />
-        </div>
-
-        <Modal.Header closeButton={!isSubmitting} className="border-bottom-0 pb-0 pt-4 px-4">
-        <div>
-          <Modal.Title className="fw-bold text-dark fs-5 d-flex align-items-center gap-2 mb-1">
-            <Flag size={20} className="text-danger" />
-            রিভিউ সম্পর্কে অভিযোগ
-          </Modal.Title>
-          <div className="text-muted small">
-            যদি এই রিভিউটি মিথ্যা, বিভ্রান্তিকর, অপমানজনক অথবা নীতিমালা লঙ্ঘন করে থাকে, তাহলে আমাদের জানান।
-          </div>
-        </div>
-      </Modal.Header>
-
-      <Form onSubmit={handleSubmit}>
-        <Modal.Body className="px-4 py-3">
-          {/* Informational Banner */}
-          <div className="p-3 rounded-3 bg-danger-subtle border border-danger-subtle mb-3">
-            <div className="fw-semibold text-danger small d-flex align-items-center gap-2 mb-1">
-              <AlertTriangle size={16} className="flex-shrink-0" />
-              আপনার অভিযোগ আমাদের মডারেশন টিম যাচাই করবে।
-            </div>
-            <div className="text-secondary extra-small">
-              নীতিমালা লঙ্ঘন করলে প্রয়োজনীয় ব্যবস্থা নেওয়া হবে এবং রিভিউটি অপসারণ বা সংশোধন করা হবে।
-            </div>
-          </div>
-          {/* Target Review Context Box */}
-          <div className="p-3 rounded-4 bg-light border border-light-subtle mb-4">
-            <div className="d-flex align-items-center justify-content-between mb-2">
-              <div className="d-flex align-items-center gap-2">
-                <span className="fw-bold text-dark small">{reviewerName}</span>
-                {review.is_anonymous && (
-                  <span className="badge bg-secondary-subtle text-secondary rounded-pill extra-small d-inline-flex align-items-center gap-1">
-                    <ShieldCheck size={11} />
-                    যাচাইকৃত রোগী (বেনামী)
-                  </span>
-                )}
-              </div>
-              <StarRating rating={review.rating} size={15} showValue />
-            </div>
-            {review.title && <div className="fw-semibold text-dark small mb-1">{review.title}</div>}
-            <p className="text-muted extra-small mb-0 lh-base text-truncate-2">
-              &quot;{review.comment}&quot;
-            </p>
-          </div>
-
-          {/* Reason Selector */}
-          <Form.Group className="mb-3">
-            <Form.Label className="fw-bold text-dark small">
-              আপত্তির কারণ <span className="text-danger">*</span>
-            </Form.Label>
-            <Form.Select
-              value={reason}
-              onChange={(e) => {
-                setReason(e.target.value)
-                if (error) setError('')
-              }}
-              className="rounded-3"
-            >
-              {REPORT_REASONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </Form.Select>
-          </Form.Group>
-
-          {/* Detailed Explanation Textarea */}
-          <Form.Group className="mb-3">
-            <div className="d-flex align-items-center justify-content-between mb-1">
-              <Form.Label className="fw-bold text-dark small mb-0">
-                বিস্তারিত বিবরণ <span className="text-danger">*</span>
-              </Form.Label>
-              <span className={`extra-small ${explanation.length < 10 ? 'text-muted' : 'text-success fw-semibold'}`}>
-                {explanation.length} / ১০০০ অক্ষর (সর্বনিম্ন ১০)
-              </span>
-            </div>
-            <Form.Control
-              as="textarea"
-              rows={4}
-              placeholder="রিভিউটিতে কেন ভুল তথ্য, অবমাননাকর বক্তব্য বা নীতিমালা লঙ্ঘন রয়েছে তা বিস্তারিত ব্যাখ্যা করুন..."
-              value={explanation}
-              maxLength={1000}
-              onChange={(e) => {
-                setExplanation(e.target.value)
-                if (error) setError('')
-              }}
-              isInvalid={Boolean(error)}
-              className="rounded-3 lh-base"
-            />
-            {error && <Form.Control.Feedback type="invalid">{error}</Form.Control.Feedback>}
-          </Form.Group>
-
-          {/* Confidential Notice */}
-          <div className="p-3 rounded-3 bg-light border border-light-subtle d-flex align-items-start gap-2">
-            <Info size={16} className="text-secondary flex-shrink-0 mt-1" />
-            <div className="text-muted extra-small lh-base">
-              <strong>গোপনীয় পর্যালোচনা:</strong> জমা দেওয়া সকল আপত্তি ডক্টর বুকলেট মডারেশন টিম দ্বারা গোপনে মূল্যায়ন করা হয়। রিভিউটিতে নীতিমালা লঙ্ঘন পাওয়া গেলে তা দ্রুত সরিয়ে ফেলা হবে।
-            </div>
-          </div>
-        </Modal.Body>
-
-        <Modal.Footer className="border-top-0 pt-0 pb-4 px-4 d-flex align-items-center justify-content-end gap-2">
-          <Button variant="light" onClick={onHide} disabled={isSubmitting} className="rounded-pill px-4">
-            বাতিল
-          </Button>
-          <Button
-            type="submit"
-            variant="danger"
-            disabled={isSubmitting}
-            className="rounded-pill px-4 d-inline-flex align-items-center gap-2 shadow-sm"
+          {/* Top Drag Indicator Handle Bar (Swipe down to dismiss, tap to expand/collapse) */}
+          <div
+            className="review-report-drag-zone"
+            onClick={() => {
+              if (Date.now() - lastDragEndTimeRef.current < 250) return
+              const next = !isExpandedRef.current
+              setIsExpanded(next)
+              isExpandedRef.current = next
+              if (sheetRef.current) {
+                sheetRef.current.style.transition = 'height 0.32s cubic-bezier(0.16, 1, 0.3, 1), max-height 0.32s cubic-bezier(0.16, 1, 0.3, 1)'
+                sheetRef.current.style.height = next ? '92dvh' : '70dvh'
+                sheetRef.current.style.maxHeight = next ? '92dvh' : '70dvh'
+              }
+            }}
           >
-            {isSubmitting ? (
-              <>
-                <Loader2 size={16} className="spinner-border spinner-border-sm" style={{ borderWidth: 2 }} />
-                <span>রিপোর্ট জমা হচ্ছে...</span>
-              </>
-            ) : (
-              <>
-                <AlertTriangle size={16} />
-                <span>রিপোর্ট জমা দিন</span>
-              </>
+            <div className="review-report-drag-bar" />
+          </div>
+
+          <div className="review-report-header">
+            <div style={{ minWidth: 0 }}>
+              <h5 className="fw-bold text-dark d-flex align-items-center gap-2 mb-0 mb-md-1" style={{ fontSize: '1.08rem', lineHeight: 1.3 }}>
+                <Flag size={18} className="text-danger flex-shrink-0" />
+                <span>রিভিউ সম্পর্কে অভিযোগ</span>
+              </h5>
+              <div className="text-muted small d-none d-md-block">
+                যদি এই রিভিউটি মিথ্যা, বিভ্রান্তিকর, অপমানজনক অথবা নীতিমালা লঙ্ঘন করে থাকে, তাহলে আমাদের জানান।
+              </div>
+            </div>
+            {!isSubmitting && (
+              <button
+                type="button"
+                className="review-report-close-btn"
+                onClick={handleAnimatedClose}
+                aria-label="বন্ধ করুন"
+              >
+                <X size={18} strokeWidth={2.2} />
+              </button>
             )}
-          </Button>
-        </Modal.Footer>
-      </Form>
+          </div>
+
+          <Form onSubmit={handleSubmit} className="review-report-form">
+            <div ref={bodyRef} className="review-report-body">
+              {/* Desktop Informational Banner */}
+              <div className="d-none d-md-block p-3 rounded-3 bg-danger-subtle border border-danger-subtle mb-3">
+                <div className="fw-semibold text-danger small d-flex align-items-center gap-2 mb-1">
+                  <AlertTriangle size={16} className="flex-shrink-0" />
+                  আপনার অভিযোগ আমাদের মডারেশন টিম যাচাই করবে।
+                </div>
+                <div className="text-secondary extra-small">
+                  নীতিমালা লঙ্ঘন করলে প্রয়োজনীয় ব্যবস্থা নেওয়া হবে এবং রিভিউটি অপসারণ বা সংশোধন করা হবে।
+                </div>
+              </div>
+
+              {/* Target Review Context Box */}
+              <div className="p-2 p-md-3 rounded-3 bg-light border border-light-subtle mb-3">
+                <div className="d-flex align-items-center justify-content-between gap-2 mb-1">
+                  <div className="d-flex align-items-center gap-2" style={{ minWidth: 0 }}>
+                    <span className="fw-bold text-dark small text-truncate">{reviewerName}</span>
+                    {review.is_anonymous && (
+                      <span className="badge bg-secondary-subtle text-secondary rounded-pill d-inline-flex align-items-center gap-1" style={{ fontSize: '0.7rem' }}>
+                        <ShieldCheck size={11} />
+                        বেনামী
+                      </span>
+                    )}
+                  </div>
+                  <StarRating rating={review.rating} size={14} showValue />
+                </div>
+                {review.title && <div className="fw-semibold text-dark small mb-1">{review.title}</div>}
+                <p className="text-muted mb-0 lh-base text-truncate-2" style={{ fontSize: '0.82rem' }}>
+                  &quot;{review.comment}&quot;
+                </p>
+              </div>
+
+              {/* Reason Selector */}
+              <Form.Group className="mb-3">
+                <Form.Label className="fw-semibold text-dark small mb-1">
+                  আপত্তির কারণ <span className="text-danger">*</span>
+                </Form.Label>
+                <Form.Select
+                  value={reason}
+                  onChange={(e) => {
+                    setReason(e.target.value)
+                    if (error) setError('')
+                  }}
+                  className="rounded-3"
+                  style={{ fontSize: '0.9rem' }}
+                >
+                  {REPORT_REASONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </Form.Select>
+              </Form.Group>
+
+              {/* Detailed Explanation Textarea */}
+              <Form.Group className="mb-3">
+                <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
+                  <Form.Label className="fw-semibold text-dark small mb-0" style={{ whiteSpace: 'nowrap' }}>
+                    বিস্তারিত বিবরণ <span className="text-danger">*</span>
+                  </Form.Label>
+                  <span
+                    style={{
+                      fontSize: '0.75rem',
+                      fontWeight: 600,
+                      whiteSpace: 'nowrap',
+                      padding: '2px 8px',
+                      borderRadius: 999,
+                      background: isValidLen ? '#ECFDF5' : '#F1F5F9',
+                      color: isValidLen ? '#059669' : '#64748B',
+                    }}
+                  >
+                    {toBnDigits(explanation.length)} / ১০০০
+                  </span>
+                </div>
+                <Form.Control
+                  as="textarea"
+                  rows={3}
+                  placeholder="কেন এই রিভিউটি আপত্তিকর তা সংক্ষেপে লিখুন..."
+                  value={explanation}
+                  maxLength={1000}
+                  onChange={(e) => {
+                    setExplanation(e.target.value)
+                    if (error) setError('')
+                  }}
+                  isInvalid={Boolean(error)}
+                  className="rounded-3 lh-base"
+                  style={{ fontSize: '0.9rem', resize: 'none' }}
+                />
+                {error && <Form.Control.Feedback type="invalid">{error}</Form.Control.Feedback>}
+              </Form.Group>
+
+              {/* Compact Confidential Notice */}
+              <div className="px-3 py-2 rounded-3 bg-light border border-light-subtle d-flex align-items-center gap-2">
+                <Info size={15} className="text-secondary flex-shrink-0" />
+                <div className="text-muted" style={{ fontSize: '0.76rem', lineHeight: 1.35 }}>
+                  আপনার অভিযোগ আমাদের মডারেশন টিম গোপনে যাচাই করবে।
+                </div>
+              </div>
+            </div>
+
+            <div className="review-report-footer">
+              <Button variant="light" onClick={handleAnimatedClose} disabled={isSubmitting} className="rounded-pill px-4 review-cancel-btn">
+                বাতিল
+              </Button>
+              <Button
+                type="submit"
+                variant="danger"
+                disabled={isSubmitting}
+                className="rounded-pill px-4 d-inline-flex align-items-center gap-2 shadow-sm review-submit-btn"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 size={16} className="spinner-border spinner-border-sm" style={{ borderWidth: 2 }} />
+                    <span>রিপোর্ট জমা হচ্ছে...</span>
+                  </>
+                ) : (
+                  <>
+                    <AlertTriangle size={16} />
+                    <span>রিপোর্ট জমা দিন</span>
+                  </>
+                )}
+              </Button>
+            </div>
+          </Form>
+        </div>
       </div>
-    </Modal>
+    </>,
+    document.body
   )
 }

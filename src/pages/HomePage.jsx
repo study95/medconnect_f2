@@ -3,7 +3,6 @@ import { Container, Row, Col, Modal, InputGroup, Form } from 'react-bootstrap'
 import HeroSection from '../components/home/HeroSection'
 import ImageBannerSlider from '../components/home/ImageBannerSlider'
 import TopSpecialtiesSlider from '../components/home/TopSpecialtiesSlider'
-import TopHospitals from '../components/home/TopHospitals'
 import DoctorCard from '../components/common/DoctorCard'
 import HospitalCard from '../components/common/HospitalCard'
 import OptimizedImage from '../components/common/OptimizedImage'
@@ -6007,10 +6006,6 @@ function HomePage() {
 
       <ScrollReveal direction="up" distance={28} duration={600} className="d-none d-md-block">
         <TopSpecialtiesSlider specialties={data?.specialties} loading={isLoading} />
-      </ScrollReveal>
-
-      <ScrollReveal direction="up" distance={28} duration={600}>
-        <TopHospitals hospitals={data?.top_hospitals} loading={isLoading} />
       </ScrollReveal>
 
       {/* Desktop Full B2B Registration & Digital Chamber Sections */}

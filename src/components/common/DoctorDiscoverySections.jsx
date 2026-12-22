@@ -325,7 +325,6 @@ export default function DoctorDiscoverySections({
 
       {validDivisions.map((div) => {
         const heading = getDivisionHeadingBn(div)
-        const count = div.doctors_count ?? div.doctors.length
         return (
           <section
             key={`div-sec-${div.id}`}
@@ -338,11 +337,6 @@ export default function DoctorDiscoverySections({
                   <IconMapPin size={16} stroke={2.2} />
                 </span>
                 <h2 className="doc-disc-title">{heading}</h2>
-                {count > 0 && (
-                  <span className="doc-disc-count-pill">
-                    {toBnDigits(count)} জন
-                  </span>
-                )}
               </div>
               {onSeeAllDivision && (
                 <button

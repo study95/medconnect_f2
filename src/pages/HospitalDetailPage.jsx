@@ -28,6 +28,7 @@ import useShare from '../hooks/useShare'
 import useTabSwipe from '../hooks/useTabSwipe'
 import { useBottomSheetGestures, animateBottomSheetClose } from '../hooks/useBottomSheetGestures'
 import ShareModal from '../components/common/ShareModal'
+import ImageLightbox from '../components/common/ImageLightbox'
 import VerifiedBadge from '../components/common/VerifiedBadge'
 import useUserLocation from '../hooks/useUserLocation'
 import { addRecentlyViewedHospital } from '../utils/recentlyViewedHospitals'
@@ -39,7 +40,7 @@ import {
   IconChevronRight, IconPhoto,
   IconCalendarEvent, IconCheck,
   IconScissors, IconEye, IconBuildingHospital, IconSend, IconLayoutGrid, IconActivity, IconPlus, IconX, IconSearch, IconMail, IconCompass, IconBrandLinkedin, IconBrandX, IconBrandYoutube, IconBrandFacebook,
-  IconNavigation, IconArrowLeft, IconArrowRight
+  IconNavigation, IconArrowLeft, IconArrowRight, IconZoomIn
 } from '@tabler/icons-react'
 
 const DEMO_BANNER = DEFAULT_HOSPITAL_IMAGE
@@ -378,6 +379,7 @@ function HospitalDetailPage() {
 
   const [activeTab, setActiveTab] = useState('summary')
   const [tabAnimDir, setTabAnimDir] = useState('')
+  const [lightboxIndex, setLightboxIndex] = useState(null)
   const [isMobileViewport, setIsMobileViewport] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth < 992 : false
   )
@@ -447,8 +449,11 @@ function HospitalDetailPage() {
 
     const anchor = mainContentTopRef.current
     if (anchor) {
-      // Mobile: 54px app bar + ~52px sticky tab bar = 106px
-      const stickyOffset = 106
+      // Mobile: Style A top app bar (~58px) + sticky tab bar (~58px) + breathing room (~16px)
+      const tabBarEl = document.querySelector('.sticky-tab-bar')
+      const stickyOffset = tabBarEl
+        ? Math.max(128, Math.ceil(tabBarEl.getBoundingClientRect().bottom) + 14)
+        : 132
       const targetTop = anchor.getBoundingClientRect().top + window.pageYOffset - stickyOffset
       if (window.pageYOffset > targetTop + 8) {
         window.scrollTo({
@@ -2483,13 +2488,57 @@ function HospitalDetailPage() {
                   <Row className="g-3">
                     {photos.map((img, idx) => (
                       <Col key={idx} xs={6} md={photos.length === 1 ? 12 : 6}>
-                        <img
-                          src={img}
-                          alt={`${hospital?.name || 'Hospital'} ${idx + 1}`}
-                          loading="lazy"
-                          decoding="async"
-                          style={{ width: '100%', aspectRatio: '16/9', objectFit: 'cover', borderRadius: 14, border: `1px solid ${borderColor}` }}
-                        />
+                        <button
+                          type="button"
+                          onClick={() => setLightboxIndex(idx)}
+                          aria-label={`${hospital?.name || 'Hospital'} ছবি ${idx + 1} বড় করে দেখুন`}
+                          className="hosp-gallery-thumb"
+                          style={{
+                            position: 'relative',
+                            display: 'block',
+                            width: '100%',
+                            padding: 0,
+                            border: `1px solid ${borderColor}`,
+                            borderRadius: 14,
+                            overflow: 'hidden',
+                            background: '#F8FAFC',
+                            cursor: 'zoom-in',
+                            aspectRatio: '16/9',
+                          }}
+                        >
+                          <img
+                            src={img}
+                            alt={`${hospital?.name || 'Hospital'} ${idx + 1}`}
+                            loading="lazy"
+                            decoding="async"
+                            style={{
+                              width: '100%',
+                              height: '100%',
+                              objectFit: 'cover',
+                              display: 'block',
+                              transition: 'transform 0.28s ease',
+                            }}
+                          />
+                          <span
+                            style={{
+                              position: 'absolute',
+                              right: 8,
+                              bottom: 8,
+                              width: 28,
+                              height: 28,
+                              borderRadius: '50%',
+                              background: 'rgba(15, 23, 42, 0.58)',
+                              color: '#FFFFFF',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              backdropFilter: 'blur(4px)',
+                              pointerEvents: 'none',
+                            }}
+                          >
+                            <IconZoomIn size={15} stroke={2.2} />
+                          </span>
+                        </button>
                       </Col>
                     ))}
                   </Row>
@@ -3031,7 +3080,7 @@ function HospitalDetailPage() {
           .sticky-tab-bar {
             position: -webkit-sticky !important;
             position: sticky !important;
-            top: 54px !important;
+            top: 58px !important;
             z-index: 1040 !important;
             background: #FFFFFF !important;
             border-bottom: 1px solid #E2E8F0 !important;
@@ -3056,7 +3105,7 @@ function HospitalDetailPage() {
             overflow-x: auto !important;
             -webkit-overflow-scrolling: touch !important;
             gap: 8px !important;
-            padding: 8px 12px !important;
+            padding: 10px 12px !important;
             width: 100% !important;
             justify-content: flex-start !important;
             align-items: center !important;
@@ -3073,7 +3122,6 @@ function HospitalDetailPage() {
             align-items: center !important;
             gap: 6px !important;
             border-radius: 9999px !important;
-            border-bottom: none !important;
           }
           .hospital-detail-page,
           .page-wrapper {
@@ -3557,6 +3605,13 @@ function HospitalDetailPage() {
           </button>
         </div>
       </div>
+      <ImageLightbox
+        images={photos}
+        initialIndex={lightboxIndex ?? 0}
+        isOpen={lightboxIndex !== null}
+        onClose={() => setLightboxIndex(null)}
+        title={hospital?.name || hospital?.name_bn || ''}
+      />
     </div>
   )
 }

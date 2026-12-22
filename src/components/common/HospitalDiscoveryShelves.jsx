@@ -347,7 +347,6 @@ export default function HospitalDiscoveryShelves({
 
       {validDivisions.map((div) => {
         const heading = getDivisionHeadingBn(div)
-        const count = div.hospitals_count ?? div.hospitals.length
         return (
           <section
             key={`div-hosp-sec-${div.id}`}
@@ -360,11 +359,6 @@ export default function HospitalDiscoveryShelves({
                   <IconMapPin size={16} stroke={2.2} />
                 </span>
                 <h2 className="doc-disc-title">{heading}</h2>
-                {count > 0 && (
-                  <span className="doc-disc-count-pill">
-                    {toBnDigits(count)} টি
-                  </span>
-                )}
               </div>
               {onSeeAllDivision && (
                 <button

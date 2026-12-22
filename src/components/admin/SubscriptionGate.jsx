@@ -9,7 +9,7 @@ export default function SubscriptionGate({ children, moduleName }) {
   const roles = getRoles ? getRoles() : []
   const isHospital = roles.includes('hospital') || roles.includes('manager') || Boolean(isManager)
   const targetLink = isHospital ? '/hospital/hospital-subscription' : '/doctor/subscription'
-  const { hasActiveSubscription, loaded } = useSubscription()
+  const { hasActiveSubscription, hasNoPlan, loaded } = useSubscription()
 
   // Admins always pass through
   if (isAdmin) return children
@@ -18,7 +18,7 @@ export default function SubscriptionGate({ children, moduleName }) {
   if (!isDoctor && !isHospital) return children
 
   const moduleTranslations = {
-    'Prescriptions': 'ডিজিタル প্রেসক্রিপশন',
+    'Prescriptions': 'ডিজিটাল প্রেসক্রিপশন',
     'Medicines': 'ওষুধ তালিকা ও ব্যবস্থাপনা',
     'My Notes': 'ক্লিনিক্যাল নোটস',
     'Payments': 'পেমেন্ট ও হিসাব',
@@ -66,7 +66,9 @@ export default function SubscriptionGate({ children, moduleName }) {
           {bnModule} ব্যবহারের জন্য সাবস্ক্রিপশন প্রয়োজন
         </h2>
         <p style={{ margin: '0 0 24px', fontSize: '13.5px', color: '#64748b', lineHeight: 1.6 }}>
-          আপনার ট্রায়াল বা সাবস্ক্রিপশনের মেয়াদ শেষ হয়েছে। নিরবচ্ছিন্ন ক্লিনিক্যাল প্র্যাকটিস, নতুন প্রেসক্রিপশন ও সকল প্রিমিয়াম সেবা সচল রাখতে পছন্দের প্যাকেজটি সাবস্ক্রাইব করুন।
+          {hasNoPlan
+            ? 'আপনার অ্যাকাউন্টে বর্তমানে কোনো সক্রিয় প্যাকেজ নেই। নিরবচ্ছিন্ন ক্লিনিক্যাল প্র্যাকটিস, নতুন প্রেসক্রিপশন ও সকল প্রিমিয়াম সেবা চালু করতে পছন্দের প্যাকেজটি বেছে নিন।'
+            : 'আপনার ট্রায়াল বা সাবস্ক্রিপশনের মেয়াদ শেষ হয়েছে। নিরবচ্ছিন্ন ক্লিনিক্যাল প্র্যাকটিস, নতুন প্রেসক্রিপশন ও সকল প্রিমিয়াম সেবা সচল রাখতে পছন্দের প্যাকেজটি সাবস্ক্রাইব করুন।'}
         </p>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -81,7 +83,7 @@ export default function SubscriptionGate({ children, moduleName }) {
             }}
             onClick={() => navigate(targetLink)}
           >
-            <span>🚀 এখনই প্যাকেজ আপগ্রেড করুন</span>
+            <span>{hasNoPlan ? '🚀 প্যাকেজ বেছে নিন' : '🚀 এখনই প্যাকেজ আপগ্রেড করুন'}</span>
           </button>
           
           <button

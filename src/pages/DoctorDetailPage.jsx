@@ -339,7 +339,7 @@ function DoctorDetailPageContent() {
     // Mobile: only scroll back up to top of right card if user had scrolled past it
     const rightCard = document.querySelector('.right-main-card')
     if (rightCard) {
-      const offset = 62
+      const offset = 76
       const elementPosition = rightCard.getBoundingClientRect().top + window.scrollY
       const offsetPosition = Math.max(0, elementPosition - offset)
 

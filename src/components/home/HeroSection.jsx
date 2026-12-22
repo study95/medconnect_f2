@@ -1873,20 +1873,6 @@ const HeroSection = memo(function HeroSection() {
 
   const { isDoctorFavorite, toggleFavoriteDoctor } = useFavorites()
 
-  // Fetch today's doctors only on mobile viewport (desktop hero does not render it)
-  const todayDoctorsQuery = useQuery({
-    queryKey: ['home-today-doctors'],
-    queryFn: async () => {
-      const res = await getDoctors({ date: 'today', per_page: 8 })
-      const raw = res.data?.data || res.data || []
-      return Array.isArray(raw) ? raw : []
-    },
-    enabled: isMobileViewport,
-    staleTime: 5 * 60 * 1000
-  })
-  const todayDoctors = todayDoctorsQuery.data || []
-  const loadingTodayDoctors = todayDoctorsQuery.isLoading
-
   // Helper converters for doctor card
   const enToBn = { '0':'০','1':'১','2':'২','3':'৩','4':'৪','5':'৫','6':'৬','7':'৭','8':'৮','9':'৯' }
   const toBnNumber = (str) => (str !== null && str !== undefined && str !== '') ? String(str).replace(/\d/g, d => enToBn[d] || d) : ''
@@ -2905,14 +2891,7 @@ const HeroSection = memo(function HeroSection() {
                 onClick={() => navigate('/doctors?date=today')}
               >
                 <div className="hero-mobile-app-squircle squircle-emerald">
-                  {todayDoctors.length > 0 ? (
-                    <span className="hero-mobile-app-badge badge-emerald">
-                      <span className="hero-mobile-app-pulse" />
-                      {toBnNumber(todayDoctors.length)}+
-                    </span>
-                  ) : (
-                    <span className="hero-mobile-app-status-dot" aria-hidden="true" />
-                  )}
+                  <span className="hero-mobile-app-status-dot" aria-hidden="true" />
                   <IconCalendarCheck size={22} color="#059669" stroke={2.1} />
                 </div>
                 <span className="hero-mobile-app-label">আজকের<br />ডাক্তার</span>
@@ -3077,117 +3056,6 @@ const HeroSection = memo(function HeroSection() {
               </div>
             </div>
           </div>
-
-          {/* 7. Today Doctors Section (আজ যেসব ডাক্তার বসবেন - Matching Reference Design) */}
-          {(loadingTodayDoctors || todayDoctors.length > 0) && (
-            <div className="hero-mobile-today-doctors-section">
-              <div className="hero-mobile-section-header">
-                <h3 className="hero-mobile-section-title">আজ যেসব ডাক্তার বসবেন</h3>
-                <button
-                  type="button"
-                  className="hero-mobile-section-all-link"
-                  onClick={() => navigate('/doctors?date=today')}
-                >
-                  সব দেখুন
-                </button>
-              </div>
-
-              {loadingTodayDoctors ? (
-                <div className="hero-mobile-today-scroll">
-                  {[1, 2, 3].map((n) => (
-                    <div key={n} className="hero-mobile-today-card hero-mobile-today-skeleton">
-                      <div className="hero-mobile-today-skeleton-img" />
-                      <div className="hero-mobile-today-skeleton-line short" />
-                      <div className="hero-mobile-today-skeleton-line" />
-                      <div className="hero-mobile-today-skeleton-line shorter" />
-                      <div className="hero-mobile-today-skeleton-btn" />
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="hero-mobile-today-scroll">
-                  {todayDoctors.map((doc) => {
-                    const isFav = isDoctorFavorite(doc.id)
-                    const photo = doc.photo || doc.photo_url || doc.image || doc.avatar || doc.profile_image
-                    const docImg = photo ? getMediaUrl(photo) : '/images/default-doctor.png'
-                    const docName = doc.name || doc.doctor_name || doc.name_bn || 'Specialist Doctor'
-                    const specialty = getDoctorSpecialtyTitle(doc)
-                    const hospital = getDoctorHospitalTitle(doc)
-                    const rating = getDoctorRating(doc)
-                    const reviewsCount = getDoctorReviewsCount(doc)
-
-                    return (
-                      <div
-                        key={doc.id}
-                        className="hero-mobile-today-card"
-                        onClick={() => navigate(getDoctorUrl(doc))}
-                      >
-                        {/* Wishlist Heart Button */}
-                        <button
-                          type="button"
-                          className={`hero-mobile-today-fav-btn ${isFav ? 'active' : ''}`}
-                          aria-label="Wishlist"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            toggleFavoriteDoctor(doc)
-                          }}
-                        >
-                          <IconHeart size={18} fill={isFav ? '#EF4444' : 'none'} color={isFav ? '#EF4444' : '#94A3B8'} stroke={1.8} />
-                        </button>
-
-                        {/* Doctor Avatar Circle */}
-                        <div className="hero-mobile-today-avatar-wrap">
-                          <img
-                            src={docImg}
-                            alt={docName}
-                            className="hero-mobile-today-avatar-img"
-                            onError={(e) => {
-                              e.currentTarget.onerror = null
-                              e.currentTarget.src = '/images/default-doctor.png'
-                            }}
-                          />
-                        </div>
-
-                        {/* Doctor Name */}
-                        <h4 className="hero-mobile-today-name" title={docName}>
-                          {docName}
-                        </h4>
-
-                        {/* Specialty */}
-                        <div className="hero-mobile-today-specialty" title={specialty}>
-                          {specialty}
-                        </div>
-
-                        {/* Hospital & Location */}
-                        <div className="hero-mobile-today-hospital" title={hospital}>
-                          {hospital}
-                        </div>
-
-                        {/* Star Rating & Review Count */}
-                        <div className="hero-mobile-today-rating">
-                          <IconStarFilled size={15} color="#F59E0B" />
-                          <span className="hero-mobile-today-rating-val">{toBnNumber(rating)}</span>
-                          <span className="hero-mobile-today-rating-count">({toBnNumber(reviewsCount)})</span>
-                        </div>
-
-                        {/* Action Button: অ্যাপয়েন্টমেন্ট নিন */}
-                        <button
-                          type="button"
-                          className="hero-mobile-today-book-btn"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            navigate(getBookingUrl(doc, doc.matched_chamber?.id || null, 'today'))
-                          }}
-                        >
-                          অ্যাপয়েন্টমেন্ট নিন
-                        </button>
-                      </div>
-                    )
-                  })}
-                </div>
-              )}
-            </div>
-          )}
         </div>
       </div>
 

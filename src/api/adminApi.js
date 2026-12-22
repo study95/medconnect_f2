@@ -146,7 +146,9 @@ export const getMedicineSuggestions = (params) => axiosInstance.get('/medicines/
 export const getMedicineCompanies = () => axiosInstance.get('/medicines/companies')
 export const getMedicinesPendingCount = () => axiosInstance.get('/medicines/pending-count')
 export const importMedicinesCsv = (formData) => axiosInstance.post('/medicines/import-csv', formData, {
-  headers: { 'Content-Type': 'multipart/form-data' }
+  headers: { 'Content-Type': 'multipart/form-data' },
+  skipGlobalToast: true,
+  timeout: 300000,
 })
 export const approveMedicine = (id, data) => axiosInstance.put(`/medicines/${id}/approve`, data)
 export const rejectMedicine = (id) => axiosInstance.put(`/medicines/${id}/reject`)

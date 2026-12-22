@@ -10,23 +10,22 @@ import {
   canReply,
 } from '../../features/reviews/permissions'
 import { getMediaUrl } from '../../utils/mediaUtils'
+import VerifiedBadge from '../common/VerifiedBadge'
 import {
   ShieldCheck,
-  UserCheck,
   CornerDownRight,
   Flag,
   Edit2,
   Trash2,
   MessageSquare,
-  Sparkles,
-  Users,
   Clock,
   CheckCircle2,
+  Star,
 } from 'lucide-react'
 
 /**
- * Enterprise Review Card Component
- * Displays verified patient reviews, sub-dimension tags, anonymous masking, and official replies.
+ * Clean & Minimal Review Card Component
+ * Displays verified patient reviews, calm sub-ratings, anonymous masking, and official replies.
  */
 const ReviewCard = memo(function ReviewCard({
   review,
@@ -45,7 +44,12 @@ const ReviewCard = memo(function ReviewCard({
 
   const reviewerName = formatReviewerName(review)
   const isAnonymous = Boolean(review.reviewer?.is_anonymous ?? review.is_anonymous)
-  const reviewerPhoto = review.reviewer?.avatar || review.reviewer?.photo || review.user?.avatar || review.user?.photo
+  const reviewerPhoto =
+    review.reviewer?.avatar ||
+    review.reviewer?.photo ||
+    review.user?.avatar ||
+    review.user?.photo ||
+    (review.is_author ? (currentUser?.photo || currentUser?.patient?.photo || currentUser?.agent?.photo || null) : null)
   const isVerified = review.appointment_id || review.verified_patient !== false
 
   const allowEdit = canEditReview(currentUser, review)
@@ -55,26 +59,58 @@ const ReviewCard = memo(function ReviewCard({
   const doctorReply = review.doctor_reply || review.doctorReply
   const hospitalReply = review.hospital_reply || review.hospitalReply
 
+  const showHospitalSubRatings =
+    Boolean(isHospital || review.review_type === 'hospital') &&
+    Boolean(review.cleanliness_rating || review.staff_rating || review.wait_time_rating)
+
+  const hasFooterActions =
+    (allowReply && onReply) ||
+    (showManagementStatus && (doctorReply || hospitalReply) && onReply && !allowReply) ||
+    (allowEdit && onEdit) ||
+    (allowDelete && onDelete) ||
+    Boolean(onReport)
+
   return (
-    <div className={`card border-0 shadow-sm rounded-4 p-3 p-md-3.5 bg-white mb-3 ${className}`} style={{ border: '1px solid #E2E8F0' }}>
-      {/* Header: Reviewer Info + Star Rating */}
-      <div className="d-flex align-items-start justify-content-between gap-2 mb-2.5">
-        <div className="d-flex align-items-center gap-2.5 min-w-0">
-          {/* Avatar Icon / Image */}
+    <div
+      className={`bg-white mb-3 ${className}`}
+      style={{
+        border: '1px solid #E2E8F0',
+        borderRadius: 16,
+        padding: '16px',
+        boxShadow: '0 1px 4px rgba(15, 23, 42, 0.04)',
+      }}
+    >
+      {/* 1. Clean Header: Avatar + Name/Date on Left, Compact Rating on Right */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
+          {/* Avatar */}
           <div
-            className={`rounded-circle d-flex align-items-center justify-content-center fw-bold overflow-hidden ${
-              isAnonymous ? 'bg-primary-subtle text-primary' : 'bg-light text-dark border'
-            }`}
-            style={{ width: '38px', height: '38px', fontSize: '0.9rem', flexShrink: 0, borderColor: '#E2E8F0' }}
+            style={{
+              width: 38,
+              height: 38,
+              borderRadius: '50%',
+              flexShrink: 0,
+              overflow: 'hidden',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontWeight: 700,
+              fontSize: 14,
+              background: isAnonymous ? '#EFF6FF' : '#ECFDF5',
+              color: isAnonymous ? '#2563EB' : '#059669',
+              border: '1px solid #D1FAE5',
+            }}
             aria-hidden="true"
           >
             {isAnonymous ? (
-              <ShieldCheck size={18} />
+              <ShieldCheck size={17} />
             ) : reviewerPhoto && !imageError ? (
               <img
                 src={getMediaUrl(reviewerPhoto)}
                 alt={reviewerName}
-                className="w-100 h-100 object-fit-cover"
+                loading="lazy"
+                decoding="async"
+                style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                 onError={() => setImageError(true)}
               />
             ) : (
@@ -82,253 +118,343 @@ const ReviewCard = memo(function ReviewCard({
             )}
           </div>
 
-          {/* Name & Metadata */}
-          <div className="min-w-0">
-            <div className="d-flex align-items-center gap-1.5 flex-wrap">
-              <span className="fw-bold text-dark text-truncate" style={{ fontSize: '13.5px', maxWidth: '140px' }}>
+          {/* Name + Subtle Meta Line */}
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 5, minWidth: 0 }}>
+              <span
+                style={{
+                  fontSize: 14,
+                  fontWeight: 700,
+                  color: '#0F172A',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                }}
+              >
                 {reviewerName}
               </span>
               {isVerified && (
-                <span 
-                  className="badge rounded-pill d-inline-flex align-items-center gap-1 px-2 py-0.5" 
-                  style={{ 
-                    fontSize: '10.5px', 
-                    fontWeight: 600,
-                    backgroundColor: '#ECFDF5', 
-                    color: '#059669', 
-                    border: '1px solid #A7F3D0' 
-                  }}
-                >
-                  <UserCheck size={10} />
-                  যাচাইকৃত রোগী
-                </span>
-              )}
-              {showTypeBadge && (
-                <span 
-                  className="badge rounded-pill d-inline-flex align-items-center gap-1 px-2 py-0.5" 
-                  style={{ 
-                    fontSize: '10.5px', 
-                    fontWeight: 600,
-                    backgroundColor: review.review_type === 'hospital' ? '#EFF6FF' : '#F0FDF4',
-                    color: review.review_type === 'hospital' ? '#1D4ED8' : '#15803D',
-                    border: `1px solid ${review.review_type === 'hospital' ? '#BFDBFE' : '#BBF7D0'}`
-                  }}
-                >
-                  {review.review_type === 'hospital' ? '🏥 হাসপাতাল' : '👨‍⚕️ ডাক্তার'}
-                </span>
-              )}
-              {review.status === 'pending' && (
-                <span className="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill d-inline-flex align-items-center gap-1 extra-small px-2 py-0.5" style={{ fontSize: '10.5px' }}>
-                  <Clock size={10} />
-                  মূল্যায়নাধীন
-                </span>
+                <VerifiedBadge
+                  size={15}
+                  title="যাচাইকৃত রোগী"
+                />
               )}
             </div>
-            <div className="text-muted extra-small d-flex align-items-center gap-1.5 mt-0.5" style={{ fontSize: '11px' }}>
+
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: 6,
+                marginTop: 2,
+                fontSize: 11.5,
+                color: '#64748B',
+              }}
+            >
               <span>{formatReviewDate(review.created_at)}</span>
+              {review.status === 'pending' && (
+                <>
+                  <span style={{ color: '#CBD5E1' }}>•</span>
+                  <span style={{ color: '#D97706', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                    <Clock size={11} />
+                    মূল্যায়নাধীন
+                  </span>
+                </>
+              )}
+              {showTypeBadge && (
+                <>
+                  <span style={{ color: '#CBD5E1' }}>•</span>
+                  <span style={{ color: '#475569', fontWeight: 600 }}>
+                    {review.review_type === 'hospital' ? 'হাসপাতাল' : 'ডাক্তার'}
+                  </span>
+                </>
+              )}
               {review.is_edited && (
                 <>
-                  <span>•</span>
-                  <span className="text-secondary fst-italic">সম্পাদিত</span>
+                  <span style={{ color: '#CBD5E1' }}>•</span>
+                  <span style={{ fontStyle: 'italic' }}>সম্পাদিত</span>
                 </>
               )}
             </div>
           </div>
         </div>
 
-        {/* Overall Star Rating */}
-        <div className="d-flex align-items-center gap-1 flex-shrink-0 bg-light px-2 py-1 rounded-pill border" style={{ borderColor: '#F1F5F9' }}>
-          <StarRating rating={review.rating} size={13} />
-          <span className="fw-bold text-dark ms-0.5" style={{ fontSize: '12px' }}>
+        {/* Clean Compact Rating Pill */}
+        <div
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 4,
+            flexShrink: 0,
+            background: '#FFFBEB',
+            border: '1px solid #FDE68A',
+            borderRadius: 999,
+            padding: '4px 9px',
+          }}
+        >
+          <Star size={12.5} fill="#F59E0B" color="#F59E0B" />
+          <span style={{ fontSize: 12.5, fontWeight: 800, color: '#92400E', lineHeight: 1 }}>
             {Number(review.rating).toFixed(1)}
           </span>
         </div>
       </div>
 
-      {/* Sub-Dimension Ratings (Micro Pills) - Only shown for Hospital reviews */}
-      {Boolean(isHospital || review.review_type === 'hospital') && (review.cleanliness_rating || review.staff_rating || review.wait_time_rating) && (
-        <div className="d-flex flex-wrap gap-1.5 mb-2.5">
+      {/* 2. Review Content (Title & Comment) */}
+      <div style={{ marginTop: 12 }}>
+        {review.title && (
+          <h6 style={{ fontSize: 14, fontWeight: 700, color: '#0F172A', margin: '0 0 4px', lineHeight: 1.4 }}>
+            {review.title}
+          </h6>
+        )}
+        {review.comment && (
+          <p style={{ margin: 0, whiteSpace: 'pre-line', fontSize: 13.5, color: '#475569', lineHeight: 1.55 }}>
+            {review.comment}
+          </p>
+        )}
+      </div>
+
+      {/* 3. Subtle Neutral Sub-Ratings (Hospital Reviews Only) */}
+      {showHospitalSubRatings && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 12 }}>
           {review.cleanliness_rating && (
-            <span 
-              className="badge rounded-pill px-2 py-0.5 d-inline-flex align-items-center gap-1"
-              style={{ fontSize: '11px', fontWeight: 500, backgroundColor: '#F0F9FF', color: '#0369A1', border: '1px solid #BAE6FD' }}
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+                fontSize: 11.5,
+                fontWeight: 600,
+                color: '#475569',
+                background: '#F8FAFC',
+                border: '1px solid #E2E8F0',
+                borderRadius: 8,
+                padding: '3px 8px',
+              }}
             >
-              <Sparkles size={11} />
-              পরিচ্ছন্নতা: {review.cleanliness_rating}★
+              পরিচ্ছন্নতা <strong style={{ color: '#0F172A' }}>{review.cleanliness_rating}</strong>
+              <Star size={10.5} fill="#F59E0B" color="#F59E0B" />
             </span>
           )}
           {review.staff_rating && (
-            <span 
-              className="badge rounded-pill px-2 py-0.5 d-inline-flex align-items-center gap-1"
-              style={{ fontSize: '11px', fontWeight: 500, backgroundColor: '#F0FDF4', color: '#15803D', border: '1px solid #BBF7D0' }}
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+                fontSize: 11.5,
+                fontWeight: 600,
+                color: '#475569',
+                background: '#F8FAFC',
+                border: '1px solid #E2E8F0',
+                borderRadius: 8,
+                padding: '3px 8px',
+              }}
             >
-              <Users size={11} />
-              স্টাফদের ব্যবহার: {review.staff_rating}★
+              স্টাফ <strong style={{ color: '#0F172A' }}>{review.staff_rating}</strong>
+              <Star size={10.5} fill="#F59E0B" color="#F59E0B" />
             </span>
           )}
           {review.wait_time_rating && (
-            <span 
-              className="badge rounded-pill px-2 py-0.5 d-inline-flex align-items-center gap-1"
-              style={{ fontSize: '11px', fontWeight: 500, backgroundColor: '#FEF3C7', color: '#B45309', border: '1px solid #FDE68A' }}
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+                fontSize: 11.5,
+                fontWeight: 600,
+                color: '#475569',
+                background: '#F8FAFC',
+                border: '1px solid #E2E8F0',
+                borderRadius: 8,
+                padding: '3px 8px',
+              }}
             >
-              <Clock size={11} />
-              অপেক্ষার সময়: {review.wait_time_rating}★
+              অপেক্ষার সময় <strong style={{ color: '#0F172A' }}>{review.wait_time_rating}</strong>
+              <Star size={10.5} fill="#F59E0B" color="#F59E0B" />
             </span>
           )}
         </div>
       )}
 
-      {/* Title & Comment Body */}
-      {review.title && (
-        <h6 className="fw-bold text-dark mb-1" style={{ fontSize: '14px', lineHeight: 1.35 }}>
-          {review.title}
-        </h6>
-      )}
-      <p className="text-secondary mb-2.5 lh-base" style={{ whiteSpace: 'pre-line', fontSize: '13px', color: '#334155' }}>
-        {review.comment}
-      </p>
-
-      {/* Official Doctor Reply - Conversational Bubble */}
+      {/* 4. Official Doctor Reply */}
       {doctorReply && (
-        <div 
-          className="p-2.5 p-sm-3 rounded-3 mt-2 mb-2.5"
+        <div
           style={{
+            marginTop: 12,
+            padding: '10px 12px',
+            borderRadius: 10,
             backgroundColor: '#F8FAFC',
             border: '1px solid #E2E8F0',
-            borderLeft: '3px solid #00B875'
+            borderLeft: '3px solid #00B875',
           }}
         >
-          <div className="d-flex align-items-center gap-1.5 mb-1 flex-wrap">
-            <CornerDownRight size={13} style={{ color: '#00B875' }} />
-            <span className="fw-bold small" style={{ color: '#0F172A', fontSize: '12px' }}>
-              ডাঃ {review.doctor?.name || doctorReply.user?.name || 'ডাক্তার'}-এর অফিসিয়াল উত্তর
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4, flexWrap: 'wrap' }}>
+            <CornerDownRight size={13} color="#00B875" />
+            <span style={{ fontWeight: 700, color: '#0F172A', fontSize: 12 }}>
+              ডাঃ {review.doctor?.name || doctorReply.user?.name || 'ডাক্তার'}-এর উত্তর
             </span>
-            <span 
-              className="badge rounded-pill px-1.5 py-0.2" 
-              style={{ fontSize: '9.5px', backgroundColor: '#ECFDF5', color: '#059669', border: '1px solid #A7F3D0' }}
-            >
-              ভেরিফাইড
-            </span>
-            <span className="text-muted extra-small ms-auto" style={{ fontSize: '11px' }}>
+            <span style={{ color: '#94A3B8', fontSize: 11, marginLeft: 'auto' }}>
               {formatReviewDate(doctorReply.created_at)}
             </span>
           </div>
-          <p className="small text-secondary mb-0 ps-3" style={{ fontSize: '12.5px', color: '#475569' }}>
+          <p style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: '#475569', lineHeight: 1.5 }}>
             {doctorReply.reply}
           </p>
         </div>
       )}
 
-      {/* Official Hospital Reply - Conversational Bubble */}
+      {/* 5. Official Hospital Reply */}
       {hospitalReply && (
-        <div 
-          className="p-2.5 p-sm-3 rounded-3 mt-2 mb-2.5"
+        <div
           style={{
+            marginTop: 12,
+            padding: '10px 12px',
+            borderRadius: 10,
             backgroundColor: '#F8FAFC',
             border: '1px solid #E2E8F0',
-            borderLeft: '3px solid #0284C7'
+            borderLeft: '3px solid #0284C7',
           }}
         >
-          <div className="d-flex align-items-center gap-1.5 mb-1 flex-wrap">
-            <CornerDownRight size={13} style={{ color: '#0284C7' }} />
-            <span className="fw-bold small" style={{ color: '#0F172A', fontSize: '12px' }}>
-              {review.hospital?.name || 'হাসপাতাল কর্তৃপক্ষ'}-এর অফিসিয়াল উত্তর
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4, flexWrap: 'wrap' }}>
+            <CornerDownRight size={13} color="#0284C7" />
+            <span style={{ fontWeight: 700, color: '#0F172A', fontSize: 12 }}>
+              {review.hospital?.name || 'হাসপাতাল কর্তৃপক্ষ'}-এর উত্তর
             </span>
-            <span 
-              className="badge rounded-pill px-1.5 py-0.2" 
-              style={{ fontSize: '9.5px', backgroundColor: '#EFF6FF', color: '#1D4ED8', border: '1px solid #BFDBFE' }}
-            >
-              ভেরিফাইড
-            </span>
-            <span className="text-muted extra-small ms-auto" style={{ fontSize: '11px' }}>
+            <span style={{ color: '#94A3B8', fontSize: 11, marginLeft: 'auto' }}>
               {formatReviewDate(hospitalReply.created_at)}
             </span>
           </div>
-          <p className="small text-secondary mb-0 ps-3" style={{ fontSize: '12.5px', color: '#475569' }}>
+          <p style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: '#475569', lineHeight: 1.5 }}>
             {hospitalReply.reply}
           </p>
         </div>
       )}
 
-      {/* Footer Actions */}
-      <div className="d-flex align-items-center justify-content-between pt-2 border-top border-light-subtle flex-wrap gap-2">
-        <div className="d-flex align-items-center gap-1.5">
-          {allowReply && onReply && (
+      {/* 6. Minimal Footer Actions */}
+      {hasFooterActions && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 10,
+            marginTop: 12,
+            paddingTop: 10,
+            borderTop: '1px solid #F1F5F9',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            {allowReply && onReply && (
+              <button
+                type="button"
+                onClick={() => onReply(review)}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  padding: 0,
+                  fontSize: 12,
+                  fontWeight: 600,
+                  color: '#0284C7',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  cursor: 'pointer',
+                }}
+              >
+                <MessageSquare size={13} />
+                উত্তর দিন
+              </button>
+            )}
+
+            {showManagementStatus && (doctorReply || hospitalReply) && onReply && !allowReply && (
+              <span
+                style={{
+                  fontSize: 11.5,
+                  fontWeight: 600,
+                  color: '#059669',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                }}
+              >
+                <CheckCircle2 size={12.5} />
+                উত্তর যুক্ত হয়েছে
+              </span>
+            )}
+
+            {allowEdit && onEdit && (
+              <button
+                type="button"
+                onClick={() => onEdit(review)}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  padding: 0,
+                  fontSize: 12,
+                  fontWeight: 600,
+                  color: '#475569',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  cursor: 'pointer',
+                }}
+              >
+                <Edit2 size={12.5} />
+                সম্পাদনা
+              </button>
+            )}
+
+            {allowDelete && onDelete && (
+              <button
+                type="button"
+                onClick={() => onDelete(review)}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  padding: 0,
+                  fontSize: 12,
+                  fontWeight: 600,
+                  color: '#DC2626',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  cursor: 'pointer',
+                }}
+              >
+                <Trash2 size={12.5} />
+                মুছুন
+              </button>
+            )}
+          </div>
+
+          {onReport && (
             <button
               type="button"
-              onClick={() => onReply(review)}
-              className="btn btn-sm rounded-pill d-inline-flex align-items-center gap-1 px-2.5 py-1"
-              style={{ 
-                fontSize: '11.5px', 
-                fontWeight: 600,
-                backgroundColor: '#EFF6FF', 
-                color: '#1D4ED8', 
-                border: '1px solid #BFDBFE' 
+              onClick={() => onReport(review)}
+              title="যদি এই রিভিউটি মিথ্যা বা নীতিমালা লঙ্ঘন করে থাকে, তাহলে অভিযোগ জানান"
+              aria-label="অভিযোগ করুন"
+              style={{
+                background: 'none',
+                border: 'none',
+                padding: 0,
+                fontSize: 11.5,
+                fontWeight: 500,
+                color: '#94A3B8',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+                cursor: 'pointer',
+                marginLeft: 'auto',
               }}
             >
-              <MessageSquare size={12} />
-              উত্তর দিন
-            </button>
-          )}
-
-          {showManagementStatus && (doctorReply || hospitalReply) && onReply && !allowReply && (
-            <span className="badge bg-success-subtle text-success border border-success-subtle rounded-pill extra-small px-2.5 py-1.5 d-inline-flex align-items-center gap-1" style={{ fontSize: '11px' }}>
-              <CheckCircle2 size={12} />
-              ✓ Official Reply Added
-            </span>
-          )}
-
-          {allowEdit && onEdit && (
-            <button
-              type="button"
-              onClick={() => onEdit(review)}
-              className="btn btn-sm rounded-pill d-inline-flex align-items-center gap-1 px-2.5 py-1"
-              style={{ 
-                fontSize: '11.5px', 
-                fontWeight: 600,
-                backgroundColor: '#F8FAFC', 
-                color: '#475569', 
-                border: '1px solid #E2E8F0' 
-              }}
-            >
-              <Edit2 size={12} />
-              সম্পাদনা
-            </button>
-          )}
-
-          {allowDelete && onDelete && (
-            <button
-              type="button"
-              onClick={() => onDelete(review)}
-              className="btn btn-sm rounded-pill d-inline-flex align-items-center gap-1 px-2.5 py-1"
-              style={{ 
-                fontSize: '11.5px', 
-                fontWeight: 600,
-                backgroundColor: '#FEF2F2', 
-                color: '#DC2626', 
-                border: '1px solid #FECACA' 
-              }}
-            >
-              <Trash2 size={12} />
-              মুছুন
+              <Flag size={11.5} />
+              অভিযোগ করুন
             </button>
           )}
         </div>
-
-        {onReport && (
-          <button
-            type="button"
-            onClick={() => onReport(review)}
-            className="btn btn-link text-muted p-0 text-decoration-none extra-small d-inline-flex align-items-center gap-1 hover-text-danger ms-auto"
-            title="যদি এই রিভিউটি মিথ্যা বা নীতিমালা লঙ্ঘন করে থাকে, তাহলে অভিযোগ জানান"
-            aria-label="অভিযোগ করুন"
-            style={{ fontSize: '11px', color: '#94A3B8' }}
-          >
-            <Flag size={11} />
-            অভিযোগ করুন
-          </button>
-        )}
-      </div>
+      )}
     </div>
   )
 })

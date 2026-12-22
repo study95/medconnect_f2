@@ -4,6 +4,7 @@ import { Container, Row, Col } from 'react-bootstrap'
 import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom'
 
 import HospitalCard from '../components/common/HospitalCard'
+import CompactHospitalCard from '../components/common/CompactHospitalCard'
 import HospitalDiscoveryShelves from '../components/common/HospitalDiscoveryShelves'
 import CustomCheckbox from '../components/common/CustomCheckbox'
 import ErrorState from '../components/common/ErrorState'
@@ -193,23 +194,7 @@ function HospitalsPage() {
   const [locationInlineError, setLocationInlineError] = useState(false)
   const [distanceRadius, setDistanceRadius] = useState(() => getInitialHospitalParam('radius') || '')
 
-  const [viewMode, setViewModeState] = useState(() => {
-    try {
-      const saved = localStorage.getItem('hospitals_view_mode')
-      return (saved === 'grid' || saved === 'list') ? saved : 'grid'
-    } catch {
-      return 'grid'
-    }
-  })
-
-  const setViewMode = (mode) => {
-    setViewModeState(mode)
-    try {
-      localStorage.setItem('hospitals_view_mode', mode)
-    } catch {
-      // ignore
-    }
-  }
+  const viewMode = 'grid'
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false)
   const [isHospSheetExpanded, setIsHospSheetExpanded] = useState(false)
@@ -1434,10 +1419,10 @@ function HospitalsPage() {
           }
           .hosp-results-controls {
             width: 100% !important;
-            justify-content: space-between !important;
           }
-          .hosp-view-toggle {
-            margin-left: auto !important;
+          .hosp-results-controls .ss-sort-root,
+          .hosp-results-controls .ss-sort-trigger {
+            width: 100% !important;
           }
         }
 
@@ -1924,65 +1909,6 @@ function HospitalsPage() {
                 options={HOSPITAL_SORT_OPTIONS}
                 title="হাসপাতাল সাজান"
               />
-
-              {/* View Mode Toggle Buttons (Unified pill capsule matching DoctorsPage) */}
-              <div
-                className="hosp-view-toggle"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  background: '#FFFFFF',
-                  border: '1px solid #E2E8F0',
-                  borderRadius: 10,
-                  padding: 3,
-                  gap: 2,
-                  boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
-                  flexShrink: 0
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={() => setViewMode('list')}
-                  title="লিস্ট ভিউ"
-                  aria-label="লিস্ট ভিউ"
-                  style={{
-                    width: 32,
-                    height: 30,
-                    borderRadius: 7,
-                    background: viewMode === 'list' ? '#00B875' : 'transparent',
-                    color: viewMode === 'list' ? '#FFFFFF' : '#64748B',
-                    border: 'none',
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  <IconListDetails size={17} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode('grid')}
-                  title="গ্রিড ভিউ"
-                  aria-label="গ্রিড ভিউ"
-                  style={{
-                    width: 32,
-                    height: 30,
-                    borderRadius: 7,
-                    background: viewMode === 'grid' ? '#00B875' : 'transparent',
-                    color: viewMode === 'grid' ? '#FFFFFF' : '#64748B',
-                    border: 'none',
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  <IconGridDots size={17} />
-                </button>
-              </div>
             </div>
           </div>
         </div>
@@ -2361,22 +2287,16 @@ function HospitalsPage() {
                         pointerEvents: isUpdating ? 'none' : 'auto',
                         paddingTop: 4,
                       }}>
-                        {viewMode === 'grid' ? (
-                          <Row className="g-3">
-                            {sortedHospitals.map((h, i) => (
-                              <Col key={h.id} xs={12} md={6} xl={4}>
-                                <HospitalCard hospital={h} index={i} viewMode="grid" userLocation={userLocation} />
-                              </Col>
-                            ))}
-                          </Row>
-                        ) : (
-                          /* DEFAULT LIST VIEW (Matching screenshot) */
-                          <div>
-                            {sortedHospitals.map((h, i) => (
-                              <HospitalCard key={h.id} hospital={h} index={i} viewMode="list" userLocation={userLocation} />
-                            ))}
-                          </div>
-                        )}
+                        {/* Unified Responsive CompactHospitalCard Grid (matches discovery shelves on mobile & desktop) */}
+                        <div className="doc-compact-grid">
+                          {sortedHospitals.map((h) => (
+                            <CompactHospitalCard
+                              key={h.id}
+                              hospital={h}
+                              userLocation={userLocation}
+                            />
+                          ))}
+                        </div>
                       </div>
                     )}
 

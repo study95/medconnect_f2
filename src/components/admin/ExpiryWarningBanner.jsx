@@ -16,8 +16,10 @@ export default function ExpiryWarningBanner() {
   const {
     showWarning,
     daysRemaining,
+    totalDays,
     isTrial,
     isExpired,
+    hasNoPlan,
     expiryDate,
     hasActiveSubscription,
     isPendingVerification,
@@ -161,8 +163,8 @@ export default function ExpiryWarningBanner() {
   if (isAdmin || (!isDoctor && !isHospital) || !loaded) return null
 
   // Determine state
-  const isExpiredState = Boolean(isExpired) || (!hasActiveSubscription && (isDoctor || isHospital))
-  const isExpiringSoon = Boolean(showWarning) && (daysRemaining !== null && daysRemaining <= 3)
+  const isExpiredState = Boolean(isExpired) || Boolean(hasNoPlan) || (!hasActiveSubscription && (isDoctor || isHospital))
+  const isExpiringSoon = !isExpiredState && Boolean(showWarning) && (daysRemaining !== null && daysRemaining > 0 && daysRemaining <= 3)
 
   // If active and not expiring soon, render nothing
   if (!isExpiredState && !isExpiringSoon) return null
@@ -229,8 +231,12 @@ export default function ExpiryWarningBanner() {
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                 <span style={{ fontWeight: 800, fontSize: '13.5px', color: '#9f1239', letterSpacing: '-0.2px' }}>
-                  {isTrial
-                    ? 'আপনার ১৪ দিনের ফ্রি ট্রায়ালের মেয়াদ শেষ হয়েছে!'
+                  {hasNoPlan
+                    ? 'আপনার কোনো সক্রিয় সাবস্ক্রিপশন নেই!'
+                    : isTrial
+                    ? (totalDays && totalDays > 0
+                        ? `আপনার ${totalDays} দিনের ফ্রি ট্রায়ালের মেয়াদ শেষ হয়েছে!`
+                        : 'আপনার ফ্রি ট্রায়ালের মেয়াদ শেষ হয়েছে!')
                     : isExpired
                     ? 'আপনার সাবস্ক্রিপশনের মেয়াদ শেষ হয়েছে!'
                     : 'আপনার কোনো সক্রিয় সাবস্ক্রিপশন নেই!'}
@@ -245,15 +251,15 @@ export default function ExpiryWarningBanner() {
                     color: '#881337'
                   }}
                 >
-                  {isExpired ? 'আপগ্রেড প্রয়োজন' : 'প্ল্যান শুরু করুন'}
+                  {!hasNoPlan && isExpired ? 'আপগ্রেড প্রয়োজন' : 'প্ল্যান শুরু করুন'}
                 </span>
               </div>
               <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: '#881337', lineHeight: 1.4 }}>
                 {isHospital
-                  ? (isExpired
+                  ? (!hasNoPlan && isExpired
                       ? 'হাসপাতালের ডাক্তার সিট, লাইভ কিউ টিভি ও ওপিডি সুবিধা নিরবচ্ছিন্ন রাখতে প্যাকেজ আপগ্রেড করুন।'
                       : 'হাসপাতালের ডাক্তার সিট, লাইভ কিউ টিভি ও ওপিডি সুবিধা সক্রিয় করতে ফ্রি ট্রায়াল বা প্যাকেজ শুরু করুন।')
-                  : (isExpired
+                  : (!hasNoPlan && isExpired
                       ? 'ডিজিটাল প্রেসক্রিপশন তৈরি, লাইভ কিউ ও এসএমএস সুবিধা সচল রাখতে প্যাকেজ আপগ্রেড করুন।'
                       : 'ডিজিটাল প্রেসক্রিপশন তৈরি, লাইভ কিউ ও এসএমএস সুবিধা সক্রিয় করতে ফ্রি ট্রায়াল বা প্যাকেজ শুরু করুন।')}
               </p>
@@ -279,7 +285,7 @@ export default function ExpiryWarningBanner() {
               }}
             >
               <Sparkles size={13} />
-              <span>এখনই আপগ্রেড করুন</span>
+              <span>{hasNoPlan ? 'প্যাকেজ বেছে নিন' : 'এখনই আপগ্রেড করুন'}</span>
               <ArrowRight size={13} />
             </Link>
             <button
@@ -339,7 +345,7 @@ export default function ExpiryWarningBanner() {
             <div>
               <p style={{ margin: 0, fontWeight: 800, fontSize: '13.5px', color: isLastDay ? '#991b1b' : '#92400e' }}>
                 {isLastDay
-                  ? 'আপনার ফ্রি ট্রায়ালের মেয়াদ আজই শেষ হচ্ছে!'
+                  ? `আপনার ${isTrial ? 'ফ্রি ট্রায়ালের' : 'সাবস্ক্রিপশনের'} মেয়াদ আজই শেষ হচ্ছে!`
                   : `আপনার ${isTrial ? 'ফ্রি ট্রায়ালের' : 'সাবস্ক্রিপশনের'} মেয়াদ আর মাত্র ${daysRemaining} দিন বাকি!`}
               </p>
               <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: 'var(--admin-text-muted, #64748b)', fontWeight: 500 }}>

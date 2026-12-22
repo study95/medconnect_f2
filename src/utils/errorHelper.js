@@ -37,6 +37,10 @@ export const translateToBangla = (msg, fallback = 'তথ্য প্রক্�
     return 'অনুগ্রহ করে পুনরায় লগইন করে চেষ্টা করুন।';
   }
 
+  if (lower.includes('status code 413') || lower.includes('payload too large') || lower.includes('request entity too large')) {
+    return 'ফাইলের আকার সার্ভারের অনুমোদিত সীমার চেয়ে বড় (413)। অনুগ্রহ করে ছোট ফাইল দিন অথবা সার্ভার লিমিট যাচাই করুন।';
+  }
+
   if (lower.includes('request failed') || lower.includes('failed to load') || lower.includes('timeout') || lower.includes('aborted')) {
     return 'সার্ভার থেকে তথ্য লোড করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।';
   }
@@ -185,6 +189,7 @@ export const getErrorMessage = (error, fallback = 'তথ্য প্রক্�
   if (status === 403) return 'এই কাজটি করার অনুমতি নেই।';
   if (status === 404) return 'অনুরোধকৃত তথ্য পাওয়া যায়নি।';
   if (status === 409) return 'এই তথ্যটি ইতিমধ্যে সিস্টেমে বিদ্যমান।';
+  if (status === 413) return 'ফাইলের আকার সার্ভারের অনুমোদিত সীমার চেয়ে বড় (413)। অনুগ্রহ করে ছোট ফাইল দিন অথবা সার্ভার লিমিট যাচাই করুন।';
   if (status === 422) return 'প্রদত্ত তথ্য সঠিক নয়। অনুগ্রহ করে সকল ফিল্ড পরীক্ষা করুন।';
   if (status === 429) return 'অতিরিক্ত অনুরোধ পাঠানো হয়েছে। অনুগ্রহ করে কিছুক্ষণ অপেক্ষা করুন।';
 

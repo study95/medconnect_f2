@@ -414,7 +414,7 @@ export function AuthProvider({ children }) {
           window.dispatchEvent(new CustomEvent('profile-status-updated', { detail: e }))
 
           if (e.is_active) {
-            toast.success(e.message || 'আপনার ডাক্তার প্রোফাইলটি সক্রিয় করা হয়েছে এবং ১৪ দিনের ফ্রি ট্রায়াল চালু হয়েছে!', { duration: 6000, id: `doc-active-${e.doctor_id}` })
+            toast.success(e.message || 'আপনার ডাক্তার প্রোফাইলটি সক্রিয় করা হয়েছে এবং ফ্রি ট্রায়াল চালু হয়েছে!', { duration: 6000, id: `doc-active-${e.doctor_id}` })
           } else {
             toast.error(e.message || 'আপনার ডাক্তার প্রোফাইলটি নিষ্ক্রিয় করা হয়েছে।', { duration: 6000, id: `doc-inactive-${e.doctor_id}` })
           }
@@ -427,7 +427,7 @@ export function AuthProvider({ children }) {
           window.dispatchEvent(new CustomEvent('profile-status-updated', { detail: e }))
 
           if (e.is_active) {
-            toast.success(e.message || 'আপনার হাসপাতাল প্রোফাইলটি সক্রিয় করা হয়েছে এবং ১৪ দিনের ফ্রি ট্রায়াল চালু হয়েছে!', { duration: 6000, id: `hosp-active-${e.hospital_id}` })
+            toast.success(e.message || 'আপনার হাসপাতাল প্রোফাইলটি সক্রিয় করা হয়েছে এবং ফ্রি ট্রায়াল চালু হয়েছে!', { duration: 6000, id: `hosp-active-${e.hospital_id}` })
           } else {
             toast.error(e.message || 'আপনার হাসপাতাল প্রোফাইলটি নিষ্ক্রিয় করা হয়েছে।', { duration: 6000, id: `hosp-inactive-${e.hospital_id}` })
           }

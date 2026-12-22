@@ -74,9 +74,9 @@ html {
   min-height: 100%;
 }
 
-/* Enforce Bengali fonts on all text elements so they don't get overridden by Bootstrap or inline styles */
+/* Enforce Inter (balanced vertical metrics for Latin + icon alignment) with Noto Sans Bengali fallback for Bengali */
 body, p, span, div, h1, h2, h3, h4, h5, h6, li, a, label {
-  font-family: 'Noto Sans Bengali', 'Hind Siliguri', 'Inter', system-ui, -apple-system, sans-serif !important;
+  font-family: 'Inter', 'Noto Sans Bengali', 'Hind Siliguri', system-ui, -apple-system, sans-serif !important;
 }
 
 body {
@@ -106,8 +106,27 @@ body.modal-open .sticky-top,
   padding-right: 0 !important;
 }
 
+/* Fix Bootstrap modal & backdrop under html { zoom: 0.9 } (100vw/100vh only covers 90%) */
+.modal-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  background-color: rgba(15, 23, 42, 0.55) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+.modal-backdrop.show {
+  opacity: 1 !important;
+}
+.modal {
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+
 button, input, select, textarea {
-  font-family: 'Noto Sans Bengali', 'Hind Siliguri', 'Inter', system-ui, -apple-system, sans-serif !important;
+  font-family: 'Inter', 'Noto Sans Bengali', 'Hind Siliguri', system-ui, -apple-system, sans-serif !important;
 }
 
 /* ===================================================
