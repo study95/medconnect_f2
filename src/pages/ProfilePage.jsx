@@ -487,12 +487,31 @@ function ProfilePage() {
     setSelectedUnion(val)
   }
 
+  const MAX_PROFILE_PHOTO_BYTES = 5 * 1024 * 1024 // 5MB (matches backend validation)
+  const ALLOWED_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+
   const handlePhotoChange = (e) => {
-    const file = e.target.files[0]
-    if (file) {
-      setPhoto(file)
-      setPhotoPreview(URL.createObjectURL(file))
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    if (!ALLOWED_PHOTO_TYPES.includes(file.type)) {
+      setSaveErrorMsg('শুধুমাত্র JPG, PNG, WEBP বা GIF ফরম্যাটের ছবি আপলোড করা যাবে।')
+      e.target.value = ''
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      return
     }
+
+    if (file.size > MAX_PROFILE_PHOTO_BYTES) {
+      const sizeMb = (file.size / (1024 * 1024)).toFixed(1)
+      setSaveErrorMsg(`ছবির সাইজ ${sizeMb} MB — সর্বোচ্চ ৫ MB দিন।`)
+      e.target.value = ''
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      return
+    }
+
+    setSaveErrorMsg('')
+    setPhoto(file)
+    setPhotoPreview(URL.createObjectURL(file))
   }
 
   const handleSave = async () => {
@@ -509,13 +528,30 @@ function ProfilePage() {
       await updateMyProfile(formData)
 
       setSaveSuccessMsg('প্রোফাইল সফলভাবে আপডেট করা হয়েছে!')
+      setPhoto(null)
       setEditing(false)
       await fetchCurrentUser()
       loadProfile()
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (err) {
-      const msg = err.response?.data?.message || err.response?.data?.error || 'প্রোফাইল আপডেট করতে ব্যর্থ হয়েছে'
-      setSaveErrorMsg(msg)
+      const status = err.response?.status
+      let msg = err.response?.data?.message || err.response?.data?.error
+
+      if (status === 413) {
+        const sizeMb = photo ? `${(photo.size / (1024 * 1024)).toFixed(1)} MB` : 'বেশি'
+        msg = `ছবির সাইজ ${sizeMb} — সর্বোচ্চ ১ MB দিন।`
+      } else if (status === 422 && err.response?.data?.errors) {
+        const firstFieldErrors = Object.values(err.response.data.errors)[0]
+        if (Array.isArray(firstFieldErrors) && firstFieldErrors[0]) {
+          msg = firstFieldErrors[0]
+        }
+      } else if (status === 429) {
+        msg = 'অতিরিক্ত অনুরোধের কারণে সাময়িকভাবে সীমাবদ্ধ করা হয়েছে। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।'
+      } else if (!err.response) {
+        msg = 'সার্ভারের সাথে সংযোগ করা যায়নি। আপনার ইন্টারনেট সংযোগ চেক করে আবার চেষ্টা করুন।'
+      }
+
+      setSaveErrorMsg(msg || 'প্রোফাইল আপডেট করতে ব্যর্থ হয়েছে')
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } finally {
       setSaving(false)
@@ -1231,12 +1267,12 @@ function ProfilePage() {
                         )}
                         <Col md={6}>
                           <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 6, display: 'block' }}>
-                            জন্ম তারিখ {ageInfo?.ageText && <span style={{ color: '#00B875', fontWeight: 800, marginLeft: 6 }}>({ageInfo.ageText})</span>}
+                            জন্ম তারিখ <span style={{ color: '#EF4444' }}>*</span> {ageInfo?.ageText && <span style={{ color: '#00B875', fontWeight: 800, marginLeft: 6 }}>({ageInfo.ageText})</span>}
                           </label>
                           <input className="form-control" name="date_of_birth" type="date" value={form.date_of_birth} onChange={handleChange} style={{ padding: '11px 14px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14 }} />
                         </Col>
                         <Col md={6}>
-                          <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 6, display: 'block' }}>লিঙ্গ</label>
+                          <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 6, display: 'block' }}>লিঙ্গ <span style={{ color: '#EF4444' }}>*</span></label>
                           <select className="form-select" name="gender" value={form.gender} onChange={handleChange} style={{ padding: '11px 14px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14 }}>
                             <option value="">লিঙ্গ নির্বাচন করুন</option>
                             <option value="male">পুরুষ (Male)</option>
@@ -1245,7 +1281,7 @@ function ProfilePage() {
                           </select>
                         </Col>
                         <Col md={6}>
-                          <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 6, display: 'block' }}>রক্তের গ্রুপ</label>
+                          <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 6, display: 'block' }}>রক্তের গ্রুপ <span style={{ color: '#EF4444' }}>*</span></label>
                           <select className="form-select" name="blood_group" value={form.blood_group} onChange={handleChange} style={{ padding: '11px 14px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14 }}>
                             <option value="">রক্তের গ্রুপ নির্বাচন করুন</option>
                             {BLOOD_GROUPS.map(bg => <option key={bg} value={bg}>{bg}</option>)}
@@ -1263,21 +1299,21 @@ function ProfilePage() {
 
                       <Row className="g-3">
                         <Col md={6}>
-                          <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 6, display: 'block' }}>বিভাগ (Division)</label>
+                          <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 6, display: 'block' }}>বিভাগ (Division) <span style={{ color: '#EF4444' }}>*</span></label>
                           <select className="form-select" value={form.division_id} onChange={handleDivisionChange} disabled={loadingDivisions} style={{ padding: '11px 14px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14 }}>
                             <option value="">{loadingDivisions ? 'লোড হচ্ছে...' : 'বিভাগ নির্বাচন করুন'}</option>
                             {divisions.map(d => <option key={d.id} value={d.id}>{d.name || d.bangla_name}</option>)}
                           </select>
                         </Col>
                         <Col md={6}>
-                          <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 6, display: 'block' }}>জেলা (District)</label>
+                          <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 6, display: 'block' }}>জেলা (District) <span style={{ color: '#EF4444' }}>*</span></label>
                           <select className="form-select" value={form.district_id} onChange={handleDistrictChange} disabled={!form.division_id || loadingDistricts} style={{ padding: '11px 14px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14, background: !form.division_id ? '#F1F5F9' : 'white' }}>
                             <option value="">{loadingDistricts ? 'লোড হচ্ছে...' : 'জেলা নির্বাচন করুন'}</option>
                             {districts.map(d => <option key={d.id} value={d.id}>{d.name || d.bangla_name}</option>)}
                           </select>
                         </Col>
                         <Col md={6}>
-                          <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 6, display: 'block' }}>উপজেলা / থানা (Upazila)</label>
+                          <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 6, display: 'block' }}>উপজেলা / থানা (Upazila) <span style={{ color: '#EF4444' }}>*</span></label>
                           <select className="form-select" value={form.upazila_id} onChange={handleUpazilaChange} disabled={!form.district_id || loadingUpazilas} style={{ padding: '11px 14px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14, background: !form.district_id ? '#F1F5F9' : 'white' }}>
                             <option value="">{loadingUpazilas ? 'লোড হচ্ছে...' : 'উপজেলা নির্বাচন করুন'}</option>
                             {upazilas.map(u => <option key={u.id} value={u.id}>{u.name || u.bangla_name}</option>)}
@@ -1303,7 +1339,7 @@ function ProfilePage() {
 
                         <Row className="g-3">
                           <Col md={6}>
-                            <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 6, display: 'block' }}>বিশেষজ্ঞতা (Specialty)</label>
+                            <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 6, display: 'block' }}>বিশেষজ্ঞতা (Specialty) <span style={{ color: '#EF4444' }}>*</span></label>
                             <select
                               className="form-select"
                               name="specialty_id"
@@ -1321,11 +1357,11 @@ function ProfilePage() {
                             </select>
                           </Col>
                           <Col md={6}>
-                            <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 6, display: 'block' }}>ডিগ্রি / শিক্ষাগত যোগ্যতা</label>
+                            <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 6, display: 'block' }}>ডিগ্রি / শিক্ষাগত যোগ্যতা <span style={{ color: '#EF4444' }}>*</span></label>
                             <input className="form-control" name="degree" value={form.degree} onChange={handleChange} placeholder="যেমন: MBBS, FCPS" style={{ padding: '11px 14px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14 }} />
                           </Col>
                           <Col md={6}>
-                            <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 6, display: 'block' }}>কর্মস্থল / হাসপাতাল</label>
+                            <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 6, display: 'block' }}>কর্মস্থল / হাসপাতাল <span style={{ color: '#EF4444' }}>*</span></label>
                             <input className="form-control" name="workplace" value={form.workplace} onChange={handleChange} placeholder="বর্তমান কর্মস্থল লিখুন" style={{ padding: '11px 14px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14 }} />
                           </Col>
                           <Col md={6}>
@@ -1425,14 +1461,14 @@ function ProfilePage() {
                 <div style={{ padding: '16px 15px 14px 15px', position: 'relative', zIndex: 1 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 13 }}>
                     {/* Clean Rounded Avatar */}
-                    <div style={{ position: 'relative', flexShrink: 0 }}>
+                    <div style={{ flexShrink: 0 }}>
                       <div style={{
-                        width: 60, height: 60, borderRadius: 16,
+                        width: 74, height: 74, borderRadius: 18,
                         background: photoPreview ? '#F8FAFC' : getColor(displayName),
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        fontSize: 23, fontWeight: 800, color: 'white',
+                        fontSize: 26, fontWeight: 800, color: 'white',
                         overflow: 'hidden', border: '2px solid #E2E8F0',
-                        boxShadow: '0 4px 12px rgba(15, 23, 42, 0.07)'
+                        boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)'
                       }}>
                         {photoPreview ? (
                           <img src={getMediaUrl(photoPreview)} alt={displayName} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
@@ -1440,15 +1476,6 @@ function ProfilePage() {
                           getInitials(displayName)
                         )}
                       </div>
-                      <label style={{
-                        position: 'absolute', bottom: -3, right: -3,
-                        width: 23, height: 23, borderRadius: '50%', background: '#059669',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        cursor: 'pointer', boxShadow: '0 2px 6px rgba(5, 150, 105, 0.3)', border: '2px solid #FFFFFF'
-                      }} title="ছবি পরিবর্তন করুন">
-                        <IconCamera size={11.5} color="white" />
-                        <input type="file" accept="image/*" onChange={handlePhotoChange} style={{ display: 'none' }} />
-                      </label>
                     </div>
 
                     {/* Name, Address & Role */}
@@ -2383,7 +2410,7 @@ function ProfilePage() {
 
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                         <div>
-                          <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>পূর্ণ নাম</label>
+                          <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>পূর্ণ নাম <span style={{ color: '#EF4444' }}>*</span></label>
                           <input className="form-control" name="name" value={form.name} onChange={handleChange} placeholder="আপনার নাম লিখুন" style={{ padding: '11px 14px', borderRadius: 5, fontSize: 14 }} />
                         </div>
 
@@ -2405,12 +2432,12 @@ function ProfilePage() {
                         )}
 
                         <div>
-                          <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>জন্ম তারিখ</label>
+                          <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>জন্ম তারিখ <span style={{ color: '#EF4444' }}>*</span></label>
                           <input className="form-control" name="date_of_birth" type="date" value={form.date_of_birth} onChange={handleChange} style={{ padding: '11px 14px', borderRadius: 5, fontSize: 14 }} />
                         </div>
 
                         <div>
-                          <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>লিঙ্গ</label>
+                          <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>লিঙ্গ <span style={{ color: '#EF4444' }}>*</span></label>
                           <select className="form-select" name="gender" value={form.gender} onChange={handleChange} style={{ padding: '11px 14px', borderRadius: 5, fontSize: 14 }}>
                             <option value="">লিঙ্গ নির্বাচন করুন</option>
                             <option value="male">পুরুষ</option>
@@ -2420,7 +2447,7 @@ function ProfilePage() {
                         </div>
 
                         <div>
-                          <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>রক্তের গ্রুপ</label>
+                          <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>রক্তের গ্রুপ <span style={{ color: '#EF4444' }}>*</span></label>
                           <select className="form-select" name="blood_group" value={form.blood_group} onChange={handleChange} style={{ padding: '11px 14px', borderRadius: 5, fontSize: 14 }}>
                             <option value="">রক্তের গ্রুপ নির্বাচন করুন</option>
                             {BLOOD_GROUPS.map(bg => <option key={bg} value={bg}>{bg}</option>)}
@@ -2428,7 +2455,7 @@ function ProfilePage() {
                         </div>
 
                         <div>
-                          <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>বিভাগ</label>
+                          <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>বিভাগ <span style={{ color: '#EF4444' }}>*</span></label>
                           <select className="form-select" value={form.division_id} onChange={handleDivisionChange} disabled={loadingDivisions} style={{ padding: '11px 14px', borderRadius: 5, fontSize: 14 }}>
                             <option value="">{loadingDivisions ? 'লোড হচ্ছে...' : 'বিভাগ নির্বাচন করুন'}</option>
                             {divisions.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
@@ -2436,7 +2463,7 @@ function ProfilePage() {
                         </div>
 
                         <div>
-                          <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>জেলা</label>
+                          <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>জেলা <span style={{ color: '#EF4444' }}>*</span></label>
                           <select className="form-select" value={form.district_id} onChange={handleDistrictChange} disabled={!form.division_id || loadingDistricts} style={{ padding: '11px 14px', borderRadius: 5, fontSize: 14 }}>
                             <option value="">{loadingDistricts ? 'লোড হচ্ছে...' : 'জেলা নির্বাচন করুন'}</option>
                             {districts.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
@@ -2444,7 +2471,7 @@ function ProfilePage() {
                         </div>
 
                         <div>
-                          <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>উপজেলা / থানা</label>
+                          <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>উপজেলা / থানা <span style={{ color: '#EF4444' }}>*</span></label>
                           <select className="form-select" value={form.upazila_id} onChange={handleUpazilaChange} disabled={!form.district_id || loadingUpazilas} style={{ padding: '11px 14px', borderRadius: 5, fontSize: 14 }}>
                             <option value="">{loadingUpazilas ? 'লোড হচ্ছে...' : 'উপজেলা নির্বাচন করুন'}</option>
                             {upazilas.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
@@ -2462,7 +2489,7 @@ function ProfilePage() {
                         {isDoctorUser && (
                           <>
                             <div>
-                              <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>বিশেষজ্ঞতা (Specialty)</label>
+                              <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>বিশেষজ্ঞতা (Specialty) <span style={{ color: '#EF4444' }}>*</span></label>
                               <select
                                 className="form-select"
                                 name="specialty_id"
@@ -2481,12 +2508,12 @@ function ProfilePage() {
                             </div>
 
                             <div>
-                              <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>ডিগ্রি / শিক্ষাগত যোগ্যতা</label>
+                              <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>ডিগ্রি / শিক্ষাগত যোগ্যতা <span style={{ color: '#EF4444' }}>*</span></label>
                               <input className="form-control" name="degree" value={form.degree} onChange={handleChange} placeholder="MBBS, FCPS..." style={{ padding: '11px 14px', borderRadius: 5, fontSize: 14 }} />
                             </div>
 
                             <div>
-                              <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>কর্মস্থল / চেম্বার</label>
+                              <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>কর্মস্থল / চেম্বার <span style={{ color: '#EF4444' }}>*</span></label>
                               <input className="form-control" name="workplace" value={form.workplace} onChange={handleChange} placeholder="চেম্বার বা কর্মস্থল লিখুন" style={{ padding: '11px 14px', borderRadius: 14, fontSize: 14 }} />
                             </div>
 

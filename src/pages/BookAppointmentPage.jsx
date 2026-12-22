@@ -2042,12 +2042,50 @@ export default function BookAppointmentPage() {
               text-align: left;
             }
           }
+          @media (max-width: 576px) {
+            .booking-success-card {
+              padding: 18px 15px !important;
+              border-radius: 18px !important;
+            }
+            .booking-success-icon {
+              width: 48px !important;
+              height: 48px !important;
+              margin: 0 auto 10px !important;
+            }
+            .booking-success-title {
+              font-size: 17.5px !important;
+              margin-bottom: 6px !important;
+            }
+            .booking-mobile-hide {
+              display: none !important;
+            }
+            .quick-summary-box {
+              padding: 12px 13px !important;
+              margin-bottom: 14px !important;
+            }
+            .quick-summary-top {
+              padding-bottom: 8px !important;
+              margin-bottom: 8px !important;
+            }
+            .quick-row-item {
+              flex-direction: row !important;
+              justify-content: space-between !important;
+              align-items: baseline !important;
+              gap: 8px !important;
+              font-size: 12.5px !important;
+              margin-bottom: 2px !important;
+            }
+            .quick-row-val {
+              text-align: right !important;
+            }
+          }
         `}} />
 
         <div style={{ width: '100%', maxWidth: 580 }}>
           {/* Main Booking Slip Card */}
           <div
             id="printable-booking-slip"
+            className="booking-success-card"
             style={{
               background: '#ffffff',
               borderRadius: 20,
@@ -2059,7 +2097,7 @@ export default function BookAppointmentPage() {
             }}
           >
             {/* Success Icon */}
-            <div style={{
+            <div className="booking-success-icon" style={{
               width: 58,
               height: 58,
               borderRadius: '50%',
@@ -2070,13 +2108,13 @@ export default function BookAppointmentPage() {
               justifyContent: 'center',
               margin: '0 auto 12px'
             }}>
-              <IconCircleCheck size={36} />
+              <IconCircleCheck size={32} />
             </div>
 
             {/* Title & Subtitle */}
-            <div style={{ textAlign: 'center', marginBottom: 16 }}>
-              <h2 style={{ fontSize: 20, fontWeight: 800, color: '#0F172A', marginBottom: 5, fontFamily: "'Hind Siliguri', sans-serif", lineHeight: 1.3 }}>
-                অ্যাপয়েন্টমেন্ট বুকিং সফল হয়েছে! 🎉
+            <div style={{ textAlign: 'center', marginBottom: 14 }}>
+              <h2 className="booking-success-title" style={{ fontSize: 20, fontWeight: 800, color: '#0F172A', marginBottom: 5, fontFamily: "'Hind Siliguri', sans-serif", lineHeight: 1.3 }}>
+                অ্যাপয়েন্টমেন্ট বুকিং সফল হয়েছে!
               </h2>
 
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, flexWrap: 'wrap', marginTop: 4 }}>
@@ -2188,19 +2226,19 @@ export default function BookAppointmentPage() {
                   <div className="quick-summary-doc">
                     {appt.doctor_name || doctor?.name || 'ডাক্তার'}
                   </div>
-                  <div className="quick-summary-spec">
+                  <div className="quick-summary-spec booking-mobile-hide">
                     {appt.specialty || doctor?.specialty?.name_bn || doctor?.specialty?.name || 'বিশেষজ্ঞ চিকিৎসা'}
                     {appt.degree ? ` • ${appt.degree}` : ''}
                   </div>
                 </div>
-                <span className={`quick-badge-status ${appt.payment_status === 'Paid' ? 'quick-badge-paid' : 'quick-badge-unpaid'}`}>
+                <span className={`quick-badge-status booking-mobile-hide ${appt.payment_status === 'Paid' ? 'quick-badge-paid' : 'quick-badge-unpaid'}`}>
                   {appt.payment_status === 'Paid' ? 'পরিশোধিত' : 'বকেয়া (চেম্বারে ক্যাশ প্রদেয়)'}
                 </span>
               </div>
 
               <div className="quick-summary-rows">
                 {serialNo && (
-                  <div className="quick-row-item">
+                  <div className="quick-row-item booking-mobile-hide">
                     <span className="quick-row-lbl">সিরিয়াল নম্বর:</span>
                     <span className="quick-row-val" style={{ color: '#00B875', fontWeight: 800, fontSize: 13.5 }}>
                       {serialNo}
@@ -2208,28 +2246,28 @@ export default function BookAppointmentPage() {
                   </div>
                 )}
                 <div className="quick-row-item">
-                  <span className="quick-row-lbl">হাসপাতাল/চেম্বার:</span>
+                  <span className="quick-row-lbl">চেম্বার:</span>
                   <span className="quick-row-val">
                     {appt.hospital_name || doctor?.hospital_name || 'চেম্বার'}
-                    {appt.chamber_address ? ` (${appt.chamber_address})` : ''}
+                    {appt.chamber_address ? <span className="booking-mobile-hide">{` (${appt.chamber_address})`}</span> : ''}
                   </span>
                 </div>
                 <div className="quick-row-item">
                   <span className="quick-row-lbl">তারিখ ও সময়:</span>
                   <span className="quick-row-val">{formattedDate} ({formattedTime})</span>
                 </div>
-                <div className="quick-row-item">
+                <div className="quick-row-item booking-mobile-hide">
                   <span className="quick-row-lbl">রোগীর নাম:</span>
                   <span className="quick-row-val">{patientName}</span>
                 </div>
                 {patientPhone && (
-                  <div className="quick-row-item">
+                  <div className="quick-row-item booking-mobile-hide">
                     <span className="quick-row-lbl">রোগীর ফোন নম্বর:</span>
                     <span className="quick-row-val">+880 {String(patientPhone).replace(/^\+?880?|^0/, '')}</span>
                   </div>
                 )}
                 {feeVal && (
-                  <div className="quick-row-item">
+                  <div className="quick-row-item booking-mobile-hide">
                     <span className="quick-row-lbl">পরামর্শ ফি:</span>
                     <span className="quick-row-val" style={{ color: '#00B875', fontWeight: 800 }}>
                       ৳ {toBnNum(feeVal)} <span style={{ fontSize: 11.5, color: '#B45309', fontWeight: 600 }}>({appt.payment_status === 'Paid' ? 'পরিশোধিত' : 'চেম্বারে ক্যাশ প্রদেয়'})</span>
@@ -2240,7 +2278,7 @@ export default function BookAppointmentPage() {
             </div>
 
             {/* 📡 INTERACTIVE LIVE SERIAL TRACKER BANNER */}
-            <div className="no-print" style={{
+            <div className="no-print booking-mobile-hide" style={{
               background: 'linear-gradient(135deg, #ECFDF5 0%, #F0FDF4 50%, #EFF6FF 100%)',
               border: '1.5px solid #6EE7B7',
               borderRadius: 14,
@@ -2314,7 +2352,7 @@ export default function BookAppointmentPage() {
             </div>
 
             {/* Helpful Instruction Box */}
-            <div style={{
+            <div className="booking-mobile-hide" style={{
               background: '#F0FDF4', border: '1px solid #BBF7D0',
               borderRadius: 12, padding: '12px 14px', marginBottom: 18,
               display: 'flex', gap: 10, alignItems: 'flex-start',
@@ -2369,6 +2407,7 @@ export default function BookAppointmentPage() {
                 <button
                   onClick={handlePrint}
                   type="button"
+                  className="booking-mobile-hide"
                   style={{
                     height: 44, borderRadius: 12,
                     background: '#F1F5F9', color: '#334155',

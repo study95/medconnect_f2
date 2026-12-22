@@ -4,6 +4,10 @@ import axiosInstance from './axiosInstance'
 export const getHospitals = (params = {}) =>
   axiosInstance.get('/hospitals', { params })
 
+// GET /api/hospitals/by-division (cached section-wise discovery by active divisions)
+export const getHospitalsByDivision = (params = { limit: 10 }) =>
+  axiosInstance.get('/hospitals/by-division', { params })
+
 // GET /api/hospitals/:district/:upazila/:slug (Canonical SEO Endpoint)
 export const getHospitalBySlug = (district, upazila, slug) =>
   axiosInstance.get(`/hospitals/${district}/${upazila}/${slug}`)

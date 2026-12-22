@@ -7,6 +7,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { queryClient } from '../lib/queryClient'
 import { getDoctorBySlug, getDoctorById } from '../api/doctorApi'
 import { getErrorMessage } from '../utils/errorHelper'
+import { getCachedDetail, setCachedDetail } from '../utils/detailCache'
 import { useMemo } from 'react'
 import { useLocation } from 'react-router-dom'
 
@@ -60,7 +61,11 @@ export default function useDoctorDetail(params, options = {}) {
       const res = isSlugRoute
         ? await getDoctorBySlug(district, upazila, slug)
         : await getDoctorById(id)
-      return res.data?.data || res.data
+      const payload = res.data?.data || res.data
+      if (payload) {
+        setCachedDetail('doctor', [slug, id, payload.slug, payload.id, payload.public_id], payload)
+      }
+      return payload
     },
     enabled: isEnabled,
     staleTime: 30 * 1000,
@@ -86,7 +91,9 @@ export default function useDoctorDetail(params, options = {}) {
           if (match) return match
         }
       }
-      return undefined
+
+      // Priority 3: Instant sessionStorage fallback for 0ms reload/back-forward on mobile
+      return getCachedDetail('doctor', [slug, id])
     },
   })
 

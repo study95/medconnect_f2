@@ -22,6 +22,7 @@ import {
   usePublicUpazilas,
   usePublicAmbulancesQuery,
   usePublicAmbulanceCountsQuery,
+  useMyAmbulanceQuery,
 } from '../features/directories/usePublicDirectoryQueries'
 import { queryKeys } from '../lib/queryKeys'
 import useDebounce from '../hooks/useDebounce'
@@ -133,6 +134,10 @@ export default function AmbulancesPage() {
 
   // ── Auth Guard for Dedicated /ambulance-register Page (Matching Pharmacy Pattern) ──
   const { isLoggedIn } = useAuth()
+  const myAmbulanceQuery = useMyAmbulanceQuery(isLoggedIn)
+  const hasRegisteredAmbulance = Boolean(
+    isLoggedIn && (myAmbulanceQuery.data?.registered || myAmbulanceQuery.data?.data?.id)
+  )
   const navigate = useNavigate()
   const [showAuthModal, setShowAuthModal] = useState(false)
   const [altPhoneModal, setAltPhoneModal] = useState(null)
@@ -263,10 +268,10 @@ export default function AmbulancesPage() {
         .ambulance-hero-wrapper {
           position: relative;
           overflow: hidden;
-          background-color: #DC2626;
+          background-color: #1E1B2E;
           background-image:
-            radial-gradient(rgba(255, 255, 255, 0.22) 1.25px, transparent 1.25px),
-            linear-gradient(135deg, #DC2626 0%, #E11D48 54%, #F43F5E 100%);
+            radial-gradient(rgba(255, 255, 255, 0.08) 1.25px, transparent 1.25px),
+            linear-gradient(135deg, #0F172A 0%, #2A1624 52%, #4C1D2D 100%);
           background-size: 28px 28px, 100% 100%;
           color: #FFFFFF;
           padding: 124px 0 96px;
@@ -1159,11 +1164,10 @@ export default function AmbulancesPage() {
 
           <Row className="align-items-center mt-0 mt-md-2 g-3 g-lg-4">
             <Col lg={8} xl={8}>
-              <div className="ambulance-hero-badge">
+              <div className="ambulance-hero-badge d-none d-sm-inline-flex">
                 <span className="ambulance-beacon-dot" />
                 <IconClock size={15} color="#FECDD3" />
-                <span className="d-none d-sm-inline">২৪ ঘণ্টা জরুরি অ্যাম্বুলেন্স সার্ভিস ও হটলাইন নম্বর</span>
-                <span className="d-inline d-sm-none">২৪/৭ জরুরি হটলাইন</span>
+                <span>২৪ ঘণ্টা জরুরি অ্যাম্বুলেন্স সার্ভিস ও হটলাইন নম্বর</span>
               </div>
 
               <div className="ambulance-hero-title-wrap">
@@ -1217,28 +1221,30 @@ export default function AmbulancesPage() {
                 </span>
               </div>
 
-              {/* ── Direct Ambulance Add CTA Button ── */}
-              <div className="ambulance-hero-cta-strip">
-                <button
-                  type="button"
-                  className="ambulance-hero-add-btn"
-                  onClick={handleAddAmbulanceClick}
-                  title="আপনার অ্যাম্বুলেন্স সার্ভিস তালিকাভুক্ত করুন"
-                >
-                  <span className="ambulance-btn-pulse-icon">
-                    <IconPlus size={16} stroke={3} />
+              {/* ── Direct Ambulance Add CTA Button (Hidden if already registered) ── */}
+              {!hasRegisteredAmbulance && (
+                <div className="ambulance-hero-cta-strip">
+                  <button
+                    type="button"
+                    className="ambulance-hero-add-btn"
+                    onClick={handleAddAmbulanceClick}
+                    title="আপনার অ্যাম্বুলেন্স সার্ভিস তালিকাভুক্ত করুন"
+                  >
+                    <span className="ambulance-btn-pulse-icon">
+                      <IconPlus size={16} stroke={3} />
+                    </span>
+                    <span>অ্যাম্বুলেন্স যুক্ত করুন</span>
+                  </button>
+
+                  <span className="ambulance-hero-add-hint d-none d-sm-inline">
+                    🚑 আপনার অ্যাম্বুলেন্স বা হাসপাতাল সেবা বিনামূল্যে ডিরেক্টরিতে যুক্ত করুন
                   </span>
-                  <span>অ্যাম্বুলেন্স যুক্ত করুন</span>
-                </button>
+                </div>
+              )}
 
-                <span className="ambulance-hero-add-hint d-none d-sm-inline">
-                  🚑 আপনার অ্যাম্বুলেন্স বা হাসপাতাল সেবা বিনামূল্যে ডিরেক্টরিতে যুক্ত করুন
-                </span>
-              </div>
-
-              {/* Sleek Mobile 999 Bar */}
+              {/* Tablet 999 Bar (Hidden on mobile so hero stays compact and cards show immediately) */}
               <div
-                className="d-flex d-lg-none align-items-center justify-content-between"
+                className="d-none d-md-flex d-lg-none align-items-center justify-content-between"
                 style={{
                   background: 'rgba(255, 255, 255, 0.14)',
                   border: '1px solid rgba(255, 255, 255, 0.25)',

@@ -141,12 +141,34 @@ function AdminProfilePage() {
     setSelectedUnion(val)
   }
 
+  const MAX_PROFILE_PHOTO_BYTES = 5 * 1024 * 1024 // 5MB (matches backend validation)
+  const ALLOWED_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+
   const handlePhotoChange = (e) => {
-    const file = e.target.files[0]
-    if (file) {
-      setPhoto(file)
-      setPhotoPreview(URL.createObjectURL(file))
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    if (!ALLOWED_PHOTO_TYPES.includes(file.type)) {
+      showError({
+        title: DIALOG_MESSAGES.ERROR.title,
+        message: 'শুধুমাত্র JPG, PNG, WEBP বা GIF ছবি আপলোড করা যাবে।',
+      })
+      e.target.value = ''
+      return
     }
+
+    if (file.size > MAX_PROFILE_PHOTO_BYTES) {
+      const sizeMb = (file.size / (1024 * 1024)).toFixed(1)
+      showError({
+        title: DIALOG_MESSAGES.ERROR.title,
+        message: `ছবির সাইজ ${sizeMb} MB — সর্বোচ্চ ৫ MB দিন।`,
+      })
+      e.target.value = ''
+      return
+    }
+
+    setPhoto(file)
+    setPhotoPreview(URL.createObjectURL(file))
   }
 
   const handleSave = async () => {
@@ -167,14 +189,31 @@ function AdminProfilePage() {
         message: 'প্রোফাইল সফলভাবে হালনাগাদ করা হয়েছে।',
       })
 
+      setPhoto(null)
       setEditing(false)
       await fetchCurrentUser()
       loadProfile()
     } catch (err) {
-      const msg = err.response?.data?.message || err.response?.data?.error || 'Failed to update profile'
+      const status = err.response?.status
+      let msg = err.response?.data?.message || err.response?.data?.error
+
+      if (status === 413) {
+        const sizeMb = photo ? `${(photo.size / (1024 * 1024)).toFixed(1)} MB` : 'বেশি'
+        msg = `ছবির সাইজ ${sizeMb} — সর্বোচ্চ ১ MB দিন।`
+      } else if (status === 422 && err.response?.data?.errors) {
+        const firstFieldErrors = Object.values(err.response.data.errors)[0]
+        if (Array.isArray(firstFieldErrors) && firstFieldErrors[0]) {
+          msg = firstFieldErrors[0]
+        }
+      } else if (status === 429) {
+        msg = 'অতিরিক্ত অনুরোধের কারণে সাময়িকভাবে সীমাবদ্ধ করা হয়েছে। একটু পর আবার চেষ্টা করুন।'
+      } else if (!err.response) {
+        msg = 'সার্ভারের সাথে সংযোগ করা যায়নি। ইন্টারনেট চেক করে আবার চেষ্টা করুন।'
+      }
+
       showError({
         title: DIALOG_MESSAGES.ERROR.title,
-        message: msg,
+        message: msg || 'প্রোফাইল আপডেট করতে ব্যর্থ হয়েছে।',
       })
     } finally {
       setSaving(false)

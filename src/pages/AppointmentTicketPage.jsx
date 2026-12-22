@@ -18,6 +18,7 @@ import ReviewFormModal from '../components/reviews/ReviewFormModal'
 import { useDialog } from '../hooks/useDialog'
 import { DIALOG_MESSAGES } from '../utils/dialogMessages'
 import { getAppointmentStatusInfo } from '../utils/dateUtils'
+import { getMediaUrl } from '../utils/mediaUtils'
 import toast from 'react-hot-toast'
 import '../styles/prescription.css'
 
@@ -340,9 +341,8 @@ export default function AppointmentTicketPage() {
   const avatarColor = getAvatarColors(docName)
   const initials = getInitials(docName)
 
-  const BASE = import.meta.env.VITE_APP_URL || 'http://127.0.0.1:8000'
   const rawImg = apptData.doctor?.image || apptData.doctor?.photo || extendedDoctor?.image || extendedDoctor?.photo || apptData.doctor_image
-  const doctorImg = rawImg ? (rawImg.startsWith('http') ? rawImg : `${BASE}/storage/${rawImg}`) : null
+  const doctorImg = rawImg ? getMediaUrl(rawImg) : null
 
   const apptDate = apptData.date || apptData.appointment_date
   const apptTime = apptData.time || apptData.appointment_time
@@ -611,6 +611,70 @@ export default function AppointmentTicketPage() {
             padding: 2px 5px !important;
           }
         }
+        .ticket-detail-row {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 12px;
+          padding: 10px 0;
+          border-bottom: 1px solid #E2E8F0;
+        }
+        .ticket-detail-row.align-top {
+          align-items: flex-start;
+        }
+        .ticket-detail-label {
+          display: flex;
+          align-items: center;
+          gap: 9px;
+          flex-shrink: 0;
+          white-space: nowrap;
+        }
+        .ticket-detail-value {
+          flex: 1;
+          min-width: 0;
+          text-align: right;
+        }
+        .ticket-action-row {
+          display: flex;
+          flex-wrap: nowrap;
+          align-items: stretch;
+          gap: 8px;
+          margin-bottom: 16px;
+          width: 100%;
+        }
+        .ticket-action-btn {
+          flex: 1 1 0;
+          min-width: 0;
+          height: 42px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 5px;
+          padding: 0 10px;
+          border-radius: 10px;
+          font-size: 13px;
+          font-weight: 700;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          cursor: pointer;
+          transition: all 0.2s ease;
+        }
+        @media (max-width: 480px) {
+          .ticket-detail-row {
+            padding: 9px 0;
+            gap: 10px;
+          }
+          .ticket-action-row {
+            gap: 6px;
+          }
+          .ticket-action-btn {
+            height: 40px;
+            padding: 0 6px;
+            font-size: 11.5px;
+            gap: 4px;
+          }
+        }
       `}</style>
 
       {/* ── Main Details Card ── */}
@@ -718,76 +782,84 @@ export default function AppointmentTicketPage() {
             </div>
           </div>
 
-          {/* Appointment Details List */}
-          <div style={{ display: 'flex', flexDirection: 'column', marginBottom: 18 }}>
+          {/* Appointment Details Card (Matches Doctor & Patient Info Cards) */}
+          <div style={{
+            display: 'flex',
+            flexDirection: 'column',
+            background: '#F8FAFC',
+            border: '1px solid #E2E8F0',
+            borderRadius: 14,
+            padding: '4px 14px',
+            marginBottom: 16,
+          }}>
             {/* Date */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '9px 0', borderBottom: '1px solid #F1F5F9' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+            <div className="ticket-detail-row">
+              <div className="ticket-detail-label">
                 <div style={{ width: 28, height: 28, borderRadius: 7, background: '#F0FDF4', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                   <Calendar size={15} color="#00B875" />
                 </div>
-                <span style={{ fontSize: 13.5, color: '#64748B', fontWeight: 600 }}>তারিখ</span>
+                <span style={{ fontSize: 13, color: '#64748B', fontWeight: 600 }}>তারিখ</span>
               </div>
-              <span style={{ fontSize: 13.5, color: '#0F172A', fontWeight: 700 }}>
+              <span className="ticket-detail-value" style={{ fontSize: 13, color: '#0F172A', fontWeight: 700 }}>
                 {formatDateBn(apptDate)}
               </span>
             </div>
 
             {/* Time */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '9px 0', borderBottom: '1px solid #F1F5F9' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+            <div className="ticket-detail-row">
+              <div className="ticket-detail-label">
                 <div style={{ width: 28, height: 28, borderRadius: 7, background: '#F0FDF4', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                   <Clock size={15} color="#00B875" />
                 </div>
-                <span style={{ fontSize: 13.5, color: '#64748B', fontWeight: 600 }}>সময়</span>
+                <span style={{ fontSize: 13, color: '#64748B', fontWeight: 600 }}>সময়</span>
               </div>
-              <span style={{ fontSize: 13.5, color: '#0F172A', fontWeight: 700 }}>
+              <span className="ticket-detail-value" style={{ fontSize: 13, color: '#0F172A', fontWeight: 700 }}>
                 {formatTimeBn(apptTime)}
               </span>
             </div>
 
             {/* Hospital / Chamber */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '9px 0', borderBottom: '1px solid #F1F5F9' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+            <div className="ticket-detail-row align-top">
+              <div className="ticket-detail-label">
                 <div style={{ width: 28, height: 28, borderRadius: 7, background: '#F0FDF4', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                   <Building size={15} color="#00B875" />
                 </div>
-                <span style={{ fontSize: 13.5, color: '#64748B', fontWeight: 600 }}>হাসপাতাল / চেম্বার</span>
+                <span style={{ fontSize: 13, color: '#64748B', fontWeight: 600 }}>চেম্বার</span>
               </div>
-              <div style={{ textAlign: 'right', maxWidth: 220 }}>
-                <div style={{ fontSize: 13.5, color: '#0F172A', fontWeight: 700 }}>{currentHospitalName}</div>
-                <div style={{ fontSize: 11.5, color: '#94A3B8', marginTop: 1 }}>{currentHospitalAddress}</div>
+              <div className="ticket-detail-value">
+                <div style={{ fontSize: 13, color: '#0F172A', fontWeight: 700, lineHeight: 1.35 }}>{currentHospitalName}</div>
+                <div style={{ fontSize: 11.5, color: '#94A3B8', marginTop: 2, lineHeight: 1.35 }}>{currentHospitalAddress}</div>
               </div>
             </div>
 
             {/* Helpline / Office phone */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '9px 0' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+            <div className="ticket-detail-row">
+              <div className="ticket-detail-label">
                 <div style={{ width: 28, height: 28, borderRadius: 7, background: '#F0FDF4', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                   <Phone size={15} color="#00B875" />
                 </div>
-                <span style={{ fontSize: 13.5, color: '#64748B', fontWeight: 600 }}>অফিস নম্বর</span>
+                <span style={{ fontSize: 13, color: '#64748B', fontWeight: 600 }}>অফিস নম্বর</span>
               </div>
-              <a href={`tel:${phoneNo}`} style={{ fontSize: 13.5, color: '#00966D', fontWeight: 700, fontFamily: 'monospace', textDecoration: 'none' }}>
+              <a href={`tel:${phoneNo}`} className="ticket-detail-value" style={{ fontSize: 13, color: '#00966D', fontWeight: 700, fontFamily: 'monospace', textDecoration: 'none' }}>
                 {phoneNo}
               </a>
             </div>
 
             {/* Consultation Fee & Payment Method */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderTop: '1px solid #F1F5F9' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+            <div className="ticket-detail-row" style={{ borderBottom: 'none' }}>
+              <div className="ticket-detail-label">
                 <div style={{ width: 28, height: 28, borderRadius: 7, background: isPaid ? '#F0FDF4' : '#FFFBEB', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                   <Wallet size={15} color={isPaid ? '#00B875' : '#D97706'} />
                 </div>
                 <div>
-                  <span style={{ fontSize: 13.5, color: '#64748B', fontWeight: 600 }}>পরামর্শ ফি</span>
+                  <span style={{ fontSize: 13, color: '#64748B', fontWeight: 600 }}>পরামর্শ ফি</span>
                   <div style={{ fontSize: 11, color: isPaid ? '#059669' : '#B45309', fontWeight: 600 }}>
-                    {isPaid ? 'পরিশোধিত' : 'চেম্বার কাউন্টারে ক্যাশ প্রদেয়'}
+                    {isPaid ? 'পরিশোধিত' : 'চেম্বারে ক্যাশ প্রদেয়'}
                   </div>
                 </div>
               </div>
-              <div style={{ textAlign: 'right' }}>
-                <span style={{ fontSize: 15, color: '#0F172A', fontWeight: 800 }}>
+              <div className="ticket-detail-value">
+                <span style={{ fontSize: 14.5, color: '#0F172A', fontWeight: 800 }}>
                   ৳{toBnNum(consultationFee)}
                 </span>
                 <div>
@@ -912,29 +984,19 @@ export default function AppointmentTicketPage() {
             </div>
           )}
 
-          {/* Action Buttons */}
-          <div style={{ display: 'flex', gap: 10, marginBottom: 18 }}>
+          {/* Action Buttons (Always One Clean Row) */}
+          <div className="ticket-action-row">
             <button
               onClick={() => navigate('/doctors')}
+              className="ticket-action-btn"
               style={{
-                flex: 1,
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
                 background: '#F0FDF4',
                 border: '1.5px solid #00B875',
                 color: '#00966D',
-                padding: '10px',
-                borderRadius: 10,
-                fontSize: 13.5,
-                fontWeight: 700,
-                cursor: 'pointer',
-                transition: 'all 0.2s ease',
               }}
             >
-              <Calendar size={16} />
-              পুনরায় বুক করুন
+              <Calendar size={15} style={{ flexShrink: 0 }} />
+              <span>পুনরায় বুক</span>
             </button>
 
             {status === 'completed' ? (
@@ -942,33 +1004,24 @@ export default function AppointmentTicketPage() {
                 <button
                   onClick={handleDirectDownloadPDF}
                   disabled={downloadingRx}
+                  className="ticket-action-btn"
                   style={{
-                    flex: 1,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 6,
                     background: '#EFF6FF',
                     border: '1.5px solid #3B82F6',
                     color: '#2563EB',
-                    padding: '10px',
-                    borderRadius: 10,
-                    fontSize: 13.5,
-                    fontWeight: 700,
                     cursor: downloadingRx ? 'not-allowed' : 'pointer',
                     opacity: downloadingRx ? 0.75 : 1,
-                    transition: 'all 0.2s ease',
                   }}
                 >
                   {downloadingRx ? (
                     <>
-                      <Loader2 size={16} className="spinner-border spinner-border-sm" style={{ borderWidth: 2 }} />
-                      ডাউনলোড হচ্ছে...
+                      <Loader2 size={14} className="spinner-border spinner-border-sm" style={{ borderWidth: 2, flexShrink: 0 }} />
+                      <span>ডাউনলোড...</span>
                     </>
                   ) : (
                     <>
-                      <Download size={16} />
-                      প্রেসক্রিপশন
+                      <Download size={14} style={{ flexShrink: 0 }} />
+                      <span>প্রেসক্রিপশন</span>
                     </>
                   )}
                 </button>
@@ -979,26 +1032,16 @@ export default function AppointmentTicketPage() {
                     setReviewModalType('doctor')
                     setShowReviewModal(true)
                   }}
+                  className="ticket-action-btn"
                   style={{
-                    flex: 1,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 6,
                     background: appointment?.doctor_review || appointment?.review || appointment?.has_doctor_review || appointment?.has_review ? '#FFFBEB' : '#FEF3C7',
                     border: '1.5px solid #FDE68A',
                     color: '#B45309',
-                    padding: '10px 8px',
-                    borderRadius: 10,
-                    fontSize: 13,
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease',
                   }}
                   title="ডাক্তারের চিকিৎসা ও কনসালটেশন নিয়ে আপনার অভিজ্ঞতা জানান"
                 >
-                  <Star size={15} color="#D97706" fill="#F59E0B" />
-                  {appointment?.doctor_review || appointment?.review || appointment?.has_doctor_review || appointment?.has_review ? 'ডাক্তার রিভিউ (সম্পাদনা)' : 'ডাক্তার রিভিউ'}
+                  <Star size={14} color="#D97706" fill="#F59E0B" style={{ flexShrink: 0 }} />
+                  <span>{appointment?.doctor_review || appointment?.review || appointment?.has_doctor_review || appointment?.has_review ? 'ডাক্তার রিভিউ ✓' : 'ডাক্তার রিভিউ'}</span>
                 </button>
 
                 {(appointment?.hospital_id || appointment?.chamber?.hospital_id || appointment?.hospital_name || appointment?.chamber?.hospital?.name) && (
@@ -1008,26 +1051,16 @@ export default function AppointmentTicketPage() {
                       setReviewModalType('hospital')
                       setShowReviewModal(true)
                     }}
+                    className="ticket-action-btn"
                     style={{
-                      flex: 1,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 6,
                       background: appointment?.hospital_review || appointment?.has_hospital_review ? '#F0FDF4' : '#E6F8F3',
                       border: '1.5px solid #A7F3D0',
                       color: '#047857',
-                      padding: '10px 8px',
-                      borderRadius: 10,
-                      fontSize: 13,
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      transition: 'all 0.2s ease',
                     }}
                     title="হাসপাতালের পরিবেশ, পরিচ্ছন্নতা ও সেবা নিয়ে আপনার অভিজ্ঞতা জানান"
                   >
-                    <Star size={15} color="#059669" fill="#10B981" />
-                    {appointment?.hospital_review || appointment?.has_hospital_review ? 'হাসপাতাল রিভিউ (সম্পাদনা)' : 'হাসপাতাল রিভিউ'}
+                    <Star size={14} color="#059669" fill="#10B981" style={{ flexShrink: 0 }} />
+                    <span>{appointment?.hospital_review || appointment?.has_hospital_review ? 'হাসপাতাল ✓' : 'হাসপাতাল রিভিউ'}</span>
                   </button>
                 )}
               </>
@@ -1035,26 +1068,16 @@ export default function AppointmentTicketPage() {
               <button
                 onClick={handleOpenCancelModal}
                 disabled={cancelling}
+                className="ticket-action-btn"
                 style={{
-                  flex: 1,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 6,
                   background: '#FEF2F2',
                   border: '1.5px solid #EF4444',
                   color: '#DC2626',
-                  padding: '10px',
-                  borderRadius: 10,
-                  fontSize: 13.5,
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  transition: 'all 0.2s ease',
                   opacity: cancelling ? 0.7 : 1,
                 }}
               >
-                <X size={16} />
-                <span>অ্যাপয়েন্টমেন্ট বাতিল</span>
+                <X size={15} style={{ flexShrink: 0 }} />
+                <span>বাতিল করুন</span>
               </button>
             ) : null}
           </div>

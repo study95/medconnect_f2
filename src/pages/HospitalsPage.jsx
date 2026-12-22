@@ -4,6 +4,7 @@ import { Container, Row, Col } from 'react-bootstrap'
 import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom'
 
 import HospitalCard from '../components/common/HospitalCard'
+import HospitalDiscoveryShelves from '../components/common/HospitalDiscoveryShelves'
 import CustomCheckbox from '../components/common/CustomCheckbox'
 import ErrorState from '../components/common/ErrorState'
 import { HospitalGridSkeleton } from '../components/common/Skeletons'
@@ -175,6 +176,7 @@ function HospitalsPage() {
   const [specialtySearch, setSpecialtySearch]     = useState('')
 
   const [sortBy, setSortBy]   = useState(() => getInitialHospitalParam('sort') || 'newest')
+  const [showAllFlatGrid, setShowAllFlatGrid] = useState(false)
 
   const {
     location: userLocation,
@@ -869,6 +871,7 @@ function HospitalsPage() {
     setIsNearMeActive(false)
     setLocationInlineError(false)
     setDistanceRadius('')
+    setShowAllFlatGrid(false)
     if (sortBy === 'nearest') setSortBy('newest')
     prevParamsRef.current = ''
     if (districtParam || upazilaParam) {
@@ -883,6 +886,42 @@ function HospitalsPage() {
   const leftPaneRef = useRef(null)
   const rightPaneRef = useRef(null)
   const sentinelRef = useRef(null)
+
+  // Discovery Mode: show curated shelves (Recently Viewed, Popular, Newest, Division-wise)
+  // whenever no search/filter/regional route is active and user hasn't explicitly expanded flat grid.
+  const isDiscoveryMode = !showAllFlatGrid && activeCount === 0 && !districtParam && !upazilaParam
+
+  const scrollResultsToTop = useCallback(() => {
+    if (rightPaneRef.current) rightPaneRef.current.scrollTo({ top: 0, behavior: 'smooth' })
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [])
+
+  const handleSeeAllPopular = useCallback(() => {
+    setShowAllFlatGrid(true)
+    setSortBy('rating')
+    scrollResultsToTop()
+  }, [scrollResultsToTop])
+
+  const handleSeeAllNewest = useCallback(() => {
+    setShowAllFlatGrid(true)
+    setSortBy('newest')
+    scrollResultsToTop()
+  }, [scrollResultsToTop])
+
+  const handleSeeAllDivision = useCallback((div) => {
+    if (!div?.id) return
+    setShowAllFlatGrid(false)
+    setSelectedDivision(String(div.id))
+    setSelectedDistrict('')
+    setSelectedUpazila('')
+    setSelectedUnion('')
+    scrollResultsToTop()
+  }, [scrollResultsToTop])
+
+  const handleShowAllFlatGrid = useCallback(() => {
+    setShowAllFlatGrid(true)
+    scrollResultsToTop()
+  }, [scrollResultsToTop])
 
   // Infinite scroll sentinel (desktop: observe inside the results pane; mobile: observe the viewport)
   useEffect(() => {
@@ -2292,61 +2331,73 @@ function HospitalsPage() {
             {/* ── RIGHT COLUMN: LIST / GRID HOSPITAL LISTINGS AREA ── */}
             <Col xs={12} lg={9} className="hosp-col-right">
               <div ref={rightPaneRef} className="hosp-results-scroll-pane">
-                {loading && <HospitalGridSkeleton count={4} />}
-
-                {error && !loading && (
-                  <ErrorState
-                    title="হাসপাতালের তথ্য লোড করা যায়নি"
-                    message={error}
-                    onRetry={refresh}
-                    retryText="পুনরায় চেষ্টা করুন"
-                    onSecondary={handleClearAllFilters}
-                    secondaryText="ফিল্টার রিসেট করুন"
+                {isDiscoveryMode ? (
+                  <HospitalDiscoveryShelves
+                    userLocation={userLocation}
+                    onSeeAllPopular={handleSeeAllPopular}
+                    onSeeAllNewest={handleSeeAllNewest}
+                    onSeeAllDivision={handleSeeAllDivision}
+                    onShowAllFlatGrid={handleShowAllFlatGrid}
                   />
-                )}
+                ) : (
+                  <>
+                    {loading && <HospitalGridSkeleton count={4} />}
 
-                {!loading && sortedHospitals.length > 0 && (
-                  <div style={{
-                    opacity: isUpdating ? 0.62 : 1,
-                    transition: 'opacity 0.18s ease',
-                    pointerEvents: isUpdating ? 'none' : 'auto',
-                    paddingTop: 4,
-                  }}>
-                    {viewMode === 'grid' ? (
-                      <Row className="g-3">
-                        {sortedHospitals.map((h, i) => (
-                          <Col key={h.id} xs={12} md={6} xl={4}>
-                            <HospitalCard hospital={h} index={i} viewMode="grid" userLocation={userLocation} />
-                          </Col>
-                        ))}
-                      </Row>
-                    ) : (
-                      /* DEFAULT LIST VIEW (Matching screenshot) */
-                      <div>
-                        {sortedHospitals.map((h, i) => (
-                          <HospitalCard key={h.id} hospital={h} index={i} viewMode="list" userLocation={userLocation} />
-                        ))}
+                    {error && !loading && (
+                      <ErrorState
+                        title="হাসপাতালের তথ্য লোড করা যায়নি"
+                        message={error}
+                        onRetry={refresh}
+                        retryText="পুনরায় চেষ্টা করুন"
+                        onSecondary={handleClearAllFilters}
+                        secondaryText="ফিল্টার রিসেট করুন"
+                      />
+                    )}
+
+                    {!loading && sortedHospitals.length > 0 && (
+                      <div style={{
+                        opacity: isUpdating ? 0.62 : 1,
+                        transition: 'opacity 0.18s ease',
+                        pointerEvents: isUpdating ? 'none' : 'auto',
+                        paddingTop: 4,
+                      }}>
+                        {viewMode === 'grid' ? (
+                          <Row className="g-3">
+                            {sortedHospitals.map((h, i) => (
+                              <Col key={h.id} xs={12} md={6} xl={4}>
+                                <HospitalCard hospital={h} index={i} viewMode="grid" userLocation={userLocation} />
+                              </Col>
+                            ))}
+                          </Row>
+                        ) : (
+                          /* DEFAULT LIST VIEW (Matching screenshot) */
+                          <div>
+                            {sortedHospitals.map((h, i) => (
+                              <HospitalCard key={h.id} hospital={h} index={i} viewMode="list" userLocation={userLocation} />
+                            ))}
+                          </div>
+                        )}
                       </div>
                     )}
-                  </div>
-                )}
 
-                {!loading && !error && sortedHospitals.length === 0 && (
-                  <div style={{ textAlign: 'center', padding: '60px 20px', background: 'white', borderRadius: 12, border: '1px solid #E2E8F0' }}>
-                    <div style={{ width: 70, height: 70, background: '#F1F5F9', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
-                      <IconBuildingHospital size={36} color="#64748B" />
-                    </div>
-                    <h3 style={{ fontSize: 18, fontWeight: 800, color: '#0F172A', marginBottom: 8, fontFamily: "'Hind Siliguri', sans-serif" }}>কোনো হাসপাতাল পাওয়া যায়নি</h3>
-                    <p style={{ color: '#64748B', fontSize: 14, maxWidth: 360, margin: '0 auto 20px', fontFamily: "'Hind Siliguri', sans-serif" }}>আপনার নির্বাচিত ফিল্টার অনুযায়ী কোনো হাসপাতাল খুঁজে পাওয়া যায়নি।</p>
-                    <button onClick={handleClearAllFilters} style={{ background: '#0B192C', color: 'white', border: 'none', borderRadius: 6, padding: '9px 20px', fontWeight: 700, cursor: 'pointer', fontSize: 13, fontFamily: "'Hind Siliguri', sans-serif" }}>
-                      ফিল্টার মুছুন
-                    </button>
-                  </div>
-                )}
+                    {!loading && !error && sortedHospitals.length === 0 && (
+                      <div style={{ textAlign: 'center', padding: '60px 20px', background: 'white', borderRadius: 12, border: '1px solid #E2E8F0' }}>
+                        <div style={{ width: 70, height: 70, background: '#F1F5F9', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
+                          <IconBuildingHospital size={36} color="#64748B" />
+                        </div>
+                        <h3 style={{ fontSize: 18, fontWeight: 800, color: '#0F172A', marginBottom: 8, fontFamily: "'Hind Siliguri', sans-serif" }}>কোনো হাসপাতাল পাওয়া যায়নি</h3>
+                        <p style={{ color: '#64748B', fontSize: 14, maxWidth: 360, margin: '0 auto 20px', fontFamily: "'Hind Siliguri', sans-serif" }}>আপনার নির্বাচিত ফিল্টার অনুযায়ী কোনো হাসপাতাল খুঁজে পাওয়া যায়নি।</p>
+                        <button onClick={handleClearAllFilters} style={{ background: '#0B192C', color: 'white', border: 'none', borderRadius: 6, padding: '9px 20px', fontWeight: 700, cursor: 'pointer', fontSize: 13, fontFamily: "'Hind Siliguri', sans-serif" }}>
+                          ফিল্টার মুছুন
+                        </button>
+                      </div>
+                    )}
 
-                {/* Infinite scroll sentinel */}
-                <div ref={sentinelRef} style={{ height: 30, marginTop: 20 }} />
-                {fetchingNext && <div style={{ paddingTop: 10 }}><HospitalGridSkeleton count={2} /></div>}
+                    {/* Infinite scroll sentinel */}
+                    <div ref={sentinelRef} style={{ height: 30, marginTop: 20 }} />
+                    {fetchingNext && <div style={{ paddingTop: 10 }}><HospitalGridSkeleton count={2} /></div>}
+                  </>
+                )}
               </div>
             </Col>
           </Row>

@@ -1,5 +1,6 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
+import { scheduleDetailChunksPreload } from './utils/detailCache'
 import AppNavbar     from './components/layout/Navbar'
 import Footer        from './components/layout/Footer'
 import ProtectedRoute from './components/common/ProtectedRoute'
@@ -300,8 +301,12 @@ function PageLoader() {
 }
 
 function App() {
+  useEffect(() => {
+    scheduleDetailChunksPreload()
+  }, [])
+
   return (
-    <ErrorBoundary message="The application encountered an error. Please refresh the page.">
+    <ErrorBoundary message="পেজটি লোড হতে সাময়িক সমস্যা হয়েছে। নিচের বাটনে ক্লিক করে আবার চেষ্টা করুন।">
       <ScrollToTop />
       <SystemNoticeOverlay />
 
@@ -779,7 +784,7 @@ function App() {
                   <Route path="/rx/view/:id"            element={<PrescriptionVerifyPage />} />
                   <Route path="/rx/verify/:id"          element={<PrescriptionVerifyPage />} />
                   <Route path="/profile"              element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
-                  <Route path="/notifications"        element={<ProtectedRoute><div className="container py-4" style={{ maxWidth: 980 }}><NotificationsPage /></div></ProtectedRoute>} />
+                  <Route path="/notifications"        element={<ProtectedRoute><div className="page-wrapper" style={{ paddingBottom: 90 }}><div className="container py-3 py-md-4" style={{ maxWidth: 980 }}><NotificationsPage /></div></div></ProtectedRoute>} />
 
                   <Route path="*" element={<NotFoundPage />} />
                 </Routes>

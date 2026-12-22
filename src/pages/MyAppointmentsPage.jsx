@@ -14,6 +14,7 @@ import ReviewFormModal from '../components/reviews/ReviewFormModal'
 import toast from 'react-hot-toast'
 import { useAuth } from '../context/AuthContext'
 import { getAppointmentStatusInfo } from '../utils/dateUtils'
+import { getMediaUrl } from '../utils/mediaUtils'
 import '../styles/prescription.css'
 
 const AVATAR_COLORS = [
@@ -393,10 +394,9 @@ function MyAppointmentsPage() {
               const hospitalName = appt.hospital_name || appt.hospital?.name || appt.chamber?.hospital?.name || appt.hospital_name_bn || 'চেম্বার / হাসপাতাল'
               const hospitalAddr = appt.hospital_address || appt.hospital?.address || appt.chamber?.hospital?.address || appt.chamber_address || appt.chamber?.address || ''
 
-              // Doctor image — resolve storage path
-              const BASE = import.meta.env.VITE_APP_URL || 'http://127.0.0.1:8000'
+              // Doctor image — resolve storage/R2 path
               const rawImg = appt.doctor?.image || appt.doctor?.photo || appt.doctor?.profile_photo || appt.doctor?.avatar || appt.doctor_image
-              const doctorImg = rawImg ? (rawImg.startsWith('http') ? rawImg : `${BASE}/storage/${rawImg}`) : null
+              const doctorImg = rawImg ? getMediaUrl(rawImg) : null
 
               const avatarColor = getAvatarColor(doctorName)
               const initials    = getInitials(doctorName)

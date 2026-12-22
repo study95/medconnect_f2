@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { queryClient } from '../lib/queryClient'
 import { getHospitalBySlug, getHospitalById } from '../api/hospitalApi'
 import { getErrorMessage } from '../utils/errorHelper'
+import { getCachedDetail, setCachedDetail } from '../utils/detailCache'
 import { useLocation } from 'react-router-dom'
 
 /**
@@ -57,7 +58,11 @@ export default function useHospitalDetail(params, options = {}) {
       const res = isSlugRoute
         ? await getHospitalBySlug(district, upazila, slug)
         : await getHospitalById(id)
-      return res.data?.data || res.data
+      const payload = res.data?.data || res.data
+      if (payload) {
+        setCachedDetail('hospital', [slug, id, payload.slug, payload.id, payload.public_id], payload)
+      }
+      return payload
     },
     enabled: isEnabled,
     staleTime: 30 * 1000,
@@ -83,7 +88,9 @@ export default function useHospitalDetail(params, options = {}) {
           if (match) return match
         }
       }
-      return undefined
+
+      // 3. Instant sessionStorage fallback for 0ms reload/back-forward on mobile
+      return getCachedDetail('hospital', [slug, id])
     },
   })
 

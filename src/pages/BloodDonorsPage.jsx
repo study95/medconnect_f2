@@ -20,6 +20,7 @@ import {
   usePublicUnions,
   usePublicBloodDonorsQuery,
   useRevealDonorContactMutation,
+  useMyDonorProfileQuery,
 } from '../features/directories/usePublicDirectoryQueries'
 import { useTypewriter } from '../hooks/useTypewriter'
 
@@ -125,6 +126,10 @@ function BloodDonorSkeletonGrid({ count = 6, viewMode = 'grid' }) {
 export default function BloodDonorsPage() {
   const navigate = useNavigate()
   const { isLoggedIn } = useAuth()
+  const myDonorQuery = useMyDonorProfileQuery(isLoggedIn)
+  const isAlreadyRegisteredDonor = Boolean(
+    isLoggedIn && (myDonorQuery.data?.registered || myDonorQuery.data?.data?.id)
+  )
   const [showAuthModal, setShowAuthModal] = useState(false)
 
   const handleRegisterClick = (e) => {
@@ -1053,17 +1058,22 @@ export default function BloodDonorsPage() {
                 fontWeight: 900, 
                 lineHeight: 1.25, 
                 color: '#0F172A', 
-                marginBottom: 8,
+                marginBottom: 6,
                 letterSpacing: '-0.01em'
               }}>
-                রক্তের প্রয়োজনে আপনার পাশে, <br className="d-none d-sm-block" />
-                <span style={{ color: '#00A88C' }}>
-                  খুঁজে নিন কাছের রক্তদাতা
+                <span className="d-none d-sm-inline">
+                  রক্তের প্রয়োজনে আপনার পাশে, <br />
+                  <span style={{ color: '#00A88C' }}>
+                    খুঁজে নিন কাছের রক্তদাতা
+                  </span>
+                </span>
+                <span className="d-inline d-sm-none" style={{ fontSize: 'clamp(15.5px, 4.4vw, 20px)', whiteSpace: 'nowrap', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  রক্তের প্রয়োজনে <span style={{ color: '#00A88C' }}>খুঁজে নিন কাছের রক্তদাতা</span>
                 </span>
               </h1>
 
               {/* User-friendly Warm Subtitle */}
-              <p className="blood-hero-subtitle" style={{ 
+              <p className="blood-hero-subtitle d-none d-sm-block" style={{ 
                 fontSize: 15, 
                 color: '#475569', 
                 lineHeight: 1.6, 
@@ -1071,7 +1081,19 @@ export default function BloodDonorsPage() {
                 marginBottom: 14,
                 fontWeight: 500
               }}>
-                আপনার এলাকার প্রস্তুত থাকা রক্তদাতাদের সাথে সহজে যোগাযোগ করুন, <span className="d-none d-sm-inline">অথবা আপনিও রক্তদাতা হিসেবে যুক্ত হয়ে মানুষের জীবন বাঁচাতে এগিয়ে আসুন।</span>
+                আপনার এলাকার প্রস্তুত থাকা রক্তদাতাদের সাথে সহজে যোগাযোগ করুন, অথবা আপনিও রক্তদাতা হিসেবে যুক্ত হয়ে মানুষের জীবন বাঁচাতে এগিয়ে আসুন।
+              </p>
+              <p className="blood-hero-subtitle d-block d-sm-none" style={{
+                fontSize: 12,
+                color: '#475569',
+                lineHeight: 1.45,
+                marginBottom: isAlreadyRegisteredDonor ? 4 : 12,
+                fontWeight: 500,
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis'
+              }}>
+                আপনার এলাকার রক্তদাতাদের সাথে সহজে যোগাযোগ করুন।
               </p>
 
               {/* Simple User-friendly Badges (Hidden on mobile for space optimization) */}
@@ -1102,26 +1124,28 @@ export default function BloodDonorsPage() {
                 </span>
               </div>
 
-              {/* CTA Action: Donor Registration */}
-              <div className="hero-cta-btns">
-                <button
-                  type="button"
-                  onClick={handleRegisterClick}
-                  className="hero-btn-register"
-                  style={{ border: 'none', cursor: 'pointer', textAlign: 'center' }}
-                >
-                  <span style={{
-                    width: 26, height: 26, borderRadius: '50%',
-                    background: 'rgba(255, 255, 255, 0.22)',
-                    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                    flexShrink: 0
-                  }}>
-                    <IconHeart size={14} fill="#FFFFFF" color="#FFFFFF" />
-                  </span>
-                  <span style={{ fontWeight: 800 }}>রক্তদাতা হিসেবে নিবন্ধন করুন</span>
-                  <IconArrowRight size={15} color="#FFFFFF" style={{ opacity: 0.9 }} />
-                </button>
-              </div>
+              {/* CTA Action: Donor Registration (Hidden if logged-in user is already registered) */}
+              {!isAlreadyRegisteredDonor && (
+                <div className="hero-cta-btns">
+                  <button
+                    type="button"
+                    onClick={handleRegisterClick}
+                    className="hero-btn-register"
+                    style={{ border: 'none', cursor: 'pointer', textAlign: 'center' }}
+                  >
+                    <span style={{
+                      width: 26, height: 26, borderRadius: '50%',
+                      background: 'rgba(255, 255, 255, 0.22)',
+                      display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                      flexShrink: 0
+                    }}>
+                      <IconHeart size={14} fill="#FFFFFF" color="#FFFFFF" />
+                    </span>
+                    <span style={{ fontWeight: 800 }}>রক্তদাতা হিসেবে নিবন্ধন করুন</span>
+                    <IconArrowRight size={15} color="#FFFFFF" style={{ opacity: 0.9 }} />
+                  </button>
+                </div>
+              )}
             </Col>
 
             {/* Right Column: Clean Showcase Card (Desktop Only - Hidden on Mobile) */}

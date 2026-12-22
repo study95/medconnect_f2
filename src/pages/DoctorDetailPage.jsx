@@ -454,59 +454,59 @@ function DoctorDetailPageContent() {
         schemaData={structuredSchema}
       />
       
-      {/* MOBILE APP BAR TOP HEADER (FROSTED NATIVE APP BAR — DYNAMIC SCROLL-AWARE TITLE) */}
+      {/* MOBILE APP BAR TOP HEADER (STYLE A — SOFT ROUNDED-SQUARE NATIVE APP BAR) */}
       <div 
-        className="d-grid d-lg-none align-items-center px-3" 
+        className="d-flex d-lg-none align-items-center" 
         style={{ 
           position: 'fixed',
           top: 0,
           left: 0,
           right: 0,
           zIndex: 1060, 
-          height: 54,
-          gridTemplateColumns: '78px minmax(0, 1fr) 78px',
-          background: isMobileHeaderScrolled ? 'rgba(255, 255, 255, 0.94)' : '#FFFFFF',
-          backdropFilter: 'blur(12px)',
-          WebkitBackdropFilter: 'blur(12px)',
+          height: 56,
+          padding: '0 14px',
+          gap: 10,
+          background: isMobileHeaderScrolled ? 'rgba(255, 255, 255, 0.96)' : '#FFFFFF',
+          backdropFilter: 'blur(16px)',
+          WebkitBackdropFilter: 'blur(16px)',
           borderBottom: isMobileHeaderScrolled ? '1px solid #E2E8F0' : '1px solid #F1F5F9',
-          boxShadow: isMobileHeaderScrolled ? '0 4px 16px rgba(15, 23, 42, 0.06)' : 'none',
+          boxShadow: isMobileHeaderScrolled ? '0 4px 20px rgba(15, 23, 42, 0.06)' : 'none',
           transition: 'background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease',
           transform: 'translateZ(0)',
           WebkitTransform: 'translateZ(0)'
         }}
       >
         {/* Left: Back Button */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start' }}>
-          <button 
-            type="button"
-            onClick={handleBack} 
-            aria-label="ফিরে যান"
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: '50%',
-              background: '#F8FAFC',
-              border: '1px solid #E2E8F0',
-              padding: 0,
-              cursor: 'pointer',
-              color: '#0F172A',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              transition: 'background-color 0.15s ease'
-            }}
-          >
-            <IconArrowLeft size={19} stroke={2.3} />
-          </button>
-        </div>
+        <button 
+          type="button"
+          onClick={handleBack} 
+          aria-label="ফিরে যান"
+          style={{
+            width: 38,
+            height: 38,
+            borderRadius: 12,
+            background: '#F1F5F9',
+            border: 'none',
+            padding: 0,
+            cursor: 'pointer',
+            color: '#0F172A',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+            transition: 'background-color 0.15s ease'
+          }}
+        >
+          <IconArrowLeft size={19} stroke={2.2} />
+        </button>
 
-        {/* Center: Mathematically Centered Title (Transitions to Doctor Name on Scroll) */}
-        <div style={{ minWidth: 0, textAlign: 'center', padding: '0 4px' }}>
+        {/* Center-Left: Spacious Native App Title (Transitions to Doctor Name on Scroll) */}
+        <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
           {isMobileHeaderScrolled && doctor?.name ? (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 0 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', minWidth: 0 }}>
               <span
                 style={{
-                  fontSize: 14.5,
+                  fontSize: 15,
                   fontWeight: 800,
                   color: '#0F172A',
                   lineHeight: 1.2,
@@ -522,10 +522,10 @@ function DoctorDetailPageContent() {
               {specialtyName && (
                 <span
                   style={{
-                    fontSize: 11,
+                    fontSize: 11.5,
                     fontWeight: 600,
                     color: '#059669',
-                    lineHeight: 1.2,
+                    lineHeight: 1.25,
                     maxWidth: '100%',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
@@ -540,7 +540,7 @@ function DoctorDetailPageContent() {
           ) : (
             <h1
               style={{
-                fontSize: 15.5,
+                fontSize: 16,
                 fontWeight: 800,
                 color: '#0F172A',
                 margin: 0,
@@ -558,18 +558,18 @@ function DoctorDetailPageContent() {
         </div>
 
         {/* Right Actions: Favorite + Share */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
           {/* Favorite Button */}
           <button 
             type="button"
             onClick={() => doctor && toggleFavoriteDoctor(doctor)}
             aria-label={isFav ? "পছন্দ তালিকা থেকে সরান" : "পছন্দ তালিকায় যুক্ত করুন"}
             style={{ 
-              width: 36, 
-              height: 36,
-              borderRadius: '50%',
-              background: isFav ? '#FEF2F2' : '#F8FAFC',
-              border: isFav ? '1px solid #FECACA' : '1px solid #E2E8F0',
+              width: 38, 
+              height: 38,
+              borderRadius: 12,
+              background: isFav ? '#FEE2E2' : '#F1F5F9',
+              border: 'none',
               padding: 0, 
               cursor: 'pointer', 
               color: isFav ? '#EF4444' : '#334155', 
@@ -594,18 +594,26 @@ function DoctorDetailPageContent() {
               title: doctor.name,
               text: `${specialtyName} | Doctor Booklet`,
               url: window.location.href,
-              image: doctor.photo || DEMO_AVATAR
+              image: doctor.photo ? getMediaUrl(doctor.photo) : DEMO_AVATAR,
+              card: {
+                type: 'doctor',
+                name: doctor.name,
+                subtitle: specialtyName,
+                degree: doctor.degree || '',
+                location: doctor.workplace || doctor.hospital?.name || doctor.district?.name || '',
+                fee: doctor.fee || chambers?.[0]?.fee || '',
+              }
             })}
             aria-label="শেয়ার করুন"
             style={{ 
-              width: 36, 
-              height: 36,
-              borderRadius: '50%',
-              background: '#F8FAFC',
-              border: '1px solid #E2E8F0',
+              width: 38, 
+              height: 38,
+              borderRadius: 12,
+              background: '#ECFDF5',
+              border: 'none',
               padding: 0, 
               cursor: 'pointer', 
-              color: '#334155', 
+              color: '#059669', 
               display: 'flex', 
               alignItems: 'center', 
               justifyContent: 'center',
@@ -617,8 +625,8 @@ function DoctorDetailPageContent() {
         </div>
       </div>
 
-      {/* Spacer for fixed mobile app header (54px) so top doctor info is never cut off */}
-      <div className="d-block d-lg-none" style={{ height: 54, width: '100%', flexShrink: 0 }} aria-hidden="true" />
+      {/* Spacer for fixed mobile app header (56px) so top doctor info is never cut off */}
+      <div className="d-block d-lg-none" style={{ height: 56, width: '100%', flexShrink: 0 }} aria-hidden="true" />
 
       {/* 1. Top Breadcrumb Line (Desktop Only — Seamless on page background) */}
       <div className="doc-detail-breadcrumb d-none d-lg-block" style={{ background: 'transparent', padding: '16px 0 6px' }}>
@@ -910,7 +918,15 @@ function DoctorDetailPageContent() {
                   title: doctor.name,
                   text: `${specialtyName} | Doctor Booklet`,
                   url: window.location.href,
-                  image: doctor.photo || DEMO_AVATAR
+                  image: doctor.photo ? getMediaUrl(doctor.photo) : DEMO_AVATAR,
+                  card: {
+                    type: 'doctor',
+                    name: doctor.name,
+                    subtitle: specialtyName,
+                    degree: doctor.degree || '',
+                    location: doctor.workplace || doctor.hospital?.name || doctor.district?.name || '',
+                    fee: doctor.fee || chambers?.[0]?.fee || '',
+                  }
                 })}
                 className="btn-share-profile mb-2"
                 style={{
@@ -1382,37 +1398,43 @@ function DoctorDetailPageContent() {
                               </div>
                             </div>
 
-                            <div className="d-flex align-items-center gap-2 flex-wrap">
+                            <div style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'nowrap' }}>
                               {isClosest && (
                                 <span style={{
+                                  flex: 1,
                                   background: '#ECFDF5',
                                   color: '#059669',
-                                  fontSize: 11.5,
+                                  fontSize: 11,
                                   fontWeight: 800,
-                                  padding: '3px 10px',
-                                  borderRadius: 6,
+                                  padding: '5px 6px',
+                                  borderRadius: 8,
                                   border: '1px solid #A7F3D0',
                                   display: 'inline-flex',
                                   alignItems: 'center',
-                                  gap: 4
+                                  justifyContent: 'center',
+                                  gap: 3,
+                                  whiteSpace: 'nowrap'
                                 }}>
                                   ✨ নিকটতম
                                 </span>
                               )}
                               {distanceKm !== null && (
                                 <span style={{
+                                  flex: 1.2,
                                   background: '#ECFDF5',
                                   color: '#059669',
-                                  fontSize: 11.5,
+                                  fontSize: 11,
                                   fontWeight: 700,
-                                  padding: '3px 10px',
-                                  borderRadius: 6,
+                                  padding: '5px 6px',
+                                  borderRadius: 8,
                                   border: '1px solid #A7F3D0',
                                   display: 'inline-flex',
                                   alignItems: 'center',
-                                  gap: 4
+                                  justifyContent: 'center',
+                                  gap: 3,
+                                  whiteSpace: 'nowrap'
                                 }}>
-                                  <IconNavigation size={12} color="#059669" />
+                                  <IconNavigation size={11} color="#059669" style={{ flexShrink: 0 }} />
                                   <span>{formatDistance(distanceKm)} দূরে</span>
                                 </span>
                               )}
@@ -1422,46 +1444,59 @@ function DoctorDetailPageContent() {
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   style={{
+                                    flex: 1,
                                     background: '#F0F9FF',
                                     color: '#0284C7',
-                                    fontSize: 11.5,
+                                    fontSize: 11,
                                     fontWeight: 700,
-                                    padding: '3px 10px',
-                                    borderRadius: 6,
+                                    padding: '5px 6px',
+                                    borderRadius: 8,
                                     border: '1px solid #BAE6FD',
                                     textDecoration: 'none',
                                     display: 'inline-flex',
                                     alignItems: 'center',
-                                    gap: 4
+                                    justifyContent: 'center',
+                                    gap: 3,
+                                    whiteSpace: 'nowrap'
                                   }}
                                   title="গুগল ম্যাপে দিকনির্দেশনা দেখুন"
                                 >
-                                  <IconNavigation size={12} />
+                                  <IconNavigation size={11} style={{ flexShrink: 0 }} />
                                   <span>দিকনির্দেশনা</span>
                                 </a>
                               )}
                               {group.is_personal && (
                                 <span style={{
+                                  flex: 1,
                                   background: '#EFF6FF',
                                   color: '#1D4ED8',
-                                  fontSize: 11.5,
+                                  fontSize: 11,
                                   fontWeight: 700,
-                                  padding: '3px 10px',
-                                  borderRadius: 6,
-                                  border: '1px solid #DBEAFE'
+                                  padding: '5px 6px',
+                                  borderRadius: 8,
+                                  border: '1px solid #DBEAFE',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  whiteSpace: 'nowrap'
                                 }}>
                                   ব্যক্তিগত চেম্বার
                                 </span>
                               )}
                               {group.schedules.length > 1 && (
                                 <span style={{
+                                  flex: 1,
                                   background: '#F1F5F9',
                                   color: '#334155',
-                                  fontSize: 12,
+                                  fontSize: 11,
                                   fontWeight: 800,
-                                  padding: '3px 10px',
-                                  borderRadius: 6,
-                                  border: '1px solid #E2E8F0'
+                                  padding: '5px 6px',
+                                  borderRadius: 8,
+                                  border: '1px solid #E2E8F0',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  whiteSpace: 'nowrap'
                                 }}>
                                   {group.schedules.length}টি সময়সূচি
                                 </span>

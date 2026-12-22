@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react'
 import { useParams } from 'react-router-dom'
 import { usePublicDisplayBoardQuery } from '../features/directories/usePublicDirectoryQueries'
 import { getDoctorUrl } from '../utils/identifierHelper'
+import { getMediaUrl } from '../utils/mediaUtils'
 import { soundService } from '../utils/soundUtils'
 import { subscribeToPublicChamber, onConnectionStateChange, isWebSocketConnected } from '../utils/echoService'
 import { QRCodeSVG } from 'qrcode.react'
@@ -338,12 +339,11 @@ export default function PublicDisplayBoardPage() {
   // Use hospital profile Hot Number (Hotline) ONLY, not the verified personal mobile number
   const supportPhone = hospital.hotline || hospital.hot_number || chamber.hospital_hotline || ''
 
-  const BASE = import.meta.env.VITE_APP_URL || 'http://127.0.0.1:8000'
   const rawHospLogo = hospital.logo || hospital.hospital_logo || hospital.logo_url || hospital.photo || hospital.photo_url || hospital.image || chamber.hospital_logo || chamber.hospital_photo
-  const hospitalLogo = rawHospLogo ? (rawHospLogo.startsWith('http') ? rawHospLogo : `${BASE}/storage/${rawHospLogo}`) : '/doctorBookletLogo.png'
+  const hospitalLogo = rawHospLogo ? getMediaUrl(rawHospLogo, '/doctorBookletLogo.png') : '/doctorBookletLogo.png'
 
   const rawDocPhoto = doctor.photo || doctor.photo_url || doctor.image || doctor.avatar
-  const doctorPhoto = rawDocPhoto ? (rawDocPhoto.startsWith('http') ? rawDocPhoto : `${BASE}/storage/${rawDocPhoto}`) : null
+  const doctorPhoto = rawDocPhoto ? getMediaUrl(rawDocPhoto) : null
   const doctorUrl = doctor ? `${window.location.origin}${getDoctorUrl(doctor)}` : `${window.location.origin}/doctors`
 
   const totalPatientsCount = stats.total_patients || (waitingPatients.length + (stats.total_completed || 0) + (currentlyServing ? 1 : 0)) || 0

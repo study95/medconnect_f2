@@ -24,8 +24,24 @@ import {
   usePublicUnions,
   usePublicPharmaciesQuery,
   useRevealPharmacyContactMutation,
+  useMyPharmacyQuery,
 } from '../features/directories/usePublicDirectoryQueries'
 import useDebounce from '../hooks/useDebounce'
+import { useTypewriter } from '../hooks/useTypewriter'
+
+const PHARMACY_SEARCH_PHRASES_DESKTOP = [
+  'ফার্মেসির নাম দিয়ে খুঁজুন... (যেমনঃ লাজ ফার্মা, তামান্না)',
+  'এলাকা বা বাজার দিয়ে খুঁজুন... (যেমনঃ ধানমন্ডি, উত্তরা)',
+  '২৪ ঘণ্টা খোলা ফার্মেসি খুঁজুন...',
+  'হোম ডেলিভারি ফার্মেসি খুঁজুন...'
+]
+
+const PHARMACY_SEARCH_PHRASES_MOBILE = [
+  'ফার্মেসি খুঁজুন... (লাজ ফার্মা)',
+  'এলাকার নাম লিখুন...',
+  '২৪ ঘণ্টা ফার্মেসি...',
+  'হোম ডেলিভারি ফার্মেসি...'
+]
 
 const enToBn = { '0': '০', '1': '১', '2': '২', '3': '৩', '4': '৪', '5': '৫', '6': '৬', '7': '৭', '8': '৮', '9': '৯' }
 const toBn = (str) => str !== null && str !== undefined && str !== '' ? String(str).replace(/\d/g, d => enToBn[d] || d) : ''
@@ -106,6 +122,10 @@ const RADIUS_OPTIONS = [
 
 export default function PharmacyListPage() {
   const { isLoggedIn } = useAuth()
+  const myPharmacyQuery = useMyPharmacyQuery(isLoggedIn)
+  const hasRegisteredPharmacy = Boolean(
+    isLoggedIn && (myPharmacyQuery.data?.registered || myPharmacyQuery.data?.data?.id)
+  )
   const navigate = useNavigate()
   const [showAuthModal, setShowAuthModal] = useState(false)
 
@@ -130,6 +150,21 @@ export default function PharmacyListPage() {
   // Filters
   const [currentPage, setCurrentPage] = useState(1)
   const [searchTerm, setSearchTerm] = useState('')
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  )
+  useEffect(() => {
+    const onResize = () => setIsMobileViewport(window.innerWidth < 768)
+    window.addEventListener('resize', onResize, { passive: true })
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+  const animatedPharmacyPlaceholder = useTypewriter(
+    isMobileViewport ? PHARMACY_SEARCH_PHRASES_MOBILE : PHARMACY_SEARCH_PHRASES_DESKTOP,
+    65,
+    30,
+    1800,
+    true
+  )
   const debouncedSearchTerm = useDebounce(searchTerm, 300)
   const [divisionId, setDivisionId] = useState('')
   const [districtId, setDistrictId] = useState('')
@@ -488,6 +523,8 @@ export default function PharmacyListPage() {
           color: #FFFFFF;
         }
         .pharmacy-filter-card {
+          position: relative;
+          z-index: 20;
           background: #FFFFFF;
           border-radius: 20px;
           padding: 18px 22px;
@@ -823,46 +860,48 @@ export default function PharmacyListPage() {
                 যাচাইকৃত ফার্মেসি থেকে ওষুধ সংগ্রহ ও হোম ডেলিভারি সেবা
               </p>
 
-              {/* Mobile CTA: Crisp High-Contrast Pill Button */}
-              <div className="d-block d-lg-none" style={{ marginBottom: 14 }}>
-                <button
-                  type="button"
-                  onClick={handleAddPharmacyClick}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 8,
-                    background: '#FFFFFF',
-                    color: '#065F46',
-                    border: 'none',
-                    borderRadius: 9999,
-                    padding: '7px 15px 7px 9px',
-                    fontSize: 13,
-                    fontWeight: 800,
-                    cursor: 'pointer',
-                    boxShadow: '0 6px 16px rgba(0, 0, 0, 0.16)',
-                    fontFamily: "'Hind Siliguri', sans-serif",
-                    transition: 'transform 0.15s ease'
-                  }}
-                >
-                  <span style={{
-                    width: 24,
-                    height: 24,
-                    borderRadius: '50%',
-                    background: '#ECFDF5',
-                    color: '#059669',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0
-                  }}>
-                    <IconPlus size={14} stroke={3} />
-                  </span>
-                  <span>আমার ফার্মেসি যুক্ত করুন</span>
-                  <IconArrowRight size={14} color="#059669" style={{ flexShrink: 0 }} />
-                </button>
-              </div>
+              {/* Mobile CTA: Crisp High-Contrast Pill Button (Hidden if already registered) */}
+              {!hasRegisteredPharmacy && (
+                <div className="d-block d-lg-none" style={{ marginBottom: 14 }}>
+                  <button
+                    type="button"
+                    onClick={handleAddPharmacyClick}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 8,
+                      background: '#FFFFFF',
+                      color: '#065F46',
+                      border: 'none',
+                      borderRadius: 9999,
+                      padding: '7px 15px 7px 9px',
+                      fontSize: 13,
+                      fontWeight: 800,
+                      cursor: 'pointer',
+                      boxShadow: '0 6px 16px rgba(0, 0, 0, 0.16)',
+                      fontFamily: "'Hind Siliguri', sans-serif",
+                      transition: 'transform 0.15s ease'
+                    }}
+                  >
+                    <span style={{
+                      width: 24,
+                      height: 24,
+                      borderRadius: '50%',
+                      background: '#ECFDF5',
+                      color: '#059669',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0
+                    }}>
+                      <IconPlus size={14} stroke={3} />
+                    </span>
+                    <span>আমার ফার্মেসি যুক্ত করুন</span>
+                    <IconArrowRight size={14} color="#059669" style={{ flexShrink: 0 }} />
+                  </button>
+                </div>
+              )}
 
               {/* Desktop-only Pharmacy Feature Trust Strip */}
               <div className="d-none d-lg-flex pharmacy-trust-strip">
@@ -885,81 +924,83 @@ export default function PharmacyListPage() {
               </div>
             </Col>
 
-            <Col lg={4} className="mt-4 mt-lg-0 d-none d-lg-block">
-              <div className="pharmacy-cta-card">
-                <div style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  width: 44,
-                  height: 44,
-                  borderRadius: 12,
-                  background: '#ECFDF5',
-                  color: '#059669',
-                  marginBottom: 10,
-                  boxShadow: '0 4px 12px rgba(16, 185, 129, 0.25)'
-                }}>
-                  <IconFirstAidKit size={24} stroke={2.2} />
-                </div>
-                <h5 style={{
-                  color: '#FFFFFF',
-                  fontWeight: 800,
-                  fontSize: 16,
-                  marginBottom: 6,
-                  fontFamily: "'Hind Siliguri', sans-serif"
-                }}>
-                  ফার্মেসির মালিক বা পরিচালক?
-                </h5>
-                <p style={{
-                  color: '#D1FAE5',
-                  fontSize: 12.5,
-                  lineHeight: 1.5,
-                  marginBottom: 16,
-                  fontFamily: "'Hind Siliguri', sans-serif"
-                }}>
-                  আপনার ফার্মেসি যুক্ত করে নিকটস্থ রোগীদের কাছে সহজে ডিজিটাল ওষুধ সেবা পৌঁছে দিন।
-                </p>
-                <button
-                  type="button"
-                  onClick={handleAddPharmacyClick}
-                  style={{
+            {!hasRegisteredPharmacy && (
+              <Col lg={4} className="mt-4 mt-lg-0 d-none d-lg-block">
+                <div className="pharmacy-cta-card">
+                  <div style={{
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: 8,
-                    width: '100%',
-                    background: '#FFFFFF',
-                    color: '#065F46',
-                    fontWeight: 800,
-                    fontSize: 14,
-                    padding: '11px 20px',
+                    width: 44,
+                    height: 44,
                     borderRadius: 12,
-                    border: 'none',
-                    cursor: 'pointer',
-                    boxShadow: '0 6px 18px rgba(0, 0, 0, 0.12)',
-                    transition: 'all 0.2s ease',
+                    background: '#ECFDF5',
+                    color: '#059669',
+                    marginBottom: 10,
+                    boxShadow: '0 4px 12px rgba(16, 185, 129, 0.25)'
+                  }}>
+                    <IconFirstAidKit size={24} stroke={2.2} />
+                  </div>
+                  <h5 style={{
+                    color: '#FFFFFF',
+                    fontWeight: 800,
+                    fontSize: 16,
+                    marginBottom: 6,
                     fontFamily: "'Hind Siliguri', sans-serif"
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.transform = 'translateY(-2px)'
-                    e.currentTarget.style.boxShadow = '0 10px 24px rgba(0, 0, 0, 0.18)'
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.transform = 'none'
-                    e.currentTarget.style.boxShadow = '0 6px 18px rgba(0, 0, 0, 0.12)'
-                  }}
-                >
-                  <IconPlus size={16} stroke={2.5} />
-                  <span>আমার ফার্মেসি যুক্ত করুন</span>
-                </button>
-              </div>
-            </Col>
+                  }}>
+                    ফার্মেসির মালিক বা পরিচালক?
+                  </h5>
+                  <p style={{
+                    color: '#D1FAE5',
+                    fontSize: 12.5,
+                    lineHeight: 1.5,
+                    marginBottom: 16,
+                    fontFamily: "'Hind Siliguri', sans-serif"
+                  }}>
+                    আপনার ফার্মেসি যুক্ত করে নিকটস্থ রোগীদের কাছে সহজে ডিজিটাল ওষুধ সেবা পৌঁছে দিন।
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleAddPharmacyClick}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 8,
+                      width: '100%',
+                      background: '#FFFFFF',
+                      color: '#065F46',
+                      fontWeight: 800,
+                      fontSize: 14,
+                      padding: '11px 20px',
+                      borderRadius: 12,
+                      border: 'none',
+                      cursor: 'pointer',
+                      boxShadow: '0 6px 18px rgba(0, 0, 0, 0.12)',
+                      transition: 'all 0.2s ease',
+                      fontFamily: "'Hind Siliguri', sans-serif"
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.transform = 'translateY(-2px)'
+                      e.currentTarget.style.boxShadow = '0 10px 24px rgba(0, 0, 0, 0.18)'
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.transform = 'none'
+                      e.currentTarget.style.boxShadow = '0 6px 18px rgba(0, 0, 0, 0.12)'
+                    }}
+                  >
+                    <IconPlus size={16} stroke={2.5} />
+                    <span>আমার ফার্মেসি যুক্ত করুন</span>
+                  </button>
+                </div>
+              </Col>
+            )}
           </Row>
         </Container>
         <HeroBottomWave fill="#F8FAFC" />
       </div>
 
-      <Container style={{ marginTop: -26 }}>
+      <Container style={{ marginTop: -26, position: 'relative', zIndex: 20 }}>
         {/* ── SEARCH & FILTER CONSOLE ── */}
         <div className="pharmacy-filter-card">
           {/* Default Search Bar Row with Filter Toggle Button */}
@@ -968,7 +1009,7 @@ export default function PharmacyListPage() {
               <IconSearch size={19} style={{ position: 'absolute', left: 16, color: '#059669', pointerEvents: 'none' }} />
               <input
                 type="text"
-                placeholder="ফার্মেসির নাম বা এলাকার নাম দিয়ে খুঁজুন (যেমনঃ দিরাশা ফার্মেসি, সালাম বাজার)..."
+                placeholder={animatedPharmacyPlaceholder || 'ফার্মেসি খুঁজুন...'}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="main-search-input"

@@ -1,16 +1,112 @@
 import { useState, useRef, useEffect } from 'react'
 import { Modal } from 'react-bootstrap'
+import { QRCodeSVG } from 'qrcode.react'
 import { 
   IconCopy, IconCheck, IconBrandWhatsapp, IconBrandFacebook, 
-  IconBrandTelegram, IconMail, IconX, IconShare
+  IconBrandTelegram, IconMail, IconX, IconShare, IconDownload,
+  IconMapPin, IconPhone, IconStethoscope, IconBuildingHospital, IconLoader2
 } from '@tabler/icons-react'
+import { getInitials, getColor } from '../../utils/avatar'
 
 export default function ShareModal({ show, onHide, shareData }) {
   const [copied, setCopied] = useState(false)
+  const [cardBusy, setCardBusy] = useState(false)
+  const [cardFeedback, setCardFeedback] = useState('')
+  const [imgFailed, setImgFailed] = useState(false)
+  const cardRef = useRef(null)
+
+  useEffect(() => {
+    setImgFailed(false)
+    setCardFeedback('')
+  }, [shareData?.image, show])
 
   if (!shareData) return null
 
-  const { title = 'Doctor Booklet', text = '', url = window.location.href, image = '' } = shareData
+  const { title = 'Doctor Booklet', text = '', url = window.location.href, image = '', card = null } = shareData
+
+  const renderCardBlob = async () => {
+    if (!cardRef.current) return null
+    const { default: html2canvas } = await import('html2canvas')
+    const canvas = await html2canvas(cardRef.current, {
+      scale: 2.5,
+      useCORS: true,
+      allowTaint: false,
+      backgroundColor: '#FFFFFF',
+      logging: false,
+    })
+    return await new Promise((resolve) => canvas.toBlob((blob) => resolve(blob), 'image/png', 1.0))
+  }
+
+  const getSafeFileName = () => {
+    const base = String(card?.name || title || 'doctorbooklet')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 40) || 'card'
+    return `doctorbooklet-${base}.png`
+  }
+
+  const triggerBlobDownload = (blob) => {
+    const objectUrl = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = objectUrl
+    a.download = getSafeFileName()
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 1500)
+  }
+
+  const handleShareCardImage = async () => {
+    if (cardBusy) return
+    setCardBusy(true)
+    setCardFeedback('')
+    try {
+      const blob = await renderCardBlob()
+      if (!blob) throw new Error('Card render failed')
+      const file = new File([blob], getSafeFileName(), { type: 'image/png' })
+
+      if (typeof navigator !== 'undefined' && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title,
+          text: `${title}${text ? ` — ${text}` : ''}\n${url}`,
+        })
+        setCardFeedback('শেয়ার সম্পন্ন!')
+      } else {
+        triggerBlobDownload(blob)
+        setCardFeedback('কার্ড ডাউনলোড হয়েছে!')
+      }
+      setTimeout(() => setCardFeedback(''), 2500)
+    } catch (err) {
+      if (err?.name !== 'AbortError') {
+        console.error('Card share error:', err)
+        setCardFeedback('কার্ড তৈরি করতে সমস্যা হয়েছে')
+        setTimeout(() => setCardFeedback(''), 2500)
+      }
+    } finally {
+      setCardBusy(false)
+    }
+  }
+
+  const handleDownloadCardImage = async () => {
+    if (cardBusy) return
+    setCardBusy(true)
+    setCardFeedback('')
+    try {
+      const blob = await renderCardBlob()
+      if (!blob) throw new Error('Card render failed')
+      triggerBlobDownload(blob)
+      setCardFeedback('কার্ড ডাউনলোড হয়েছে!')
+      setTimeout(() => setCardFeedback(''), 2500)
+    } catch (err) {
+      console.error('Card download error:', err)
+      setCardFeedback('ডাউনলোড ব্যর্থ হয়েছে')
+      setTimeout(() => setCardFeedback(''), 2500)
+    } finally {
+      setCardBusy(false)
+    }
+  }
 
   const handleCopyLink = async () => {
     try {
@@ -270,8 +366,212 @@ export default function ShareModal({ show, onHide, shareData }) {
           </button>
         </div>
 
-        {/* Shared Item Preview */}
-        {(title || image) && (
+        {/* Branded Digital Visiting Card Preview (for Doctor / Hospital) OR Simple Preview */}
+        {card ? (
+          <div className="mb-3">
+            <div
+              ref={cardRef}
+              style={{
+                background: '#FFFFFF',
+                borderRadius: 16,
+                border: '1px solid #E2E8F0',
+                overflow: 'hidden',
+                boxShadow: '0 8px 24px rgba(15, 23, 42, 0.08)',
+                fontFamily: "'Hind Siliguri', sans-serif",
+              }}
+            >
+              {/* Brand Top Strip */}
+              <div
+                style={{
+                  background: 'linear-gradient(135deg, #007A65 0%, #00B875 100%)',
+                  padding: '10px 14px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  color: '#FFFFFF',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 900, fontSize: 13, letterSpacing: '0.02em' }}>
+                  <span>DOCTOR BOOKLET</span>
+                </div>
+                <span
+                  style={{
+                    fontSize: 10.5,
+                    fontWeight: 700,
+                    background: 'rgba(255,255,255,0.2)',
+                    padding: '2px 9px',
+                    borderRadius: 999,
+                  }}
+                >
+                  {card.type === 'hospital' ? 'হাসপাতাল প্রোফাইল' : 'ডাক্তার প্রোফাইল'}
+                </span>
+              </div>
+
+              {/* Card Body */}
+              <div style={{ padding: '14px', display: 'flex', alignItems: 'center', gap: 12 }}>
+                {/* Avatar / Logo */}
+                <div
+                  style={{
+                    width: 62,
+                    height: 62,
+                    borderRadius: 14,
+                    overflow: 'hidden',
+                    flexShrink: 0,
+                    background: !image || imgFailed ? getColor(card.name || title) : '#F8FAFC',
+                    border: '2px solid #E2E8F0',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: '#FFFFFF',
+                    fontWeight: 800,
+                    fontSize: 22,
+                  }}
+                >
+                  {image && !imgFailed ? (
+                    <img
+                      src={image}
+                      alt={card.name || title}
+                      crossOrigin="anonymous"
+                      onError={() => setImgFailed(true)}
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                  ) : (
+                    getInitials(card.name || title)
+                  )}
+                </div>
+
+                {/* Main Details */}
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 15.5, fontWeight: 900, color: '#0F172A', lineHeight: 1.25, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {card.name || title}
+                  </div>
+                  {card.subtitle && (
+                    <div style={{ fontSize: 12, fontWeight: 700, color: '#059669', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {card.subtitle}
+                    </div>
+                  )}
+                  {card.degree && (
+                    <div style={{ fontSize: 11, fontWeight: 600, color: '#64748B', marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {card.degree}
+                    </div>
+                  )}
+                  {card.location && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, color: '#475569', fontWeight: 600, marginTop: 4 }}>
+                      <IconMapPin size={12} color="#00A88C" style={{ flexShrink: 0 }} />
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{card.location}</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Scannable QR Code */}
+                <div
+                  style={{
+                    flexShrink: 0,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    background: '#F8FAFC',
+                    padding: '6px',
+                    borderRadius: 10,
+                    border: '1px solid #E2E8F0',
+                  }}
+                >
+                  <QRCodeSVG value={url} size={54} level="M" bgColor="#F8FAFC" fgColor="#0F172A" />
+                  <span style={{ fontSize: 9, fontWeight: 700, color: '#64748B', marginTop: 3 }}>স্ক্যান করুন</span>
+                </div>
+              </div>
+
+              {/* Card Footer Strip */}
+              <div
+                style={{
+                  background: '#F8FAFC',
+                  borderTop: '1px dashed #E2E8F0',
+                  padding: '8px 14px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                  fontSize: 11.5,
+                  fontWeight: 700,
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 5, color: '#0F172A', minWidth: 0 }}>
+                  {card.type === 'hospital' ? (
+                    <>
+                      <IconPhone size={13} color="#00A88C" style={{ flexShrink: 0 }} />
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {card.hotline ? `হটলাইন: ${card.hotline}` : 'অনলাইন অ্যাপয়েন্টমেন্ট'}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <IconStethoscope size={13} color="#00A88C" style={{ flexShrink: 0 }} />
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {card.fee ? `পরামর্শ ফি: ৳${card.fee}` : 'অনলাইন সিরিয়াল বুকিং'}
+                      </span>
+                    </>
+                  )}
+                </div>
+                <span style={{ color: '#059669', fontSize: 11, fontWeight: 800, flexShrink: 0 }}>
+                  doctorbooklet.com
+                </span>
+              </div>
+            </div>
+
+            {/* Card Action Buttons (One Clean Row) */}
+            <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+              <button
+                type="button"
+                onClick={handleShareCardImage}
+                disabled={cardBusy}
+                style={{
+                  flex: 1.3,
+                  height: 40,
+                  borderRadius: 10,
+                  border: 'none',
+                  background: 'linear-gradient(135deg, #00A88C 0%, #059669 100%)',
+                  color: '#FFFFFF',
+                  fontSize: 13,
+                  fontWeight: 800,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
+                  cursor: cardBusy ? 'wait' : 'pointer',
+                  fontFamily: "'Hind Siliguri', sans-serif",
+                  boxShadow: '0 4px 12px rgba(5, 150, 105, 0.25)',
+                }}
+              >
+                {cardBusy ? <IconLoader2 size={16} className="animate-spin" /> : <IconShare size={16} />}
+                <span>{cardFeedback || 'কার্ড ছবি শেয়ার করুন'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleDownloadCardImage}
+                disabled={cardBusy}
+                style={{
+                  flex: 1,
+                  height: 40,
+                  borderRadius: 10,
+                  border: '1.5px solid #CBD5E1',
+                  background: '#F8FAFC',
+                  color: '#0F172A',
+                  fontSize: 13,
+                  fontWeight: 700,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
+                  cursor: cardBusy ? 'wait' : 'pointer',
+                  fontFamily: "'Hind Siliguri', sans-serif",
+                }}
+              >
+                <IconDownload size={16} color="#059669" />
+                <span>ডাউনলোড</span>
+              </button>
+            </div>
+          </div>
+        ) : (title || image) && (
           <div className="p-3 mb-4 d-flex align-items-center gap-3" style={{ background: '#F8FAFC', borderRadius: 14, border: '1px solid #F1F5F9' }}>
             {image && (
               <img 

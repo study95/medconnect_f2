@@ -97,7 +97,8 @@ export const getMyProfile = () =>
 
 export const updateMyProfile = (data) =>
   axiosInstance.post('/my-profile', data, {
-    headers: { 'Content-Type': 'multipart/form-data' }
+    headers: { 'Content-Type': 'multipart/form-data' },
+    skipGlobalToast: true,
   })
 
 // Legacy aliases for backward compat

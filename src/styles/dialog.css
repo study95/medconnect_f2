@@ -119,6 +119,7 @@ body.dark {
   line-height: 1.55;
   color: var(--dialog-text-muted);
   word-break: break-word;
+  white-space: pre-line;
 }
 
 /* Actions Row */

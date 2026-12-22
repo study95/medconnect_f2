@@ -18,25 +18,62 @@
 
 import React from 'react'
 
+const CHUNK_RELOAD_KEY = 'db_chunk_reloaded_at'
+const CHUNK_RELOAD_COOLDOWN_MS = 15000
+
+function isChunkLoadError(error) {
+  const msg = String(error?.message || '')
+  const name = String(error?.name || '')
+  return (
+    name === 'ChunkLoadError' ||
+    msg.includes('dynamically imported module') ||
+    msg.includes('Failed to fetch') ||
+    msg.includes('Loading chunk') ||
+    msg.includes('Importing a module script failed')
+  )
+}
+
+function canAutoReloadForChunk() {
+  if (typeof window === 'undefined') return false
+  try {
+    const last = Number(window.sessionStorage.getItem(CHUNK_RELOAD_KEY) || 0)
+    return !last || (Date.now() - last) > CHUNK_RELOAD_COOLDOWN_MS
+  } catch {
+    return false
+  }
+}
+
 class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props)
-    this.state = { hasError: false, error: null }
+    this.state = { hasError: false, error: null, autoReloading: false }
   }
 
   // Called when a child component throws an error
   static getDerivedStateFromError(error) {
-    return { hasError: true, error }
+    const shouldAutoReload = isChunkLoadError(error) && canAutoReloadForChunk()
+    return { hasError: true, error, autoReloading: shouldAutoReload }
   }
 
   // Called after the error is caught — good place for logging
   componentDidCatch(error, info) {
-    // In production you would send this to a logging service
-    // e.g. Sentry.captureException(error)
+    if (isChunkLoadError(error) && canAutoReloadForChunk()) {
+      try {
+        window.sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()))
+      } catch {
+        // Ignore storage errors
+      }
+      window.location.reload()
+      return
+    }
     console.error('ErrorBoundary caught:', error, info)
   }
 
   render() {
+    if (this.state.autoReloading) {
+      return null
+    }
+
     if (this.state.hasError) {
       // Show a friendly, polished fallback UI
       return (
@@ -73,19 +110,14 @@ class ErrorBoundary extends React.Component {
             সাময়িক ত্রুটি দেখা দিয়েছে
           </h5>
           <p style={{ color: '#64748B', fontSize: 14, lineHeight: 1.6, maxWidth: 400, margin: '0 auto 20px' }}>
-            {this.props.message || 'এই সেকশনটি লোড করতে সমস্যা হয়েছে। অনুগ্রহ করে পুনরায় চেষ্টা করুন।'}
+            {this.props.message || 'পেজটি লোড হতে সাময়িক সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।'}
           </p>
           <button
             onClick={() => {
-              const errMsg = this.state.error?.message || ''
-              if (
-                errMsg.includes('dynamically imported module') ||
-                errMsg.includes('Failed to fetch') ||
-                errMsg.includes('Loading chunk')
-              ) {
+              if (isChunkLoadError(this.state.error)) {
                 window.location.reload()
               } else {
-                this.setState({ hasError: false, error: null })
+                this.setState({ hasError: false, error: null, autoReloading: false })
               }
             }}
             style={{

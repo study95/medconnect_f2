@@ -9,6 +9,41 @@ import { getHospital } from '../../../api/adminApi'
 import { markItemSeen } from '../../../utils/seenTracker'
 import { useAdminHospitalLookups, useAdminHospitalMutations } from '../../../features/hospitals/useAdminHospitals'
 import { FormSkeleton } from '../../../components/common/Skeletons'
+import { Eye, EyeOff, RefreshCw, Copy, Check } from 'lucide-react'
+
+const generateStrongPassword = (length = 10) => {
+  const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ'
+  const lower = 'abcdefghjkmnpqrstuvwxyz'
+  const digits = '23456789'
+  const all = upper + lower + digits
+  const pick = (charset) => {
+    const arr = new Uint32Array(1)
+    window.crypto.getRandomValues(arr)
+    return charset[arr[0] % charset.length]
+  }
+  const chars = [pick(upper), pick(lower), pick(digits)]
+  while (chars.length < length) {
+    chars.push(pick(all))
+  }
+  for (let i = chars.length - 1; i > 0; i--) {
+    const arr = new Uint32Array(1)
+    window.crypto.getRandomValues(arr)
+    const j = arr[0] % (i + 1)
+    ;[chars[i], chars[j]] = [chars[j], chars[i]]
+  }
+  return chars.join('')
+}
+
+const formatValidationSummary = (errObj) => {
+  const list = Object.values(errObj || {})
+    .map(v => (Array.isArray(v) ? v[0] : v))
+    .filter(Boolean)
+  if (list.length === 0) return 'অনুগ্রহ করে লাল চিহ্নিত ফিল্ডগুলো সঠিকভাবে পূরণ করুন।'
+  if (list.length === 1) return list[0]
+  const shown = list.slice(0, 6).map(msg => `• ${msg}`)
+  if (list.length > 6) shown.push(`• আরও ${list.length - 6}টি ফিল্ডে ত্রুটি রয়েছে।`)
+  return shown.join('\n')
+}
 
 const HOSPITAL_TYPES = [
   { id: 'Private Hospital', name: 'Private Hospital (বেসরকারি হাসপাতাল)' },
@@ -54,7 +89,11 @@ function SearchableSelect({ id, label, options, value, onChange, placeholder, di
 
   return (
     <div className="admin-form-group" ref={dropdownRef} style={{ position: 'relative', opacity: disabled ? 0.6 : 1 }}>
-      <label className="admin-form-label">{label}</label>
+      <label className="admin-form-label">
+        {typeof label === 'string' && label.trim().endsWith('*') ? (
+          <>{label.trim().slice(0, -1).trimEnd()} <span style={{ color: '#EF4444', fontWeight: 700 }}>*</span></>
+        ) : label}
+      </label>
       <div
         id={id}
         tabIndex={0}
@@ -136,12 +175,14 @@ export default function HospitalFormPage() {
     name: '', name_bn: '', hospital_type: '', license_number: '', about: '',
     district_id: '', upazila_id: '', union_id: '', division_id: '',
     address: '', latitude: '', longitude: '',
-    phone: '', hotline: '', email: '', official_email: '', url: '',
+    phone: '', hotline: '', email: '', official_email: '', password: '', url: '',
     facebook_url: '', youtube_url: '', x_url: '', linkedin_url: '',
     ambulance_number: '', reserved_doctor_number: '', visited_doctor_number: '',
     nurse_number: '', staff_number: '', ICU_number: '', CCU_number: '', HDU_number: '', Cabin_number: '',
     top_10_hospital: 'no', is_active: true
   })
+  const [showPassword, setShowPassword] = useState(false)
+  const [copiedPassword, setCopiedPassword] = useState(false)
 
   // Media States
   const [media, setMedia] = useState({
@@ -353,7 +394,8 @@ export default function HospitalFormPage() {
       'ambulance_number',
       'hotline',
       'official_email',
-      'email'
+      'email',
+      'password'
     ]
 
     const firstKey = fieldOrder.find(key => errObj[key]) || errorKeys[0]
@@ -426,11 +468,26 @@ export default function HospitalFormPage() {
       }
     }
 
+    if (!isEdit && isAdmin) {
+      if (!form.password) {
+        newErrors.password = 'হাসপাতাল অ্যাকাউন্টের জন্য লগইন পাসওয়ার্ড দেওয়া বাধ্যতামূলক।'
+      } else if (form.password.length < 8) {
+        newErrors.password = 'পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।'
+      } else if (!/[A-Z]/.test(form.password) || !/[a-z]/.test(form.password)) {
+        newErrors.password = 'পাসওয়ার্ডে অন্তত একটি বড় হাতের (A-Z) এবং একটি ছোট হাতের (a-z) অক্ষর থাকতে হবে।'
+      } else if (!/[0-9]/.test(form.password)) {
+        newErrors.password = 'পাসওয়ার্ডে অন্তত একটি সংখ্যা (0-9) থাকতে হবে।'
+      }
+    }
+
     setErrors(newErrors)
     if (Object.keys(newErrors).length > 0) {
       scrollToFirstError(newErrors)
-      const firstErrMsg = Object.values(newErrors)[0]
-      toast.error(firstErrMsg || 'অনুগ্রহ করে প্রয়োজনীয় তথ্যগুলো পূরণ করুন।')
+      const summaryMsg = formatValidationSummary(newErrors)
+      showError({
+        title: 'তথ্য পূরণে ত্রুটি রয়েছে',
+        message: summaryMsg,
+      })
       return false
     }
     return true
@@ -445,6 +502,7 @@ export default function HospitalFormPage() {
 
     // Core Fields
     Object.keys(form).forEach(key => {
+      if (key === 'password' && (isEdit || !isAdmin)) return
       let value = form[key]
       if (key === 'is_active') value = value ? '1' : '0'
       if (value !== null && value !== undefined) {
@@ -488,6 +546,7 @@ export default function HospitalFormPage() {
         })
       } else {
         res = await saveNewHospital(formData)
+        setForm(f => ({ ...f, password: '' }))
         const successMsg = res?.data?.message || DIALOG_MESSAGES.HOSPITAL_SAVE_SUCCESS.message
         toast.success(successMsg)
         showSuccess({
@@ -506,9 +565,12 @@ export default function HospitalFormPage() {
       setErrors(formattedErrors)
       const firstValidationMsg = Object.values(formattedErrors)[0]
       const errorMsg = firstValidationMsg || (err.response?.data?.message !== 'Validation failed.' && err.response?.data?.message) || getErrorMessage(err, 'হাসপাতালের তথ্য সংরক্ষণে সমস্যা হয়েছে')
-      toast.error(errorMsg)
       if (Object.keys(formattedErrors).length > 0) {
         scrollToFirstError(formattedErrors)
+        showError({
+          title: 'তথ্য যাচাইয়ে ত্রুটি রয়েছে',
+          message: formatValidationSummary(formattedErrors),
+        })
       } else {
         showError({
           title: DIALOG_MESSAGES.ERROR.title,
@@ -559,7 +621,7 @@ export default function HospitalFormPage() {
           <div className="admin-card-body" style={{ display: 'grid', gap: 24 }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 24, overflow: 'visible' }}>
               <div className="admin-form-group">
-                <label className="admin-form-label">Hospital Name (English) *</label>
+                <label className="admin-form-label">Hospital Name (English) <span style={{ color: '#EF4444', fontWeight: 700 }}>*</span></label>
                 <input
                   className={`admin-form-input ${errors.name ? 'has-error' : ''}`}
                   name="name"
@@ -598,7 +660,7 @@ export default function HospitalFormPage() {
             </div>
 
             <div className="admin-form-group">
-              <label className="admin-form-label">Hospital License Number *</label>
+              <label className="admin-form-label">Hospital License Number <span style={{ color: '#EF4444', fontWeight: 700 }}>*</span></label>
               <input
                 className={`admin-form-input ${errors.license_number ? 'has-error' : ''}`}
                 name="license_number"
@@ -918,7 +980,7 @@ export default function HospitalFormPage() {
             <SearchableSelect label="Union" options={unions} value={form.union_id} onChange={(val) => setForm(f => ({ ...f, union_id: val }))} placeholder="Select Union" disabled={!form.upazila_id} />
 
             <div className="admin-form-group hf-span-full" style={{ gridColumn: 'span 2' }}>
-              <label className="admin-form-label">Full Hospital Address *</label>
+              <label className="admin-form-label">Full Hospital Address <span style={{ color: '#EF4444', fontWeight: 700 }}>*</span></label>
               <textarea
                 className={`admin-form-input ${errors.address ? 'has-error' : ''}`}
                 name="address"
@@ -1105,7 +1167,7 @@ export default function HospitalFormPage() {
             <div className="admin-card-body" style={{ display: 'grid', gap: 20 }}>
               <div className="admin-form-group">
                 <label className="admin-form-label">
-                  Mobile / Phone Number * {(!canEditPhone) && <span style={{ fontSize: 11, fontWeight: 600, color: '#00B875', marginLeft: 4 }}>✓ (OTP Verified — Non-editable)</span>}
+                  Mobile / Phone Number <span style={{ color: '#EF4444', fontWeight: 700 }}>*</span> {(!canEditPhone) && <span style={{ fontSize: 11, fontWeight: 600, color: '#00B875', marginLeft: 4 }}>✓ (OTP Verified — Non-editable)</span>}
                 </label>
                 <input
                   className={`admin-form-input ${errors.phone ? 'has-error' : ''}`}
@@ -1121,7 +1183,7 @@ export default function HospitalFormPage() {
                 {errors.phone && <div className="admin-form-error" style={{ marginTop: 4, color: '#EF4444', fontSize: 12.5, fontWeight: 600 }}>{errors.phone}</div>}
               </div>
               <div className="admin-form-group">
-                <label className="admin-form-label">Hot Number (Hotline) *</label>
+                <label className="admin-form-label">Hot Number (Hotline) <span style={{ color: '#EF4444', fontWeight: 700 }}>*</span></label>
                 <input
                   className={`admin-form-input ${errors.hotline ? 'has-error' : ''}`}
                   name="hotline"
@@ -1150,6 +1212,117 @@ export default function HospitalFormPage() {
                   </div>
                 )}
               </div>
+              {!isEdit && isAdmin && (
+                <div className="admin-form-group">
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
+                    <label className="admin-form-label" style={{ marginBottom: 0 }}>Login Password <span style={{ color: '#EF4444', fontWeight: 700 }}>*</span></label>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const pwd = generateStrongPassword(10)
+                          setForm(f => ({ ...f, password: pwd }))
+                          setShowPassword(true)
+                          setCopiedPassword(false)
+                          setErrors(prev => {
+                            if (!prev.password) return prev
+                            const next = { ...prev }
+                            delete next.password
+                            return next
+                          })
+                        }}
+                        style={{
+                          border: '1px solid #CBD5E1',
+                          background: '#F8FAFC',
+                          color: '#0F172A',
+                          borderRadius: 6,
+                          padding: '2px 8px',
+                          fontSize: 11,
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 4
+                        }}
+                        title="Generate strong password"
+                      >
+                        <RefreshCw size={11} /> Generate
+                      </button>
+                      {form.password && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await navigator.clipboard.writeText(form.password)
+                              setCopiedPassword(true)
+                              toast.success('পাসওয়ার্ড কপি হয়েছে')
+                              setTimeout(() => setCopiedPassword(false), 2000)
+                            } catch {
+                              toast.error('কপি করা যায়নি')
+                            }
+                          }}
+                          style={{
+                            border: '1px solid #BBF7D0',
+                            background: '#F0FDF4',
+                            color: '#15803D',
+                            borderRadius: 6,
+                            padding: '2px 8px',
+                            fontSize: 11,
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4
+                          }}
+                          title="Copy password"
+                        >
+                          {copiedPassword ? <Check size={11} /> : <Copy size={11} />} {copiedPassword ? 'Copied' : 'Copy'}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div style={{ position: 'relative' }}>
+                    <input
+                      className={`admin-form-input ${errors.password ? 'has-error' : ''}`}
+                      type={showPassword ? 'text' : 'password'}
+                      name="password"
+                      value={form.password}
+                      onChange={handleChange}
+                      autoComplete="new-password"
+                      placeholder="কমপক্ষে ৮ অক্ষর (A-z, 0-9)"
+                      style={{ paddingRight: 38 }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(s => !s)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      style={{
+                        position: 'absolute',
+                        right: 8,
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        border: 'none',
+                        background: 'transparent',
+                        color: '#64748B',
+                        cursor: 'pointer',
+                        padding: 4,
+                        display: 'flex',
+                        alignItems: 'center'
+                      }}
+                    >
+                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
+                  <div style={{ fontSize: 11.5, color: '#64748B', marginTop: 4 }}>
+                    এই মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে হাসপাতাল অ্যাকাউন্টে লগইন করা যাবে।
+                  </div>
+                  {errors.password && (
+                    <div className="admin-form-error" style={{ marginTop: 4, color: '#EF4444', fontSize: 12.5, fontWeight: 600 }}>
+                      {errors.password}
+                    </div>
+                  )}
+                </div>
+              )}
               <div className="admin-form-group">
                 <label className="admin-form-label">Website URL</label>
                 <input className="admin-form-input" name="url" value={form.url} onChange={handleChange} placeholder="https://..." />

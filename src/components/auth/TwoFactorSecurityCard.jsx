@@ -231,9 +231,10 @@ export default function TwoFactorSecurityCard({ onStatusChange }) {
   const resetSetupModalState = () => {
     setSetupStep(1)
     setSetupPassword('')
+    setShowSetupPassword(false)
     setSetupError('')
     setSetupData(null)
-    setVerifyCode('')
+    setVerifyOtp(['', '', '', '', '', ''])
     setSavedCodesChecked(false)
     setCopiedSecret(false)
     setCopiedCodes(false)
@@ -241,9 +242,20 @@ export default function TwoFactorSecurityCard({ onStatusChange }) {
 
   const resetDisableModalState = () => {
     setDisablePassword('')
+    setShowDisablePassword(false)
     setDisableCode('')
     setDisableError('')
     setUseBackupForDisable(false)
+  }
+
+  const closeSetupModal = () => {
+    setShowSetupModal(false)
+    resetSetupModalState()
+  }
+
+  const closeDisableModal = () => {
+    setShowDisableModal(false)
+    resetDisableModalState()
   }
 
   const copySecretToClipboard = () => {
@@ -543,7 +555,8 @@ export default function TwoFactorSecurityCard({ onStatusChange }) {
                 </div>
               </div>
               <button
-                onClick={() => setShowSetupModal(false)}
+                type="button"
+                onClick={closeSetupModal}
                 style={{ background: 'none', border: 'none', color: '#9CA3AF', cursor: 'pointer', padding: 4 }}
               >
                 <X size={20} />
@@ -615,7 +628,7 @@ export default function TwoFactorSecurityCard({ onStatusChange }) {
                   <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
                     <button
                       type="button"
-                      onClick={() => setShowSetupModal(false)}
+                      onClick={closeSetupModal}
                       style={{
                         padding: '10px 18px',
                         borderRadius: 10,
@@ -990,7 +1003,8 @@ export default function TwoFactorSecurityCard({ onStatusChange }) {
                 </h3>
               </div>
               <button
-                onClick={() => setShowDisableModal(false)}
+                type="button"
+                onClick={closeDisableModal}
                 style={{ background: 'none', border: 'none', color: '#9CA3AF', cursor: 'pointer', padding: 4 }}
               >
                 <X size={20} />
@@ -1108,7 +1122,7 @@ export default function TwoFactorSecurityCard({ onStatusChange }) {
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
                   <button
                     type="button"
-                    onClick={() => setShowDisableModal(false)}
+                    onClick={closeDisableModal}
                     style={{
                       padding: '9px 16px',
                       borderRadius: 8,
