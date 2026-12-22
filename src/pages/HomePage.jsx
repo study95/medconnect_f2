@@ -1868,7 +1868,7 @@ function BrowseByLocationSection({ popularDivisions = [], popularDistricts = [],
       return {
         title: `${activeUpazila?.name || 'উপজেলা'}-এর ইউনিয়নসমূহ`,
         badge: `${toBnNum(filteredUnions.length)}টি ইউনিয়ন`,
-        sub: 'ইউনিয়ন নির্বাচন করুন অথবা সরাসরি উপজেলার সকল ডাক্তার দেখুন',
+        sub: 'ইউনিয়ন বেছে নিন বা উপজেলার সব ডাক্তার দেখুন',
         placeholder: `${activeUpazila?.name || 'উপজেলা'}-এর ইউনিয়ন খুঁজুন...`
       }
     }
@@ -1876,7 +1876,7 @@ function BrowseByLocationSection({ popularDivisions = [], popularDistricts = [],
       return {
         title: `${activeDistrict?.name || 'জেলা'}-এর উপজেলাসমূহ`,
         badge: `${toBnNum(filteredUpazilas.length)}টি উপজেলা`,
-        sub: 'উপজেলা নির্বাচন করুন অথবা সরাসরি জেলার সকল ডাক্তার দেখুন',
+        sub: 'উপজেলা বেছে নিন বা জেলার সব ডাক্তার দেখুন',
         placeholder: `${activeDistrict?.name || 'জেলা'}-এর উপজেলা খুঁজুন...`
       }
     }
@@ -1884,14 +1884,14 @@ function BrowseByLocationSection({ popularDivisions = [], popularDistricts = [],
       return {
         title: `${activeDivision?.name || 'বিভাগ'}-এর জেলাসমূহ`,
         badge: `${toBnNum(filteredDistricts.length)}টি জেলা`,
-        sub: 'জেলা নির্বাচন করে উপজেলায় প্রবেশ করুন অথবা সরাসরি সব ডাক্তার দেখুন',
+        sub: 'জেলা বেছে নিন বা বিভাগের সব ডাক্তার দেখুন',
         placeholder: `${activeDivision?.name || 'বিভাগ'}-এর জেলা খুঁজুন...`
       }
     }
     return {
       title: 'বাংলাদেশের সকল বিভাগ',
       badge: `${toBnNum(filteredDivisions.length)}টি বিভাগ`,
-      sub: 'বিভাগ নির্বাচন করে জেলা ও উপজেলা অনুযায়ী সরাসরি ডাক্তার খুঁজুন',
+      sub: 'বিভাগ, জেলা ও উপজেলা অনুযায়ী ডাক্তার খুঁজুন',
       placeholder: 'বিভাগের নাম লিখে খুঁজুন (যেমন: সিলেট, ঢাকা, রাজশাহী)...'
     }
   }, [drillStep, activeDivision, activeDistrict, activeUpazila, filteredDivisions.length, filteredDistricts.length, filteredUpazilas.length, filteredUnions.length])
@@ -2170,9 +2170,9 @@ function BrowseByLocationSection({ popularDivisions = [], popularDistricts = [],
             <div
               className="bbl-popup-header"
             >
-              <div>
+              <div style={{ flex: 1, minWidth: 0 }}>
                 <div className="bbl-popup-title">
-                  {modalHeaderInfo.title}
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{modalHeaderInfo.title}</span>
                   <span className="bbl-popup-badge">
                     {modalHeaderInfo.badge}
                   </span>
@@ -2199,9 +2199,10 @@ function BrowseByLocationSection({ popularDivisions = [], popularDistricts = [],
                   className="bbl-crumb-back-btn"
                   onClick={handleGoBack}
                   title="পূর্বের ধাপে ফিরে যান"
+                  aria-label="পূর্বের ধাপে ফিরে যান"
                 >
-                  <IconArrowLeft size={16} stroke={2.5} />
-                  <span>পেছনে</span>
+                  <IconArrowLeft size={14} stroke={2.5} />
+                  <span className="bbl-crumb-back-text">পেছনে</span>
                 </button>
               )}
 
@@ -2222,13 +2223,13 @@ function BrowseByLocationSection({ popularDivisions = [], popularDistricts = [],
                     setLocationSearch('')
                   }}
                 >
-                  <IconMapPin size={14} />
+                  <IconMapPin size={12} className="bbl-crumb-pin" />
                   <span>বাংলাদেশ</span>
                 </button>
 
                 {activeDivision && (
                   <>
-                    <IconChevronRight size={14} className="bbl-crumb-arrow" />
+                    <IconChevronRight size={12} className="bbl-crumb-arrow" />
                     <button
                       type="button"
                       className={`bbl-crumb-link ${drillStep === 'districts' ? 'current' : ''}`}
@@ -2243,14 +2244,14 @@ function BrowseByLocationSection({ popularDivisions = [], popularDistricts = [],
                         setLocationSearch('')
                       }}
                     >
-                      <span>{activeDivision.name}</span>
+                      <span>{String(activeDivision.name || '').replace(/\s*বিভাগ$/i, '')}</span>
                     </button>
                   </>
                 )}
 
                 {activeDistrict && (
                   <>
-                    <IconChevronRight size={14} className="bbl-crumb-arrow" />
+                    <IconChevronRight size={12} className="bbl-crumb-arrow" />
                     <button
                       type="button"
                       className={`bbl-crumb-link ${drillStep === 'upazilas' ? 'current' : ''}`}
@@ -2270,7 +2271,7 @@ function BrowseByLocationSection({ popularDivisions = [], popularDistricts = [],
 
                 {activeUpazila && (
                   <>
-                    <IconChevronRight size={14} className="bbl-crumb-arrow" />
+                    <IconChevronRight size={12} className="bbl-crumb-arrow" />
                     <span className="bbl-crumb-link current">
                       {activeUpazila.name}
                     </span>
@@ -2304,56 +2305,68 @@ function BrowseByLocationSection({ popularDivisions = [], popularDistricts = [],
 
             {/* Body / Content Grid */}
             <div ref={locationBodyRef} className="bbl-popup-body">
-              {/* Direct View All Doctors Action Banners */}
+              {/* Direct View All Doctors Action Banners — Clean 1-Row Card */}
               {drillStep === 'districts' && activeDivision && (
-                <div className="bbl-direct-action-banner">
-                  <div className="bbl-direct-action-info">
-                    <IconMapPin size={18} color="#059669" />
-                    <span>নির্দিষ্ট জেলা ছাড়া সমগ্র {activeDivision.name} বিভাগের সব ডাক্তার দেখতে চান?</span>
-                  </div>
-                  <button
-                    type="button"
-                    className="bbl-direct-action-btn"
-                    onClick={handleViewAllAtDivision}
-                  >
-                    <span>{activeDivision.name} বিভাগের সব ডাক্তার</span>
-                    <IconArrowRight size={15} />
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  className="bbl-direct-action-banner"
+                  onClick={handleViewAllAtDivision}
+                >
+                  <span className="bbl-direct-action-info">
+                    <span className="bbl-direct-action-icon">
+                      <IconMapPin size={16} stroke={2.2} />
+                    </span>
+                    <span className="bbl-direct-action-text">
+                      {String(activeDivision.name || '').replace(/\s*বিভাগ$/i, '')} বিভাগের সব ডাক্তার
+                    </span>
+                  </span>
+                  <span className="bbl-direct-action-btn">
+                    <span>দেখুন</span>
+                    <IconArrowRight size={14} stroke={2.4} />
+                  </span>
+                </button>
               )}
 
               {drillStep === 'upazilas' && activeDistrict && (
-                <div className="bbl-direct-action-banner">
-                  <div className="bbl-direct-action-info">
-                    <IconBuildingHospital size={18} color="#059669" />
-                    <span>নির্দিষ্ট উপজেলা ছাড়া সমগ্র {activeDistrict.name} জেলার সব ডাক্তার দেখতে চান?</span>
-                  </div>
-                  <button
-                    type="button"
-                    className="bbl-direct-action-btn"
-                    onClick={handleViewAllAtDistrict}
-                  >
-                    <span>{activeDistrict.name} জেলার সব ডাক্তার</span>
-                    <IconArrowRight size={15} />
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  className="bbl-direct-action-banner"
+                  onClick={handleViewAllAtDistrict}
+                >
+                  <span className="bbl-direct-action-info">
+                    <span className="bbl-direct-action-icon">
+                      <IconBuildingHospital size={16} stroke={2.2} />
+                    </span>
+                    <span className="bbl-direct-action-text">
+                      {activeDistrict.name} জেলার সব ডাক্তার
+                    </span>
+                  </span>
+                  <span className="bbl-direct-action-btn">
+                    <span>দেখুন</span>
+                    <IconArrowRight size={14} stroke={2.4} />
+                  </span>
+                </button>
               )}
 
               {drillStep === 'unions' && activeUpazila && (
-                <div className="bbl-direct-action-banner">
-                  <div className="bbl-direct-action-info">
-                    <IconBuildingHospital size={18} color="#059669" />
-                    <span>ইউনিয়ন ছাড়া সমগ্র {activeUpazila.name} উপজেলার সব ডাক্তার দেখতে চান?</span>
-                  </div>
-                  <button
-                    type="button"
-                    className="bbl-direct-action-btn"
-                    onClick={handleViewAllAtUpazila}
-                  >
-                    <span>{activeUpazila.name} উপজেলার সব ডাক্তার</span>
-                    <IconArrowRight size={15} />
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  className="bbl-direct-action-banner"
+                  onClick={handleViewAllAtUpazila}
+                >
+                  <span className="bbl-direct-action-info">
+                    <span className="bbl-direct-action-icon">
+                      <IconBuildingHospital size={16} stroke={2.2} />
+                    </span>
+                    <span className="bbl-direct-action-text">
+                      {activeUpazila.name} উপজেলার সব ডাক্তার
+                    </span>
+                  </span>
+                  <span className="bbl-direct-action-btn">
+                    <span>দেখুন</span>
+                    <IconArrowRight size={14} stroke={2.4} />
+                  </span>
+                </button>
               )}
 
               {/* ── Step 1: Divisions Grid ── */}
@@ -3517,25 +3530,56 @@ function BrowseByLocationSection({ popularDivisions = [], popularDistricts = [],
 
         /* ── Direct Action Banner (View all doctors at current level) ── */
         .bbl-direct-action-banner {
-          margin-bottom: 14px;
+          width: 100%;
+          margin-bottom: 12px;
           background: linear-gradient(135deg, #ECFDF5 0%, #F0FDF4 100%);
-          border: 1.5px solid #A7F3D0;
-          border-radius: 14px;
-          padding: 10px 16px;
+          border: 1px solid #A7F3D0;
+          border-radius: 13px;
+          padding: 9px 12px;
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 12px;
-          box-shadow: 0 2px 8px rgba(5, 150, 105, 0.05);
+          gap: 10px;
+          cursor: pointer;
+          text-align: left;
+          box-shadow: 0 2px 6px rgba(5, 150, 105, 0.06);
+          transition: background 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+        }
+        .bbl-direct-action-banner:hover {
+          background: #E6FAF2;
+          border-color: #6EE7B7;
+        }
+        .bbl-direct-action-banner:active {
+          transform: scale(0.985);
         }
         .bbl-direct-action-info {
           display: flex;
           align-items: center;
-          gap: 8px;
-          font-size: 13.5px;
+          gap: 9px;
+          min-width: 0;
+          flex: 1;
+        }
+        .bbl-direct-action-icon {
+          width: 30px;
+          height: 30px;
+          border-radius: 9px;
+          background: #FFFFFF;
+          border: 1px solid #BBF7D0;
+          color: #059669;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+        .bbl-direct-action-text {
+          font-size: 13px;
           font-weight: 700;
           color: #065F46;
           font-family: 'Hind Siliguri', sans-serif;
+          line-height: 1.3;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
         .bbl-direct-action-btn {
           background: #059669;
@@ -3761,25 +3805,31 @@ function BrowseByLocationSection({ popularDivisions = [], popularDistricts = [],
           }
 
           .bbl-popup-header {
-            padding: 4px 18px 14px !important;
+            padding: 4px 14px 10px !important;
+            gap: 8px !important;
             cursor: grab;
             touch-action: none;
             user-select: none;
           }
 
           .bbl-popup-title {
-            font-size: 16px !important;
+            font-size: 15.5px !important;
             gap: 6px !important;
-            flex-wrap: wrap !important;
+            flex-wrap: nowrap !important;
           }
 
           .bbl-popup-badge {
-            font-size: 11px !important;
+            font-size: 10.5px !important;
             padding: 2px 7px !important;
+            flex-shrink: 0 !important;
           }
 
           .bbl-popup-sub {
-            font-size: 11.5px !important;
+            font-size: 11px !important;
+            margin-top: 2px !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
           }
 
           .bbl-popup-search-area {
@@ -3827,29 +3877,49 @@ function BrowseByLocationSection({ popularDivisions = [], popularDistricts = [],
           }
 
           .bbl-popup-breadcrumb-bar {
-            padding: 8px 16px !important;
+            padding: 6px 12px !important;
             gap: 6px !important;
+            align-items: center !important;
           }
           .bbl-crumb-back-btn {
-            padding: 3px 8px !important;
-            font-size: 11.5px !important;
+            width: 26px !important;
+            height: 26px !important;
+            padding: 0 !important;
+            border-radius: 50% !important;
+            justify-content: center !important;
+            flex-shrink: 0 !important;
+          }
+          .bbl-crumb-back-text {
+            display: none !important;
           }
           .bbl-crumb-trail {
-            font-size: 12px !important;
+            font-size: 11px !important;
+            gap: 3px !important;
+            flex-wrap: nowrap !important;
+          }
+          .bbl-crumb-link {
+            font-size: 11px !important;
+            gap: 3px !important;
+            white-space: nowrap !important;
+          }
+          .bbl-crumb-pin {
+            display: none !important;
           }
           .bbl-direct-action-banner {
-            flex-direction: column !important;
-            align-items: stretch !important;
+            flex-direction: row !important;
+            align-items: center !important;
             gap: 8px !important;
-            padding: 9px 12px !important;
+            padding: 8px 10px !important;
           }
-          .bbl-direct-action-info {
-            font-size: 12px !important;
+          .bbl-direct-action-text {
+            font-size: 12.5px !important;
           }
           .bbl-direct-action-btn {
-            width: 100% !important;
-            justify-content: center !important;
-            padding: 7px 12px !important;
+            width: auto !important;
+            flex-shrink: 0 !important;
+            padding: 5px 10px !important;
+            font-size: 11.5px !important;
+            border-radius: 999px !important;
           }
         }
 
@@ -5018,7 +5088,17 @@ function DarkRegistrationSection() {
   )
 }
 
-// ─── OUR HOSPITAL PARTNERS (PUBLICLY ADDED HOSPITALS ONLY) ────────────────────
+// ─── OUR HOSPITAL PARTNERS (CIRCULAR EMBLEM BADGES — PUBLICLY ADDED HOSPITALS ONLY) ─
+const PARTNER_RING_COLORS = ['#38BDF8', '#9333EA', '#22C55E', '#0EA5E9', '#10B981', '#6366F1']
+
+const PARTNER_LAUREL_LEFT = [
+  { angle: 162, s: 0.92 },
+  { angle: 151, s: 1.0 },
+  { angle: 140, s: 1.05 },
+  { angle: 129, s: 1.0 },
+  { angle: 118, s: 0.92 },
+]
+
 function HospitalPartnersSection({ hospitals = [] }) {
   const navigate = useNavigate()
   const [cms, setCms] = useState(getContent())
@@ -5040,17 +5120,63 @@ function HospitalPartnersSection({ hospitals = [] }) {
   const useCarousel = items.length >= 6
   const slides = useCarousel && items.length < 12 ? [...items, ...items] : items
 
-  const renderLogoCard = (hosp, key) => {
+  const getTopArcFontSize = (len) => {
+    if (len <= 14) return 17
+    if (len <= 18) return 15.5
+    if (len <= 22) return 14
+    if (len <= 27) return 12.2
+    if (len <= 33) return 10.8
+    return 9.6
+  }
+
+  const getBottomArcFontSize = (len) => {
+    if (len <= 12) return 14
+    if (len <= 18) return 12.2
+    return 10.8
+  }
+
+  const renderLaurelLeaf = (deg, mirror = false, scale = 1, keyIdx = 0) => {
+    const rad = (deg * Math.PI) / 180
+    const r = 83
+    const cx = 110 + r * Math.cos(rad)
+    const cy = 110 + r * Math.sin(rad)
+    const rot = mirror ? deg - 90 : deg + 90
+    return (
+      <g key={`${mirror ? 'r' : 'l'}-${keyIdx}`} transform={`translate(${cx.toFixed(1)}, ${cy.toFixed(1)}) rotate(${rot}) scale(${scale})`}>
+        <ellipse cx="-3.6" cy="0" rx="2.4" ry="5.2" transform="rotate(-26 -3.6 0)" fill="#22C55E" />
+        <ellipse cx="3.6" cy="0" rx="2.4" ry="5.2" transform="rotate(26 3.6 0)" fill="#16A34A" />
+      </g>
+    )
+  }
+
+  const renderLogoCard = (hosp, key, idx = 0) => {
     const rawLogo = hosp.logo_url || hosp.hospital_logo || hosp.logo || ''
     const finalImg = rawLogo ? getMediaUrl(rawLogo, DEFAULT_HOSPITAL_IMAGE) : DEFAULT_HOSPITAL_IMAGE
     const targetUrl = hosp.canonical_url || getHospitalUrl(hosp)
-    const displayName = hosp.name || 'হাসপাতাল'
+    const fullName = String(hosp.name || 'হাসপাতাল').trim()
+    const districtLabel = String(
+      hosp.district?.name ||
+      hosp.district?.name_bn ||
+      hosp.district?.bangla_name ||
+      hosp.district_name ||
+      ''
+    ).trim()
+
+    // Trim long name gracefully so curved text stays sharp & legible
+    const arcName = fullName.length > 36 ? `${fullName.slice(0, 35).trim()}…` : fullName
+    const arcDistrict = districtLabel.length > 22 ? `${districtLabel.slice(0, 21).trim()}…` : districtLabel
+    const topFontSize = getTopArcFontSize(arcName.length)
+    const bottomFontSize = getBottomArcFontSize(arcDistrict.length)
+    const ringColor = PARTNER_RING_COLORS[idx % PARTNER_RING_COLORS.length]
+    const safeUid = String(key).replace(/[^a-zA-Z0-9_-]/g, '')
+    const topArcId = `partner-top-arc-${safeUid}`
+    const bottomArcId = `partner-bot-arc-${safeUid}`
 
     return (
       <div
         key={key}
-        className="partner-logo-card"
-        title={displayName}
+        className="partner-emblem-card"
+        title={districtLabel ? `${fullName} — ${districtLabel}` : fullName}
         role="button"
         tabIndex={0}
         onClick={() => navigate(targetUrl)}
@@ -5061,39 +5187,119 @@ function HospitalPartnersSection({ hospitals = [] }) {
           }
         }}
       >
-        <div className="partner-logo-img-wrap">
-          <img
-            src={finalImg}
-            alt={displayName}
-            loading="lazy"
-            className="partner-logo-img"
-            onError={(e) => {
-              if (e.currentTarget.src !== window.location.origin + DEFAULT_HOSPITAL_IMAGE) {
-                e.currentTarget.src = DEFAULT_HOSPITAL_IMAGE
-              }
-            }}
-          />
+        <div className="partner-emblem-inner">
+          <svg
+            className="partner-emblem-svg"
+            viewBox="0 0 220 220"
+            aria-hidden="true"
+          >
+            <defs>
+              {/* Top clockwise arc for Hospital Name */}
+              <path id={topArcId} d="M 35.6,129.9 A 77,77 0 1,1 184.4,129.9" />
+              {/* Bottom counter-clockwise arc for District Name (reads left-to-right upright) */}
+              <path id={bottomArcId} d="M 27.5,132.1 A 85,85 0 0,0 192.5,132.1" />
+            </defs>
+
+            {/* Clean White Base + Colored Outer Ring */}
+            <circle cx="110" cy="110" r="102" fill="#FFFFFF" stroke={ringColor} strokeWidth="5.5" />
+            <circle cx="110" cy="110" r="95.5" fill="none" stroke="rgba(15, 23, 42, 0.05)" strokeWidth="1" />
+
+            {/* Left & Right Green Laurel Wreath Arcs */}
+            <path d="M 30.5,134 A 83,83 0 0,0 71,183.5" fill="none" stroke="#16A34A" strokeWidth="1.6" strokeLinecap="round" opacity="0.65" />
+            <path d="M 189.5,134 A 83,83 0 0,1 149,183.5" fill="none" stroke="#16A34A" strokeWidth="1.6" strokeLinecap="round" opacity="0.65" />
+            {PARTNER_LAUREL_LEFT.map((leaf, i) => renderLaurelLeaf(leaf.angle, false, leaf.s, i))}
+            {PARTNER_LAUREL_LEFT.map((leaf, i) => renderLaurelLeaf(180 - leaf.angle, true, leaf.s, i))}
+
+            {/* Curved Hospital Name on Top */}
+            <text
+              fill="#0F2942"
+              fontSize={topFontSize}
+              fontWeight="800"
+              letterSpacing="0.2px"
+              style={{ fontFamily: "'Inter', 'Noto Sans Bengali', 'Hind Siliguri', sans-serif" }}
+            >
+              <textPath href={`#${topArcId}`} startOffset="50%" textAnchor="middle">
+                {arcName}
+              </textPath>
+            </text>
+
+            {/* Curved District Name on Bottom (or Green Medical + Badge if no district) */}
+            {arcDistrict ? (
+              <text
+                fill="#0F2942"
+                fontSize={bottomFontSize}
+                fontWeight="800"
+                letterSpacing="0.2px"
+                style={{ fontFamily: "'Inter', 'Noto Sans Bengali', 'Hind Siliguri', sans-serif" }}
+              >
+                <textPath href={`#${bottomArcId}`} startOffset="50%" textAnchor="middle">
+                  {arcDistrict}
+                </textPath>
+              </text>
+            ) : (
+              <g transform="translate(110, 186)">
+                <circle r="11" fill="#22C55E" />
+                <rect x="-5.5" y="-1.8" width="11" height="3.6" rx="1.2" fill="#FFFFFF" />
+                <rect x="-1.8" y="-5.5" width="3.6" height="11" rx="1.2" fill="#FFFFFF" />
+              </g>
+            )}
+          </svg>
+
+          {/* Center Hospital Logo */}
+          <div className="partner-emblem-logo-wrap">
+            <img
+              src={finalImg}
+              alt={fullName}
+              loading="lazy"
+              className="partner-emblem-logo-img"
+              onError={(e) => {
+                if (e.currentTarget.src !== window.location.origin + DEFAULT_HOSPITAL_IMAGE) {
+                  e.currentTarget.src = DEFAULT_HOSPITAL_IMAGE
+                }
+              }}
+            />
+          </div>
         </div>
-        <span className="partner-logo-name">{displayName}</span>
       </div>
     )
   }
 
   return (
-    <section className="hospital-partners-section" style={{ padding: '28px 0 30px', background: '#FFFFFF', overflow: 'hidden' }}>
+    <section className="hospital-partners-section" style={{ padding: '32px 0 36px', background: '#FFFFFF', overflow: 'hidden' }}>
       <Container>
-        <div className="partners-header-wrap" style={{ textAlign: 'center', marginBottom: 24 }}>
+        <div className="partners-header-wrap" style={{ textAlign: 'center', marginBottom: 26 }}>
           <h2 className="partners-header-title" style={{
             fontSize: 'clamp(22px, 3.2vw, 34px)',
             fontWeight: 900,
-            color: '#0F172A',
+            color: '#0F2942',
             letterSpacing: '-0.02em',
-            marginBottom: 6,
-            fontFamily: "'Hind Siliguri', 'Noto Sans Bengali', sans-serif"
+            marginBottom: 8,
+            fontFamily: "'Inter', 'Noto Sans Bengali', 'Hind Siliguri', sans-serif"
           }}>
             {title}
           </h2>
-          <p className="partners-header-sub" style={{ fontSize: 13.5, color: '#64748B', fontWeight: 500, margin: 0, fontFamily: "'Hind Siliguri', 'Noto Sans Bengali', sans-serif" }}>
+
+          {/* Decorative Green Divider with Handshake Icon */}
+          <div
+            className="partners-header-divider"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 12,
+              marginBottom: 8,
+            }}
+            aria-hidden="true"
+          >
+            <span style={{ width: 64, height: 2, borderRadius: 99, background: 'linear-gradient(90deg, transparent, #22C55E)' }} />
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#16A34A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572" />
+              <path d="M12 6l-3.293 3.293a1 1 0 0 0 0 1.414l.543 .543c.69 .69 1.81 .69 2.5 0l1 -1a3.182 3.182 0 0 1 4.5 0l2.25 2.25" />
+            </svg>
+            <span style={{ width: 64, height: 2, borderRadius: 99, background: 'linear-gradient(90deg, #22C55E, transparent)' }} />
+          </div>
+
+          <p className="partners-header-sub" style={{ fontSize: 13.5, color: '#64748B', fontWeight: 500, margin: 0 }}>
             {subtitle}
           </p>
         </div>
@@ -5102,7 +5308,7 @@ function HospitalPartnersSection({ hospitals = [] }) {
           <div
             className={`partners-static-row ${items.length <= 3 ? `partners-grid-${items.length}` : 'partners-mobile-strip'}`}
           >
-            {items.map((hosp, idx) => renderLogoCard(hosp, hosp.id || idx))}
+            {items.map((hosp, idx) => renderLogoCard(hosp, hosp.id || idx, idx))}
           </div>
         )}
       </Container>
@@ -5116,10 +5322,10 @@ function HospitalPartnersSection({ hospitals = [] }) {
 
           <Swiper
             modules={[Autoplay]}
-            spaceBetween={10}
-            slidesPerView={2.75}
+            spaceBetween={14}
+            slidesPerView={2.4}
             autoplay={{
-              delay: 2200,
+              delay: 2400,
               disableOnInteraction: false,
               reverseDirection: false,
               pauseOnMouseEnter: true
@@ -5129,17 +5335,17 @@ function HospitalPartnersSection({ hospitals = [] }) {
             grabCursor={true}
             touchEventsTarget="container"
             breakpoints={{
-              440: { slidesPerView: 3.1, spaceBetween: 12 },
-              576: { slidesPerView: 3.6, spaceBetween: 16 },
-              768: { slidesPerView: 4.5, spaceBetween: 18 },
-              992: { slidesPerView: 5.5, spaceBetween: 20 },
-              1200: { slidesPerView: 6, spaceBetween: 22 }
+              440: { slidesPerView: 2.8, spaceBetween: 14 },
+              576: { slidesPerView: 3.3, spaceBetween: 18 },
+              768: { slidesPerView: 4.2, spaceBetween: 20 },
+              992: { slidesPerView: 5, spaceBetween: 24 },
+              1200: { slidesPerView: 5.5, spaceBetween: 28 }
             }}
             className="partner-swiper"
           >
             {slides.map((hosp, idx) => (
               <SwiperSlide key={`${hosp.id || idx}-${idx}`} style={{ height: 'auto', display: 'flex', justifyContent: 'center' }}>
-                {renderLogoCard(hosp, `${hosp.id || idx}-${idx}`)}
+                {renderLogoCard(hosp, `${hosp.id || idx}-${idx}`, idx)}
               </SwiperSlide>
             ))}
           </Swiper>
@@ -5148,106 +5354,103 @@ function HospitalPartnersSection({ hospitals = [] }) {
 
       <style>{`
         .partner-swiper {
-          padding: 8px 4px !important;
+          padding: 10px 4px !important;
         }
 
         .partners-static-row {
           display: flex;
           flex-wrap: wrap;
-          align-items: stretch;
-          justify-content: center;
-          gap: 16px;
-          padding: 6px 0;
-        }
-
-        .partner-logo-card {
-          width: 164px;
-          max-width: 164px;
-          background: #FFFFFF;
-          border: 1px solid #E2E8F0;
-          border-radius: 16px;
-          display: flex;
-          flex-direction: column;
           align-items: center;
           justify-content: center;
-          gap: 8px;
-          padding: 12px 12px 10px;
-          box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
-          transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+          gap: 28px;
+          padding: 8px 0;
+        }
+
+        .partner-emblem-card {
+          width: 176px;
+          height: 176px;
+          flex-shrink: 0;
+          cursor: pointer;
           user-select: none;
           -webkit-user-select: none;
-          cursor: pointer;
-          min-width: 0;
+          border-radius: 50%;
+          transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), filter 0.25s ease;
+          filter: drop-shadow(0 6px 16px rgba(15, 23, 42, 0.08));
         }
 
-        .partner-logo-img-wrap {
+        .partner-emblem-card:hover {
+          transform: translateY(-4px) scale(1.035);
+          filter: drop-shadow(0 12px 24px rgba(15, 23, 42, 0.14));
+        }
+
+        .partner-emblem-card:active {
+          transform: scale(0.97);
+        }
+
+        .partner-emblem-inner {
+          position: relative;
           width: 100%;
-          height: 46px;
+          height: 100%;
+        }
+
+        .partner-emblem-svg {
+          width: 100%;
+          height: 100%;
+          display: block;
+          overflow: visible;
+        }
+
+        .partner-emblem-logo-wrap {
+          position: absolute;
+          top: 52%;
+          left: 50%;
+          transform: translate(-50%, -50%);
+          width: 44%;
+          height: 44%;
           display: flex;
           align-items: center;
           justify-content: center;
+          pointer-events: none;
         }
 
-        .partner-logo-img {
-          max-width: 82px;
-          max-height: 44px;
+        .partner-emblem-logo-img {
+          max-width: 100%;
+          max-height: 100%;
           width: auto;
           height: auto;
           object-fit: contain;
-        }
-
-        .partner-logo-name {
-          width: 100%;
-          text-align: center;
-          font-size: 12px;
-          font-weight: 600;
-          color: #334155;
-          line-height: 1.3;
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
-        }
-
-        .partner-logo-card:hover {
-          border-color: #00A88C;
-          box-shadow: 0 10px 24px rgba(0, 168, 140, 0.14);
-          transform: translateY(-3px);
-        }
-
-        .partner-logo-card:hover .partner-logo-name {
-          color: #047857;
+          border-radius: 8px;
         }
 
         @media (max-width: 768px) {
           .hospital-partners-section {
-            padding: 22px 0 24px !important;
+            padding: 24px 0 28px !important;
           }
           .partners-header-wrap {
-            margin-bottom: 16px !important;
+            margin-bottom: 18px !important;
           }
           .partners-header-title {
             font-size: 20px !important;
-            font-weight: 700 !important;
-            margin-bottom: 4px !important;
+            font-weight: 800 !important;
+            margin-bottom: 6px !important;
           }
           .partners-header-sub {
             font-size: 12.5px !important;
-            font-weight: 400 !important;
           }
 
-          /* 1 to 3 hospitals: clean single equal-width row, never an awkward orphan row */
           .partners-static-row.partners-grid-3 {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 9px;
+            justify-items: center;
+            gap: 10px;
             padding: 4px 0;
           }
           .partners-static-row.partners-grid-2 {
             display: grid;
-            grid-template-columns: repeat(2, minmax(0, 148px));
+            grid-template-columns: repeat(2, minmax(0, 132px));
             justify-content: center;
-            gap: 10px;
+            justify-items: center;
+            gap: 14px;
             padding: 4px 0;
           }
           .partners-static-row.partners-grid-1 {
@@ -5255,13 +5458,17 @@ function HospitalPartnersSection({ hospitals = [] }) {
             justify-content: center;
             padding: 4px 0;
           }
-          .partners-static-row.partners-grid-3 .partner-logo-card,
-          .partners-static-row.partners-grid-2 .partner-logo-card {
+          .partners-static-row.partners-grid-3 .partner-emblem-card {
             width: 100%;
-            max-width: 100%;
+            max-width: 116px;
+            height: auto;
+            aspect-ratio: 1 / 1;
+          }
+          .partners-static-row.partners-grid-2 .partner-emblem-card {
+            width: 128px;
+            height: 128px;
           }
 
-          /* 4 to 5 hospitals: smooth single-row horizontal swipe strip */
           .partners-static-row.partners-mobile-strip {
             display: flex;
             flex-wrap: nowrap;
@@ -5269,40 +5476,23 @@ function HospitalPartnersSection({ hospitals = [] }) {
             overflow-x: auto;
             -webkit-overflow-scrolling: touch;
             scroll-snap-type: x proximity;
-            gap: 10px;
-            padding: 4px 2px 6px;
+            gap: 12px;
+            padding: 6px 4px 10px;
             scrollbar-width: none;
           }
           .partners-static-row.partners-mobile-strip::-webkit-scrollbar {
             display: none;
           }
-          .partners-static-row.partners-mobile-strip .partner-logo-card {
-            flex: 0 0 112px;
-            width: 112px;
-            max-width: 112px;
+          .partners-static-row.partners-mobile-strip .partner-emblem-card {
+            flex: 0 0 124px;
+            width: 124px;
+            height: 124px;
             scroll-snap-align: start;
           }
 
-          .partner-logo-card {
-            width: 100%;
-            max-width: 140px;
-            padding: 10px 8px 9px;
-            gap: 6px;
-            border-radius: 14px;
-            border-color: #E8EEF5;
-            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
-          }
-          .partner-logo-img-wrap {
-            height: 38px;
-          }
-          .partner-logo-img {
-            max-width: 58px;
-            max-height: 36px;
-          }
-          .partner-logo-name {
-            font-size: 11px;
-            font-weight: 600;
-            color: #334155;
+          .partner-emblem-card {
+            width: 124px;
+            height: 124px;
           }
         }
       `}</style>

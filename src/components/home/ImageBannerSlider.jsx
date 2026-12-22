@@ -306,14 +306,14 @@ export default function ImageBannerSlider() {
           .image-banner-swiper .swiper-slide .image-slide-card,
           .image-banner-swiper .swiper-slide-active .image-slide-card,
           .image-banner-swiper .swiper-slide-duplicate-active .image-slide-card {
-            border-radius: 16px !important;
+            border-radius: 10px !important;
             aspect-ratio: 16 / 7 !important;
             min-height: auto !important;
             transform: none !important;
             box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08) !important;
           }
           .image-banner-swiper .swiper-slide .image-slide-img {
-            border-radius: 15px !important;
+            border-radius: 9px !important;
             filter: none !important;
           }
           .image-banner-swiper .swiper-slide .image-slide-veil {

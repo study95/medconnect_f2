@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate, useLocation } from 'react-router-dom'
 import {
@@ -10,6 +10,7 @@ import {
   Lock,
   ArrowRight,
 } from 'lucide-react'
+import { useBottomSheetGestures, animateBottomSheetClose } from '../../hooks/useBottomSheetGestures'
 
 const SAMPLE_NOTIFICATIONS = [
   {
@@ -46,12 +47,53 @@ const SAMPLE_NOTIFICATIONS = [
 
 export default function GuestNotificationPrompt({ iconColor = '#003820', variant = 'mobile' }) {
   const [isOpen, setIsOpen] = useState(false)
+  const [isExpanded, setIsExpanded] = useState(false)
   const navigate = useNavigate()
   const location = useLocation()
+  const overlayRef = useRef(null)
   const sheetRef = useRef(null)
-  const dragStartYRef = useRef(null)
+  const bodyRef = useRef(null)
+  const isExpandedRef = useRef(false)
+  const lastDragEndTimeRef = useRef(0)
 
   const isTopbar = variant === 'topbar'
+
+  useEffect(() => {
+    isExpandedRef.current = isExpanded
+  }, [isExpanded])
+
+  const closeSheet = useCallback(() => {
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768
+    if (isMobile) {
+      animateBottomSheetClose({
+        sheetRef,
+        overlayRef,
+        onDone: () => {
+          setIsOpen(false)
+          setIsExpanded(false)
+          isExpandedRef.current = false
+        },
+      })
+    } else {
+      setIsOpen(false)
+      setIsExpanded(false)
+      isExpandedRef.current = false
+    }
+  }, [])
+
+  useBottomSheetGestures({
+    isOpen,
+    sheetRef,
+    overlayRef,
+    bodyRef,
+    isExpandedRef,
+    setIsExpanded,
+    lastDragEndTimeRef,
+    onClose: closeSheet,
+    handleSelectors: ['.gnp-drag-area', '.gnp-header'],
+    excludeSelectors: ['.gnp-close-btn'],
+    mobileOnly: true,
+  })
 
   useEffect(() => {
     if (!isOpen) return
@@ -59,48 +101,38 @@ export default function GuestNotificationPrompt({ iconColor = '#003820', variant
     document.body.style.overflow = 'hidden'
 
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape') setIsOpen(false)
+      if (e.key === 'Escape') closeSheet()
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => {
       document.body.style.overflow = prevOverflow
       window.removeEventListener('keydown', handleKeyDown)
     }
-  }, [isOpen])
+  }, [isOpen, closeSheet])
 
   useEffect(() => {
     setIsOpen(false)
+    setIsExpanded(false)
+    isExpandedRef.current = false
   }, [location.pathname])
 
   const handleGoAuth = (path) => {
     setIsOpen(false)
+    setIsExpanded(false)
+    isExpandedRef.current = false
     const from = `${location.pathname}${location.search || ''}`
     navigate(path, { state: { from } })
   }
 
-  const handleTouchStart = (e) => {
-    if (!e.touches || e.touches.length !== 1) return
-    dragStartYRef.current = e.touches[0].clientY
-  }
-
-  const handleTouchMove = (e) => {
-    if (dragStartYRef.current === null || !sheetRef.current) return
-    const dy = e.touches[0].clientY - dragStartYRef.current
-    if (dy > 0) {
-      sheetRef.current.style.transition = 'none'
-      sheetRef.current.style.transform = `translateY(${Math.min(dy, 220)}px)`
-    }
-  }
-
-  const handleTouchEnd = (e) => {
-    if (dragStartYRef.current === null || !sheetRef.current) return
-    const dy = (e.changedTouches?.[0]?.clientY ?? dragStartYRef.current) - dragStartYRef.current
-    dragStartYRef.current = null
-    if (dy > 75) {
-      setIsOpen(false)
-    } else {
-      sheetRef.current.style.transition = 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1)'
-      sheetRef.current.style.transform = 'translateY(0)'
+  const handleToggleExpand = () => {
+    if (Date.now() - lastDragEndTimeRef.current < 250) return
+    const next = !isExpandedRef.current
+    setIsExpanded(next)
+    isExpandedRef.current = next
+    if (sheetRef.current) {
+      sheetRef.current.style.transition = 'height 0.32s cubic-bezier(0.16, 1, 0.3, 1), max-height 0.32s cubic-bezier(0.16, 1, 0.3, 1)'
+      sheetRef.current.style.height = next ? '92dvh' : '70dvh'
+      sheetRef.current.style.maxHeight = next ? '92dvh' : '70dvh'
     }
   }
 
@@ -146,11 +178,12 @@ export default function GuestNotificationPrompt({ iconColor = '#003820', variant
 
       {isOpen && typeof document !== 'undefined' && createPortal(
         <div
+          ref={overlayRef}
           className="gnp-backdrop"
           role="dialog"
           aria-modal="true"
           aria-labelledby="gnp-sheet-title"
-          onClick={() => setIsOpen(false)}
+          onClick={closeSheet}
         >
           <style>{`
             @keyframes gnpBackdropIn {
@@ -184,14 +217,24 @@ export default function GuestNotificationPrompt({ iconColor = '#003820', variant
             .gnp-sheet {
               width: 100%;
               max-width: 480px;
-              max-height: 90dvh;
+              height: 70vh;
+              height: 70dvh;
+              max-height: 72dvh;
               background: #FFFFFF;
               border-radius: 20px 20px 0 0;
               box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.22);
               display: flex;
               flex-direction: column;
               overflow: hidden;
-              animation: gnpSlideUp 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+              animation: gnpSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+              transition: height 0.32s cubic-bezier(0.16, 1, 0.3, 1), max-height 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+              overscroll-behavior: none;
+              overscroll-behavior-y: none;
+            }
+            .gnp-sheet.is-expanded {
+              height: 92vh !important;
+              height: 92dvh !important;
+              max-height: 94dvh !important;
             }
             .gnp-top-zone {
               background: #FFFFFF;
@@ -344,7 +387,10 @@ export default function GuestNotificationPrompt({ iconColor = '#003820', variant
                 align-items: center;
                 padding: 20px;
               }
-              .gnp-sheet {
+              .gnp-sheet,
+              .gnp-sheet.is-expanded {
+                height: auto !important;
+                max-height: 90dvh !important;
                 max-width: 420px;
                 border-radius: 18px;
                 box-shadow: 0 24px 60px rgba(15, 23, 42, 0.26);
@@ -364,27 +410,20 @@ export default function GuestNotificationPrompt({ iconColor = '#003820', variant
 
           <div
             ref={sheetRef}
-            className="gnp-sheet"
+            className={`gnp-sheet ${isExpanded ? 'is-expanded' : ''}`}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="gnp-top-zone">
-              {/* Mobile Drag Handle */}
+              {/* Mobile Drag Handle (Swipe up to expand, swipe down to dismiss, tap to toggle) */}
               <div
                 className="gnp-drag-area"
-                onTouchStart={handleTouchStart}
-                onTouchMove={handleTouchMove}
-                onTouchEnd={handleTouchEnd}
+                onClick={handleToggleExpand}
               >
                 <div className="gnp-drag-pill" />
               </div>
 
               {/* App-Style Notification Center Header */}
-              <div
-                className="gnp-header"
-                onTouchStart={handleTouchStart}
-                onTouchMove={handleTouchMove}
-                onTouchEnd={handleTouchEnd}
-              >
+              <div className="gnp-header">
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   <div style={{
                     width: 34,
@@ -427,7 +466,7 @@ export default function GuestNotificationPrompt({ iconColor = '#003820', variant
                 <button
                   type="button"
                   className="gnp-close-btn"
-                  onClick={() => setIsOpen(false)}
+                  onClick={closeSheet}
                   aria-label="বন্ধ করুন"
                 >
                   <X size={17} />
@@ -436,7 +475,7 @@ export default function GuestNotificationPrompt({ iconColor = '#003820', variant
             </div>
 
             {/* Native App Push-Notification Feed Preview */}
-            <div className="gnp-feed-wrap">
+            <div ref={bodyRef} className="gnp-feed-wrap">
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {SAMPLE_NOTIFICATIONS.map((item, idx) => {
                   const IconComp = item.icon

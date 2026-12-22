@@ -423,8 +423,8 @@ export default function ForgotPasswordPage() {
             </>
           )}
 
-          {/* Status / Alert Message */}
-          {statusMsg.text && (
+          {/* Status / Alert Message (OTP errors on step 2 render inline below the OTP boxes) */}
+          {statusMsg.text && !(step === 2 && statusMsg.type === 'error') && (
             <div className={`fp-alert-box ${statusMsg.type === 'success' ? 'fp-alert-success' : 'fp-alert-danger'}`}>
               {statusMsg.type === 'success' ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
               <span>{statusMsg.text}</span>
@@ -516,12 +516,29 @@ export default function ForgotPasswordPage() {
                       inputMode="numeric"
                       maxLength={1}
                       className={`fp-otp-box ${digit ? 'fp-otp-filled' : ''}`}
+                      style={statusMsg.type === 'error' && statusMsg.text ? { borderColor: '#EF4444', background: '#FEF2F2' } : undefined}
                       value={digit}
                       onChange={(e) => handleOtpChange(idx, e.target.value)}
                       onKeyDown={(e) => handleOtpKeyDown(idx, e)}
                     />
                   ))}
                 </div>
+                {statusMsg.type === 'error' && statusMsg.text && (
+                  <p style={{
+                    margin: '8px 0 0',
+                    color: '#DC2626',
+                    fontSize: 12.5,
+                    fontWeight: 600,
+                    textAlign: 'center',
+                    lineHeight: 1.35,
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    fontFamily: "'Hind Siliguri', sans-serif"
+                  }}>
+                    {statusMsg.text}
+                  </p>
+                )}
               </div>
 
               {/* Resend Timer / Action */}

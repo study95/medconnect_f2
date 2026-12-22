@@ -200,7 +200,7 @@ export default function AppointmentTicketPage() {
       })
       refetchTicket()
     } catch (err) {
-      const msg = err.response?.data?.message || 'ভুল ওটিপি কোড! অনুগ্রহ করে পুনরায় চেষ্টা করুন।'
+      const msg = err.response?.data?.message || 'ভুল ওটিপি কোড! সঠিক কোডটি দিন।'
       setCancelModal(prev => ({ ...prev, loading: false, error: msg }))
     }
   }
@@ -1219,7 +1219,7 @@ export default function AppointmentTicketPage() {
             )}
           </div>
 
-          {cancelModal.error && (
+          {cancelModal.error && cancelModal.step === 'reason' && (
             <div style={{
               background: '#FEF2F2',
               border: '1px solid #FECACA',
@@ -1395,7 +1395,8 @@ export default function AppointmentTicketPage() {
                     letterSpacing: '8px',
                     textAlign: 'center',
                     borderRadius: 10,
-                    border: '2px solid #CBD5E1',
+                    border: cancelModal.error ? '2px solid #EF4444' : '2px solid #CBD5E1',
+                    background: cancelModal.error ? '#FEF2F2' : '#FFFFFF',
                     outline: 'none',
                     fontWeight: 800,
                     color: '#0F172A',
@@ -1403,6 +1404,22 @@ export default function AppointmentTicketPage() {
                   }}
                   autoFocus
                 />
+                {cancelModal.error && (
+                  <p style={{
+                    margin: '8px 0 0',
+                    color: '#DC2626',
+                    fontSize: 12.5,
+                    fontWeight: 600,
+                    textAlign: 'center',
+                    lineHeight: 1.35,
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    fontFamily: "'Hind Siliguri', sans-serif"
+                  }}>
+                    {cancelModal.error}
+                  </p>
+                )}
               </div>
 
               {/* Resend Timer */}

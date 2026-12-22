@@ -1345,7 +1345,7 @@ export default function QuickAppointmentPage() {
     } catch (err) {
       console.error('Verify OTP failed:', err)
       const rawMsg = err.response?.data?.message || err.response?.data?.error
-      const errorMsg = rawMsg || (err.message && !err.message.includes('status code') ? err.message : 'ভুল ওটিপি কোড। অনুগ্রহ করে সঠিক কোডটি দিন।')
+      const errorMsg = rawMsg || (err.message && !err.message.includes('status code') ? err.message : 'ভুল ওটিপি কোড! সঠিক কোডটি দিন।')
       setOtpNotice(errorMsg)
     } finally {
       setIsOtpVerifying(false)
@@ -4505,20 +4505,20 @@ export default function QuickAppointmentPage() {
                 {isLoggedIn && !isEditingCustomMobile && (mobileNumber || user?.mobile || user?.phone) ? (
                   <div style={{
                     background: '#F8FAFC',
-                    border: '1.5px solid #E2E8F0',
+                    border: '1px solid #E2E8F0',
                     borderRadius: 12,
-                    padding: '14px 16px',
-                    marginBottom: 16,
+                    padding: '12px 14px',
+                    marginBottom: 14,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    gap: 12
+                    gap: 10
                   }}>
-                    <div>
-                      <div style={{ fontSize: 12, color: '#64748B', fontFamily: "'Hind Siliguri', sans-serif", fontWeight: 600 }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 11.5, color: '#64748B', fontFamily: "'Hind Siliguri', sans-serif", fontWeight: 600, whiteSpace: 'nowrap' }}>
                         নিবন্ধিত মোবাইল নম্বর
                       </div>
-                      <div style={{ fontSize: 16, fontWeight: 800, color: '#0F172A', marginTop: 2, letterSpacing: '0.5px' }}>
+                      <div style={{ fontSize: 15.5, fontWeight: 800, color: '#0F172A', marginTop: 2, letterSpacing: '0.3px', whiteSpace: 'nowrap' }}>
                         +880 {(mobileNumber || user?.phone || user?.mobile || '').replace(/^\+?880?|^0/, '')}
                       </div>
                     </div>
@@ -4529,18 +4529,21 @@ export default function QuickAppointmentPage() {
                         setMobileNumber('')
                       }}
                       style={{
-                        background: '#EEF2FF',
-                        color: '#4F46E5',
-                        border: '1px solid #C7D2FE',
-                        borderRadius: 8,
-                        padding: '6px 12px',
-                        fontSize: 12.5,
-                        fontWeight: 700,
+                        background: 'transparent',
+                        color: '#64748B',
+                        border: 'none',
+                        padding: '4px 2px',
+                        fontSize: 12,
+                        fontWeight: 600,
                         cursor: 'pointer',
+                        textDecoration: 'underline',
+                        textUnderlineOffset: '3px',
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0,
                         fontFamily: "'Hind Siliguri', sans-serif"
                       }}
                     >
-                      নম্বর পরিবর্তন করুন
+                      পরিবর্তন
                     </button>
                   </div>
                 ) : (
@@ -4809,34 +4812,8 @@ export default function QuickAppointmentPage() {
                 </button>
               </div>
 
-              {/* Inline Standard Patient-Friendly Alert (No toast) */}
-              {otpNotice && (
-                <div style={{
-                  background: '#FEF2F2',
-                  border: '1px solid #FECACA',
-                  borderRadius: 12,
-                  padding: '11px 14px',
-                  marginBottom: 16,
-                  display: 'flex',
-                  alignItems: 'flex-start',
-                  gap: 10,
-                  textAlign: 'left'
-                }}>
-                  <IconAlertCircle size={18} color="#DC2626" style={{ flexShrink: 0, marginTop: 2 }} />
-                  <div style={{
-                    fontSize: 13,
-                    color: '#991B1B',
-                    lineHeight: 1.5,
-                    fontWeight: 600,
-                    fontFamily: "'Hind Siliguri', sans-serif"
-                  }}>
-                    {otpNotice}
-                  </div>
-                </div>
-              )}
-
               <form onSubmit={handleVerifyOtpSubmit}>
-                <div style={{ marginBottom: 16 }}>
+                <div style={{ marginBottom: 14 }}>
                   <input
                     type="text"
                     maxLength={6}
@@ -4852,16 +4829,32 @@ export default function QuickAppointmentPage() {
                       width: '100%',
                       padding: '12px 16px',
                       borderRadius: 12,
-                      border: '2px solid #00B875',
+                      border: otpNotice ? '2px solid #EF4444' : '2px solid #00B875',
                       fontSize: 22,
                       fontWeight: 800,
                       textAlign: 'center',
                       letterSpacing: 8,
                       color: '#0F172A',
                       outline: 'none',
-                      background: '#F0FDF4'
+                      background: otpNotice ? '#FEF2F2' : '#F0FDF4'
                     }}
                   />
+                  {otpNotice && (
+                    <p style={{
+                      margin: '8px 0 0',
+                      fontSize: 12.5,
+                      fontWeight: 600,
+                      color: '#DC2626',
+                      textAlign: 'center',
+                      lineHeight: 1.35,
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      fontFamily: "'Hind Siliguri', sans-serif"
+                    }}>
+                      {otpNotice}
+                    </p>
+                  )}
                 </div>
 
                 {/* Single Clean Timer / Resend Action with Contextual Inline Feedback */}
@@ -5257,99 +5250,225 @@ export default function QuickAppointmentPage() {
                   }
                 }
 
-                .quick-summary-box {
-                  background: #F8FAFC;
-                  border-radius: 14px;
-                  padding: 14px 16px;
-                  border: 1px solid #E2E8F0;
-                  text-align: left;
-                  margin-bottom: 18px;
-                }
-                @media (max-width: 480px) {
-                  .quick-summary-box {
-                    padding: 12px 14px;
-                    margin-bottom: 16px;
-                  }
-                }
-                .quick-summary-top {
+                .quick-pass-check-ring {
+                  width: 48px;
+                  height: 48px;
+                  border-radius: 50%;
+                  background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+                  color: #FFFFFF;
                   display: flex;
-                  justify-content: space-between;
-                  align-items: flex-start;
-                  gap: 8px;
-                  padding-bottom: 10px;
-                  margin-bottom: 10px;
-                  border-bottom: 1px dashed #E2E8F0;
+                  align-items: center;
+                  justify-content: center;
+                  margin: 0 auto 8px;
+                  box-shadow: 0 8px 20px rgba(5, 150, 105, 0.3);
+                  animation: quickPassPop 0.35s cubic-bezier(0.16, 1, 0.3, 1);
                 }
-                .quick-summary-doc {
-                  font-size: 15px;
+                @keyframes quickPassPop {
+                  0% { transform: scale(0.7); opacity: 0; }
+                  100% { transform: scale(1); opacity: 1; }
+                }
+
+                .quick-pass-tokens {
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  gap: 8px;
+                  flex-wrap: wrap;
+                  margin-bottom: 14px;
+                }
+                .quick-token-serial {
+                  background: #ECFDF5;
+                  color: #047857;
+                  border: 1px solid #6EE7B7;
+                  border-radius: 999px;
+                  padding: 4px 12px;
+                  font-size: 12.5px;
+                  font-weight: 800;
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 5px;
+                  font-family: 'Hind Siliguri', sans-serif;
+                }
+                .quick-token-id-btn {
+                  background: #F8FAFC;
+                  color: #0F172A;
+                  border: 1px solid #CBD5E1;
+                  border-radius: 999px;
+                  padding: 4px 11px;
+                  font-size: 12px;
+                  font-weight: 700;
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 5px;
+                  cursor: pointer;
+                  font-family: 'Inter', 'Hind Siliguri', sans-serif;
+                  transition: background 0.15s ease, border-color 0.15s ease;
+                }
+                .quick-token-id-btn:hover {
+                  background: #ECFDF5;
+                  border-color: #6EE7B7;
+                  color: #065F46;
+                }
+
+                .quick-pass-card {
+                  background: #FFFFFF;
+                  border: 1.5px solid #E2E8F0;
+                  border-radius: 16px;
+                  overflow: hidden;
+                  text-align: left;
+                  margin-bottom: 12px;
+                  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+                }
+                .quick-pass-head {
+                  background: #F8FAFC;
+                  padding: 12px 14px;
+                  display: flex;
+                  align-items: center;
+                  justify-content: space-between;
+                  gap: 10px;
+                }
+                .quick-pass-doc {
+                  font-size: 14.5px;
                   font-weight: 800;
                   color: #0F172A;
                   font-family: 'Hind Siliguri', sans-serif;
-                  line-height: 1.3;
+                  line-height: 1.25;
                 }
-                .quick-summary-spec {
-                  font-size: 12.5px;
-                  color: #00B875;
+                .quick-pass-spec {
+                  font-size: 12px;
+                  color: #059669;
                   font-weight: 700;
                   font-family: 'Hind Siliguri', sans-serif;
                   margin-top: 2px;
                 }
-                .quick-badge-status {
+                .quick-pass-fee-pill {
                   font-size: 11.5px;
-                  font-weight: 700;
-                  padding: 3px 10px;
-                  border-radius: 20px;
+                  font-weight: 800;
+                  padding: 4px 10px;
+                  border-radius: 999px;
                   font-family: 'Hind Siliguri', sans-serif;
                   white-space: nowrap;
                   flex-shrink: 0;
                 }
-                .quick-badge-paid {
+                .quick-pass-fee-pill.is-paid {
                   background: #DCFCE7;
                   color: #15803D;
+                  border: 1px solid #86EFAC;
                 }
-                .quick-badge-unpaid {
-                  background: #FEF3C7;
+                .quick-pass-fee-pill.is-cash {
+                  background: #FFFBEB;
                   color: #B45309;
+                  border: 1px solid #FDE68A;
                 }
-                .quick-summary-rows {
-                  display: flex;
-                  flex-direction: column;
-                  gap: 6px;
+
+                .quick-pass-divider {
+                  position: relative;
+                  height: 1px;
+                  border-top: 1.5px dashed #E2E8F0;
+                  margin: 0;
                 }
-                .quick-row-item {
-                  display: flex;
-                  justify-content: space-between;
-                  align-items: flex-start;
-                  gap: 10px;
-                  font-size: 12.5px;
-                  font-family: 'Hind Siliguri', sans-serif;
-                  line-height: 1.4;
+                .quick-pass-divider::before,
+                .quick-pass-divider::after {
+                  content: '';
+                  position: absolute;
+                  top: -7px;
+                  width: 14px;
+                  height: 14px;
+                  border-radius: 50%;
+                  background: #FFFFFF;
+                  border: 1.5px solid #E2E8F0;
                 }
-                @media (max-width: 420px) {
-                  .quick-row-item {
-                    flex-direction: column;
-                    gap: 1px;
-                    margin-bottom: 4px;
-                  }
-                  .quick-row-item:last-child {
-                    margin-bottom: 0;
-                  }
+                .quick-pass-divider::before { left: -8px; }
+                .quick-pass-divider::after { right: -8px; }
+
+                .quick-pass-grid {
+                  display: grid;
+                  grid-template-columns: 1fr 1fr;
+                  gap: 10px 12px;
+                  padding: 12px 14px;
                 }
-                .quick-row-lbl {
-                  color: #64748B;
+                .quick-pass-cell {
+                  min-width: 0;
+                }
+                .quick-pass-lbl {
+                  font-size: 11px;
                   font-weight: 600;
-                  flex-shrink: 0;
+                  color: #64748B;
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 4px;
+                  font-family: 'Hind Siliguri', sans-serif;
+                  margin-bottom: 2px;
                 }
-                .quick-row-val {
-                  color: #1E293B;
+                .quick-pass-val {
+                  font-size: 12.5px;
                   font-weight: 700;
-                  text-align: right;
+                  color: #0F172A;
+                  font-family: 'Hind Siliguri', sans-serif;
+                  line-height: 1.3;
                   word-break: break-word;
                 }
-                @media (max-width: 420px) {
-                  .quick-row-val {
-                    text-align: left;
-                  }
+
+                .quick-live-strip {
+                  width: 100%;
+                  background: linear-gradient(135deg, #064E3B 0%, #047857 100%);
+                  color: #FFFFFF;
+                  border: none;
+                  border-radius: 13px;
+                  padding: 10px 13px;
+                  margin-bottom: 12px;
+                  display: flex;
+                  align-items: center;
+                  justify-content: space-between;
+                  gap: 10px;
+                  cursor: pointer;
+                  text-align: left;
+                  box-shadow: 0 6px 16px rgba(4, 120, 87, 0.22);
+                  transition: transform 0.14s ease, filter 0.15s ease;
+                }
+                .quick-live-strip:hover {
+                  filter: brightness(1.05);
+                }
+                .quick-live-strip:active {
+                  transform: scale(0.985);
+                }
+                .quick-live-left {
+                  display: flex;
+                  align-items: center;
+                  gap: 9px;
+                  min-width: 0;
+                }
+                .quick-live-dot {
+                  width: 9px;
+                  height: 9px;
+                  border-radius: 50%;
+                  background: #F87171;
+                  flex-shrink: 0;
+                  animation: quickLivePulse 1.8s infinite;
+                }
+                .quick-live-title {
+                  font-size: 13px;
+                  font-weight: 800;
+                  color: #FFFFFF;
+                  font-family: 'Hind Siliguri', sans-serif;
+                  line-height: 1.2;
+                }
+                .quick-live-sub {
+                  font-size: 11px;
+                  color: rgba(236, 253, 245, 0.85);
+                  font-family: 'Hind Siliguri', sans-serif;
+                  margin-top: 1px;
+                }
+                .quick-live-arrow {
+                  width: 28px;
+                  height: 28px;
+                  border-radius: 50%;
+                  background: rgba(255, 255, 255, 0.16);
+                  color: #FFFFFF;
+                  display: inline-flex;
+                  align-items: center;
+                  justify-content: center;
+                  flex-shrink: 0;
                 }
 
                 .quick-footer-actions {
@@ -5358,17 +5477,17 @@ export default function QuickAppointmentPage() {
                 }
                 .quick-btn-print {
                   flex: 1;
-                  height: 44px;
+                  height: 43px;
                   border-radius: 12px;
                   background: #F1F5F9;
                   color: #334155;
-                  border: none;
+                  border: 1px solid #E2E8F0;
                   font-weight: 700;
-                  font-size: 13.5px;
+                  font-size: 13px;
                   display: flex;
                   align-items: center;
                   justify-content: center;
-                  gap: 7px;
+                  gap: 6px;
                   cursor: pointer;
                   font-family: 'Hind Siliguri', sans-serif;
                   transition: background 0.15s;
@@ -5379,17 +5498,17 @@ export default function QuickAppointmentPage() {
                 }
                 .quick-btn-finish {
                   flex: 1;
-                  height: 44px;
+                  height: 43px;
                   border-radius: 12px;
                   background: #00B875;
                   color: white;
                   border: none;
                   font-weight: 800;
-                  font-size: 14px;
+                  font-size: 13.5px;
                   display: flex;
                   align-items: center;
                   justify-content: center;
-                  gap: 7px;
+                  gap: 6px;
                   cursor: pointer;
                   font-family: 'Hind Siliguri', sans-serif;
                   box-shadow: 0 4px 12px rgba(0, 184, 117, 0.25);
@@ -5401,50 +5520,40 @@ export default function QuickAppointmentPage() {
                 }
 
                 @keyframes quickLivePulse {
-                  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
-                  70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
-                  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+                  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(248, 113, 113, 0.75); }
+                  70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(248, 113, 113, 0); }
+                  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(248, 113, 113, 0); }
                 }
               `}} />
 
               <div id="printable-quick-appointment-slip">
-                <div style={{
-                  width: 58,
-                  height: 58,
-                  borderRadius: '50%',
-                  background: '#DCFCE7',
-                  color: '#00B875',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  margin: '0 auto 12px'
-                }}>
-                  <IconCircleCheck size={36} />
+                <div className="quick-pass-check-ring">
+                  <IconCheck size={28} stroke={2.8} />
                 </div>
 
-                <h2 style={{ fontSize: 19, fontWeight: 800, color: '#0F172A', marginBottom: 5, fontFamily: "'Hind Siliguri', sans-serif", lineHeight: 1.3 }}>
-                  অ্যাপয়েন্টমেন্ট বুকিং সফল হয়েছে!
+                <h2 style={{ fontSize: 18, fontWeight: 800, color: '#0F172A', marginBottom: 8, fontFamily: "'Hind Siliguri', sans-serif", lineHeight: 1.25 }}>
+                  বুকিং সফল হয়েছে!
                 </h2>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, flexWrap: 'wrap', marginBottom: newAccountCredentials ? 14 : 18 }}>
-                  <p style={{ fontSize: 13, color: '#64748B', margin: 0, fontFamily: "'Hind Siliguri', sans-serif" }}>
-                    আপনার ট্র্যাকিং আইডি: <strong style={{ color: '#00B875', fontWeight: 800 }}>{confirmedAppointmentData.id}</strong>
-                  </p>
+
+                <div className="quick-pass-tokens">
                   {confirmedAppointmentData.serial_number && (
-                    <span style={{
-                      background: '#DCFCE7',
-                      color: '#047857',
-                      padding: '2px 10px',
-                      borderRadius: 999,
-                      fontWeight: 800,
-                      fontSize: 12.5,
-                      border: '1px solid #86EFAC',
-                      fontFamily: "'Hind Siliguri', sans-serif",
-                      display: 'inline-flex',
-                      alignItems: 'center'
-                    }}>
-                      সিরিয়াল নং: {toBengaliNumber(confirmedAppointmentData.serial_number)}
+                    <span className="quick-token-serial">
+                      <IconTicket size={14} stroke={2.2} />
+                      <span>সিরিয়াল #{toBengaliNumber(confirmedAppointmentData.serial_number)}</span>
                     </span>
                   )}
+                  <button
+                    type="button"
+                    className="quick-token-id-btn"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(String(confirmedAppointmentData.id || ''))
+                      toast.success('ট্র্যাকিং আইডি কপি হয়েছে!')
+                    }}
+                    title="ট্র্যাকিং আইডি কপি করুন"
+                  >
+                    <span>{confirmedAppointmentData.id}</span>
+                    <IconCopy size={13} color="#059669" />
+                  </button>
                 </div>
 
                 {/* NEW AUTO-REGISTERED ACCOUNT CREDENTIALS */}
@@ -5505,143 +5614,94 @@ export default function QuickAppointmentPage() {
                       gap: 5
                     }}>
                       <span style={{ flexShrink: 0, marginTop: 1, fontSize: 13 }}>ℹ️</span>
-                      <span>পরবর্তীতে অ্যাপয়েন্টমেন্ট ও প্রেসক্রিপশন দেখতে এই তথ্য দিয়ে লগইন করুন। প্রোফাইল থেকে যেকোনো সময় পাসওয়ার্ড পরিবর্তন করতে পারবেন।</span>
+                      <span>পরবর্তীতে অ্যাপয়েন্টমেন্ট ও প্রেসক্রিপশন দেখতে এই তথ্য দিয়ে লগইন করুন।</span>
                     </div>
                   </div>
                 )}
 
-                {/* APPOINTMENT SUMMARY CARD */}
-                <div className="quick-summary-box">
-                  <div className="quick-summary-top">
-                    <div>
-                      <div className="quick-summary-doc">
-                        {confirmedAppointmentData.doctor_name}
-                      </div>
-                      <div className="quick-summary-spec">
-                        {confirmedAppointmentData.specialty}
-                      </div>
-                    </div>
-                    <span className={`quick-badge-status ${confirmedAppointmentData.payment_status?.includes('পরিশোধিত') ? 'quick-badge-paid' : 'quick-badge-unpaid'}`}>
-                      {confirmedAppointmentData.payment_status}
-                    </span>
-                  </div>
-
-                  <div className="quick-summary-rows">
-                    {confirmedAppointmentData.serial_number && (
-                      <div className="quick-row-item">
-                        <span className="quick-row-lbl">সিরিয়াল নম্বর:</span>
-                        <span className="quick-row-val" style={{ color: '#00B875', fontWeight: 800, fontSize: 13.5 }}>
-                          {toBengaliNumber(confirmedAppointmentData.serial_number)}
+                {/* SMART DIGITAL CLINIC PASS CARD */}
+                {(() => {
+                  const isPaid = Boolean(confirmedAppointmentData.payment_status?.includes('পরিশোধিত'))
+                  const displayFee = toBengaliNumber(confirmedAppointmentData.fee || currentChamber?.fee || selectedDoctor?.fee || selectedDoctor?.consultation_fee || 500)
+                  const rawPhone = confirmedAppointmentData.patient_phone || confirmedAppointmentData.booker_phone || ''
+                  const displayPhone = rawPhone ? `0${rawPhone.replace(/^\+?880?|^0/, '')}` : '—'
+                  return (
+                    <div className="quick-pass-card">
+                      <div className="quick-pass-head">
+                        <div style={{ minWidth: 0 }}>
+                          <div className="quick-pass-doc">{confirmedAppointmentData.doctor_name}</div>
+                          <div className="quick-pass-spec">{confirmedAppointmentData.specialty}</div>
+                        </div>
+                        <span className={`quick-pass-fee-pill ${isPaid ? 'is-paid' : 'is-cash'}`}>
+                          ৳{displayFee} · {isPaid ? 'পরিশোধিত' : 'ক্যাশ'}
                         </span>
                       </div>
-                    )}
-                    <div className="quick-row-item">
-                      <span className="quick-row-lbl">হাসপাতাল/চেম্বার:</span>
-                      <span className="quick-row-val">{confirmedAppointmentData.hospital_name}</span>
-                    </div>
-                    <div className="quick-row-item">
-                      <span className="quick-row-lbl">তারিখ ও সময়:</span>
-                      <span className="quick-row-val">{confirmedAppointmentData.appointment_date} ({confirmedAppointmentData.appointment_time})</span>
-                    </div>
-                    <div className="quick-row-item">
-                      <span className="quick-row-lbl">পরামর্শ ফি:</span>
-                      <span className="quick-row-val" style={{ fontWeight: 800, color: '#0F172A' }}>
-                        ৳{toBengaliNumber(confirmedAppointmentData.fee || currentChamber?.fee || selectedDoctor?.fee || selectedDoctor?.consultation_fee || 500)} <span style={{ fontSize: 11.5, color: '#B45309', fontWeight: 600 }}>(চেম্বারে ক্যাশ প্রদেয়)</span>
-                      </span>
-                    </div>
-                    <div className="quick-row-item">
-                      <span className="quick-row-lbl">রোগীর নাম:</span>
-                      <span className="quick-row-val">{confirmedAppointmentData.patient_name} {confirmedAppointmentData.relation ? `(${confirmedAppointmentData.relation})` : ''}</span>
-                    </div>
-                    {confirmedAppointmentData.patient_phone && (
-                      <div className="quick-row-item">
-                        <span className="quick-row-lbl">রোগীর ফোন নম্বর:</span>
-                        <span className="quick-row-val">+880 {confirmedAppointmentData.patient_phone.replace(/^\+?880?|^0/, '')}</span>
-                      </div>
-                    )}
-                    {confirmedAppointmentData.booking_for === 'relative' && confirmedAppointmentData.booker_phone && (
-                      <div className="quick-row-item">
-                        <span className="quick-row-lbl">বুকিংকারীর মোবাইল:</span>
-                        <span className="quick-row-val">+880 {confirmedAppointmentData.booker_phone.replace(/^\+?880?|^0/, '')}</span>
-                      </div>
-                    )}
-                  </div>
-                </div>
 
-                {/* 📡 INTERACTIVE LIVE SERIAL TRACKER BANNER */}
-                <div className="quick-modal-no-print" style={{
-                  background: 'linear-gradient(135deg, #ECFDF5 0%, #F0FDF4 50%, #EFF6FF 100%)',
-                  border: '1.5px solid #6EE7B7',
-                  borderRadius: 14,
-                  padding: '13px 15px',
-                  marginBottom: 16,
-                  textAlign: 'left',
-                  boxShadow: '0 4px 14px rgba(16, 185, 129, 0.08)'
-                }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 7 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                      <span style={{
-                        display: 'inline-block',
-                        width: 9,
-                        height: 9,
-                        borderRadius: '50%',
-                        background: '#EF4444',
-                        boxShadow: '0 0 0 0 rgba(239, 68, 68, 0.7)',
-                        animation: 'quickLivePulse 1.8s infinite'
-                      }} />
-                      <strong style={{ fontSize: 13, color: '#065F46', fontFamily: "'Hind Siliguri', sans-serif" }}>
-                        লাইভ সিরিয়াল ট্র্যাকিং সুবিধা
-                      </strong>
+                      <div className="quick-pass-divider" />
+
+                      <div className="quick-pass-grid">
+                        <div className="quick-pass-cell">
+                          <div className="quick-pass-lbl">
+                            <IconMapPin size={12} color="#059669" />
+                            <span>চেম্বার</span>
+                          </div>
+                          <div className="quick-pass-val">{confirmedAppointmentData.hospital_name}</div>
+                        </div>
+
+                        <div className="quick-pass-cell">
+                          <div className="quick-pass-lbl">
+                            <IconCalendarEvent size={12} color="#059669" />
+                            <span>তারিখ ও সময়</span>
+                          </div>
+                          <div className="quick-pass-val">
+                            {confirmedAppointmentData.appointment_date}
+                            {confirmedAppointmentData.appointment_time ? ` · ${confirmedAppointmentData.appointment_time}` : ''}
+                          </div>
+                        </div>
+
+                        <div className="quick-pass-cell">
+                          <div className="quick-pass-lbl">
+                            <IconUser size={12} color="#059669" />
+                            <span>রোগী</span>
+                          </div>
+                          <div className="quick-pass-val">
+                            {confirmedAppointmentData.patient_name}
+                            {confirmedAppointmentData.relation ? ` (${confirmedAppointmentData.relation})` : ''}
+                          </div>
+                        </div>
+
+                        <div className="quick-pass-cell">
+                          <div className="quick-pass-lbl">
+                            <IconPhone size={12} color="#059669" />
+                            <span>মোবাইল</span>
+                          </div>
+                          <div className="quick-pass-val">{displayPhone}</div>
+                        </div>
+                      </div>
                     </div>
-                    <span style={{
-                      background: '#D1FAE5',
-                      color: '#047857',
-                      fontSize: 11,
-                      fontWeight: 700,
-                      padding: '2px 8px',
-                      borderRadius: 999,
-                      fontFamily: "'Hind Siliguri', sans-serif"
-                    }}>
-                      নতুন ফিচার
+                  )
+                })()}
+
+                {/* SLIM 1-ROW LIVE SERIAL TRACKER STRIP */}
+                <button
+                  type="button"
+                  className="quick-modal-no-print quick-live-strip"
+                  onClick={() => {
+                    setIsBookingModalOpen(false)
+                    navigate(`/appointment-ticket/${confirmedAppointmentData.id}`)
+                  }}
+                >
+                  <span className="quick-live-left">
+                    <span className="quick-live-dot" />
+                    <span>
+                      <span className="quick-live-title" style={{ display: 'block' }}>লাইভ সিরিয়াল ট্র্যাক করুন</span>
+                      <span className="quick-live-sub" style={{ display: 'block' }}>চেম্বারে রিয়েল-টাইম সিরিয়াল ও টিকিট দেখুন</span>
                     </span>
-                  </div>
-
-                  <p style={{
-                    fontSize: 12,
-                    color: '#334155',
-                    lineHeight: 1.5,
-                    margin: '0 0 10px',
-                    fontFamily: "'Hind Siliguri', sans-serif"
-                  }}>
-                    📢 <strong>চেম্বারে গিয়ে ভিড়ের মাঝে দীর্ঘক্ষণ অপেক্ষা করার দিন শেষ!</strong> আমাদের প্ল্যাটফর্মে ঘরে বসেই রিয়েল-টাইমে দেখতে পারবেন ডাক্তার বর্তমানে <strong>কত নম্বর সিরিয়ালের রোগী</strong> দেখছেন।
-                  </p>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsBookingModalOpen(false)
-                      navigate(`/appointment-ticket/${confirmedAppointmentData.id}`)
-                    }}
-                    style={{
-                      background: 'linear-gradient(135deg, #00B875 0%, #059669 100%)',
-                      color: 'white',
-                      border: 'none',
-                      borderRadius: 8,
-                      padding: '7px 14px',
-                      fontSize: 12,
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      boxShadow: '0 2px 8px rgba(0, 184, 117, 0.25)',
-                      fontFamily: "'Hind Siliguri', sans-serif"
-                    }}
-                  >
-                    <span>📡 লাইভ সিরিয়াল ট্র্যাক করুন</span>
-                    <span>➔</span>
-                  </button>
-                </div>
+                  </span>
+                  <span className="quick-live-arrow">
+                    <IconArrowRight size={15} stroke={2.4} />
+                  </span>
+                </button>
               </div>
 
               <div className="quick-modal-no-print quick-footer-actions">
@@ -5650,8 +5710,8 @@ export default function QuickAppointmentPage() {
                   onClick={handlePrintSlip}
                   className="quick-btn-print"
                 >
-                  <IconPrinter size={17} />
-                  <span>প্রিন্ট/ডাউনলোড</span>
+                  <IconPrinter size={16} />
+                  <span>প্রিন্ট / টিকিট</span>
                 </button>
 
                 <button
@@ -5662,7 +5722,8 @@ export default function QuickAppointmentPage() {
                   }}
                   className="quick-btn-finish"
                 >
-                  <span>সম্পন্ন ➔</span>
+                  <span>সম্পন্ন</span>
+                  <IconArrowRight size={15} stroke={2.4} />
                 </button>
               </div>
             </div>

@@ -636,7 +636,7 @@ const RegisterPage = () => {
         setFieldErrors({ otp: res.data?.message || 'ভুল ওটিপি কোড!' })
       }
     } catch (err) {
-      const errMsg = err.response?.data?.message || 'ভুল ওটিপি কোড! অনুগ্রহ করে আবার চেষ্টা করুন।'
+      const errMsg = err.response?.data?.message || 'ভুল ওটিপি কোড! সঠিক কোডটি দিন।'
       setFieldErrors({ otp: errMsg })
       if (err.response?.status === 429 || errMsg.includes('সীমা') || errMsg.includes('মেয়াদ')) {
         setOtpDigits(['', '', '', '', '', ''])
@@ -764,10 +764,10 @@ const RegisterPage = () => {
           handleSubmit(null, newToken)
         }, 350)
       } else {
-        setRenewOtpError(res.data?.message || 'ভুল ওটিপি কোড! অনুগ্রহ করে আবার চেষ্টা করুন।')
+        setRenewOtpError(res.data?.message || 'ভুল ওটিপি কোড! সঠিক কোডটি দিন।')
       }
     } catch (err) {
-      setRenewOtpError(getErrorMessage(err, 'ভুল ওটিপি কোড! অনুগ্রহ করে আবার চেষ্টা করুন।'))
+      setRenewOtpError(getErrorMessage(err, 'ভুল ওটিপি কোড! সঠিক কোডটি দিন।'))
     } finally {
       setRenewOtpVerifying(false)
     }
@@ -1612,8 +1612,8 @@ const RegisterPage = () => {
                             style={{
                               width: 44, height: 50, textAlign: 'center',
                               fontSize: 20, fontWeight: 800, borderRadius: 10,
-                              border: digit ? '2px solid #00B875' : '1.5px solid #CBD5E1',
-                              background: digit ? '#F0FDF4' : '#FFFFFF',
+                              border: fieldErrors.otp ? '2px solid #EF4444' : (digit ? '2px solid #00B875' : '1.5px solid #CBD5E1'),
+                              background: fieldErrors.otp ? '#FEF2F2' : (digit ? '#F0FDF4' : '#FFFFFF'),
                               outline: 'none', transition: 'all 0.2s',
                               color: '#0F172A', fontFamily: "'Inter', monospace",
                               boxShadow: digit ? '0 2px 8px rgba(0, 184, 117, 0.15)' : 'none'
@@ -1624,28 +1624,21 @@ const RegisterPage = () => {
                         ))}
                       </div>
 
-                      {/* Premium Error Alert Card for OTP */}
                       {fieldErrors.otp && (
-                        <div className="fade-in-up" style={{
-                          marginTop: 12,
-                          marginBottom: 4,
-                          padding: '9px 14px',
-                          background: '#FEF2F2',
-                          border: '1px solid #FECACA',
-                          borderRadius: 10,
+                        <p style={{
+                          margin: '8px 0 4px',
                           color: '#DC2626',
                           fontSize: 12.5,
                           fontWeight: 600,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: 8,
                           textAlign: 'center',
-                          lineHeight: 1.4
+                          lineHeight: 1.35,
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          fontFamily: "'Hind Siliguri', sans-serif"
                         }}>
-                          <AlertTriangle size={15} color="#DC2626" style={{ flexShrink: 0 }} />
-                          <span>{fieldErrors.otp}</span>
-                        </div>
+                          {fieldErrors.otp}
+                        </p>
                       )}
 
                       <div style={{ fontSize: 13, color: '#64748B', textAlign: 'center', marginTop: 14, fontWeight: 500 }}>
@@ -2767,8 +2760,17 @@ const RegisterPage = () => {
           </div>
 
           {renewOtpError && (
-            <p style={{ color: '#DC2626', fontSize: 12.5, fontWeight: 600, marginBottom: 14 }}>
-              <AlertTriangle size={14} style={{ display: 'inline', marginRight: 4, verticalAlign: 'middle' }} />
+            <p style={{
+              color: '#DC2626',
+              fontSize: 12.5,
+              fontWeight: 600,
+              marginBottom: 14,
+              textAlign: 'center',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              fontFamily: "'Hind Siliguri', sans-serif"
+            }}>
               {renewOtpError}
             </p>
           )}

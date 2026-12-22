@@ -326,49 +326,12 @@ export default function BookAppointmentPage() {
     setTurnstileResetKey(k => k + 1)
   }
 
-  const handleMobileInputChange = async (val) => {
+  const handleMobileInputChange = (val) => {
     setMobileNumber(val)
     setOtpError('')
-    const clean = val.replace(/\D/g, '')
-    if (clean.length === 11 && /^01[3-9]\d{8}$/.test(clean) && !isLoggedIn) {
-      setCheckingMobile(true)
-      try {
-        const checkRes = await patientCheckIdentifier({ identifier: clean })
-        if (checkRes.data?.is_privileged || checkRes.data?.code === 'PRIVILEGED_ACCOUNT_LOGIN_REQUIRED') {
-          setIsExistingPatient(false)
-          setIsPrivilegedAccount(true)
-          setMobileWarning(checkRes.data?.message || 'এই নম্বরটি একটি সুরক্ষিত বা প্রাতিষ্ঠানিক অ্যাকাউন্টের সাথে যুক্ত। অনুগ্রহ করে পাসওয়ার্ড ও ২-ধাপ যাচাই দিয়ে লগইন করুন।')
-        } else if (checkRes.data?.is_registered || checkRes.data?.success) {
-          setIsExistingPatient(true)
-          setIsPrivilegedAccount(false)
-          setMobileWarning(checkRes.data?.message || 'এই মোবাইল নম্বরটি ইতিমধ্যে নিবন্ধিত! অনুগ্রহ করে পাসওয়ার্ড দিয়ে সরাসরি লগইন করুন অথবা OTP দিয়ে লগইন করুন।')
-        } else {
-          setMobileWarning('')
-          setIsExistingPatient(false)
-          setIsPrivilegedAccount(false)
-        }
-      } catch (e) {
-        if (e.response?.data?.code === 'PRIVILEGED_ACCOUNT_LOGIN_REQUIRED' || e.response?.data?.is_privileged) {
-          setIsExistingPatient(false)
-          setIsPrivilegedAccount(true)
-          setMobileWarning(e.response?.data?.message || 'এই নম্বরটি একটি সুরক্ষিত বা প্রাতিষ্ঠানিক অ্যাকাউন্টের সাথে যুক্ত। অনুগ্রহ করে পাসওয়ার্ড ও ২-ধাপ যাচাই দিয়ে লগইন করুন।')
-        } else if (e.response?.data?.is_registered || e.response?.status === 409) {
-          setIsExistingPatient(true)
-          setIsPrivilegedAccount(false)
-          setMobileWarning(e.response?.data?.message || 'এই মোবাইল নম্বরটি ইতিমধ্যে নিবন্ধিত! অনুগ্রহ করে পাসওয়ার্ড দিয়ে সরাসরি লগইন করুন অথবা OTP দিয়ে লগইন করুন।')
-        } else {
-          setMobileWarning('')
-          setIsExistingPatient(false)
-          setIsPrivilegedAccount(false)
-        }
-      } finally {
-        setCheckingMobile(false)
-      }
-    } else {
-      setMobileWarning('')
-      setIsExistingPatient(false)
-      setIsPrivilegedAccount(false)
-    }
+    setMobileWarning('')
+    setIsExistingPatient(false)
+    setIsPrivilegedAccount(false)
   }
 
   // Countdown timer for OTP resend
@@ -1284,34 +1247,29 @@ export default function BookAppointmentPage() {
     setOtpSending(true)
     setOtpError('')
     
-    // Check if number is registered in users table ONLY for unauthenticated guests
+    // Check if number is registered in users table ONLY when clicking "OTP পাঠান"
     if (!isLoggedIn) {
       let isRegistered = false
       let isPrivileged = false
-      let checkMessage = ''
       try {
         const checkRes = await patientCheckIdentifier({ identifier: trimmed })
         if (checkRes.data?.is_privileged || checkRes.data?.code === 'PRIVILEGED_ACCOUNT_LOGIN_REQUIRED') {
           isPrivileged = true
-          checkMessage = checkRes.data?.message || 'এই নম্বরটি একটি সুরক্ষিত বা প্রাতিষ্ঠানিক অ্যাকাউন্টের সাথে যুক্ত। অনুগ্রহ করে পাসওয়ার্ড ও ২-ধাপ যাচাই দিয়ে লগইন করুন।'
         } else if (checkRes.data?.is_registered || checkRes.data?.success) {
           isRegistered = true
-          checkMessage = checkRes.data?.message || 'এই মোবাইল নম্বরটি ইতিমধ্যে নিবন্ধিত! অনুগ্রহ করে পাসওয়ার্ড দিয়ে সরাসরি লগইন করুন অথবা OTP দিয়ে লগইন করুন।'
         }
       } catch (e) {
         if (e.response?.data?.code === 'PRIVILEGED_ACCOUNT_LOGIN_REQUIRED' || e.response?.data?.is_privileged) {
           isPrivileged = true
-          checkMessage = e.response?.data?.message
         } else if (e.response?.data?.is_registered || e.response?.status === 409) {
           isRegistered = true
-          checkMessage = e.response?.data?.message
         }
       }
 
       if (isPrivileged) {
         setIsExistingPatient(false)
         setIsPrivilegedAccount(true)
-        setMobileWarning(checkMessage || 'এই নম্বরটি একটি সুরক্ষিত বা প্রাতিষ্ঠানিক অ্যাকাউন্টের সাথে যুক্ত। অনুগ্রহ করে পাসওয়ার্ড ও ২-ধাপ যাচাই দিয়ে লগইন করুন।')
+        setMobileWarning('এই নম্বরটি ডাক্তার বা হাসপাতাল অ্যাকাউন্টের সাথে যুক্ত। অনুগ্রহ করে পাসওয়ার্ড দিয়ে লগইন করুন।')
         setOtpSending(false)
         return
       }
@@ -1319,7 +1277,7 @@ export default function BookAppointmentPage() {
       if (isRegistered) {
         setIsExistingPatient(true)
         setIsPrivilegedAccount(false)
-        setMobileWarning(checkMessage || 'এই মোবাইল নম্বরটি ইতিমধ্যে নিবন্ধিত! অনুগ্রহ করে পাসওয়ার্ড দিয়ে সরাসরি লগইন করুন অথবা OTP দিয়ে লগইন করুন।')
+        setMobileWarning('এই নম্বরে আগেই অ্যাকাউন্ট খোলা আছে। সরাসরি লগইন করুন অথবা OTP দিয়ে এগিয়ে যান।')
         setOtpSending(false)
         return
       }
@@ -1833,9 +1791,19 @@ export default function BookAppointmentPage() {
     }
 
     return (
-      <div className="page-wrapper d-flex align-items-center justify-content-center py-5 px-3" style={{ minHeight: '85vh', background: '#F8FAFC', fontFamily: "'Inter', sans-serif" }}>
+      <div className="page-wrapper booking-success-wrapper d-flex align-items-center justify-content-center px-3" style={{ minHeight: '85vh', background: '#F8FAFC', fontFamily: "'Inter', sans-serif" }}>
         {/* Print & Animation Styles */}
         <style dangerouslySetInnerHTML={{ __html: `
+          .booking-success-wrapper {
+            padding-top: 120px !important;
+            padding-bottom: 64px !important;
+          }
+          @media (max-width: 991px) {
+            .booking-success-wrapper {
+              padding-top: 78px !important;
+              padding-bottom: 96px !important;
+            }
+          }
           @media print {
             body * { visibility: hidden !important; }
             #printable-booking-slip, #printable-booking-slip * { visibility: visible !important; }
@@ -1854,49 +1822,48 @@ export default function BookAppointmentPage() {
           }
 
           .quick-cred-box {
-            background: linear-gradient(135deg, #F0FDF4 0%, #ECFDF5 100%);
-            border: 1.5px solid #86EFAC;
+            background: #FFFFFF;
+            border: 1px solid #A7F3D0;
             border-radius: 14px;
-            padding: 13px 14px;
+            overflow: hidden;
             margin-bottom: 16px;
             text-align: left;
-            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.08);
+            box-shadow: 0 2px 10px rgba(5, 150, 105, 0.06);
           }
           .quick-cred-head {
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 8px;
-            margin-bottom: 10px;
+            padding: 10px 13px;
+            background: #ECFDF5;
+            border-bottom: 1px solid #D1FAE5;
           }
           .quick-cred-title {
-            font-size: 13px;
-            fontWeight: 800;
+            font-size: 12.5px;
+            font-weight: 700;
             color: #065F46;
             display: flex;
             align-items: center;
             gap: 6px;
-            font-family: 'Hind Siliguri', sans-serif;
-            line-height: 1.35;
+            line-height: 1.3;
             flex: 1;
             min-width: 0;
           }
           .quick-cred-copy-btn {
-            background: #10B981;
+            background: #00B875;
             color: white;
             border: none;
             border-radius: 8px;
-            padding: 5px 12px;
+            padding: 5px 11px;
             font-size: 11.5px;
             font-weight: 700;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
             gap: 4px;
-            font-family: 'Hind Siliguri', sans-serif;
             white-space: nowrap !important;
             flex-shrink: 0 !important;
-            box-shadow: 0 2px 6px rgba(16, 185, 129, 0.2);
             transition: all 0.15s ease;
           }
           .quick-cred-copy-btn:hover {
@@ -1906,45 +1873,71 @@ export default function BookAppointmentPage() {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
             gap: 8px;
-            background: #ffffff;
-            padding: 10px 12px;
-            border-radius: 10px;
-            border: 1px solid #D1FAE5;
-          }
-          @media (max-width: 480px) {
-            .quick-cred-grid {
-              grid-template-columns: 1fr 1fr;
-              gap: 8px;
-              padding: 9px;
-            }
-            .quick-cred-full-col {
-              grid-column: span 2;
-            }
+            padding: 12px 13px;
           }
           .quick-cred-cell {
             background: #F8FAFC;
             border: 1px solid #E2E8F0;
-            border-radius: 8px;
+            border-radius: 9px;
             padding: 8px 10px;
           }
           .quick-cred-lbl {
-            font-size: 10.5px;
+            font-size: 11px;
             color: #64748B;
             font-weight: 600;
-            font-family: 'Hind Siliguri', sans-serif;
             margin-bottom: 2px;
           }
           .quick-cred-val {
-            font-size: 13px;
+            font-size: 13.5px;
             font-weight: 800;
-            word-break: break-word;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
           }
           .quick-cred-full-inner {
             display: flex;
             flex-direction: column;
           }
-          @media (max-width: 480px) {
+          .quick-cred-note {
+            font-size: 11.5px;
+            color: #64748B;
+            padding: 9px 13px;
+            background: #F8FAFC;
+            border-top: 1px solid #F1F5F9;
+            line-height: 1.45;
+          }
+          @media (max-width: 575.98px) {
+            .quick-cred-grid {
+              display: flex;
+              flex-direction: column;
+              gap: 0;
+              padding: 4px 13px;
+            }
+            .quick-cred-cell,
+            .quick-cred-full-col {
+              background: transparent;
+              border: none;
+              border-bottom: 1px solid #F1F5F9;
+              border-radius: 0;
+              padding: 9px 0;
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              gap: 10px;
+            }
+            .quick-cred-cell:last-child {
+              border-bottom: none;
+            }
+            .quick-cred-lbl {
+              margin-bottom: 0;
+              font-size: 12px;
+            }
+            .quick-cred-val {
+              font-size: 13.5px;
+              text-align: right;
+            }
             .quick-cred-full-inner {
+              width: 100%;
               flex-direction: row;
               justify-content: space-between;
               align-items: center;
@@ -2203,18 +2196,8 @@ export default function BookAppointmentPage() {
                   </div>
                 </div>
 
-                <div style={{
-                  fontSize: 11.5,
-                  color: '#047857',
-                  marginTop: 9,
-                  lineHeight: 1.45,
-                  fontFamily: "'Hind Siliguri', sans-serif",
-                  display: 'flex',
-                  alignItems: 'flex-start',
-                  gap: 5
-                }}>
-                  <span style={{ flexShrink: 0, marginTop: 1, fontSize: 13 }}>ℹ️</span>
-                  <span>আপনার অ্যাকাউন্টে স্বয়ংক্রিয়ভাবে লগইন হয়ে গেছে। পরবর্তীতে লগইন করার জন্য উপরের তথ্যটি সংরক্ষণ করুন।</span>
+                <div className="quick-cred-note">
+                  আপনার অ্যাকাউন্টে স্বয়ংক্রিয়ভাবে লগইন হয়েছে। পরবর্তীতে লগইন করার জন্য উপরের তথ্য সংরক্ষণ করুন।
                 </div>
               </div>
             )}
@@ -2482,11 +2465,11 @@ export default function BookAppointmentPage() {
           
           {authMode === 'choose' && (
             <div className="d-flex flex-column gap-3">
-               <button onClick={() => { setAuthMode('login'); setLoginError(''); setOtpError(''); }} style={{ padding: '16px', borderRadius: 16, border: '1px solid #E2E8F0', background: 'white', textAlign: 'left', display: 'flex', alignItems: 'center', gap: 16, cursor: 'pointer', transition: 'all 0.2s', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
-                 <div style={{ padding: 10, background: '#F0FDF4', borderRadius: 12 }}><IconLock color="#00B875" size={24} /></div>
-                 <div>
-                   <strong style={{ color: '#1E293B', fontSize: 15, display: 'block' }}>লগইন করুন</strong>
-                   <span style={{ color: '#64748B', fontSize: 13 }}>ইমেইল বা মোবাইল দিয়ে লগইন করুন</span>
+               <button onClick={() => { setAuthMode('login'); setLoginError(''); setOtpError(''); }} style={{ padding: '13px 14px', borderRadius: 14, border: '1px solid #E2E8F0', background: 'white', textAlign: 'left', display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer', transition: 'all 0.2s', boxShadow: '0 2px 4px rgba(0,0,0,0.02)', width: '100%' }}>
+                 <div style={{ padding: 9, background: '#F0FDF4', borderRadius: 10, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><IconLock color="#00B875" size={22} /></div>
+                 <div style={{ minWidth: 0, flex: 1 }}>
+                   <strong style={{ color: '#1E293B', fontSize: 14.5, display: 'block', lineHeight: 1.3 }}>লগইন করুন</strong>
+                   <span style={{ color: '#64748B', fontSize: 12, display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: 2 }}>ইমেইল বা মোবাইল দিয়ে লগইন করুন</span>
                  </div>
                </button>
                <button onClick={() => {
@@ -2496,11 +2479,11 @@ export default function BookAppointmentPage() {
                  setAuthMode('otp-send')
                  setOtpError('')
                  setLoginError('')
-               }} style={{ padding: '16px', borderRadius: 16, border: '1px solid #E2E8F0', background: 'white', textAlign: 'left', display: 'flex', alignItems: 'center', gap: 16, cursor: 'pointer', transition: 'all 0.2s', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
-                 <div style={{ padding: 10, background: '#F0FDF4', borderRadius: 12 }}><IconDeviceMobile color="#00B875" size={24} /></div>
-                 <div>
-                   <strong style={{ color: '#1E293B', fontSize: 15, display: 'block' }}>মোবাইল যাচাই (OTP)</strong>
-                   <span style={{ color: '#64748B', fontSize: 13 }}>OTP এর মাধ্যমে বুকিং নিশ্চিত করুন</span>
+               }} style={{ padding: '13px 14px', borderRadius: 14, border: '1px solid #E2E8F0', background: 'white', textAlign: 'left', display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer', transition: 'all 0.2s', boxShadow: '0 2px 4px rgba(0,0,0,0.02)', width: '100%' }}>
+                 <div style={{ padding: 9, background: '#F0FDF4', borderRadius: 10, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><IconDeviceMobile color="#00B875" size={22} /></div>
+                 <div style={{ minWidth: 0, flex: 1 }}>
+                   <strong style={{ color: '#1E293B', fontSize: 14.5, display: 'block', lineHeight: 1.3 }}>মোবাইল যাচাই (OTP)</strong>
+                   <span style={{ color: '#64748B', fontSize: 12, display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: 2 }}>OTP এর মাধ্যমে বুকিং নিশ্চিত করুন</span>
                  </div>
                </button>
             </div>
@@ -2714,7 +2697,7 @@ export default function BookAppointmentPage() {
                     <span>{mobileWarning}</span>
                   </div>
                   {!isLoggedIn && (isExistingPatient || isPrivilegedAccount) && (
-                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', gap: 8, width: '100%' }}>
                       <button
                         type="button"
                         onClick={() => {
@@ -2724,20 +2707,23 @@ export default function BookAppointmentPage() {
                           resetTurnstile()
                         }}
                         style={{
+                          flex: 1,
                           background: '#D97706',
                           color: 'white',
                           border: 'none',
                           borderRadius: 8,
-                          padding: '7px 14px',
-                          fontSize: 12.5,
+                          padding: '8px 10px',
+                          fontSize: 12,
                           fontWeight: 700,
                           cursor: 'pointer',
-                          display: 'flex',
+                          display: 'inline-flex',
                           alignItems: 'center',
-                          gap: 6
+                          justifyContent: 'center',
+                          gap: 5,
+                          whiteSpace: 'nowrap'
                         }}
                       >
-                        <IconLock size={14} /> সরাসরি লগইন করুন
+                        <IconLock size={14} /> সরাসরি লগইন
                       </button>
                       {isExistingPatient && (
                         <button
@@ -2745,20 +2731,23 @@ export default function BookAppointmentPage() {
                           onClick={handleSendLoginOtp}
                           disabled={otpSending || (isTurnstileEnabled() && !turnstileToken)}
                           style={{
+                            flex: 1,
                             background: (otpSending || (isTurnstileEnabled() && !turnstileToken)) ? '#94A3B8' : '#00B875',
                             color: 'white',
                             border: 'none',
                             borderRadius: 8,
-                            padding: '7px 14px',
-                            fontSize: 12.5,
+                            padding: '8px 10px',
+                            fontSize: 12,
                             fontWeight: 700,
                             cursor: (otpSending || (isTurnstileEnabled() && !turnstileToken)) ? 'not-allowed' : 'pointer',
-                            display: 'flex',
+                            display: 'inline-flex',
                             alignItems: 'center',
-                            gap: 6
+                            justifyContent: 'center',
+                            gap: 5,
+                            whiteSpace: 'nowrap'
                           }}
                         >
-                          {otpSending ? <IconLoader2 size={14} className="spin-icon" /> : <IconDeviceMobile size={14} />} OTP দিয়ে এগিয়ে যান
+                          {otpSending ? <IconLoader2 size={14} className="spin-icon" /> : <IconDeviceMobile size={14} />} OTP দিয়ে এগিয়ে যান
                         </button>
                       )}
                     </div>
@@ -2846,25 +2835,20 @@ export default function BookAppointmentPage() {
               </div>
 
               {otpError && (
-                <div style={{
-                  background: '#FEF2F2',
-                  border: '1px solid #FECACA',
-                  borderRadius: 12,
-                  padding: '9px 14px',
-                  marginBottom: 16,
+                <p style={{
+                  margin: '0 0 14px',
                   color: '#DC2626',
-                  fontSize: 13,
+                  fontSize: 12.5,
                   fontWeight: 600,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 8,
-                  lineHeight: 1.4,
-                  textAlign: 'center'
+                  lineHeight: 1.35,
+                  textAlign: 'center',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  fontFamily: "'Hind Siliguri', sans-serif"
                 }}>
-                  <IconInfoCircle size={17} color="#DC2626" style={{ flexShrink: 0 }} />
-                  <span>{otpError}</span>
-                </div>
+                  {otpError}
+                </p>
               )}
 
               <button onClick={handleVerifyOtp} disabled={otpVerifying} style={{width: '100%', padding: '14px', background: '#00B875', color: 'white', borderRadius: 12, border: 'none', fontWeight: 700, fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, cursor: otpVerifying ? 'not-allowed' : 'pointer', transition: 'all 0.2s', boxShadow: '0 4px 12px rgba(0, 184, 117, 0.25)'}}>
@@ -3387,32 +3371,88 @@ export default function BookAppointmentPage() {
             {/* RIGHT MAIN AREA - BOOKING FORM WITH INTERACTIVE STEPPER */}
             <Col lg={8} xs={12}>
               <div className="booking-card-main">
-                {/* Service Disabled Alert Banner */}
-                {isDoctorServiceDisabled && (
-                  <div style={{
-                    background: '#FEF2F2',
-                    border: '1.5px solid #FCA5A5',
-                    borderRadius: 14,
-                    padding: '14px 18px',
-                    marginBottom: 20,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 12,
-                    color: '#991B1B'
-                  }}>
-                    <div style={{ background: '#FEE2E2', padding: 8, borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <IconAlertTriangle size={24} color="#DC2626" />
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontWeight: 800, fontSize: 15, marginBottom: 2, color: '#991B1B' }}>
-                        অনলাইন বুকিং সেবা সাময়িকভাবে বন্ধ
+                {/* Service Disabled Smart Notice Card */}
+                {isDoctorServiceDisabled && (() => {
+                  const contactPhone = selectedChamber?.phone || selectedChamber?.hospital?.hotline || doctor?.hospital?.hotline || doctor?.phone || ''
+                  const specialtyId = doctor?.specialty_id || doctor?.specialty?.id || ''
+                  return (
+                    <div style={{
+                      background: 'linear-gradient(135deg, #FFFFFF 0%, #FFFBEB 100%)',
+                      border: '1px solid #FDE68A',
+                      borderRadius: 12,
+                      padding: '13px 14px',
+                      marginBottom: 16,
+                      boxShadow: '0 2px 10px rgba(217, 119, 6, 0.06)',
+                    }}>
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 11 }}>
+                        <div style={{
+                          width: 36,
+                          height: 36,
+                          borderRadius: 10,
+                          background: '#FEF3C7',
+                          border: '1px solid #FDE68A',
+                          color: '#D97706',
+                          flexShrink: 0,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}>
+                          <IconClock size={19} stroke={2.1} />
+                        </div>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ fontWeight: 700, fontSize: 14, color: '#0F172A', lineHeight: 1.35 }}>
+                            অনলাইন সিরিয়াল এখন চালু নেই
+                          </div>
+                          <div style={{ fontSize: 12.5, color: '#64748B', lineHeight: 1.45, marginTop: 3 }}>
+                            সরাসরি চেম্বারে যোগাযোগ করে সিরিয়াল নিতে পারবেন, অথবা একই বিভাগের অন্য ডাক্তার দেখুন।
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
+                            {contactPhone && (
+                              <a
+                                href={`tel:${String(contactPhone).replace(/[^0-9+]/g, '')}`}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 5,
+                                  padding: '6px 12px',
+                                  borderRadius: 8,
+                                  background: '#00B875',
+                                  color: '#FFFFFF',
+                                  fontSize: 12,
+                                  fontWeight: 700,
+                                  textDecoration: 'none',
+                                }}
+                              >
+                                <IconPhone size={13.5} stroke={2.2} />
+                                <span>কল করুন</span>
+                              </a>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => navigate(specialtyId ? `/doctors?specialty_id=${specialtyId}` : '/doctors')}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 5,
+                                padding: '6px 12px',
+                                borderRadius: 8,
+                                background: '#FFFFFF',
+                                border: '1px solid #E2E8F0',
+                                color: '#334155',
+                                fontSize: 12,
+                                fontWeight: 600,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              <span>অন্য ডাক্তার দেখুন</span>
+                              <IconArrowRight size={13.5} />
+                            </button>
+                          </div>
+                        </div>
                       </div>
-                      <div style={{ fontSize: 13, color: '#B91C1C', lineHeight: 1.4 }}>
-                        এই ডাক্তারের অনলাইন বুকিং সেবাটি বর্তমানে বন্ধ রয়েছে। অনুগ্রহ করে সরাসরি চেম্বার বা হাসপাতালের হেল্পলাইনে যোগাযোগ করুন।
-                      </div>
                     </div>
-                  </div>
-                )}
+                  )
+                })()}
 
                 {/* Modern Interactive Step Wizard Progress Bar */}
                 <div className="wizard-stepper-container">
@@ -3476,21 +3516,25 @@ export default function BookAppointmentPage() {
                           style={{
                             display: 'inline-flex',
                             alignItems: 'center',
-                            gap: 6,
+                            justifyContent: 'center',
+                            gap: 5,
                             background: '#ECFDF5',
                             color: '#059669',
                             border: '1px solid #A7F3D0',
                             borderRadius: 8,
-                            padding: '6px 14px',
-                            fontSize: 12.5,
+                            padding: '7px 10px',
+                            fontSize: 11.5,
                             fontWeight: 700,
+                            whiteSpace: 'nowrap',
+                            maxWidth: '100%',
                             cursor: locationLoading ? 'not-allowed' : 'pointer',
-                            fontFamily: "'Hind Siliguri', sans-serif",
                             transition: 'all 0.2s ease'
                           }}
                         >
-                          <IconNavigation size={15} color="#059669" />
-                          <span>{locationLoading ? 'লোকেশন যাচাই হচ্ছে...' : '📍 নিকটতম চেম্বার ও দূরত্ব জানতে লোকেশন চালু করুন'}</span>
+                          <IconNavigation size={14} color="#059669" style={{ flexShrink: 0 }} />
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {locationLoading ? 'লোকেশন যাচাই হচ্ছে...' : 'নিকটতম চেম্বার ও দূরত্ব জানতে লোকেশন চালু করুন'}
+                          </span>
                         </button>
                       ) : (
                         <span style={{

@@ -1362,6 +1362,8 @@ function DoctorDetailPageContent() {
                         <div 
                           key={group.hospitalId || idx}
                           style={{
+                            position: 'relative',
+                            marginTop: isClosest ? 10 : 0,
                             padding: '20px 22px',
                             borderRadius: 16,
                             background: '#FFFFFF',
@@ -1370,6 +1372,34 @@ function DoctorDetailPageContent() {
                             transition: 'all 0.25s ease'
                           }}
                         >
+                          {/* Closest Badge: Top-Right floating pill matching "আজ খোলা" style */}
+                          {isClosest && (
+                            <div
+                              style={{
+                                position: 'absolute',
+                                top: '-11px',
+                                right: '14px',
+                                background: '#059669',
+                                color: '#FFFFFF',
+                                fontSize: '11.5px',
+                                fontWeight: 600,
+                                lineHeight: 1.3,
+                                padding: '3px 10px',
+                                borderRadius: '999px',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '5px',
+                                boxShadow: '0 2px 6px rgba(5, 150, 105, 0.28)',
+                                letterSpacing: '0.01em',
+                                whiteSpace: 'nowrap',
+                                WebkitFontSmoothing: 'antialiased',
+                                zIndex: 2
+                              }}
+                            >
+                              <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#A7F3D0', display: 'inline-block', flexShrink: 0 }} />
+                              <span>নিকটতম</span>
+                            </div>
+                          )}
                           {/* Hospital Header */}
                           <div className="d-flex align-items-start justify-content-between flex-wrap gap-2 mb-3">
                             <div className="d-flex align-items-start gap-3">
@@ -1399,25 +1429,6 @@ function DoctorDetailPageContent() {
                             </div>
 
                             <div style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'nowrap' }}>
-                              {isClosest && (
-                                <span style={{
-                                  flex: 1,
-                                  background: '#ECFDF5',
-                                  color: '#059669',
-                                  fontSize: 11,
-                                  fontWeight: 800,
-                                  padding: '5px 6px',
-                                  borderRadius: 8,
-                                  border: '1px solid #A7F3D0',
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  gap: 3,
-                                  whiteSpace: 'nowrap'
-                                }}>
-                                  ✨ নিকটতম
-                                </span>
-                              )}
                               {distanceKm !== null && (
                                 <span style={{
                                   flex: 1.2,
@@ -2072,8 +2083,25 @@ function DoctorDetailPageContent() {
             padding: 12px 14px;
           }
           .doc-schedule-left {
-            justify-content: flex-start;
-            gap: 8px;
+            flex-wrap: nowrap;
+            justify-content: space-between;
+            width: 100%;
+            gap: 6px;
+          }
+          .doc-schedule-day {
+            padding: 3px 8px;
+            font-size: 11.5px;
+            gap: 4px;
+            flex-shrink: 0;
+            white-space: nowrap;
+          }
+          .doc-schedule-time {
+            font-size: 11.8px;
+            gap: 4px;
+            white-space: nowrap;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
           }
           .doc-schedule-right {
             justify-content: space-between;

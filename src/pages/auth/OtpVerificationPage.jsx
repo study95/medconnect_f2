@@ -117,7 +117,7 @@ export default function OtpVerificationPage() {
       const verificationToken = res.data?.verification_token || ''
       navigate(`/register/${type}`, { state: { verified: true, mobile: mobile.trim(), verification_token: verificationToken } })
     } catch (err) {
-      setOtpError(err.response?.data?.message || 'ভুল ওটিপি কোড! অনুগ্রহ করে আবার চেষ্টা করুন।')
+      setOtpError(err.response?.data?.message || 'ভুল ওটিপি কোড! সঠিক কোডটি দিন।')
     } finally {
       setLoading(false)
     }
@@ -268,7 +268,22 @@ export default function OtpVerificationPage() {
                 Demo OTP: {DEFAULT_OTP}
               </p>
               
-              {otpError && <div className="auth-field-error" style={{ textAlign: 'center', marginBottom: '16px' }}>{otpError}</div>}
+              {otpError && (
+                <p style={{
+                  margin: '8px 0 14px',
+                  color: '#DC2626',
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  textAlign: 'center',
+                  lineHeight: 1.35,
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  fontFamily: "'Hind Siliguri', sans-serif"
+                }}>
+                  {otpError}
+                </p>
+              )}
 
               <button
                 type="submit"

@@ -3305,7 +3305,7 @@ const HeroSection = memo(function HeroSection() {
             <div
               className="hero-mobile-specialties-popup-header"
             >
-              <div>
+              <div style={{ minWidth: 0, flex: 1 }}>
                 <div className="hero-mobile-specialties-popup-title">
                   সকল বিশেষজ্ঞতা
                   <span className="hero-mobile-specialties-count-badge">
@@ -3313,7 +3313,7 @@ const HeroSection = memo(function HeroSection() {
                   </span>
                 </div>
                 <div className="hero-mobile-specialties-popup-sub">
-                  যেকোনো বিভাগ নির্বাচন করে সরাসরি ডাক্তারের তালিকা দেখুন
+                  যেকোনো বিভাগ নির্বাচন করে ডাক্তারের তালিকা দেখুন
                 </div>
               </div>
               <button
@@ -3348,24 +3348,28 @@ const HeroSection = memo(function HeroSection() {
               </div>
             </div>
 
-            {/* Grid of Specialties */}
+            {/* List of Specialties */}
             <div ref={specBodyRef} className="hero-mobile-specialties-popup-grid">
               {filteredPopupSpecialties.map((spec) => {
                 const meta = getMobileSpecialtyMeta(spec)
                 return (
-                  <div
+                  <button
+                    type="button"
                     key={spec.id || meta.name}
                     className="hero-mobile-specialties-popup-card"
-                    style={{ backgroundColor: meta.bg, borderColor: meta.border }}
                     onClick={() => handleSpecialtyClick(spec)}
                   >
-                    <div className="hero-mobile-specialty-icon">
+                    <div
+                      className="hero-mobile-specialty-list-icon"
+                      style={{ backgroundColor: meta.bg, borderColor: meta.border }}
+                    >
                       {meta.icon}
                     </div>
                     <div className="hero-mobile-specialty-name">
                       {meta.name}
                     </div>
-                  </div>
+                    <IconChevronRight size={17} color="#94A3B8" stroke={2.1} style={{ flexShrink: 0 }} />
+                  </button>
                 )
               })}
               {filteredPopupSpecialties.length === 0 && (
@@ -5129,7 +5133,7 @@ const HeroSection = memo(function HeroSection() {
             position: relative;
             width: 100%;
             aspect-ratio: 16 / 7;
-            border-radius: 16px;
+            border-radius: 10px;
             overflow: hidden;
             background: #E8F8F2;
             border: 1px solid rgba(16, 185, 129, 0.18);
@@ -6257,9 +6261,12 @@ const HeroSection = memo(function HeroSection() {
           }
 
           .hero-mobile-specialties-popup-sub {
-            font-size: 12px;
+            font-size: 11.5px;
             color: #64748B;
             margin-top: 3px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
             font-family: 'Hind Siliguri', sans-serif;
           }
 
@@ -6312,56 +6319,73 @@ const HeroSection = memo(function HeroSection() {
           }
 
           .hero-mobile-specialties-popup-grid {
-            padding: 16px 16px calc(36px + env(safe-area-inset-bottom, 0px)) 16px;
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 10px;
+            padding: 12px 16px calc(32px + env(safe-area-inset-bottom, 0px)) 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
             overflow-y: auto;
             flex: 1;
-            align-content: start;
-            max-height: calc(85vh - 160px);
+            min-height: 0;
             scrollbar-width: thin;
             -webkit-overflow-scrolling: touch;
-            overscroll-behavior: none;
-            overscroll-behavior-y: none;
-          }
-
-          @media (max-width: 360px) {
-            .hero-mobile-specialties-popup-grid {
-              grid-template-columns: repeat(3, 1fr);
-            }
+            overscroll-behavior: contain;
+            touch-action: pan-y;
           }
 
           .hero-mobile-specialties-popup-card {
+            width: 100%;
             border-radius: 14px;
-            border: 1px solid transparent;
-            padding: 8px 4px 6px 4px;
+            border: 1px solid #E2E8F0;
+            background: #FFFFFF;
+            padding: 10px 13px;
             display: flex;
-            flex-direction: column;
+            flex-direction: row;
             align-items: center;
-            justify-content: center;
+            gap: 12px;
             cursor: pointer;
             user-select: none;
-            transition: transform 0.15s ease, box-shadow 0.15s ease;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
-            text-align: center;
-            min-height: 84px;
-            height: 86px;
-            overflow: hidden;
+            transition: transform 0.14s ease, border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+            text-align: left;
             box-sizing: border-box;
+            flex-shrink: 0;
+            -webkit-tap-highlight-color: transparent;
+          }
+
+          .hero-mobile-specialties-popup-card:hover {
+            border-color: #A7F3D0;
+            background: #F0FDF4;
+            box-shadow: 0 3px 10px rgba(5, 150, 105, 0.08);
+          }
+
+          .hero-mobile-specialty-list-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            border: 1px solid transparent;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
           }
 
           .hero-mobile-specialties-popup-card .hero-mobile-specialty-name {
+            flex: 1;
+            min-width: 0;
+            font-size: 13.5px;
+            font-weight: 500;
+            color: #1E293B;
+            font-family: 'Hind Siliguri', sans-serif;
+            line-height: 1.35;
             white-space: normal;
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
-            line-height: 1.15;
             word-break: break-word;
+            text-align: left;
           }
 
           .hero-mobile-specialties-popup-card:active {
-            transform: scale(0.93);
+            transform: scale(0.985);
+            background: #ECFDF5;
+            border-color: #6EE7B7;
           }
 
           .hero-mobile-specialties-empty {
