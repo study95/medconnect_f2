@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowRight, Stethoscope, Clock, CalendarClock, Radio, Coffee, Users, Sparkles, MapPin, Activity, Hourglass, AlertCircle } from 'lucide-react'
+import { ArrowRight, Stethoscope, Clock, CalendarClock, Radio, Coffee, Users, Sparkles, MapPin, Activity, Hourglass, AlertCircle, DoorOpen } from 'lucide-react'
 import { subscribeToPublicChamber, subscribeToAppointment, onConnectionStateChange, isWebSocketConnected } from '../../utils/echoService'
 import { getPublicDisplayBoard } from '../../api/appointmentApi'
 import { getMediaUrl } from '../../utils/mediaUtils'
@@ -86,6 +86,10 @@ export default function PatientLiveQueueSummaryCard({ appointment }) {
     return appointment?.break_resume_time || appointment?.chamber?.break_resume_time || null
   })
 
+  const [liveRoomNumber, setLiveRoomNumber] = useState(() => {
+    return appointment?.room_number || appointment?.room_no || appointment?.chamber?.room_number || appointment?.chamber?.room_no || null
+  })
+
   // Periodic minute-tick to update dynamic time range naturally without reload
   const [, setMinuteTick] = useState(0)
   useEffect(() => {
@@ -115,6 +119,8 @@ export default function PatientLiveQueueSummaryCard({ appointment }) {
     setIsOnBreak(Boolean(appointment.is_on_break || appointment.chamber?.is_on_break))
     setBreakReason(appointment.break_reason || appointment.chamber?.break_reason || null)
     setBreakResumeTime(appointment.break_resume_time || appointment.chamber?.break_resume_time || null)
+    const rm = appointment.room_number || appointment.room_no || appointment.chamber?.room_number || appointment.chamber?.room_no || null
+    if (rm) setLiveRoomNumber(rm)
     setImgError(false)
   }, [appointment])
 
@@ -208,6 +214,9 @@ export default function PatientLiveQueueSummaryCard({ appointment }) {
         const ch = qData.chamber
         if (ch?.slot_duration_minutes) {
           setSlotDuration(Number(ch.slot_duration_minutes))
+        }
+        if (ch?.room_number || ch?.room_no) {
+          setLiveRoomNumber(ch.room_number || ch.room_no)
         }
 
         const brk = qData.break
@@ -384,16 +393,25 @@ export default function PatientLiveQueueSummaryCard({ appointment }) {
     navigate('/my-appointments/' + apptId, { state: { appointment } })
   }
 
+  const roomNumber = liveRoomNumber || appointment.room_number || appointment.room_no || appointment.chamber?.room_number || appointment.chamber?.room_no || null
+
+  // Deduplicate repeated Bangla period in range e.g. "সকাল ১০:২০ – সকাল ১০:৩০" -> "সকাল ১০:২০ – ১০:৩০"
+  const compactEstTimeWindow = (() => {
+    const raw = dynamicWait.estTimeWindowText || ''
+    const m = raw.match(/^(সকাল|দুপুর|বিকেল|সন্ধ্যা|রাত)\s+([^\s–-]+)\s*([–-])\s*\1\s+(.+)$/)
+    if (m) return `${m[1]} ${m[2]} ${m[3]} ${m[4]}`
+    return raw
+  })()
+
   return (
     <div style={{
       background: '#FFFFFF',
-      borderRadius: 18,
-      padding: '16px 14px',
+      borderRadius: 16,
+      padding: 0,
       marginBottom: 20,
       color: '#0F172A',
-      boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04)',
-      border: '1.5px solid #E2E8F0',
-      fontFamily: "'Hind Siliguri', sans-serif",
+      boxShadow: '0 6px 22px -4px rgba(5, 150, 105, 0.12), 0 2px 6px -1px rgba(15, 23, 42, 0.05)',
+      border: '1.5px solid #A7F3D0',
       position: 'relative',
       overflow: 'hidden',
       boxSizing: 'border-box',
@@ -402,33 +420,61 @@ export default function PatientLiveQueueSummaryCard({ appointment }) {
       {/* Inline styles for pulse animations */}
       <style>{`
         @keyframes livePulseRadar {
-          0% { transform: scale(0.95); opacity: 0.8; }
-          50% { transform: scale(2.2); opacity: 0; }
-          100% { transform: scale(2.2); opacity: 0; }
+          0% { transform: scale(0.9); opacity: 0.65; }
+          70% { transform: scale(1.9); opacity: 0; }
+          100% { transform: scale(1.9); opacity: 0; }
         }
       `}</style>
 
-      {/* Top Header Row: Card Title & Real Status Beacon */}
+      {/* Live Tracking Top Header Strip (Single Row, Live Board Feel) */}
       <div style={{
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        marginBottom: 12,
-        paddingBottom: 10,
-        borderBottom: '1px solid #F1F5F9',
+        gap: 8,
+        padding: '11px 14px',
+        background: dynamicWait.isChamberActive
+          ? 'linear-gradient(135deg, #065F46 0%, #059669 100%)'
+          : 'linear-gradient(135deg, #0F2942 0%, #065F46 100%)',
+        color: '#FFFFFF',
         width: '100%',
       }}>
         <div style={{
           display: 'flex',
           alignItems: 'center',
           gap: 7,
-          fontSize: '0.98rem',
-          fontWeight: 900,
-          color: '#0F172A',
-          letterSpacing: '-0.2px',
+          fontSize: 13.5,
+          fontWeight: 800,
+          color: '#FFFFFF',
+          whiteSpace: 'nowrap',
+          minWidth: 0,
         }}>
-          <Activity size={18} color="#0D9488" />
-          <span>ডাক্তারের লাইভ সিরিয়াল বোর্ড</span>
+          <span style={{
+            position: 'relative',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: 16,
+            height: 16,
+            flexShrink: 0,
+          }}>
+            <span style={{
+              position: 'absolute',
+              width: 10,
+              height: 10,
+              borderRadius: '50%',
+              background: dynamicWait.isChamberActive ? '#4ADE80' : '#FBBF24',
+              animation: 'livePulseRadar 1.8s ease-out infinite',
+            }} />
+            <span style={{
+              position: 'relative',
+              width: 7,
+              height: 7,
+              borderRadius: '50%',
+              background: dynamicWait.isChamberActive ? '#4ADE80' : '#FBBF24',
+            }} />
+          </span>
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>লাইভ সিরিয়াল বোর্ড</span>
         </div>
 
         {/* Dynamic Beacon: Real Red LIVE if chamber active, or Scheduled Badge if waiting to start */}
@@ -436,75 +482,57 @@ export default function PatientLiveQueueSummaryCard({ appointment }) {
           <div style={{
             display: 'inline-flex',
             alignItems: 'center',
-            gap: 6,
-            background: '#FEF2F2',
-            border: '1.5px solid #FCA5A5',
-            padding: '3px 10px',
+            gap: 5,
+            background: '#EF4444',
+            padding: '3px 9px',
             borderRadius: 999,
-            boxShadow: '0 1px 4px rgba(239, 68, 68, 0.12)',
+            boxShadow: '0 2px 8px rgba(239, 68, 68, 0.35)',
             flexShrink: 0,
+            whiteSpace: 'nowrap',
           }}>
             <span style={{
-              position: 'relative',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              height: 8,
-              width: 8,
-            }}>
-              <span style={{
-                position: 'absolute',
-                display: 'inline-flex',
-                height: 14,
-                width: 14,
-                borderRadius: '50%',
-                backgroundColor: '#EF4444',
-                animation: 'livePulseRadar 1.8s ease-out infinite',
-              }} />
-              <span style={{
-                position: 'relative',
-                display: 'inline-flex',
-                borderRadius: '50%',
-                height: 7,
-                width: 7,
-                backgroundColor: '#DC2626',
-              }} />
-            </span>
+              width: 6,
+              height: 6,
+              borderRadius: '50%',
+              backgroundColor: '#FFFFFF',
+            }} />
             <span style={{
-              fontSize: '0.74rem',
-              fontWeight: 900,
-              color: '#DC2626',
-              letterSpacing: '0.6px',
-              lineHeight: 1,
+              fontSize: 11,
+              fontWeight: 800,
+              color: '#FFFFFF',
+              letterSpacing: '0.4px',
+              lineHeight: 1.2,
             }}>
-              লাইভ
+              লাইভ চলছে
             </span>
           </div>
         ) : (
           <div style={{
             display: 'inline-flex',
             alignItems: 'center',
-            gap: 5,
-            background: '#F1F5F9',
-            border: '1.5px solid #CBD5E1',
-            padding: '3px 10px',
+            gap: 4,
+            background: 'rgba(255, 255, 255, 0.16)',
+            border: '1px solid rgba(255, 255, 255, 0.25)',
+            padding: '3px 9px',
             borderRadius: 999,
-            boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
             flexShrink: 0,
+            whiteSpace: 'nowrap',
           }}>
-            <Clock size={12} color="#64748B" />
+            <Clock size={11.5} color="#FDE68A" />
             <span style={{
-              fontSize: '0.74rem',
-              fontWeight: 800,
-              color: '#475569',
-              letterSpacing: '0.2px',
-              lineHeight: 1,
+              fontSize: 11,
+              fontWeight: 700,
+              color: '#FFFFFF',
+              lineHeight: 1.2,
             }}>
               শুরুর অপেক্ষায়
             </span>
           </div>
         )}
       </div>
+
+      {/* Card Body Container */}
+      <div style={{ padding: '13px 14px 14px' }}>
 
       {/* Doctor & Schedule Profile Strip */}
       <div style={{
@@ -635,6 +663,35 @@ export default function PatientLiveQueueSummaryCard({ appointment }) {
               </div>
             </div>
           )}
+
+          {/* Row 3: Room Number */}
+          {roomNumber && (
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              fontSize: '0.78rem',
+              color: '#64748B',
+              borderTop: '1px dashed #E2E8F0',
+              paddingTop: 6,
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600 }}>
+                <DoorOpen size={14} color="#0D9488" style={{ flexShrink: 0 }} />
+                <span>চেম্বার রুম:</span>
+              </div>
+              <div style={{
+                fontWeight: 800,
+                color: '#065F46',
+                background: '#ECFDF5',
+                border: '1px solid #A7F3D0',
+                padding: '1px 8px',
+                borderRadius: 6,
+                fontSize: '0.78rem',
+              }}>
+                রুম নং: {toBn(roomNumber)}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -700,23 +757,24 @@ export default function PatientLiveQueueSummaryCard({ appointment }) {
           </div>
         </div>
 
-        {/* Row 2: Estimated Serial Time Window */}
+        {/* Row 2: Estimated Serial Time Window (Single Row) */}
         {!isServingNow && !isNoShow && (
           <div style={{
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
+            gap: 8,
             fontSize: '0.78rem',
             color: '#475569',
             borderTop: '1px dashed ' + (!dynamicWait.isChamberActive ? '#E2E8F0' : (isOnBreak ? '#FDE68A' : '#DCFCE7')),
             paddingTop: 6,
           }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontWeight: 600 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontWeight: 600, whiteSpace: 'nowrap', flexShrink: 0 }}>
               <Sparkles size={13} color="#0D9488" style={{ flexShrink: 0 }} />
-              <span>{!dynamicWait.isChamberActive ? 'নির্ধারিত পরামর্শ সময়:' : 'সম্ভাব্য সিরিয়াল সময়:'}</span>
+              <span>{!dynamicWait.isChamberActive ? 'পরামর্শ সময়:' : 'সম্ভাব্য সময়:'}</span>
             </div>
-            <div style={{ fontWeight: 800, color: '#0F172A' }}>
-              {dynamicWait.estTimeWindowText}
+            <div style={{ fontWeight: 800, color: '#0F172A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {compactEstTimeWindow}
             </div>
           </div>
         )}
@@ -1019,6 +1077,7 @@ export default function PatientLiveQueueSummaryCard({ appointment }) {
         <span>ডাক্তার সিরিয়াল ও টিকেট লাইভ দেখুন</span>
         <ArrowRight size={16} color="#FFFFFF" />
       </button>
+      </div>
     </div>
   )
 }

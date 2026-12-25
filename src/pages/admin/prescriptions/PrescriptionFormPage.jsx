@@ -533,6 +533,9 @@ export default function PrescriptionFormPage() {
   })
   const [showSaveTemplateModal, setShowSaveTemplateModal] = useState(false)
   const [templateNameInput, setTemplateNameInput] = useState('')
+  const [showSaveTableBundleModal, setShowSaveTableBundleModal] = useState(false)
+  const [tableBundleNameInput, setTableBundleNameInput] = useState('')
+  const [tableBundleNameError, setTableBundleNameError] = useState('')
   // Digital Prescription Template Selection
   const [selectedTemplate, setSelectedTemplate] = useState(() => {
     try {
@@ -1330,17 +1333,35 @@ export default function PrescriptionFormPage() {
       const inputEl = medicineInputRefs.current[activeMedicineIndex]
       if (!inputEl) return
       const rect = inputEl.getBoundingClientRect()
+      const rawZoom = (inputEl.offsetWidth > 0 && rect.width > 0)
+        ? (rect.width / inputEl.offsetWidth)
+        : (parseFloat(window.getComputedStyle(document.documentElement).zoom) || 1)
+      const effectiveZoom = (Number.isFinite(rawZoom) && rawZoom > 0.25 && rawZoom < 4) ? rawZoom : 1
+
       const isMobileViewport = window.innerWidth <= 640
       const spaceBelow = window.innerHeight - rect.bottom
       const openUpward = isMobileViewport
         ? (spaceBelow < 200 && rect.top > 220)
         : (spaceBelow < 280 && rect.top > 280)
 
+      const viewportCssWidth = window.innerWidth / effectiveZoom
+      const widthPx = isMobileViewport
+        ? Math.max(viewportCssWidth - 20, 260)
+        : Math.max(rect.width / effectiveZoom, 360)
+      const maxLeftPx = Math.max(8, viewportCssWidth - widthPx - 8)
+      const leftPx = isMobileViewport
+        ? 10
+        : Math.min(Math.max(8, rect.left / effectiveZoom), maxLeftPx)
+      const topPx = openUpward
+        ? (rect.top / effectiveZoom - 4)
+        : (rect.bottom / effectiveZoom + 4)
+
       setDropdownCoords({
-        top: openUpward ? 'auto' : `${rect.bottom + 4}px`,
-        bottom: openUpward ? `${window.innerHeight - rect.top + 4}px` : 'auto',
-        left: isMobileViewport ? '10px' : `${rect.left}px`,
-        width: isMobileViewport ? `${Math.max(window.innerWidth - 20, 260)}px` : `${Math.max(rect.width, 360)}px`
+        top: `${topPx}px`,
+        bottom: 'auto',
+        left: `${leftPx}px`,
+        width: `${widthPx}px`,
+        transform: openUpward ? 'translateY(-100%)' : 'none'
       })
     }
 
@@ -3501,17 +3522,42 @@ export default function PrescriptionFormPage() {
   }
 
   const saveCurrentTableAsBundle = (e) => {
-    e.stopPropagation()
+    if (e) e.stopPropagation()
     const activeMeds = form.medicines.filter(m => (m.medicine_name || '').trim())
     if (activeMeds.length === 0) {
       showError({ title: 'No Medicines in Table', message: 'Please add at least one medicine to the prescription table first.' })
       return
     }
-    const title = prompt('Enter a name for this medicine bundle:', 'My Custom Pack')
-    if (!title || !title.trim()) return
+    const suggestedName = (form.diagnosis || '').trim()
+      ? `${form.diagnosis.trim().slice(0, 36)} Pack`
+      : ''
+    setTableBundleNameInput(suggestedName)
+    setTableBundleNameError('')
+    setShowQuickAddDropdown(false)
+    setShowSaveTableBundleModal(true)
+  }
+
+  const handleConfirmSaveTableBundle = (e) => {
+    if (e) e.preventDefault()
+    const trimmedTitle = tableBundleNameInput.trim()
+    if (!trimmedTitle) {
+      setTableBundleNameError('অনুগ্রহ করে বান্ডেলের একটি নাম লিখুন।')
+      return
+    }
+    if (quickCombos.some(c => (c.title || '').trim().toLowerCase() === trimmedTitle.toLowerCase())) {
+      setTableBundleNameError('এই নামে একটি বান্ডেল ইতিমধ্যে আছে। অনুগ্রহ করে ভিন্ন নাম দিন।')
+      return
+    }
+
+    const activeMeds = form.medicines.filter(m => (m.medicine_name || '').trim())
+    if (activeMeds.length === 0) {
+      setShowSaveTableBundleModal(false)
+      showError({ title: 'No Medicines in Table', message: 'Please add at least one medicine to the prescription table first.' })
+      return
+    }
 
     const newBundle = {
-      title: title.trim(),
+      title: trimmedTitle,
       meds: activeMeds.map(m => ({
         medicine_name: m.medicine_name.trim(),
         type: m.type || 'Tablet',
@@ -3525,8 +3571,10 @@ export default function PrescriptionFormPage() {
     }
     const updated = [...quickCombos, newBundle]
     saveQuickCombos(updated)
-    setShowQuickAddDropdown(false)
-    showSuccess({ title: 'Bundle Saved', message: `"${newBundle.title}" saved to Quick Add bundles!` })
+    setShowSaveTableBundleModal(false)
+    setTableBundleNameInput('')
+    setTableBundleNameError('')
+    showSuccess({ title: 'Bundle Saved', message: `"${newBundle.title}" (${newBundle.meds.length} medicine${newBundle.meds.length === 1 ? '' : 's'}) saved to Quick Add bundles!` })
   }
 
   const handleOpenCreateBundleModal = (e) => {
@@ -5891,6 +5939,7 @@ export default function PrescriptionFormPage() {
                                   bottom: dropdownCoords.bottom,
                                   left: dropdownCoords.left,
                                   width: dropdownCoords.width,
+                                  transform: dropdownCoords.transform,
                                   zIndex: 5000
                                 }}
                               >
@@ -8035,9 +8084,16 @@ export default function PrescriptionFormPage() {
                 <button
                   type="button"
                   className="dr-mob-tool-row dr-mob-tool-danger"
-                  onClick={() => {
+                  onClick={async () => {
                     setMobileDrawerOpen(false)
-                    if (confirm('Are you sure you want to clear all form entries?')) {
+                    const ok = await confirm({
+                      title: 'সব তথ্য মুছে ফেলবেন?',
+                      message: 'বর্তমান ফর্মের ডায়াগনোসিস, ওষুধের তালিকা ও পরামর্শ মুছে ফেলা হবে।',
+                      confirmText: 'হ্যাঁ, মুছুন',
+                      cancelText: 'বাতিল',
+                      variant: 'danger',
+                    })
+                    if (ok) {
                       setForm(prev => ({ ...prev, diagnosis: '', advice: '', medicines: [emptyMedicine()] }))
                     }
                   }}
@@ -8168,8 +8224,15 @@ export default function PrescriptionFormPage() {
             <button 
               type="button" 
               className="dr-dock-btn-danger" 
-              onClick={() => {
-                if (confirm('Are you sure you want to clear all form entries?')) {
+              onClick={async () => {
+                const ok = await confirm({
+                  title: 'সব তথ্য মুছে ফেলবেন?',
+                  message: 'বর্তমান ফর্মের ডায়াগনোসিস, ওষুধের তালিকা ও পরামর্শ মুছে ফেলা হবে।',
+                  confirmText: 'হ্যাঁ, মুছুন',
+                  cancelText: 'বাতিল',
+                  variant: 'danger',
+                })
+                if (ok) {
                   setForm(prev => ({ ...prev, diagnosis: '', advice: '', medicines: [emptyMedicine()] }))
                 }
               }}
@@ -8399,104 +8462,410 @@ export default function PrescriptionFormPage() {
       )}
 
       {/* ========================================================
+          MODAL: SAVE CURRENT MEDICINE TABLE AS QUICK BUNDLE
+          ======================================================== */}
+      {showSaveTableBundleModal && (() => {
+        const activeMeds = form.medicines.filter(m => (m.medicine_name || '').trim())
+        const quickNameSuggestions = Array.from(new Set([
+          ...((form.diagnosis || '').trim() ? [`${form.diagnosis.trim().slice(0, 32)} Pack`] : []),
+          'Viral Fever Pack',
+          'Gastric Relief Pack',
+          'Cold & Cough Combo',
+        ])).slice(0, 4)
+
+        const closeModal = () => {
+          setShowSaveTableBundleModal(false)
+          setTableBundleNameInput('')
+          setTableBundleNameError('')
+        }
+
+        return (
+          <div className="dr-modal-backdrop" onClick={closeModal}>
+            <div
+              className="dr-modal-card dr-save-bundle-card"
+              onClick={e => e.stopPropagation()}
+              style={{ maxWidth: 480, overflow: 'hidden' }}
+            >
+              {/* Header */}
+              <div className="dr-modal-header dr-save-bundle-header">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+                  <div className="dr-save-bundle-icon">
+                    <Sparkles size={18} />
+                  </div>
+                  <div style={{ minWidth: 0 }}>
+                    <div className="dr-modal-title dr-save-bundle-title">
+                      Save Medicine Bundle
+                    </div>
+                    <div className="dr-save-bundle-subtitle">
+                      বর্তমান টেবিলের ওষুধগুলো এক-ক্লিক বান্ডেল হিসেবে সংরক্ষণ করুন
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="dr-modal-close"
+                  onClick={closeModal}
+                  aria-label="Close"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              {/* Body */}
+              <form onSubmit={handleConfirmSaveTableBundle}>
+                <div className="dr-modal-body" style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+                  {/* Bundle Name Input */}
+                  <div>
+                    <label className="dr-save-bundle-label">
+                      Bundle Name <span style={{ color: '#ef4444' }}>*</span>
+                    </label>
+                    <input
+                      type="text"
+                      className={`dr-save-bundle-input ${tableBundleNameError ? 'has-error' : ''}`}
+                      placeholder="e.g. Viral Fever Pack, Gastric Relief Combo"
+                      value={tableBundleNameInput}
+                      maxLength={80}
+                      onChange={(e) => {
+                        setTableBundleNameInput(e.target.value)
+                        if (tableBundleNameError) setTableBundleNameError('')
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Escape') {
+                          e.preventDefault()
+                          closeModal()
+                        }
+                      }}
+                      autoFocus
+                    />
+                    {tableBundleNameError ? (
+                      <div className="dr-save-bundle-error">
+                        <AlertCircle size={13} style={{ flexShrink: 0 }} />
+                        <span>{tableBundleNameError}</span>
+                      </div>
+                    ) : (
+                      <div className="dr-save-bundle-chips">
+                        <span className="dr-save-bundle-chips-label">দ্রুত সাজেশন:</span>
+                        {quickNameSuggestions.map((label) => (
+                          <button
+                            key={label}
+                            type="button"
+                            className={`dr-save-bundle-chip ${tableBundleNameInput.trim() === label ? 'active' : ''}`}
+                            onClick={() => {
+                              setTableBundleNameInput(label)
+                              setTableBundleNameError('')
+                            }}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Included Medicines Preview */}
+                  <div className="dr-save-bundle-preview">
+                    <div className="dr-save-bundle-preview-head">
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                        <Pill size={14} color="#059669" />
+                        <span>Included Medicines</span>
+                      </span>
+                      <span className="dr-save-bundle-count-badge">
+                        {activeMeds.length} medicine{activeMeds.length === 1 ? '' : 's'}
+                      </span>
+                    </div>
+
+                    <div className="dr-save-bundle-med-list">
+                      {activeMeds.map((m, idx) => {
+                        const freq = m.dosage || m.frequency || ''
+                        const dur = m.duration || ''
+                        const meal = m.meal || ''
+                        const metaParts = [freq, dur, meal].filter(Boolean)
+
+                        return (
+                          <div key={m._id || idx} className="dr-save-bundle-med-item">
+                            <span className="dr-save-bundle-med-num">{idx + 1}</span>
+                            <div style={{ minWidth: 0, flex: 1 }}>
+                              <div className="dr-save-bundle-med-name" title={m.medicine_name}>
+                                {m.medicine_name}
+                              </div>
+                              {metaParts.length > 0 && (
+                                <div className="dr-save-bundle-med-meta">
+                                  {metaParts.map((part, pIdx) => (
+                                    <span key={pIdx} className="dr-save-bundle-meta-tag">
+                                      {part}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Footer */}
+                <div className="dr-modal-footer dr-save-bundle-footer">
+                  <button
+                    type="button"
+                    className="dr-btn-secondary"
+                    style={{ height: 38, padding: '0 16px', borderRadius: 10 }}
+                    onClick={closeModal}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="dr-btn-primary dr-save-bundle-submit"
+                    disabled={!tableBundleNameInput.trim()}
+                  >
+                    <Check size={15} />
+                    <span>Save Bundle</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )
+      })()}
+
+      {/* ========================================================
           MODAL: SAVE CURRENT PRESCRIPTION AS QUICK TEMPLATE
           ======================================================== */}
-      {showSaveTemplateModal && (
-        <div className="dr-modal-backdrop" onClick={() => setShowSaveTemplateModal(false)}>
-          <div className="dr-modal-card" onClick={e => e.stopPropagation()} style={{ maxWidth: 480 }}>
-            <div className="dr-modal-header">
-              <div className="dr-modal-title">
-                <Sparkles size={18} color="#2563eb" /> Save as Quick Add Template
-              </div>
-              <button 
-                type="button" 
-                className="dr-modal-close" 
-                onClick={() => setShowSaveTemplateModal(false)}
+      {showSaveTemplateModal && (() => {
+        const medCount = form.medicines.filter(m => (m.medicine_name || '').trim()).length
+        const invCount = investigationList.length
+        const advCount = adviceChecklist.filter(a => a.checked).length
+        const hasDiagnosis = Boolean((form.diagnosis || '').trim())
+        const totalSavedItems = (hasDiagnosis ? 1 : 0) + medCount + invCount + advCount
+
+        return (
+          <div className="dr-modal-backdrop" onClick={() => setShowSaveTemplateModal(false)}>
+            <div
+              className="dr-modal-card"
+              onClick={e => e.stopPropagation()}
+              style={{ maxWidth: 460, overflow: 'hidden' }}
+            >
+              <div
+                className="dr-modal-header"
+                style={{
+                  background: 'linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%)',
+                  padding: '16px 20px',
+                  borderBottom: '1px solid #e2e8f0',
+                }}
               >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="dr-modal-body" style={{ padding: '20px' }}>
-              <p style={{ fontSize: 13, color: '#64748b', marginTop: 0, marginBottom: 16 }}>
-                Save this prescription combination (Diagnosis, Medicines, Investigations, Advice) as a custom quick template under your doctor account.
-              </p>
-
-              <div style={{ marginBottom: 16 }}>
-                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#334155', marginBottom: 6 }}>
-                  Template Name *
-                </label>
-                <input
-                  type="text"
-                  className="dr-advice-input-full"
-                  style={{ width: '100%', padding: '9px 12px', fontSize: 14, border: '1px solid #cbd5e1', borderRadius: 6, boxSizing: 'border-box' }}
-                  placeholder="e.g. Typhoid Protocol, Pediatric Cold & Fever"
-                  value={templateNameInput}
-                  onChange={(e) => setTemplateNameInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault()
-                      handleSaveCurrentAsTemplate(templateNameInput)
-                    }
-                  }}
-                  autoFocus
-                />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 11, minWidth: 0 }}>
+                  <div
+                    style={{
+                      width: 38,
+                      height: 38,
+                      borderRadius: 11,
+                      background: 'linear-gradient(135deg, #2563eb 0%, #3b82f6 100%)',
+                      color: '#ffffff',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                      boxShadow: '0 4px 10px rgba(37, 99, 235, 0.25)',
+                    }}
+                  >
+                    <Sparkles size={18} />
+                  </div>
+                  <div style={{ minWidth: 0 }}>
+                    <div className="dr-modal-title" style={{ fontSize: 15.5, lineHeight: 1.25 }}>
+                      Save as Quick Template
+                    </div>
+                    <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
+                      Reuse this Rx preset with one click
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="dr-modal-close"
+                  onClick={() => setShowSaveTemplateModal(false)}
+                  aria-label="Close"
+                >
+                  <X size={16} />
+                </button>
               </div>
 
-              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 6, padding: '12px 14px', fontSize: 12, color: '#475569' }}>
-                <div style={{ fontWeight: 600, color: '#1e293b', marginBottom: 6 }}>Items to be saved in this template:</div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 8 }}>
-                  <div style={{ padding: '6px 8px', background: '#ffffff', borderRadius: 4, border: '1px solid #e2e8f0' }}>
-                    <span style={{ color: '#64748b' }}>Diagnosis:</span>
-                    <div style={{ fontWeight: 500, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {form.diagnosis || 'None'}
-                    </div>
+              <div className="dr-modal-body" style={{ padding: '18px 20px', gap: 16 }}>
+                <div>
+                  <label
+                    style={{
+                      display: 'block',
+                      fontSize: 12.5,
+                      fontWeight: 700,
+                      color: '#1e293b',
+                      marginBottom: 7,
+                    }}
+                  >
+                    Template Name <span style={{ color: '#ef4444' }}>*</span>
+                  </label>
+                  <input
+                    type="text"
+                    className="dr-tpl-modal-input"
+                    placeholder="e.g. Typhoid Protocol, Pediatric Cold & Fever"
+                    value={templateNameInput}
+                    onChange={(e) => setTemplateNameInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && templateNameInput.trim()) {
+                        e.preventDefault()
+                        handleSaveCurrentAsTemplate(templateNameInput)
+                      }
+                    }}
+                    autoFocus
+                  />
+                </div>
+
+                <div className="dr-tpl-summary-box">
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: '#334155' }}>
+                      Included in this template
+                    </span>
+                    <span
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 700,
+                        padding: '2px 8px',
+                        borderRadius: 999,
+                        background: totalSavedItems > 0 ? '#dbeafe' : '#e2e8f0',
+                        color: totalSavedItems > 0 ? '#1d4ed8' : '#64748b',
+                      }}
+                    >
+                      {totalSavedItems} item{totalSavedItems === 1 ? '' : 's'}
+                    </span>
                   </div>
-                  <div style={{ padding: '6px 8px', background: '#ffffff', borderRadius: 4, border: '1px solid #e2e8f0' }}>
-                    <span style={{ color: '#64748b' }}>Medicines:</span>
-                    <div style={{ fontWeight: 600, color: '#2563eb' }}>
-                      {form.medicines.filter(m => (m.medicine_name || '').trim()).length} medicine(s)
+
+                  <div className="dr-tpl-summary-grid">
+                    <div className={`dr-tpl-summary-item ${hasDiagnosis ? 'has-data' : ''}`}>
+                      <span className="dr-tpl-summary-icon">
+                        <Stethoscope size={15} />
+                      </span>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ fontSize: 11, color: '#64748b', lineHeight: 1.2 }}>Diagnosis</div>
+                        <div
+                          style={{
+                            fontSize: 12.5,
+                            fontWeight: hasDiagnosis ? 700 : 500,
+                            color: hasDiagnosis ? '#0f172a' : '#94a3b8',
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            marginTop: 2,
+                          }}
+                          title={form.diagnosis || 'None'}
+                        >
+                          {hasDiagnosis ? form.diagnosis : 'None'}
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                  <div style={{ padding: '6px 8px', background: '#ffffff', borderRadius: 4, border: '1px solid #e2e8f0' }}>
-                    <span style={{ color: '#64748b' }}>Investigations:</span>
-                    <div style={{ fontWeight: 500, color: '#0f172a' }}>
-                      {investigationList.length} test(s)
+
+                    <div className={`dr-tpl-summary-item ${medCount > 0 ? 'has-data' : ''}`}>
+                      <span className="dr-tpl-summary-icon">
+                        <Pill size={15} />
+                      </span>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ fontSize: 11, color: '#64748b', lineHeight: 1.2 }}>Medicines</div>
+                        <div
+                          style={{
+                            fontSize: 12.5,
+                            fontWeight: medCount > 0 ? 700 : 500,
+                            color: medCount > 0 ? '#1d4ed8' : '#94a3b8',
+                            marginTop: 2,
+                          }}
+                        >
+                          {medCount} medicine{medCount === 1 ? '' : 's'}
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                  <div style={{ padding: '6px 8px', background: '#ffffff', borderRadius: 4, border: '1px solid #e2e8f0' }}>
-                    <span style={{ color: '#64748b' }}>Advices:</span>
-                    <div style={{ fontWeight: 500, color: '#0f172a' }}>
-                      {adviceChecklist.filter(a => a.checked).length} item(s)
+
+                    <div className={`dr-tpl-summary-item ${invCount > 0 ? 'has-data' : ''}`}>
+                      <span className="dr-tpl-summary-icon">
+                        <FlaskConical size={15} />
+                      </span>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ fontSize: 11, color: '#64748b', lineHeight: 1.2 }}>Investigations</div>
+                        <div
+                          style={{
+                            fontSize: 12.5,
+                            fontWeight: invCount > 0 ? 700 : 500,
+                            color: invCount > 0 ? '#0f172a' : '#94a3b8',
+                            marginTop: 2,
+                          }}
+                        >
+                          {invCount} test{invCount === 1 ? '' : 's'}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className={`dr-tpl-summary-item ${advCount > 0 ? 'has-data' : ''}`}>
+                      <span className="dr-tpl-summary-icon">
+                        <ClipboardList size={15} />
+                      </span>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ fontSize: 11, color: '#64748b', lineHeight: 1.2 }}>Advices</div>
+                        <div
+                          style={{
+                            fontSize: 12.5,
+                            fontWeight: advCount > 0 ? 700 : 500,
+                            color: advCount > 0 ? '#0f172a' : '#94a3b8',
+                            marginTop: 2,
+                          }}
+                        >
+                          {advCount} item{advCount === 1 ? '' : 's'}
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
-            </div>
 
-            <div className="dr-modal-footer" style={{ padding: '14px 20px', display: 'flex', justifyContent: 'flex-end', gap: 10, borderTop: '1px solid #f1f5f9' }}>
-              <button
-                type="button"
-                className="dr-btn-secondary"
-                onClick={() => {
-                  setShowSaveTemplateModal(false)
-                  setTemplateNameInput('')
+              <div
+                className="dr-modal-footer"
+                style={{
+                  padding: '13px 20px',
+                  background: '#f8fafc',
+                  borderTop: '1px solid #e2e8f0',
+                  display: 'flex',
+                  justifyContent: 'flex-end',
+                  gap: 10,
                 }}
               >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="dr-btn-primary"
-                onClick={() => handleSaveCurrentAsTemplate(templateNameInput)}
-                disabled={!templateNameInput.trim()}
-              >
-                Save Template
-              </button>
+                <button
+                  type="button"
+                  className="dr-btn-secondary"
+                  style={{ height: 38, padding: '0 16px', borderRadius: 10 }}
+                  onClick={() => {
+                    setShowSaveTemplateModal(false)
+                    setTemplateNameInput('')
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="dr-btn-primary"
+                  style={{
+                    height: 38,
+                    padding: '0 18px',
+                    borderRadius: 10,
+                    background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+                    boxShadow: '0 4px 12px rgba(37, 99, 235, 0.25)',
+                  }}
+                  onClick={() => handleSaveCurrentAsTemplate(templateNameInput)}
+                  disabled={!templateNameInput.trim()}
+                >
+                  <Check size={15} />
+                  Save Template
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )
+      })()}
 
       {/* ========================================================
           MODAL 3: FAVORITES MEDICINE PICKER & MANAGER
@@ -9619,101 +9988,243 @@ export default function PrescriptionFormPage() {
         </div>
       )}
 
-      {/* Historical Prescription Read-Only Preview Modal */}
-      {showHistoryModal && historyModalRx && (
-        <div className="dr-modal-backdrop" onClick={() => setShowHistoryModal(false)}>
-          <div 
-            className="dr-modal-card" 
-            style={{ maxWidth: 750, width: '95%', maxHeight: '90vh', overflowY: 'auto' }} 
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="dr-modal-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e2e8f0', paddingBottom: 12 }}>
-              <div>
-                <div className="dr-modal-title" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <History size={16} color="#2563eb" /> Prescription #{historyModalRx.public_id || historyModalRx.id} (Medical Record)
+      {/* Historical Prescription Read-Only Preview Modal (Modern Clinical EMR UI) */}
+      {showHistoryModal && historyModalRx && (() => {
+        const rxIdDisplay = historyModalRx.public_id || historyModalRx.id
+        const rawStatus = String(historyModalRx.status || 'finalized').toLowerCase()
+        const isLockedStatus = ['finalized', 'completed', 'locked', 'signed'].includes(rawStatus)
+        const isDraftStatus = rawStatus === 'draft'
+        const statusLabel = isLockedStatus
+          ? 'Finalized · Locked'
+          : isDraftStatus
+          ? 'Draft'
+          : (rawStatus.charAt(0).toUpperCase() + rawStatus.slice(1))
+
+        const rawDiagnosis = String(historyModalRx.diagnosis || '').trim()
+        const hasRealDiagnosis = rawDiagnosis !== '' && !rawDiagnosis.toLowerCase().startsWith('no diagnosis recorded')
+        const medsList = Array.isArray(historyModalRx.medicines) ? historyModalRx.medicines : []
+        const formattedVisitDate = historyModalRx.visited_at
+          ? new Date(historyModalRx.visited_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+          : null
+        const formattedVisitNo = historyModalRx.visit_no != null
+          ? String(historyModalRx.visit_no).padStart(2, '0')
+          : null
+
+        return (
+          <div className="dr-modal-backdrop" onClick={() => setShowHistoryModal(false)}>
+            <div
+              className="dr-modal-card dr-rx-history-card"
+              style={{ maxWidth: 740, width: '95%', maxHeight: '90vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Header */}
+              <div className="dr-modal-header dr-rx-history-header">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+                  <div className="dr-rx-history-icon">
+                    <History size={19} />
+                  </div>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <span className="dr-rx-history-title">Medical Record</span>
+                      <span className="dr-rx-history-id-pill">#{rxIdDisplay}</span>
+                      <span className={`dr-rx-history-status-pill ${isLockedStatus ? 'is-locked' : isDraftStatus ? 'is-draft' : 'is-neutral'}`}>
+                        {isLockedStatus ? <ShieldCheck size={12} /> : <FileText size={12} />}
+                        <span>{statusLabel}</span>
+                      </span>
+                    </div>
+                    <div className="dr-rx-history-submeta">
+                      {formattedVisitDate && (
+                        <span className="dr-rx-history-meta-chip">
+                          <Calendar size={12} />
+                          <span>{formattedVisitDate}</span>
+                        </span>
+                      )}
+                      {historyModalRx.visiting_time_display && (
+                        <span className="dr-rx-history-meta-chip">
+                          <Clock size={12} />
+                          <span>{historyModalRx.visiting_time_display}</span>
+                        </span>
+                      )}
+                      {formattedVisitNo && (
+                        <span className="dr-rx-history-meta-chip">
+                          <Hash size={12} />
+                          <span>Visit {formattedVisitNo}</span>
+                        </span>
+                      )}
+                    </div>
+                  </div>
                 </div>
-                <p style={{ margin: '4px 0 0', fontSize: 12, color: '#64748b' }}>
-                  {historyModalRx.visited_at ? `Visited on ${new Date(historyModalRx.visited_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}` : ''} 
-                  {historyModalRx.visiting_time_display ? ` at ${historyModalRx.visiting_time_display}` : ''} • Visit No: {historyModalRx.visit_no}
-                </p>
+                <button
+                  type="button"
+                  className="dr-modal-close"
+                  onClick={() => setShowHistoryModal(false)}
+                  aria-label="Close"
+                >
+                  <X size={16} />
+                </button>
               </div>
-              <button 
-                type="button" 
-                className="dr-chip-remove"
-                onClick={() => setShowHistoryModal(false)}
-              >
-                <X size={18} />
-              </button>
-            </div>
 
-            <div style={{ padding: '16px 0' }}>
-              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 8, padding: 12, marginBottom: 16 }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10, fontSize: 12 }}>
-                  <div><span style={{ color: '#64748b' }}>Doctor:</span> <strong>{historyModalRx.doctor_name}</strong></div>
-                  <div><span style={{ color: '#64748b' }}>Diagnosis:</span> <strong>{historyModalRx.diagnosis || '—'}</strong></div>
-                  <div><span style={{ color: '#64748b' }}>Visit Number:</span> <strong>{historyModalRx.visit_no}</strong></div>
-                  <div><span style={{ color: '#64748b' }}>Record Status:</span> <strong style={{ textTransform: 'capitalize', color: '#0d9488' }}>{historyModalRx.status} (Locked / Immutable)</strong></div>
+              {/* Scrollable Body */}
+              <div className="dr-modal-body dr-rx-history-body">
+                {/* Summary Info Cards */}
+                <div className="dr-rx-history-info-grid">
+                  <div className="dr-rx-history-info-tile">
+                    <div className="dr-rx-history-tile-label">
+                      <Stethoscope size={12} color="#2563eb" />
+                      <span>Attending Doctor</span>
+                    </div>
+                    <div className="dr-rx-history-tile-value">
+                      {historyModalRx.doctor_name || '—'}
+                    </div>
+                  </div>
+
+                  <div className="dr-rx-history-info-tile">
+                    <div className="dr-rx-history-tile-label">
+                      <Activity size={12} color="#059669" />
+                      <span>Diagnosis</span>
+                    </div>
+                    <div className={`dr-rx-history-tile-value ${!hasRealDiagnosis ? 'is-muted' : ''}`}>
+                      {hasRealDiagnosis ? rawDiagnosis : 'No diagnosis recorded'}
+                    </div>
+                  </div>
+
+                  <div className="dr-rx-history-info-tile">
+                    <div className="dr-rx-history-tile-label">
+                      <ShieldCheck size={12} color={isLockedStatus ? '#059669' : '#d97706'} />
+                      <span>Record Integrity</span>
+                    </div>
+                    <div className="dr-rx-history-tile-value" style={{ color: isLockedStatus ? '#059669' : (isDraftStatus ? '#d97706' : undefined) }}>
+                      {isLockedStatus ? 'Locked / Immutable' : (isDraftStatus ? 'Editable Draft' : statusLabel)}
+                    </div>
+                  </div>
                 </div>
+
+                {/* Medicines Section */}
+                <div className="dr-rx-history-meds-section">
+                  <div className="dr-rx-history-section-head">
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+                      <Pill size={15} color="#059669" />
+                      <span>Prescribed Medicines</span>
+                    </div>
+                    <span className="dr-rx-history-count-badge">
+                      {medsList.length} {medsList.length === 1 ? 'medicine' : 'medicines'}
+                    </span>
+                  </div>
+
+                  {medsList.length === 0 ? (
+                    <div className="dr-rx-history-empty">
+                      এই প্রেসক্রিপশনে কোনো ওষুধ সংরক্ষিত নেই।
+                    </div>
+                  ) : (
+                    <div className="dr-rx-history-table-wrap">
+                      <table className="dr-rx-history-table">
+                        <thead>
+                          <tr>
+                            <th style={{ width: 42, textAlign: 'center' }}>#</th>
+                            <th>Medicine</th>
+                            <th style={{ width: 110 }}>Dosage</th>
+                            <th style={{ width: 105 }}>Duration</th>
+                            <th>Instructions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {medsList.map((m, i) => {
+                            const medType = m.type || m.dosage_type || ''
+                            const noteParts = [m.meal, m.instructions].filter(v => v && String(v).trim()).join(' • ')
+                            return (
+                              <tr key={i}>
+                                <td style={{ textAlign: 'center' }}>
+                                  <span className="dr-rx-history-row-num">{i + 1}</span>
+                                </td>
+                                <td>
+                                  <div className="dr-rx-history-med-cell">
+                                    <span className="dr-rx-history-med-name">{m.medicine_name}</span>
+                                    {medType && (
+                                      <span className="dr-rx-history-type-tag">{medType}</span>
+                                    )}
+                                  </div>
+                                </td>
+                                <td>
+                                  {m.dosage ? (
+                                    <span className="dr-rx-history-dose-pill">{m.dosage}</span>
+                                  ) : (
+                                    <span className="dr-rx-history-dash">—</span>
+                                  )}
+                                </td>
+                                <td>
+                                  {m.duration ? (
+                                    <span className="dr-rx-history-dur-pill">{m.duration}</span>
+                                  ) : (
+                                    <span className="dr-rx-history-dash">—</span>
+                                  )}
+                                </td>
+                                <td>
+                                  {noteParts ? (
+                                    <span className="dr-rx-history-note">{noteParts}</span>
+                                  ) : (
+                                    <span className="dr-rx-history-dash">—</span>
+                                  )}
+                                </td>
+                              </tr>
+                            )
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+
+                {/* Clinical Advice */}
+                {historyModalRx.advice && (
+                  <div className="dr-rx-history-advice-card">
+                    <div className="dr-rx-history-advice-head">
+                      <ClipboardList size={14} />
+                      <span>Clinical Advice</span>
+                    </div>
+                    <p className="dr-rx-history-advice-text">{historyModalRx.advice}</p>
+                  </div>
+                )}
               </div>
 
-              {historyModalRx.medicines && historyModalRx.medicines.length > 0 && (
-                <div>
-                  <h4 style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 8 }}>Prescribed Medicines ({historyModalRx.medicines.length}):</h4>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
-                    <thead>
-                      <tr style={{ background: '#f1f5f9', textAlign: 'left' }}>
-                        <th style={{ padding: '6px 8px', border: '1px solid #e2e8f0' }}>#</th>
-                        <th style={{ padding: '6px 8px', border: '1px solid #e2e8f0' }}>Medicine Name</th>
-                        <th style={{ padding: '6px 8px', border: '1px solid #e2e8f0' }}>Dosage</th>
-                        <th style={{ padding: '6px 8px', border: '1px solid #e2e8f0' }}>Duration</th>
-                        <th style={{ padding: '6px 8px', border: '1px solid #e2e8f0' }}>Instructions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {historyModalRx.medicines.map((m, i) => (
-                        <tr key={i} style={{ borderBottom: '1px solid #e2e8f0' }}>
-                          <td style={{ padding: '6px 8px', border: '1px solid #e2e8f0', width: 30 }}>{i + 1}</td>
-                          <td style={{ padding: '6px 8px', border: '1px solid #e2e8f0', fontWeight: 600 }}>{m.medicine_name}</td>
-                          <td style={{ padding: '6px 8px', border: '1px solid #e2e8f0' }}>{m.dosage || '—'}</td>
-                          <td style={{ padding: '6px 8px', border: '1px solid #e2e8f0' }}>{m.duration || '—'}</td>
-                          <td style={{ padding: '6px 8px', border: '1px solid #e2e8f0', color: '#64748b' }}>{m.instructions || '—'}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+              {/* Footer */}
+              <div className="dr-modal-footer dr-rx-history-footer">
+                <Link
+                  to={`${portalBase}/prescriptions/view/${rxIdDisplay}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="dr-rx-history-open-link"
+                >
+                  <ExternalLink size={13} />
+                  <span>Open Full Rx</span>
+                </Link>
 
-              {historyModalRx.advice && (
-                <div style={{ marginTop: 12, fontSize: 12, background: '#faf5ff', border: '1px solid #f3e8ff', borderRadius: 6, padding: 10 }}>
-                  <strong style={{ color: '#7e22ce' }}>Advice:</strong>
-                  <p style={{ margin: '4px 0 0', whiteSpace: 'pre-line', color: '#334155' }}>{historyModalRx.advice}</p>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <button
+                    type="button"
+                    className="dr-btn-secondary"
+                    style={{ height: 38, padding: '0 16px', borderRadius: 10 }}
+                    onClick={() => setShowHistoryModal(false)}
+                  >
+                    Close
+                  </button>
+                  <button
+                    type="button"
+                    className="dr-btn-primary dr-rx-history-copy-btn"
+                    disabled={medsList.length === 0}
+                    onClick={() => {
+                      handleCopyMedicines(historyModalRx.id || historyModalRx.public_id)
+                      setShowHistoryModal(false)
+                    }}
+                  >
+                    <Copy size={14} />
+                    <span>Copy Medicines to Current Rx</span>
+                  </button>
                 </div>
-              )}
-            </div>
-
-            <div className="dr-modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, borderTop: '1px solid #e2e8f0', paddingTop: 12 }}>
-              <button
-                type="button"
-                className="dr-btn-white"
-                onClick={() => setShowHistoryModal(false)}
-              >
-                Close
-              </button>
-              <button
-                type="button"
-                className="dr-btn-primary"
-                onClick={() => {
-                  handleCopyMedicines(historyModalRx.id || historyModalRx.public_id)
-                  setShowHistoryModal(false)
-                }}
-              >
-                <Copy size={13} /> Copy Medicines to Current Rx
-              </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )
+      })()}
 
     </div>
   )

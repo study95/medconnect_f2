@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { trackLiveSerialByPhone } from '../../api/appointmentApi'
+import { calculateDynamicWaitTime } from '../../utils/queueWaitHelper'
+import { subscribeToPublicChamber, subscribeToAppointment, isWebSocketConnected } from '../../utils/echoService'
 import { useBottomSheetGestures, animateBottomSheetClose } from '../../hooks/useBottomSheetGestures'
 import {
   IconPhone,
@@ -19,7 +21,11 @@ import {
   IconInfoCircle,
   IconCalendarEvent,
   IconTicket,
-  IconSearch
+  IconSearch,
+  IconSparkles,
+  IconUsers,
+  IconAlertCircle,
+  IconCoffee
 } from '@tabler/icons-react'
 
 // Convert numbers to Bengali digits
@@ -106,18 +112,33 @@ export default function QuickLiveSerialModal({ isOpen, onClose }) {
   const [searched, setSearched] = useState(false)
   const [results, setResults] = useState([])
   const [errorMsg, setErrorMsg] = useState('')
+  const [isExpanded, setIsExpanded] = useState(false)
   const inputRef = useRef(null)
   const qlsSheetRef = useRef(null)
   const qlsOverlayRef = useRef(null)
+  const qlsBodyRef = useRef(null)
+  const isExpandedRef = useRef(false)
+  const lastDragEndTimeRef = useRef(0)
+  const lastSearchedQueryRef = useRef('')
+
+  useEffect(() => {
+    isExpandedRef.current = isExpanded
+  }, [isExpanded])
 
   const handleClose = useCallback(() => {
     if (typeof window !== 'undefined' && window.innerWidth <= 576) {
       animateBottomSheetClose({
         sheetRef: qlsSheetRef,
         overlayRef: qlsOverlayRef,
-        onDone: onClose,
+        onDone: () => {
+          setIsExpanded(false)
+          isExpandedRef.current = false
+          onClose?.()
+        },
       })
     } else {
+      setIsExpanded(false)
+      isExpandedRef.current = false
       onClose?.()
     }
   }, [onClose])
@@ -126,16 +147,35 @@ export default function QuickLiveSerialModal({ isOpen, onClose }) {
     isOpen,
     sheetRef: qlsSheetRef,
     overlayRef: qlsOverlayRef,
+    bodyRef: qlsBodyRef,
+    isExpandedRef,
+    setIsExpanded,
+    lastDragEndTimeRef,
     onClose: handleClose,
-    handleSelectors: ['.qls-drag-indicator', '.qls-modal-header'],
+    handleSelectors: ['.qls-drag-zone', '.qls-modal-header'],
     excludeSelectors: ['.qls-close-btn', '.qls-search-form'],
     mobileOnly: true,
-    enableExpand: false,
+    mobileBreakpoint: 576,
+    enableExpand: true,
   })
+
+  const handleDragZoneTap = () => {
+    if (Date.now() - lastDragEndTimeRef.current < 320) return
+    const nextExpanded = !isExpandedRef.current
+    const sheet = qlsSheetRef.current
+    if (sheet) {
+      sheet.style.animation = 'none'
+      sheet.style.transition = 'height 0.3s cubic-bezier(0.22, 1, 0.36, 1), max-height 0.3s cubic-bezier(0.22, 1, 0.36, 1), transform 0.3s cubic-bezier(0.22, 1, 0.36, 1)'
+      sheet.style.height = nextExpanded ? '92dvh' : '70dvh'
+      sheet.style.maxHeight = nextExpanded ? '92dvh' : '70dvh'
+      sheet.style.transform = 'translate3d(0, 0, 0)'
+    }
+    isExpandedRef.current = nextExpanded
+    setIsExpanded(nextExpanded)
+  }
 
   useEffect(() => {
     if (isOpen) {
-      document.body.style.overflow = 'hidden'
       const initialPhone = user?.phone || user?.mobile || ''
       if (initialPhone) {
         setSearchQuery(initialPhone)
@@ -147,13 +187,11 @@ export default function QuickLiveSerialModal({ isOpen, onClose }) {
         }
       }
     } else {
-      document.body.style.overflow = ''
       setSearched(false)
       setResults([])
       setErrorMsg('')
-    }
-    return () => {
-      document.body.style.overflow = ''
+      setIsExpanded(false)
+      isExpandedRef.current = false
     }
   }, [isOpen])
 
@@ -182,6 +220,7 @@ export default function QuickLiveSerialModal({ isOpen, onClose }) {
     try {
       const res = await trackLiveSerialByPhone(target)
       if (res.data?.success) {
+        lastSearchedQueryRef.current = target
         setResults(res.data.data || [])
         setSearched(true)
       } else {
@@ -194,6 +233,151 @@ export default function QuickLiveSerialModal({ isOpen, onClose }) {
       setLoading(false)
     }
   }
+
+  // Real-time WebSocket Subscription + Silent Fallback Polling (Active ONLY while modal is open & has today's session)
+  const todaySubscriptionKey = results
+    .filter(r => Boolean(r.is_today))
+    .map(r => `${r.display_token || ''}:${r.public_id || r.id || ''}:${r.registration_id || ''}`)
+    .join('|')
+
+  useEffect(() => {
+    if (!isOpen || !todaySubscriptionKey) return
+
+    let isSubscribed = true
+    const cleanupFns = []
+
+    const applyRealtimePayload = (payload) => {
+      if (!payload || !isSubscribed) return
+
+      setResults(prev =>
+        prev.map(item => {
+          if (!item.is_today) return item
+
+          const matchesChamber = Boolean(
+            payload.display_token && item.display_token && payload.display_token === item.display_token
+          )
+          const matchesAppt = Boolean(
+            (payload.appointment_public_id &&
+              (payload.appointment_public_id === item.public_id || payload.appointment_public_id === item.id)) ||
+            (payload.registration_id && item.registration_id && payload.registration_id === item.registration_id)
+          )
+
+          if (!matchesChamber && !matchesAppt) return item
+
+          const mySerial = Number(item.serial_number || 0)
+          const nextServing =
+            payload.current_serial !== undefined
+              ? (payload.current_serial !== null ? Number(payload.current_serial) : null)
+              : item.current_serving
+
+          let nextStatus = String(item.queue_status || 'waiting').toLowerCase()
+          const isTargetedToMe =
+            matchesAppt ||
+            (payload.serial_number && mySerial > 0 && Number(payload.serial_number) === mySerial)
+
+          if (isTargetedToMe && payload.queue_status) {
+            nextStatus = String(payload.queue_status).toLowerCase()
+          } else if (payload.event_type === 'CALL_NEXT' && payload.current_serial !== undefined && mySerial > 0) {
+            if (Number(payload.current_serial) === mySerial) {
+              nextStatus = 'serving'
+            } else if (Number(payload.current_serial) > mySerial) {
+              nextStatus = nextStatus === 'no_show' ? 'no_show' : 'completed'
+            }
+          }
+
+          let nextIsOnBreak = Boolean(item.is_on_break)
+          let nextBreakReason = item.break_reason || null
+          let nextBreakResumeTime = item.break_resume_time || null
+
+          if (payload.event_type === 'BREAK') {
+            nextIsOnBreak = true
+            if (payload.break_reason !== undefined) nextBreakReason = payload.break_reason
+            if (payload.break_resume_time !== undefined) nextBreakResumeTime = payload.break_resume_time
+          } else if (payload.event_type === 'RESUME') {
+            nextIsOnBreak = false
+            nextBreakReason = null
+            nextBreakResumeTime = null
+          }
+          if (payload.is_on_break !== undefined) nextIsOnBreak = Boolean(payload.is_on_break)
+          if (payload.break_reason !== undefined) nextBreakReason = payload.break_reason
+          if (payload.break_resume_time !== undefined) nextBreakResumeTime = payload.break_resume_time
+
+          const nextSlotDuration =
+            payload.slot_duration_minutes !== undefined
+              ? Number(payload.slot_duration_minutes)
+              : item.slot_duration_minutes
+
+          let nextPatientsAhead = item.patients_ahead
+          if (mySerial > 0) {
+            if (nextStatus === 'serving' || nextStatus === 'no_show' || nextStatus === 'completed') {
+              nextPatientsAhead = 0
+            } else if (nextServing !== null && Number(nextServing) > 0) {
+              nextPatientsAhead = Math.max(0, mySerial - Number(nextServing) - 1)
+            } else {
+              nextPatientsAhead = Math.max(0, mySerial - 1)
+            }
+          }
+
+          return {
+            ...item,
+            current_serving: nextServing,
+            queue_status: nextStatus,
+            patients_ahead: nextPatientsAhead,
+            is_on_break: nextIsOnBreak,
+            break_reason: nextBreakReason,
+            break_resume_time: nextBreakResumeTime,
+            slot_duration_minutes: nextSlotDuration,
+          }
+        })
+      )
+    }
+
+    // Subscribe to unique chamber display tokens & appointment channels
+    const chamberTokens = new Set()
+    const apptKeys = new Set()
+    todaySubscriptionKey.split('|').forEach(entry => {
+      const [token, pubId, regId] = entry.split(':')
+      if (token) chamberTokens.add(token)
+      if (pubId) apptKeys.add(pubId)
+      else if (regId) apptKeys.add(regId)
+    })
+
+    chamberTokens.forEach(token => {
+      try {
+        cleanupFns.push(subscribeToPublicChamber(token, applyRealtimePayload))
+      } catch {}
+    })
+    apptKeys.forEach(key => {
+      try {
+        cleanupFns.push(subscribeToAppointment(key, applyRealtimePayload))
+      } catch {}
+    })
+
+    // Silent fallback refresh (only active while modal is open)
+    const silentRefresh = async () => {
+      const q = lastSearchedQueryRef.current
+      if (!q || !isSubscribed) return
+      try {
+        const res = await trackLiveSerialByPhone(q)
+        if (isSubscribed && res.data?.success && Array.isArray(res.data.data)) {
+          setResults(res.data.data)
+        }
+      } catch {
+        // Ignore transient polling errors silently
+      }
+    }
+
+    const pollMs = isWebSocketConnected && isWebSocketConnected() ? 25000 : 8000
+    const pollTimer = setInterval(silentRefresh, pollMs)
+
+    return () => {
+      isSubscribed = false
+      clearInterval(pollTimer)
+      cleanupFns.forEach(fn => {
+        try { fn?.() } catch {}
+      })
+    }
+  }, [isOpen, todaySubscriptionKey])
 
   // Detect pattern for dynamic icon helper
   const isPhonePattern = /^01[3-9]/.test(searchQuery.trim())
@@ -212,22 +396,38 @@ export default function QuickLiveSerialModal({ isOpen, onClose }) {
 
   return createPortal(
     <div ref={qlsOverlayRef} className="qls-modal-overlay" onClick={handleClose}>
-      <div ref={qlsSheetRef} className="qls-modal-content" onClick={e => e.stopPropagation()}>
-        {/* Mobile Swipe handle */}
-        <div className="qls-drag-indicator" />
+      <div
+        ref={qlsSheetRef}
+        className={`qls-modal-content ${isExpanded ? 'is-expanded' : ''}`}
+        onClick={e => e.stopPropagation()}
+      >
+        {/* Mobile Swipe & Tap-to-Expand Handle */}
+        <div
+          className="qls-drag-zone"
+          onClick={handleDragZoneTap}
+          role="button"
+          tabIndex={0}
+          aria-label={isExpanded ? 'ছোট করুন' : 'বড় করুন'}
+        >
+          <div className="qls-drag-indicator" />
+        </div>
 
         {/* Modal Header */}
         <div className="qls-modal-header">
           <div className="qls-header-title-box">
-            <div className="qls-live-pill-badge">
-              <span className="qls-pulse-dot" />
-              <span>রিয়েল-টাইম মনিটর</span>
+            <div className="qls-title-row">
+              <h3 className="qls-title">লাইভ সিরিয়াল ট্র্যাকিং</h3>
+              <span className="qls-live-pill-badge">
+                <span className="qls-pulse-dot" />
+                <span>লাইভ</span>
+              </span>
             </div>
-            <h3 className="qls-title">লাইভ সিরিয়াল ট্র্যাকিং</h3>
-            <p className="qls-subtitle">মোবাইল নম্বর বা অ্যাপয়েন্টমেন্ট আইডি দিয়ে বর্তমান সিরিয়াল জানুন</p>
+            {sortedResults.length === 0 && (
+              <p className="qls-subtitle">মোবাইল নম্বর বা অ্যাপয়েন্টমেন্ট আইডি দিয়ে সিরিয়াল জানুন</p>
+            )}
           </div>
           <button className="qls-close-btn" onClick={handleClose} aria-label="Close">
-            <IconX size={20} />
+            <IconX size={18} />
           </button>
         </div>
 
@@ -287,7 +487,7 @@ export default function QuickLiveSerialModal({ isOpen, onClose }) {
         )}
 
         {/* Results Body */}
-        <div className="qls-results-container">
+        <div ref={qlsBodyRef} className="qls-results-container">
           {loading && (
             <div className="qls-skeleton-container" aria-busy="true" aria-live="polite">
               <div className="qls-skeleton-card">
@@ -301,9 +501,10 @@ export default function QuickLiveSerialModal({ isOpen, onClose }) {
                 </div>
 
                 <div className="qls-skeleton-counters">
-                  <div className="qls-shimmer-box" style={{ height: 58, borderRadius: 10 }} />
-                  <div className="qls-shimmer-box" style={{ height: 58, borderRadius: 10 }} />
-                  <div className="qls-shimmer-box" style={{ height: 58, borderRadius: 10 }} />
+                  <div className="qls-shimmer-box" style={{ height: 54, borderRadius: 10 }} />
+                  <div className="qls-shimmer-box" style={{ height: 54, borderRadius: 10 }} />
+                  <div className="qls-shimmer-box" style={{ height: 54, borderRadius: 10 }} />
+                  <div className="qls-shimmer-box" style={{ height: 54, borderRadius: 10 }} />
                 </div>
 
                 <div className="qls-skeleton-actions">
@@ -351,71 +552,171 @@ export default function QuickLiveSerialModal({ isOpen, onClose }) {
               {sortedResults.map((item, idx) => {
                 const isToday = Boolean(item.is_today)
                 const startTimeStr = formatTime12h(item.appointment_time || item.chamber_start_time)
+                const rawChamber = (item.chamber_name || '').trim()
+                const rawHospital = (item.hospital_name || '').trim()
+                const isGenericChamber = !rawChamber || rawChamber === 'চেম্বার' || rawChamber.toLowerCase() === 'chamber'
+                const chamberLabel = rawHospital
+                  ? (isGenericChamber || rawChamber.toLowerCase() === rawHospital.toLowerCase()
+                      ? rawHospital
+                      : `${rawChamber}, ${rawHospital}`)
+                  : (rawChamber || 'চেম্বার')
+                const roomNo = item.room_number || item.chamber_room || item.chamber?.room_number || ''
+                const mySerial = Number(item.serial_number || 0)
+                const currentServing = item.current_serving !== null && item.current_serving !== undefined && Number(item.current_serving) > 0
+                  ? Number(item.current_serving)
+                  : null
+                const qStatus = String(item.queue_status || '').toLowerCase()
+                const isNoShow = qStatus === 'no_show'
+                const isCompleted = qStatus === 'completed'
+                const isCancelled = qStatus === 'cancelled'
+                const isServingNow = !isNoShow && !isCompleted && !isCancelled && (qStatus === 'serving' || (currentServing !== null && currentServing === mySerial))
+                const isNextInLine = !isNoShow && !isCompleted && !isCancelled && !isServingNow && currentServing !== null && mySerial === currentServing + 1
+                const isOnBreak = Boolean(item.is_on_break)
+                const patientsAheadVal = (isServingNow || isNoShow || isCompleted)
+                  ? 0
+                  : (item.patients_ahead !== null && item.patients_ahead !== undefined
+                      ? Number(item.patients_ahead)
+                      : Math.max(0, currentServing ? mySerial - currentServing - 1 : mySerial - 1))
+
+                const dynamicWait = isToday ? calculateDynamicWaitTime({
+                  patientsAhead: patientsAheadVal,
+                  slotDurationMinutes: Number(item.slot_duration_minutes || 10),
+                  isOnBreak,
+                  breakResumeTime: item.break_resume_time || null,
+                  isServingNow,
+                  isNextInLine,
+                  isNoShow,
+                  currentServing,
+                  bookingTimeRaw: item.appointment_time || null,
+                  chamberStartTimeRaw: item.chamber_start_time || null,
+                }) : null
+
+                let statusBadgeText = 'অপেক্ষমাণ'
+                let statusBadgeClass = 'is-waiting'
+                if (isNoShow) {
+                  statusBadgeText = 'স্থগিত রয়েছে'
+                  statusBadgeClass = 'is-noshow'
+                } else if (isServingNow) {
+                  statusBadgeText = 'ডাকা হয়েছে'
+                  statusBadgeClass = 'is-serving'
+                } else if (isOnBreak) {
+                  statusBadgeText = item.break_reason || 'বিরতিতে আছেন'
+                  statusBadgeClass = 'is-noshow'
+                } else if (isNextInLine) {
+                  statusBadgeText = 'প্রস্তুত থাকুন'
+                  statusBadgeClass = 'is-next'
+                } else if (dynamicWait && !dynamicWait.isChamberActive) {
+                  statusBadgeText = 'শুরুর অপেক্ষায়'
+                  statusBadgeClass = 'is-waiting'
+                }
 
                 return (
                   <div
                     key={item.id || idx}
                     className={`qls-appointment-card ${isToday ? 'is-today-card' : 'is-upcoming-card'}`}
                   >
+                    {/* Floating Status Badge on Top-Right Card Border */}
+                    {isToday ? (
+                      <div className="qls-today-badge">
+                        <span className="qls-pulse-dot" />
+                        <span>আজকের সেশন</span>
+                      </div>
+                    ) : (
+                      <div className="qls-upcoming-badge">
+                        <IconCalendar size={12} />
+                        <span>আসন্ন সিরিয়াল</span>
+                      </div>
+                    )}
+
                     {/* Doctor & Chamber Header */}
                     <div className="qls-card-top">
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div className="qls-doc-specialty">{item.doctor_specialty || 'বিশেষজ্ঞ'}</div>
                         <h4 className="qls-doc-name">{item.doctor_name}</h4>
-                        <div className="qls-chamber-name">
-                          <IconBuildingHospital size={14} />
-                          <span>{[item.chamber_name, item.hospital_name ? (item.chamber_name ? `(${item.hospital_name})` : item.hospital_name) : ''].filter(Boolean).join(' ') || 'চেম্বার'}</span>
+                        <div className="qls-chamber-row">
+                          <div className="qls-chamber-name" title={chamberLabel}>
+                            <IconBuildingHospital size={14} className="qls-chamber-icon" />
+                            <span className="qls-chamber-text">{chamberLabel}</span>
+                          </div>
+                          {roomNo ? (
+                            <span className="qls-room-inline-pill">
+                              রুম নং: {toBn(roomNo)}
+                            </span>
+                          ) : null}
                         </div>
                       </div>
-
-                      {isToday ? (
-                        <div className="qls-today-badge">
-                          <span className="qls-pulse-dot" />
-                          <span>আজকের সেশন</span>
-                        </div>
-                      ) : (
-                        <div className="qls-upcoming-badge">
-                          <IconCalendar size={13} />
-                          <span>আসন্ন সিরিয়াল</span>
-                        </div>
-                      )}
                     </div>
 
                     {isToday ? (
                       /* ── CASE 1: TODAY'S APPOINTMENT (REAL-TIME QUEUE) ── */
                       <>
-                        {/* Session Status / Starting Time Banner */}
-                        <div className="qls-session-time-banner">
-                          <IconClock size={14} className="qls-time-icon" />
-                          <span>
-                            {item.current_serving
-                              ? `চেম্বার লাইভ চলছে • আপনার সিরিয়াল #${toBn(item.serial_number)}`
-                              : startTimeStr
-                                ? `চেম্বার শুরুর নির্ধারিত সময়: ${startTimeStr}`
-                                : 'চেম্বার আজ নির্ধারিত সময়ে শুরু হবে'}
-                          </span>
+                        {/* Session Status / Break / Starting Time Banner */}
+                        <div className={`qls-session-time-banner ${isOnBreak ? 'is-break-banner' : isNoShow ? 'is-noshow-banner' : ''}`}>
+                          {isOnBreak ? (
+                            <>
+                              <IconCoffee size={14} className="qls-break-icon" />
+                              <span>
+                                {`${item.break_reason || 'সাময়িক বিরতি'} চলছে (+${toBn(dynamicWait?.remainingBreakMinutes || 10)} মিনিট যুক্ত হয়েছে)`}
+                              </span>
+                            </>
+                          ) : isNoShow ? (
+                            <>
+                              <IconAlertCircle size={14} className="qls-noshow-icon" />
+                              <span>অনুপস্থিত চিহ্নিত — রিসেপশনে যোগাযোগ করুন</span>
+                            </>
+                          ) : (
+                            <>
+                              <IconClock size={14} className="qls-time-icon" />
+                              <span>
+                                {item.current_serving
+                                  ? `চেম্বার লাইভ চলছে • আপনার সিরিয়াল ${toBn(String(item.serial_number).padStart(2, '0'))}`
+                                  : startTimeStr
+                                    ? `চেম্বার শুরুর নির্ধারিত সময়: ${startTimeStr}`
+                                    : 'চেম্বার আজ নির্ধারিত সময়ে শুরু হবে'}
+                              </span>
+                            </>
+                          )}
                         </div>
 
-                        {/* 3-Box Live Serial Counters */}
-                        <div className="qls-counters-row">
-                          <div className="qls-counter-box qls-box-your">
-                            <span className="qls-counter-label">আপনার সিরিয়াল</span>
-                            <span className="qls-counter-value">#{toBn(item.serial_number) || '—'}</span>
-                          </div>
-
-                          <div className="qls-counter-box qls-box-serving">
-                            <span className="qls-counter-label">বর্তমানে চলছে</span>
-                            <span className="qls-counter-value">
-                              {item.current_serving ? `#${toBn(item.current_serving)}` : 'শুরু হয়নি'}
+                        {/* 1-Row Compact 4-Card Soft Stat Strip */}
+                        <div className="qls-stat-grid">
+                          {/* Card 1: Current Serving */}
+                          <div className="qls-stat-card is-current-card">
+                            <span className="qls-stat-label">বর্তমান</span>
+                            <span className={`qls-stat-value ${currentServing ? '' : 'is-muted'}`}>
+                              {currentServing ? toBn(String(currentServing).padStart(2, '0')) : '—'}
                             </span>
                           </div>
 
-                          <div className="qls-counter-box qls-box-ahead">
-                            <span className="qls-counter-label">অপেক্ষমাণ রোগী</span>
-                            <span className="qls-counter-value">
-                              {item.patients_ahead !== null && item.patients_ahead !== undefined 
-                                ? `${toBn(item.patients_ahead)} জন` 
-                                : 'অপেক্ষমাণ'}
+                          {/* Card 2: Your Serial */}
+                          <div className={`qls-stat-card ${isNoShow ? 'is-noshow-card' : 'is-your-card'}`}>
+                            <span className="qls-stat-label">আপনার</span>
+                            <span className="qls-stat-value">
+                              {mySerial > 0 ? toBn(String(mySerial).padStart(2, '0')) : '—'}
+                            </span>
+                          </div>
+
+                          {/* Card 3: Patients Ahead */}
+                          <div className="qls-stat-card is-ahead-card">
+                            <span className="qls-stat-label">অপেক্ষমাণ</span>
+                            <span className="qls-stat-value">
+                              {toBn(patientsAheadVal)} জন
+                            </span>
+                          </div>
+
+                          {/* Card 4: Dynamic Wait Time */}
+                          <div className={`qls-stat-card ${isNoShow ? 'is-noshow-card' : isServingNow ? 'is-your-card' : (isNextInLine && !isOnBreak) ? 'is-next-card' : 'is-wait-card'}`}>
+                            <span className="qls-stat-label">
+                              {isNoShow || isServingNow ? 'অবস্থা' : 'আনুমানিক'}
+                            </span>
+                            <span className="qls-stat-value qls-stat-wait-val">
+                              {isNoShow
+                                ? 'অনুপস্থিত'
+                                : (isServingNow
+                                    ? 'প্রবেশ করুন'
+                                    : (isNextInLine && !isOnBreak
+                                        ? 'প্রস্তুত থাকুন'
+                                        : (dynamicWait?.highWaitText || '—')))}
                             </span>
                           </div>
                         </div>
@@ -431,8 +732,8 @@ export default function QuickLiveSerialModal({ isOpen, onClose }) {
                                 navigate(`/display/${item.display_token}`)
                               }}
                             >
-                              <IconDeviceTv size={16} />
-                              <span>চেম্বারের লাইভ ডিসপ্লে দেখুন</span>
+                              <IconDeviceTv size={15} />
+                              <span>লাইভ ডিসপ্লে দেখুন</span>
                             </button>
                           ) : null}
 
@@ -536,7 +837,15 @@ export default function QuickLiveSerialModal({ isOpen, onClose }) {
         </div>
       </div>
 
-      <style>{`
+      <QlsModalStyles />
+    </div>,
+    document.body
+  )
+}
+
+const QlsModalStyles = React.memo(function QlsModalStyles() {
+  return (
+    <style>{`
         .qls-modal-overlay {
           position: fixed;
           top: 0;
@@ -576,14 +885,18 @@ export default function QuickLiveSerialModal({ isOpen, onClose }) {
           to { transform: translateY(0) scale(1); opacity: 1; }
         }
 
+        .qls-drag-zone {
+          display: none;
+        }
+
         .qls-drag-indicator {
           display: none;
         }
 
         .qls-modal-header {
-          padding: 16px 20px 14px 20px;
+          padding: 12px 16px 10px 16px;
           display: flex;
-          align-items: flex-start;
+          align-items: center;
           justify-content: space-between;
           border-bottom: 1px solid #F1F5F9;
           background: #FFFFFF;
@@ -591,20 +904,28 @@ export default function QuickLiveSerialModal({ isOpen, onClose }) {
 
         .qls-header-title-box {
           flex: 1;
+          min-width: 0;
+        }
+
+        .qls-title-row {
+          display: flex;
+          align-items: center;
+          gap: 7px;
         }
 
         .qls-live-pill-badge {
           display: inline-flex;
           align-items: center;
-          gap: 5px;
+          gap: 4px;
           background: #E0F2FE;
           color: #0284C7;
-          font-size: 11px;
+          font-size: 10.5px;
           font-weight: 700;
-          padding: 2.5px 8px;
+          padding: 2px 7px;
           border-radius: 999px;
-          margin-bottom: 6px;
           border: 1px solid #BAE6FD;
+          flex-shrink: 0;
+          line-height: 1.25;
         }
 
         .qls-pulse-dot {
@@ -622,25 +943,29 @@ export default function QuickLiveSerialModal({ isOpen, onClose }) {
         }
 
         .qls-title {
-          font-size: 18px;
+          font-size: 16.5px;
           font-weight: 800;
           color: #0F172A;
-          margin: 0 0 3px 0;
-          line-height: 1.3;
+          margin: 0;
+          line-height: 1.25;
+          white-space: nowrap;
         }
 
         .qls-subtitle {
-          font-size: 12px;
+          font-size: 11.5px;
           color: #64748B;
-          margin: 0;
-          line-height: 1.4;
+          margin: 3px 0 0 0;
+          line-height: 1.3;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
 
         .qls-close-btn {
           background: #F1F5F9;
           border: none;
-          width: 32px;
-          height: 32px;
+          width: 30px;
+          height: 30px;
           border-radius: 50%;
           display: flex;
           align-items: center;
@@ -649,7 +974,7 @@ export default function QuickLiveSerialModal({ isOpen, onClose }) {
           cursor: pointer;
           transition: all 0.18s;
           flex-shrink: 0;
-          margin-left: 12px;
+          margin-left: 10px;
         }
 
         .qls-close-btn:hover {
@@ -766,6 +1091,8 @@ export default function QuickLiveSerialModal({ isOpen, onClose }) {
         .qls-results-container {
           flex: 1;
           overflow-y: auto;
+          -webkit-overflow-scrolling: touch;
+          overscroll-behavior-y: contain;
           padding: 14px 18px;
           min-height: 160px;
           max-height: 420px;
@@ -815,9 +1142,9 @@ export default function QuickLiveSerialModal({ isOpen, onClose }) {
 
         .qls-skeleton-counters {
           display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 8px;
-          margin-bottom: 14px;
+          grid-template-columns: repeat(4, 1fr);
+          gap: 6px;
+          margin-bottom: 12px;
         }
 
         .qls-skeleton-actions {
@@ -901,14 +1228,16 @@ export default function QuickLiveSerialModal({ isOpen, onClose }) {
         .qls-appointments-list {
           display: flex;
           flex-direction: column;
-          gap: 12px;
+          gap: 18px;
+          padding-top: 8px;
         }
 
         .qls-appointment-card {
+          position: relative;
           background: #FFFFFF;
           border: 1.5px solid #E2E8F0;
           border-radius: 14px;
-          padding: 13px 14px;
+          padding: 15px 14px 13px 14px;
           box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
           transition: border-color 0.2s, box-shadow 0.2s;
         }
@@ -928,7 +1257,7 @@ export default function QuickLiveSerialModal({ isOpen, onClose }) {
           justify-content: space-between;
           align-items: flex-start;
           gap: 8px;
-          margin-bottom: 11px;
+          margin-bottom: 10px;
         }
 
         .qls-doc-specialty {
@@ -943,7 +1272,15 @@ export default function QuickLiveSerialModal({ isOpen, onClose }) {
           font-size: 14.5px;
           font-weight: 800;
           color: #0F172A;
-          margin: 2px 0;
+          margin: 2px 0 3px 0;
+        }
+
+        .qls-chamber-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          min-width: 0;
         }
 
         .qls-chamber-name {
@@ -952,36 +1289,77 @@ export default function QuickLiveSerialModal({ isOpen, onClose }) {
           display: flex;
           align-items: center;
           gap: 4px;
+          min-width: 0;
+          flex: 1;
+        }
+
+        .qls-chamber-icon {
+          flex-shrink: 0;
+          color: #64748B;
+        }
+
+        .qls-chamber-text {
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          display: block;
+          min-width: 0;
+        }
+
+        .qls-room-inline-pill {
+          flex-shrink: 0;
+          white-space: nowrap;
+          background: #F1F5F9;
+          color: #0F172A;
+          border: 1px solid #CBD5E1;
+          border-radius: 6px;
+          padding: 1.5px 7px;
+          font-size: 11px;
+          font-weight: 700;
+          line-height: 1.4;
         }
 
         .qls-today-badge {
-          background: #DCFCE7;
-          color: #15803D;
+          position: absolute;
+          top: -11px;
+          right: 14px;
+          z-index: 2;
+          background: #059669;
+          color: #FFFFFF;
           font-size: 10.5px;
           font-weight: 700;
-          padding: 2.5px 8px;
+          padding: 2.5px 10px;
           border-radius: 999px;
-          display: flex;
+          display: inline-flex;
           align-items: center;
-          gap: 4px;
+          gap: 5px;
           white-space: nowrap;
-          border: 1px solid #BBF7D0;
-          flex-shrink: 0;
+          border: 1.5px solid #FFFFFF;
+          box-shadow: 0 2px 6px rgba(5, 150, 105, 0.28);
+        }
+
+        .qls-today-badge .qls-pulse-dot {
+          background: #FFFFFF;
+          box-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
         }
 
         .qls-upcoming-badge {
-          background: #FEF3C7;
-          color: #B45309;
+          position: absolute;
+          top: -11px;
+          right: 14px;
+          z-index: 2;
+          background: #D97706;
+          color: #FFFFFF;
           font-size: 10.5px;
           font-weight: 700;
-          padding: 2.5px 8px;
+          padding: 2.5px 10px;
           border-radius: 999px;
-          display: flex;
+          display: inline-flex;
           align-items: center;
           gap: 4px;
           white-space: nowrap;
-          border: 1px solid #FDE68A;
-          flex-shrink: 0;
+          border: 1.5px solid #FFFFFF;
+          box-shadow: 0 2px 6px rgba(217, 119, 6, 0.28);
         }
 
         .qls-session-time-banner {
@@ -1003,54 +1381,153 @@ export default function QuickLiveSerialModal({ isOpen, onClose }) {
           flex-shrink: 0;
         }
 
-        .qls-counters-row {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 8px;
-          margin-bottom: 12px;
+        .qls-session-time-banner.is-break-banner {
+          background: #FFFBEB;
+          border-color: #FDE68A;
+          color: #B45309;
         }
 
-        .qls-counter-box {
-          padding: 8px 4px;
+        .qls-break-icon {
+          color: #D97706;
+          flex-shrink: 0;
+        }
+
+        .qls-session-time-banner.is-noshow-banner {
+          background: #FEF2F2;
+          border-color: #FECACA;
+          color: #B91C1C;
+        }
+
+        .qls-noshow-icon {
+          color: #DC2626;
+          flex-shrink: 0;
+        }
+
+        .qls-stat-grid {
+          display: grid;
+          grid-template-columns: 0.88fr 0.88fr 0.92fr 1.32fr;
+          gap: 6px;
+          margin-bottom: 11px;
+        }
+
+        .qls-stat-card {
+          background: #F8FAFC;
+          border: 1px solid #E2E8F0;
           border-radius: 10px;
-          text-align: center;
+          padding: 7px 3px;
           display: flex;
           flex-direction: column;
           align-items: center;
           justify-content: center;
+          text-align: center;
+          min-height: 52px;
+          min-width: 0;
+          box-sizing: border-box;
         }
 
-        .qls-box-your {
-          background: #F0FDF4;
-          border: 1px solid #BBF7D0;
+        .qls-stat-card.is-current-card {
+          background: #F0F9FF;
+          border-color: #BAE6FD;
         }
 
-        .qls-box-serving {
-          background: #E0F2FE;
-          border: 1.5px solid #7DD3FC;
+        .qls-stat-card.is-your-card {
+          background: #ECFDF5;
+          border-color: #A7F3D0;
         }
 
-        .qls-box-ahead {
-          background: #FEF3C7;
-          border: 1px solid #FDE68A;
+        .qls-stat-card.is-ahead-card {
+          background: #FFFBEB;
+          border-color: #FDE68A;
         }
 
-        .qls-counter-label {
-          font-size: 10px;
+        .qls-stat-card.is-wait-card {
+          background: #EEF2FF;
+          border-color: #C7D2FE;
+        }
+
+        .qls-stat-card.is-noshow-card {
+          background: #FEF2F2;
+          border-color: #FECACA;
+        }
+
+        .qls-stat-card.is-next-card {
+          background: #FFFBEB;
+          border-color: #FCD34D;
+        }
+
+        .qls-stat-label {
+          font-size: 9.5px;
           font-weight: 700;
           color: #64748B;
-          margin-bottom: 2px;
+          white-space: nowrap;
+          line-height: 1.2;
+        }
+
+        .qls-stat-card.is-current-card .qls-stat-label {
+          color: #0369A1;
+        }
+
+        .qls-stat-card.is-your-card .qls-stat-label {
+          color: #047857;
+        }
+
+        .qls-stat-card.is-ahead-card .qls-stat-label {
+          color: #B45309;
+        }
+
+        .qls-stat-card.is-wait-card .qls-stat-label {
+          color: #4338CA;
+        }
+
+        .qls-stat-card.is-noshow-card .qls-stat-label {
+          color: #DC2626;
+        }
+
+        .qls-stat-card.is-next-card .qls-stat-label {
+          color: #B45309;
+        }
+
+        .qls-stat-value {
+          font-size: 14px;
+          font-weight: 900;
+          color: #0F172A;
+          margin-top: 3px;
+          line-height: 1.15;
+          letter-spacing: -0.2px;
           white-space: nowrap;
         }
 
-        .qls-counter-value {
-          font-size: 16px;
-          font-weight: 900;
-          color: #0F172A;
+        .qls-stat-value.is-muted {
+          color: #94A3B8;
         }
 
-        .qls-box-serving .qls-counter-value {
+        .qls-stat-card.is-current-card .qls-stat-value:not(.is-muted) {
           color: #0369A1;
+        }
+
+        .qls-stat-card.is-your-card .qls-stat-value {
+          color: #065F46;
+        }
+
+        .qls-stat-card.is-ahead-card .qls-stat-value {
+          color: #92400E;
+        }
+
+        .qls-stat-card.is-wait-card .qls-stat-value {
+          color: #3730A3;
+        }
+
+        .qls-stat-card.is-noshow-card .qls-stat-value {
+          color: #991B1B;
+        }
+
+        .qls-stat-card.is-next-card .qls-stat-value {
+          color: #B45309;
+        }
+
+        .qls-stat-wait-val {
+          font-size: 11px;
+          font-weight: 800;
         }
 
         /* ── Upcoming Appointment Card Specifics ── */
@@ -1171,22 +1648,25 @@ export default function QuickLiveSerialModal({ isOpen, onClose }) {
 
         .qls-card-actions {
           display: flex;
+          align-items: center;
           gap: 8px;
         }
 
         .qls-tv-btn {
           flex: 1;
+          min-width: 0;
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          gap: 6px;
-          padding: 8px 10px;
+          gap: 5px;
+          padding: 9px 10px;
           background: linear-gradient(135deg, #0284C7 0%, #0369A1 100%);
           color: #FFFFFF;
           border: none;
           border-radius: 9px;
           font-size: 12px;
           font-weight: 700;
+          white-space: nowrap;
           cursor: pointer;
           transition: transform 0.15s;
         }
@@ -1196,17 +1676,19 @@ export default function QuickLiveSerialModal({ isOpen, onClose }) {
         }
 
         .qls-ticket-btn {
+          flex-shrink: 0;
           display: inline-flex;
           align-items: center;
           justify-content: center;
           gap: 4px;
-          padding: 8px 12px;
+          padding: 9px 11px;
           background: #F1F5F9;
           color: #334155;
           border: 1px solid #CBD5E1;
           border-radius: 9px;
           font-size: 12px;
           font-weight: 700;
+          white-space: nowrap;
           cursor: pointer;
         }
 
@@ -1227,15 +1709,46 @@ export default function QuickLiveSerialModal({ isOpen, onClose }) {
           .qls-modal-overlay {
             align-items: flex-end;
             padding: 0;
+            overscroll-behavior: none;
+            touch-action: none;
           }
           .qls-modal-content {
             border-radius: 22px 22px 0 0;
-            max-height: 88vh;
+            height: 70dvh;
+            max-height: 70dvh;
+            overscroll-behavior: contain;
+            will-change: transform, height;
+            transition: height 0.3s cubic-bezier(0.22, 1, 0.36, 1), max-height 0.3s cubic-bezier(0.22, 1, 0.36, 1), transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
             animation: qlsBottomSheetSlide 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+          }
+          .qls-modal-content.is-expanded {
+            height: 92dvh;
+            max-height: 92dvh;
           }
           @keyframes qlsBottomSheetSlide {
             from { transform: translateY(100%); }
             to { transform: translateY(0); }
+          }
+          .qls-modal-header {
+            padding: 4px 14px 8px 14px;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            cursor: grab;
+          }
+          .qls-close-btn {
+            touch-action: manipulation;
+          }
+          .qls-drag-zone {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 0 6px 0;
+            cursor: grab;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            flex-shrink: 0;
           }
           .qls-drag-indicator {
             display: block;
@@ -1243,16 +1756,17 @@ export default function QuickLiveSerialModal({ isOpen, onClose }) {
             height: 4px;
             background: #CBD5E1;
             border-radius: 999px;
-            margin: 8px auto 2px auto;
+            margin: 0;
           }
 
           /* Mobile Search Input & Button Compact Layout */
           .qls-search-form {
-            padding: 10px 14px;
+            padding: 8px 14px;
             gap: 7px;
+            touch-action: pan-x;
           }
           .qls-input {
-            height: 40px;
+            height: 38px;
             padding: 0 26px 0 32px;
             font-size: 13.5px;
           }
@@ -1264,14 +1778,21 @@ export default function QuickLiveSerialModal({ isOpen, onClose }) {
             font-weight: 500;
           }
           .qls-submit-btn {
-            height: 40px;
-            padding: 0 13px;
+            height: 38px;
+            padding: 0 12px;
             font-size: 12px;
             gap: 5px;
           }
+          .qls-results-container {
+            max-height: none;
+            padding: 10px 14px;
+            touch-action: pan-y;
+            overscroll-behavior-y: contain;
+          }
+          .qls-footer {
+            touch-action: none;
+          }
         }
       `}</style>
-    </div>,
-    document.body
   )
-}
+})

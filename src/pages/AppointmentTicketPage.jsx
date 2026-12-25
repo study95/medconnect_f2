@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useMemo } from 'react'
+import { useEffect, useState, useRef, useMemo, useCallback } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import { Container, Modal } from 'react-bootstrap'
 import { getPrescription } from '../api/adminApi'
@@ -9,7 +9,7 @@ import {
   useVerifyAppointmentCancelOtpMutation,
 } from '../features/directories/usePublicDirectoryQueries'
 import { useTranslation } from 'react-i18next'
-import { Calendar, Clock, Building, MapPin, Phone, Info, User, X, Headset, CheckCircle2, AlertCircle, FileText, Download, Loader2, Star, Wallet } from 'lucide-react'
+import { Calendar, Clock, Building, MapPin, Phone, Info, User, X, Headset, CheckCircle2, AlertCircle, FileText, Download, Loader2, Star, Wallet, DoorOpen } from 'lucide-react'
 // html2canvas and jsPDF are dynamically imported inside handleDownloadRx()
 // so they don't bloat the initial page load (~600KB saved from first render)
 import PrescriptionPaper from '../components/common/PrescriptionPaper'
@@ -76,6 +76,7 @@ export default function AppointmentTicketPage() {
   const loading = ticketLoading && !appointment
   const error = ticketError && !appointment ? 'অ্যাপয়েন্টমেন্ট তথ্য লোড করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।' : ''
   const [cancelling, setCancelling] = useState(false)
+  const [liveQueueStatus, setLiveQueueStatus] = useState(null)
   const [showReviewModal, setShowReviewModal] = useState(false)
   const [reviewModalType, setReviewModalType] = useState('doctor')
   const [downloadingRx, setDownloadingRx] = useState(false)
@@ -95,6 +96,15 @@ export default function AppointmentTicketPage() {
     loading: false,
     error: ''
   })
+
+  useEffect(() => {
+    setLiveQueueStatus(null)
+  }, [id])
+
+  const handleLiveQueueStatusChange = useCallback((newQueueStatus) => {
+    if (!newQueueStatus) return
+    setLiveQueueStatus(prev => (prev === newQueueStatus ? prev : newQueueStatus))
+  }, [])
 
   useEffect(() => {
     if (cancelModal.otpTimer <= 0) return
@@ -312,7 +322,7 @@ export default function AppointmentTicketPage() {
             </h5>
             <div style={{ display: 'flex', justifyContent: 'center', gap: 10, marginTop: 20 }}>
               <button
-                onClick={() => setRefreshCount(p => p + 1)}
+                onClick={() => refetchTicket()}
                 style={{
                   background: '#00B875', color: '#fff', border: 'none',
                   padding: '9px 20px', borderRadius: 10, fontWeight: 700, fontSize: 14, cursor: 'pointer'
@@ -336,13 +346,23 @@ export default function AppointmentTicketPage() {
     )
   }
 
-  const apptData = appointment
+  const apptData = liveQueueStatus ? { ...appointment, queue_status: liveQueueStatus } : appointment
   const docName = apptData.doctor_name || extendedDoctor?.name || apptData.doctor?.name || 'ডা. অজানা'
   const avatarColor = getAvatarColors(docName)
   const initials = getInitials(docName)
 
-  const rawImg = apptData.doctor?.image || apptData.doctor?.photo || extendedDoctor?.image || extendedDoctor?.photo || apptData.doctor_image
+  const rawImg =
+    apptData.doctor_photo ||
+    apptData.doctor_photo_url ||
+    apptData.doctor?.photo_url ||
+    apptData.doctor?.photo ||
+    apptData.doctor?.image ||
+    extendedDoctor?.photo_url ||
+    extendedDoctor?.photo ||
+    extendedDoctor?.image ||
+    apptData.doctor_image
   const doctorImg = rawImg ? getMediaUrl(rawImg) : null
+  const chamberRoomNumber = apptData.chamber?.room_number || apptData.room_number || apptData.room_no || null
 
   const apptDate = apptData.date || apptData.appointment_date
   const apptTime = apptData.time || apptData.appointment_time
@@ -725,11 +745,7 @@ export default function AppointmentTicketPage() {
             display_token={apptData.chamber?.display_token || apptData.display_token}
             appointment_date={apptDate}
             serial_number={serialNum}
-            onStatusChange={(newQueueStatus) => {
-              if (newQueueStatus && newQueueStatus !== apptData.queue_status) {
-                setAppointment(prev => prev ? ({ ...prev, queue_status: newQueueStatus }) : prev)
-              }
-            }}
+            onStatusChange={handleLiveQueueStatusChange}
           />
 
           {/* Doctor Info Card */}
@@ -751,7 +767,7 @@ export default function AppointmentTicketPage() {
                   e.target.style.display = 'none'
                   if (e.target.nextSibling) e.target.nextSibling.style.display = 'flex'
                 }}
-                style={{ width: 62, height: 62, borderRadius: 12, objectFit: 'cover', border: '1.5px solid #CBD5E1', display: 'block', flexShrink: 0 }}
+                style={{ width: 62, height: 62, borderRadius: 12, objectFit: 'cover', objectPosition: 'top center', border: '1.5px solid #CBD5E1', display: 'block', flexShrink: 0 }}
               />
             ) : null}
             <div style={{
@@ -831,6 +847,32 @@ export default function AppointmentTicketPage() {
                 <div style={{ fontSize: 11.5, color: '#94A3B8', marginTop: 2, lineHeight: 1.35 }}>{currentHospitalAddress}</div>
               </div>
             </div>
+
+            {/* Room Number */}
+            {chamberRoomNumber && (
+              <div className="ticket-detail-row">
+                <div className="ticket-detail-label">
+                  <div style={{ width: 28, height: 28, borderRadius: 7, background: '#F0FDF4', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    <DoorOpen size={15} color="#00B875" />
+                  </div>
+                  <span style={{ fontSize: 13, color: '#64748B', fontWeight: 600 }}>চেম্বার রুম</span>
+                </div>
+                <span
+                  className="ticket-detail-value"
+                  style={{
+                    fontSize: 12.5,
+                    color: '#065F46',
+                    fontWeight: 800,
+                    background: '#ECFDF5',
+                    border: '1px solid #A7F3D0',
+                    padding: '2px 9px',
+                    borderRadius: 6,
+                  }}
+                >
+                  রুম নং: {toBnNum(chamberRoomNumber)}
+                </span>
+              </div>
+            )}
 
             {/* Helpline / Office phone */}
             <div className="ticket-detail-row">
@@ -1147,12 +1189,7 @@ export default function AppointmentTicketPage() {
 
           setShowReviewModal(false)
           if (id) {
-            getAppointmentById(id)
-              .then((res) => {
-                const data = res.data?.data || res.data
-                if (data) setAppointment(data)
-              })
-              .catch(() => {})
+            refetchTicket()
           }
           if (wasDoctor && hasHosp && !hadHospReview) {
             setTimeout(() => {

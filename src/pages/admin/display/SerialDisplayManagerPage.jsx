@@ -468,10 +468,22 @@ export default function SerialDisplayManagerPage() {
         let totalWaiting = 0
         let totalCompleted = 0
         let totalBooked = 0
+        let hadAnySuccess = false
+        let hadAnyFailure = false
 
         if (targetHospitals.length > 0) {
           const results = await Promise.all(
-            targetHospitals.map(h => getHospitalLiveQueue(h.id, selectedDate).catch(() => null))
+            targetHospitals.map(h =>
+              getHospitalLiveQueue(h.id, selectedDate)
+                .then(res => {
+                  hadAnySuccess = true
+                  return res
+                })
+                .catch(() => {
+                  hadAnyFailure = true
+                  return null
+                })
+            )
           )
 
           results.forEach(res => {
@@ -494,7 +506,17 @@ export default function SerialDisplayManagerPage() {
           const docId = user?.doctor?.id || (doctorChambersList[0]?.doctor_id)
           if (docId && personalChambers.length > 0) {
             const pResults = await Promise.all(
-              personalChambers.map(ch => getLiveQueue(docId, ch.id, selectedDate).catch(() => null))
+              personalChambers.map(ch =>
+                getLiveQueue(docId, ch.id, selectedDate)
+                  .then(res => {
+                    hadAnySuccess = true
+                    return res
+                  })
+                  .catch(() => {
+                    hadAnyFailure = true
+                    return null
+                  })
+              )
             )
             pResults.forEach(res => {
               if (res && res.data) {
@@ -510,6 +532,11 @@ export default function SerialDisplayManagerPage() {
               }
             })
           }
+        }
+
+        // Preserve existing UI data on transient network/rate-limit failure instead of wiping to []
+        if (hadAnyFailure && !hadAnySuccess) {
+          throw new Error('Failed to refresh live queue data')
         }
 
         return {
@@ -533,9 +560,21 @@ export default function SerialDisplayManagerPage() {
         const personalChambers = doctorChambersList.filter(ch => !ch.hospital_id && ch.is_active)
         const docId = user?.doctor?.id || (doctorChambersList[0]?.doctor_id)
         let allDoctorQueues = []
+        let hadPersonalSuccess = false
+        let hadPersonalFailure = false
         if (docId && personalChambers.length > 0) {
           const pResults = await Promise.all(
-            personalChambers.map(ch => getLiveQueue(docId, ch.id, selectedDate).catch(() => null))
+            personalChambers.map(ch =>
+              getLiveQueue(docId, ch.id, selectedDate)
+                .then(res => {
+                  hadPersonalSuccess = true
+                  return res
+                })
+                .catch(() => {
+                  hadPersonalFailure = true
+                  return null
+                })
+            )
           )
           pResults.forEach(res => {
             if (res && res.data) {
@@ -543,6 +582,9 @@ export default function SerialDisplayManagerPage() {
               if (qData) allDoctorQueues.push(qData)
             }
           })
+        }
+        if (hadPersonalFailure && !hadPersonalSuccess) {
+          throw new Error('Failed to refresh personal chamber queue data')
         }
         const personalName = personalChambers[0]?.chamber_name || personalChambers[0]?.name || 'নিজস্ব চেম্বার'
         return {
@@ -663,8 +705,11 @@ export default function SerialDisplayManagerPage() {
         })
       }
     } catch (err) {
-      console.warn('Single chamber fetch failed, falling back to hospital fetch', err)
-      await fetchHospitalData(silent)
+      console.warn('Single chamber fetch failed', err)
+      // Only fall back to full hospital refetch on explicit manual refresh, not silent background polling
+      if (!silent) {
+        await fetchHospitalData(silent)
+      }
     }
   }
 

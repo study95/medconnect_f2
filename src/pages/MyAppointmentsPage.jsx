@@ -395,7 +395,15 @@ function MyAppointmentsPage() {
               const hospitalAddr = appt.hospital_address || appt.hospital?.address || appt.chamber?.hospital?.address || appt.chamber_address || appt.chamber?.address || ''
 
               // Doctor image — resolve storage/R2 path
-              const rawImg = appt.doctor?.image || appt.doctor?.photo || appt.doctor?.profile_photo || appt.doctor?.avatar || appt.doctor_image
+              const rawImg =
+                appt.doctor_photo ||
+                appt.doctor_photo_url ||
+                appt.doctor?.photo_url ||
+                appt.doctor?.photo ||
+                appt.doctor?.image ||
+                appt.doctor?.profile_photo ||
+                appt.doctor?.avatar ||
+                appt.doctor_image
               const doctorImg = rawImg ? getMediaUrl(rawImg) : null
 
               const avatarColor = getAvatarColor(doctorName)
@@ -416,14 +424,16 @@ function MyAppointmentsPage() {
                   key={apptId || idx}
                   onClick={() => navigate(`/my-appointments/${apptId}`, { state: { appointment: appt } })}
                   style={{
+                    position: 'relative',
                     background: '#fff',
                     borderRadius: 14,
                     border: '1px solid #E2E8F0',
-                    overflow: 'hidden',
+                    overflow: 'visible',
                     cursor: 'pointer',
                     boxShadow: '0 2px 10px rgba(15,23,42,0.04)',
                     transition: 'all 0.2s ease',
-                    padding: '16px 18px',
+                    padding: '18px 16px 15px',
+                    marginTop: 8,
                   }}
                   onMouseEnter={e => {
                     e.currentTarget.style.boxShadow = '0 6px 20px rgba(15,23,42,0.08)'
@@ -436,6 +446,54 @@ function MyAppointmentsPage() {
                     e.currentTarget.style.transform = 'translateY(0)'
                   }}
                 >
+                  {/* Floating Status Pill on Top-Right Card Border (Same style as আজ খোলা) */}
+                  <div style={{
+                    position: 'absolute',
+                    top: -11,
+                    right: 14,
+                    zIndex: 2,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                    background: statusInfo.dot || '#059669',
+                    color: '#FFFFFF',
+                    padding: '2.5px 10px',
+                    borderRadius: 999,
+                    border: '1.5px solid #FFFFFF',
+                    boxShadow: '0 2px 6px rgba(15, 23, 42, 0.16)',
+                    whiteSpace: 'nowrap',
+                  }}>
+                    <div style={{ position: 'relative', width: 6, height: 6, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      {statusInfo.isLive && (
+                        <div style={{
+                          position: 'absolute',
+                          width: 12,
+                          height: 12,
+                          borderRadius: '50%',
+                          background: '#FFFFFF',
+                          animation: 'pingDot 1.6s cubic-bezier(0, 0, 0.2, 1) infinite',
+                          pointerEvents: 'none',
+                        }} />
+                      )}
+                      <div style={{
+                        width: 6,
+                        height: 6,
+                        borderRadius: '50%',
+                        background: '#FFFFFF',
+                      }} />
+                    </div>
+                    <span style={{
+                      fontSize: '0.7rem',
+                      fontWeight: 700,
+                      color: '#FFFFFF',
+                      letterSpacing: 0.2,
+                      fontFamily: "'Hind Siliguri', sans-serif",
+                      lineHeight: 1.3,
+                    }}>
+                      {statusInfo.label}
+                    </span>
+                  </div>
+
                   {/* ── Doctor row ── */}
                   <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14, marginBottom: 12 }}>
 
@@ -445,6 +503,7 @@ function MyAppointmentsPage() {
                         <img
                           src={doctorImg}
                           alt={doctorName}
+                          loading="lazy"
                           onError={e => {
                             e.target.style.display = 'none'
                             if (e.target.nextSibling) e.target.nextSibling.style.display = 'flex'
@@ -453,6 +512,7 @@ function MyAppointmentsPage() {
                             width: 60, height: 60,
                             borderRadius: 12,
                             objectFit: 'cover',
+                            objectPosition: 'top center',
                             border: '1.5px solid #E2E8F0',
                             display: 'block',
                           }}
@@ -484,60 +544,16 @@ function MyAppointmentsPage() {
                       }} />
                     </div>
 
-                    {/* Doctor info + status badge */}
+                    {/* Doctor info */}
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 2 }}>
-                        <h4 style={{
-                          fontWeight: 800, color: '#0F172A',
-                          fontSize: '1rem', margin: 0,
-                          fontFamily: "'Hind Siliguri', sans-serif",
-                          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                        }}>
-                          {doctorName}
-                        </h4>
-                        {/* Status badge with Coming Alert Animation */}
-                        <div style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 6,
-                          background: statusInfo.bg,
-                          padding: '4px 10px',
-                          borderRadius: 999,
-                          border: `1px solid ${statusInfo.border}`,
-                          flexShrink: 0,
-                          boxShadow: statusInfo.isLive ? '0 1px 4px rgba(16,185,129,0.15)' : 'none',
-                        }}>
-                          <div style={{ position: 'relative', width: 7, height: 7, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                            {statusInfo.isLive && (
-                              <div style={{
-                                position: 'absolute',
-                                width: 14,
-                                height: 14,
-                                borderRadius: '50%',
-                                background: statusInfo.dot,
-                                animation: 'pingDot 1.6s cubic-bezier(0, 0, 0.2, 1) infinite',
-                                pointerEvents: 'none',
-                              }} />
-                            )}
-                            <div style={{
-                              width: 7,
-                              height: 7,
-                              borderRadius: '50%',
-                              background: statusInfo.dot,
-                              boxShadow: statusInfo.isLive ? '0 0 6px rgba(16,185,129,0.8)' : 'none',
-                            }} />
-                          </div>
-                          <span style={{
-                            fontSize: '0.72rem',
-                            fontWeight: 700,
-                            color: statusInfo.color,
-                            letterSpacing: 0.2,
-                            fontFamily: "'Hind Siliguri', sans-serif"
-                          }}>
-                            {statusInfo.label}
-                          </span>
-                        </div>
-                      </div>
+                      <h4 style={{
+                        fontWeight: 800, color: '#0F172A',
+                        fontSize: '1rem', margin: '0 0 2px 0',
+                        fontFamily: "'Hind Siliguri', sans-serif",
+                        overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                      }}>
+                        {doctorName}
+                      </h4>
 
                       {/* Specialty - clean text, no background */}
                       <div style={{

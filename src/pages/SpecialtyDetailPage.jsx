@@ -9,8 +9,10 @@ import {
 } from '@tabler/icons-react'
 import useSpecialtyHub from '../hooks/useSpecialtyHub'
 import useLocations from '../hooks/useLocations'
-import DoctorCard from '../components/common/DoctorCard'
-import HospitalCard from '../components/common/HospitalCard'
+import useUserLocation from '../hooks/useUserLocation'
+import CompactDoctorCard from '../components/common/CompactDoctorCard'
+import CompactHospitalCard from '../components/common/CompactHospitalCard'
+import '../components/common/doctorDiscovery.css'
 import SeoHead from '../components/common/SeoHead'
 import ErrorState from '../components/common/ErrorState'
 
@@ -66,6 +68,7 @@ export default function SpecialtyDetailPage() {
   const { slug, district: districtParam, upazila: upazilaParam } = useParams()
   const navigate = useNavigate()
   const { districts, upazilas } = useLocations()
+  const { location: userLocation } = useUserLocation()
 
   const {
     specialty,
@@ -176,17 +179,17 @@ export default function SpecialtyDetailPage() {
       <style>{`
         .specialty-hero-card {
           position: relative;
-          padding: 26px 22px;
-          border-radius: 20px;
+          padding: 18px 16px;
+          border-radius: 16px;
           background: linear-gradient(135deg, #009B63 0%, #059669 52%, #0D9488 100%);
-          box-shadow: 0 16px 40px -10px rgba(5, 150, 105, 0.30), 0 4px 16px rgba(0, 0, 0, 0.06);
+          box-shadow: 0 12px 30px -10px rgba(5, 150, 105, 0.28), 0 2px 10px rgba(0, 0, 0, 0.05);
           overflow: hidden;
           border: 1px solid rgba(255, 255, 255, 0.2);
         }
         @media (min-width: 768px) {
           .specialty-hero-card {
-            padding: 38px 44px;
-            border-radius: 24px;
+            padding: 30px 36px;
+            border-radius: 22px;
           }
         }
         .specialty-hero-card::before {
@@ -194,64 +197,28 @@ export default function SpecialtyDetailPage() {
           position: absolute;
           top: -90px;
           right: -60px;
-          width: 300px;
-          height: 300px;
+          width: 280px;
+          height: 280px;
           border-radius: 50%;
-          background: radial-gradient(circle, rgba(52, 211, 153, 0.28) 0%, rgba(52, 211, 153, 0) 70%);
-          pointer-events: none;
-        }
-        .specialty-hero-card::after {
-          content: '';
-          position: absolute;
-          bottom: -80px;
-          left: 25%;
-          width: 240px;
-          height: 240px;
-          border-radius: 50%;
-          background: radial-gradient(circle, rgba(16, 185, 129, 0.22) 0%, rgba(16, 185, 129, 0) 70%);
+          background: radial-gradient(circle, rgba(52, 211, 153, 0.26) 0%, rgba(52, 211, 153, 0) 70%);
           pointer-events: none;
         }
         .specialty-title {
-          font-size: 1.5rem;
-          line-height: 1.35;
-          letter-spacing: -0.3px;
+          font-size: 1.25rem;
+          line-height: 1.3;
+          letter-spacing: -0.25px;
         }
         @media (min-width: 768px) {
           .specialty-title {
-            font-size: 2.15rem;
+            font-size: 1.95rem;
           }
         }
-        .spec-hero-badge {
-          display: inline-flex;
-          align-items: center;
-          gap: 7px;
-          padding: 6px 14px;
-          border-radius: 9999px;
-          background: rgba(255, 255, 255, 0.18);
-          backdrop-filter: blur(10px);
-          -webkit-backdrop-filter: blur(10px);
-          border: 1px solid rgba(255, 255, 255, 0.3);
-          color: #E6FFFA;
-          font-size: 0.78rem;
-          font-weight: 700;
-          letter-spacing: 0.2px;
-        }
-        .spec-hero-badge-dot {
-          width: 7px;
-          height: 7px;
-          border-radius: 50%;
-          background: #34D399;
-          box-shadow: 0 0 8px #34D399;
-        }
         .spec-hero-icon-box {
-          width: 58px;
-          height: 58px;
-          border-radius: 16px;
+          width: 44px;
+          height: 44px;
+          border-radius: 13px;
           background: rgba(255, 255, 255, 0.2);
-          backdrop-filter: blur(12px);
-          -webkit-backdrop-filter: blur(12px);
-          border: 1px solid rgba(255, 255, 255, 0.35);
-          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+          border: 1px solid rgba(255, 255, 255, 0.32);
           display: flex;
           align-items: center;
           justify-content: center;
@@ -259,50 +226,54 @@ export default function SpecialtyDetailPage() {
         }
         @media (min-width: 768px) {
           .spec-hero-icon-box {
-            width: 64px;
-            height: 64px;
-            border-radius: 18px;
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
           }
+        }
+        .spec-hero-stats-grid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 8px;
+          max-width: 420px;
         }
         .spec-hero-stat {
           display: flex;
           align-items: center;
-          gap: 12px;
-          padding: 10px 18px;
-          border-radius: 14px;
+          gap: 9px;
+          padding: 8px 11px;
+          border-radius: 12px;
           background: rgba(255, 255, 255, 0.14);
-          backdrop-filter: blur(10px);
-          -webkit-backdrop-filter: blur(10px);
-          border: 1px solid rgba(255, 255, 255, 0.24);
-          transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
-        }
-        .spec-hero-stat:hover {
-          transform: translateY(-2px);
-          background: rgba(255, 255, 255, 0.2);
-          box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+          border: 1px solid rgba(255, 255, 255, 0.22);
         }
         .spec-filter-card {
-          background: rgba(255, 255, 255, 0.16);
-          backdrop-filter: blur(16px);
-          -webkit-backdrop-filter: blur(16px);
-          border: 1px solid rgba(255, 255, 255, 0.28);
-          border-radius: 18px;
-          padding: 20px 22px;
-          box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+          background: rgba(255, 255, 255, 0.15);
+          border: 1px solid rgba(255, 255, 255, 0.26);
+          border-radius: 13px;
+          padding: 12px 13px;
         }
         .spec-section-header {
           display: flex;
-          flex-direction: column;
-          align-items: flex-start;
+          align-items: center;
+          justify-content: space-between;
           gap: 10px;
-          margin-bottom: 20px;
+          margin-bottom: 14px;
         }
-        @media (min-width: 576px) {
-          .spec-section-header {
-            flex-direction: row;
-            align-items: center;
-            justify-content: space-between;
-          }
+        .spec-see-all-link {
+          color: #00B875;
+          font-size: 0.84rem;
+          font-weight: 800;
+          text-decoration: none;
+          white-space: nowrap;
+          flex-shrink: 0;
+          padding: 4px 10px;
+          border-radius: 999px;
+          background: rgba(0, 184, 117, 0.08);
+          transition: background 0.18s ease;
+        }
+        .spec-see-all-link:hover {
+          background: rgba(0, 184, 117, 0.16);
+          color: #059669;
         }
         .spec-chip-btn {
           transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
@@ -359,43 +330,38 @@ export default function SpecialtyDetailPage() {
             <IconComponent size={240} strokeWidth={1.5} />
           </div>
 
-          <Row className="align-items-center g-4 position-relative" style={{ zIndex: 1 }}>
+          <Row className="align-items-center g-3 position-relative" style={{ zIndex: 1 }}>
             <Col lg={8}>
-              <div className="d-flex align-items-center gap-3 mb-3">
+              <div className="d-flex align-items-center gap-3 mb-2">
                 <div className="spec-hero-icon-box">
-                  <IconComponent size={32} color="#FFFFFF" strokeWidth={2.2} />
+                  <IconComponent size={24} color="#FFFFFF" strokeWidth={2.2} />
                 </div>
-                <div>
-                  <div className="spec-hero-badge mb-1">
-                    <span className="spec-hero-badge-dot"></span>
-                    <span style={{ fontFamily: "'Hind Siliguri', sans-serif" }}>{meta.label}</span>
-                  </div>
+                <div style={{ minWidth: 0 }}>
                   <h1 className="fw-extrabold mb-0 text-white specialty-title" style={{ fontFamily: "'Hind Siliguri', 'Inter', sans-serif" }}>
                     {specialty?.name_bn || specialty?.name || slug}
                     {districtParam ? ` — ${distNameBn || distNameEn}` : ''}
                     {upazilaParam ? ` (${upaNameBn || upaNameEn})` : ''}
                   </h1>
+                  <p className="mb-0 mt-1" style={{ color: 'rgba(255, 255, 255, 0.85)', fontSize: '0.82rem', fontFamily: "'Hind Siliguri', sans-serif", lineHeight: 1.4 }}>
+                    {specialty?.description || 'অভিজ্ঞ বিশেষজ্ঞ ডাক্তার ও শীর্ষ হাসপাতালের তালিকা'}
+                  </p>
                 </div>
               </div>
 
-              <p className="mb-3 mb-md-4" style={{ color: 'rgba(255, 255, 255, 0.88)', fontSize: '0.94rem', maxWidth: 660, fontFamily: "'Hind Siliguri', sans-serif", lineHeight: 1.6 }}>
-                {specialty?.description || 'অভিজ্ঞ বিশেষজ্ঞ ডাক্তার এবং শীর্ষ হাসপাতালের তালিকা। সরাসরি অ্যাপয়েন্টমেন্ট বুকিং ও সিরিয়াল সেবা।'}
-              </p>
-
-              {/* Counts Badge Strip */}
-              <div className="d-flex flex-wrap gap-2 gap-sm-3">
+              {/* 2-Column Compact Counts Strip */}
+              <div className="spec-hero-stats-grid mt-3">
                 <div className="spec-hero-stat">
                   <div
                     className="d-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
-                    style={{ width: 34, height: 34, background: 'rgba(255, 255, 255, 0.18)', color: '#FFFFFF' }}
+                    style={{ width: 30, height: 30, background: 'rgba(255, 255, 255, 0.18)', color: '#FFFFFF' }}
                   >
-                    <IconUsers size={18} strokeWidth={2} />
+                    <IconUsers size={16} strokeWidth={2} />
                   </div>
-                  <div>
-                    <div style={{ fontSize: '0.72rem', color: 'rgba(255, 255, 255, 0.75)', fontFamily: "'Hind Siliguri', sans-serif" }}>
-                      মোট বিশেষজ্ঞ ডাক্তার
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: '0.7rem', color: 'rgba(255, 255, 255, 0.8)', fontFamily: "'Hind Siliguri', sans-serif", whiteSpace: 'nowrap' }}>
+                      বিশেষজ্ঞ ডাক্তার
                     </div>
-                    <div className="fw-bold text-white fs-6" style={{ fontFamily: "'Hind Siliguri', sans-serif", lineHeight: 1.2 }}>
+                    <div className="fw-bold text-white" style={{ fontSize: '0.92rem', fontFamily: "'Hind Siliguri', sans-serif", lineHeight: 1.2 }}>
                       {toBengaliNumber(doctorTotal)} জন
                     </div>
                   </div>
@@ -404,15 +370,15 @@ export default function SpecialtyDetailPage() {
                 <div className="spec-hero-stat">
                   <div
                     className="d-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
-                    style={{ width: 34, height: 34, background: 'rgba(255, 255, 255, 0.18)', color: '#FFFFFF' }}
+                    style={{ width: 30, height: 30, background: 'rgba(255, 255, 255, 0.18)', color: '#FFFFFF' }}
                   >
-                    <IconBuildingHospital size={18} strokeWidth={2} />
+                    <IconBuildingHospital size={16} strokeWidth={2} />
                   </div>
-                  <div>
-                    <div style={{ fontSize: '0.72rem', color: 'rgba(255, 255, 255, 0.75)', fontFamily: "'Hind Siliguri', sans-serif" }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: '0.7rem', color: 'rgba(255, 255, 255, 0.8)', fontFamily: "'Hind Siliguri', sans-serif", whiteSpace: 'nowrap' }}>
                       সংশ্লিষ্ট হাসপাতাল
                     </div>
-                    <div className="fw-bold text-white fs-6" style={{ fontFamily: "'Hind Siliguri', sans-serif", lineHeight: 1.2 }}>
+                    <div className="fw-bold text-white" style={{ fontSize: '0.92rem', fontFamily: "'Hind Siliguri', sans-serif", lineHeight: 1.2 }}>
                       {toBengaliNumber(hospitalTotal)} টি
                     </div>
                   </div>
@@ -420,21 +386,21 @@ export default function SpecialtyDetailPage() {
               </div>
             </Col>
 
-            {/* Regional Filter Switcher */}
+            {/* Compact Regional Filter Switcher */}
             <Col lg={4}>
               <div className="spec-filter-card">
-                <div className="d-flex align-items-center gap-2 mb-2 text-white fw-semibold small" style={{ fontFamily: "'Hind Siliguri', sans-serif", fontSize: '0.88rem' }}>
-                  <IconMapPin size={18} style={{ color: '#6EE7B7' }} />
-                  <span>অন্যান্য জেলা নির্বাচন করুন:</span>
+                <div className="d-flex align-items-center gap-1 mb-2 text-white fw-semibold" style={{ fontFamily: "'Hind Siliguri', sans-serif", fontSize: '0.8rem' }}>
+                  <IconMapPin size={15} style={{ color: '#A7F3D0', flexShrink: 0 }} />
+                  <span>জেলা অনুযায়ী ফিল্টার করুন</span>
                 </div>
                 <select
                   className="form-select border-0 shadow-sm"
                   style={{
                     background: '#FFFFFF',
                     color: '#0F172A',
-                    borderRadius: 10,
-                    padding: '10px 14px',
-                    fontSize: '0.88rem',
+                    borderRadius: 9,
+                    padding: '8px 12px',
+                    fontSize: '0.84rem',
                     fontWeight: 600,
                     fontFamily: "'Hind Siliguri', sans-serif",
                     cursor: 'pointer'
@@ -454,9 +420,6 @@ export default function SpecialtyDetailPage() {
                     <option key={d.id} value={d.slug}>{d.bangla_name || d.name_bn || d.name}</option>
                   ))}
                 </select>
-                <div className="mt-2 text-white-50" style={{ fontSize: '0.72rem', fontFamily: "'Hind Siliguri', sans-serif" }}>
-                  জেলা পরিবর্তন করে সংশ্লিষ্ট এলাকার ডাক্তারদের খুঁজুন
-                </div>
               </div>
             </Col>
           </Row>
@@ -474,20 +437,20 @@ export default function SpecialtyDetailPage() {
         {!loading && !error && (
           <>
             {/* Section 1: Doctors in this Specialty */}
-            <div className="mb-5">
+            <div className="mb-4 mb-md-5">
               <div className="spec-section-header">
-                <div>
-                  <h2 className="fw-bold text-dark mb-1" style={{ fontSize: '1.25rem', fontFamily: "'Hind Siliguri', sans-serif" }}>
-                    {specialty?.name_bn || specialty?.name || slug} বিশেষজ্ঞ ডাক্তারগণ
+                <div style={{ minWidth: 0 }}>
+                  <h2 className="fw-bold text-dark mb-0" style={{ fontSize: 'clamp(1.05rem, 3.6vw, 1.25rem)', fontFamily: "'Hind Siliguri', sans-serif" }}>
+                    বিশেষজ্ঞ ডাক্তারগণ ({toBengaliNumber(doctorTotal)})
                   </h2>
-                  <p className="text-muted small mb-0" style={{ fontFamily: "'Hind Siliguri', sans-serif" }}>অভিজ্ঞ ডাক্তারদের সাথে পরামর্শ করুন ও চেম্বার সিরিয়াল নিন</p>
+                  <p className="text-muted mb-0 mt-1" style={{ fontSize: '0.78rem', fontFamily: "'Hind Siliguri', sans-serif" }}>অভিজ্ঞ ডাক্তারদের সাথে পরামর্শ করুন ও সিরিয়াল নিন</p>
                 </div>
                 <Link
                   to={`/doctors?specialty_id=${specialty?.id}${districtParam ? `&district_slug=${districtParam}` : ''}`}
-                  className="btn btn-outline-primary btn-sm rounded-pill px-3 fw-bold"
-                  style={{ fontSize: '0.82rem', fontFamily: "'Hind Siliguri', sans-serif", whiteSpace: 'nowrap' }}
+                  className="spec-see-all-link"
+                  style={{ fontFamily: "'Hind Siliguri', sans-serif" }}
                 >
-                  সকল ডাক্তার দেখুন ({toBengaliNumber(doctorTotal)}) ❯
+                  সব দেখুন ❯
                 </Link>
               </div>
 
@@ -497,49 +460,45 @@ export default function SpecialtyDetailPage() {
                   <p className="text-muted mb-0" style={{ fontFamily: "'Hind Siliguri', sans-serif" }}>এই অঞ্চলে বর্তমানে কোনো তালিকাভুক্ত ডাক্তার পাওয়া যায়নি।</p>
                 </div>
               ) : (
-                <Row className="g-3 g-md-4">
+                <div className="doc-compact-grid">
                   {doctors.slice(0, 6).map((doc) => (
-                    <Col key={doc.id} xs={12} sm={6} md={4} lg={4}>
-                      <DoctorCard doctor={doc} />
-                    </Col>
+                    <CompactDoctorCard key={doc.id} doctor={doc} userLocation={userLocation} />
                   ))}
-                </Row>
+                </div>
               )}
             </div>
 
             {/* Section 2: Hospitals Offering this Specialty */}
             {hospitals.length > 0 && (
-              <div className="mb-5">
+              <div className="mb-4 mb-md-5">
                 <div className="spec-section-header">
-                  <div>
-                    <h2 className="fw-bold text-dark mb-1" style={{ fontSize: '1.25rem', fontFamily: "'Hind Siliguri', sans-serif" }}>
-                      {specialty?.name_bn || specialty?.name || slug} সেবা সমৃদ্ধ হাসপাতালসমূহ
+                  <div style={{ minWidth: 0 }}>
+                    <h2 className="fw-bold text-dark mb-0" style={{ fontSize: 'clamp(1.05rem, 3.6vw, 1.25rem)', fontFamily: "'Hind Siliguri', sans-serif" }}>
+                      সংশ্লিষ্ট হাসপাতালসমূহ ({toBengaliNumber(hospitalTotal)})
                     </h2>
-                    <p className="text-muted small mb-0" style={{ fontFamily: "'Hind Siliguri', sans-serif" }}>উন্নত স্বাস্থ্যসেবা ও ওপিডি সুবিধা সম্বলিত হাসপাতাল</p>
+                    <p className="text-muted mb-0 mt-1" style={{ fontSize: '0.78rem', fontFamily: "'Hind Siliguri', sans-serif" }}>উন্নত স্বাস্থ্যসেবা ও ওপিডি সুবিধা সম্বলিত হাসপাতাল</p>
                   </div>
                   <Link
                     to={`/hospitals?type=&specialty_id=${specialty?.id}${districtParam ? `&district_slug=${districtParam}` : ''}`}
-                    className="btn btn-outline-primary btn-sm rounded-pill px-3 fw-bold"
-                    style={{ fontSize: '0.82rem', fontFamily: "'Hind Siliguri', sans-serif", whiteSpace: 'nowrap' }}
+                    className="spec-see-all-link"
+                    style={{ fontFamily: "'Hind Siliguri', sans-serif" }}
                   >
-                    সকল হাসপাতাল দেখুন ({toBengaliNumber(hospitalTotal)}) ❯
+                    সব দেখুন ❯
                   </Link>
                 </div>
 
-                <Row className="g-3 g-md-4">
-                  {hospitals.slice(0, 3).map((hosp) => (
-                    <Col key={hosp.id} xs={12} md={6} lg={4}>
-                      <HospitalCard hospital={hosp} viewMode="grid" />
-                    </Col>
+                <div className="doc-compact-grid">
+                  {hospitals.slice(0, 4).map((hosp) => (
+                    <CompactHospitalCard key={hosp.id} hospital={hosp} userLocation={userLocation} />
                   ))}
-                </Row>
+                </div>
               </div>
             )}
 
             {/* Section 3: Related / Popular Specialties */}
             {relatedSpecialties.length > 0 && (
-              <div className="mt-5 pt-4 border-top">
-                <h3 className="fw-bold text-dark mb-3" style={{ fontSize: '1.15rem', fontFamily: "'Hind Siliguri', sans-serif" }}>
+              <div className="mt-4 pt-4 border-top">
+                <h3 className="fw-bold text-dark mb-3" style={{ fontSize: '1.1rem', fontFamily: "'Hind Siliguri', sans-serif" }}>
                   অন্যান্য জনপ্রিয় বিশেষজ্ঞ বিভাগ
                 </h3>
                 <div className="d-flex flex-wrap gap-2">
@@ -550,7 +509,7 @@ export default function SpecialtyDetailPage() {
                       <Link
                         key={rel.id}
                         to={`/specialties/${rel.slug || rel.id}${districtParam ? `/${districtParam}` : ''}`}
-                        className="spec-chip-btn btn bg-white text-dark border rounded-pill px-3 py-2 d-inline-flex alignItems-center gap-2"
+                        className="spec-chip-btn btn bg-white text-dark border rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2"
                         style={{ fontSize: '0.85rem', fontWeight: 600, fontFamily: "'Hind Siliguri', sans-serif", boxShadow: '0 1px 2px rgba(0,0,0,0.02)' }}
                       >
                         <RelIcon size={16} color={relMeta.color} />

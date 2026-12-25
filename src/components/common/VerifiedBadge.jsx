@@ -20,8 +20,6 @@ export default function VerifiedBadge({
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
-        position: 'relative',
-        top: '-2px',
         width: size,
         height: size,
         minWidth: size,

@@ -108,6 +108,7 @@ function ProfilePage() {
   const [profileData, setProfileData] = useState(null)
   const [saveSuccessMsg, setSaveSuccessMsg] = useState('')
   const [saveErrorMsg, setSaveErrorMsg] = useState('')
+  const [fieldErrors, setFieldErrors] = useState({})
 
   // Auto-dismiss save success and error messages
   useEffect(() => {
@@ -452,12 +453,49 @@ function ProfilePage() {
     }
   }
 
+  const clearFieldError = (field) => {
+    setFieldErrors(prev => {
+      if (!prev[field]) return prev
+      const next = { ...prev }
+      delete next[field]
+      return next
+    })
+  }
+
+  const focusProfileField = (fieldName) => {
+    if (!fieldName || typeof document === 'undefined') return false
+    const candidates = Array.from(document.querySelectorAll(`[data-profile-field="${fieldName}"]`))
+    const target = candidates.find(el => el.offsetParent !== null) || candidates[0]
+    if (!target) return false
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    setTimeout(() => {
+      try { target.focus({ preventScroll: true }) } catch {}
+    }, 280)
+    return true
+  }
+
+  const fieldErrorStyle = (fieldName) => (
+    fieldErrors[fieldName]
+      ? { border: '1.5px solid #EF4444', boxShadow: '0 0 0 3px rgba(239, 68, 68, 0.12)' }
+      : {}
+  )
+
+  const renderFieldError = (fieldName) => (
+    fieldErrors[fieldName] ? (
+      <div style={{ color: '#DC2626', fontSize: 12, fontWeight: 600, marginTop: 4 }}>
+        {fieldErrors[fieldName]}
+      </div>
+    ) : null
+  )
+
   const handleChange = (e) => {
+    clearFieldError(e.target.name)
     setForm({ ...form, [e.target.name]: e.target.value })
   }
 
   const handleSpecialtyChange = (e) => {
     const val = e.target.value
+    clearFieldError('specialty_id')
     const spec = specialties.find(s => String(s.id) === String(val))
     setForm({
       ...form,
@@ -468,18 +506,21 @@ function ProfilePage() {
 
   const handleDivisionChange = (e) => {
     const val = e.target.value
+    clearFieldError('division_id')
     setForm({ ...form, division_id: val, district_id: '', upazila_id: '', union_id: '' })
     setSelectedDivision(val)
   }
 
   const handleDistrictChange = (e) => {
     const val = e.target.value
+    clearFieldError('district_id')
     setForm({ ...form, district_id: val, upazila_id: '', union_id: '' })
     setSelectedDistrict(val)
   }
 
   const handleUpazilaChange = (e) => {
     const val = e.target.value
+    clearFieldError('upazila_id')
     setForm({ ...form, upazila_id: val, union_id: '' })
     setSelectedUpazila(val)
   }
@@ -521,16 +562,39 @@ function ProfilePage() {
     setSaveSuccessMsg('')
     setSaveErrorMsg('')
 
-    if (form.division_id && !form.district_id) {
-      setSaveErrorMsg('অনুগ্রহ করে জেলা নির্বাচন করুন।')
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+    const requiredChecks = [
+      { key: 'name', val: String(form.name || '').trim(), msg: 'অনুগ্রহ করে আপনার পূর্ণ নাম লিখুন।' },
+      { key: 'date_of_birth', val: String(form.date_of_birth || '').trim(), msg: 'অনুগ্রহ করে জন্ম তারিখ নির্বাচন করুন।' },
+      { key: 'gender', val: String(form.gender || '').trim(), msg: 'অনুগ্রহ করে লিঙ্গ নির্বাচন করুন।' },
+      { key: 'blood_group', val: String(form.blood_group || '').trim(), msg: 'অনুগ্রহ করে রক্তের গ্রুপ নির্বাচন করুন।' },
+      { key: 'division_id', val: String(form.division_id || '').trim(), msg: 'অনুগ্রহ করে বিভাগ নির্বাচন করুন।' },
+      { key: 'district_id', val: String(form.district_id || '').trim(), msg: 'অনুগ্রহ করে জেলা নির্বাচন করুন।' },
+      { key: 'upazila_id', val: String(form.upazila_id || '').trim(), msg: 'অনুগ্রহ করে উপজেলা / থানা নির্বাচন করুন।' },
+      ...(isDoctorUser ? [
+        { key: 'specialty_id', val: String(form.specialty_id || '').trim(), msg: 'অনুগ্রহ করে বিশেষজ্ঞতা নির্বাচন করুন।' },
+        { key: 'degree', val: String(form.degree || '').trim(), msg: 'অনুগ্রহ করে ডিগ্রি / শিক্ষাগত যোগ্যতা লিখুন।' },
+        { key: 'workplace', val: String(form.workplace || '').trim(), msg: 'অনুগ্রহ করে কর্মস্থল / চেম্বার লিখুন।' },
+      ] : []),
+    ]
+
+    const newErrors = {}
+    for (const check of requiredChecks) {
+      if (!check.val) {
+        newErrors[check.key] = check.msg
+      }
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      const firstKey = Object.keys(newErrors)[0]
+      setFieldErrors(newErrors)
+      setSaveErrorMsg(newErrors[firstKey])
+      if (!focusProfileField(firstKey)) {
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+      }
       return
     }
-    if (form.district_id && !form.upazila_id) {
-      setSaveErrorMsg('অনুগ্রহ করে উপজেলা / থানা নির্বাচন করুন।')
-      window.scrollTo({ top: 0, behavior: 'smooth' })
-      return
-    }
+
+    setFieldErrors({})
 
     setSaving(true)
     try {
@@ -548,6 +612,7 @@ function ProfilePage() {
       await updateMyProfile(formData)
 
       setSaveSuccessMsg('প্রোফাইল সফলভাবে আপডেট করা হয়েছে!')
+      setFieldErrors({})
       setPhoto(null)
       setEditing(false)
       await fetchCurrentUser()
@@ -556,14 +621,20 @@ function ProfilePage() {
     } catch (err) {
       const status = err.response?.status
       let msg = err.response?.data?.message || err.response?.data?.error
+      let firstErrField = null
 
       if (status === 413) {
         const sizeMb = photo ? `${(photo.size / (1024 * 1024)).toFixed(1)} MB` : 'বেশি'
         msg = `ছবির সাইজ ${sizeMb} — সর্বোচ্চ ১ MB দিন।`
       } else if (status === 422 && err.response?.data?.errors) {
-        const firstFieldErrors = Object.values(err.response.data.errors)[0]
-        if (Array.isArray(firstFieldErrors) && firstFieldErrors[0]) {
-          msg = firstFieldErrors[0]
+        const serverErrors = {}
+        Object.entries(err.response.data.errors).forEach(([k, v]) => {
+          if (Array.isArray(v) && v[0]) serverErrors[k] = v[0]
+        })
+        if (Object.keys(serverErrors).length > 0) {
+          firstErrField = Object.keys(serverErrors)[0]
+          setFieldErrors(serverErrors)
+          msg = serverErrors[firstErrField]
         }
       } else if (status === 429) {
         msg = 'অতিরিক্ত অনুরোধের কারণে সাময়িকভাবে সীমাবদ্ধ করা হয়েছে। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।'
@@ -572,7 +643,9 @@ function ProfilePage() {
       }
 
       setSaveErrorMsg(msg || 'প্রোফাইল আপডেট করতে ব্যর্থ হয়েছে')
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+      if (!firstErrField || !focusProfileField(firstErrField)) {
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+      }
     } finally {
       setSaving(false)
     }
@@ -1269,11 +1342,13 @@ function ProfilePage() {
                       <Row className="g-3">
                         <Col md={6}>
                           <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 6, display: 'block' }}>পূর্ণ নাম <span style={{ color: '#EF4444' }}>*</span></label>
-                          <input className="form-control" name="name" value={form.name} onChange={handleChange} placeholder="আপনার নাম লিখুন" style={{ padding: '11px 14px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14 }} />
+                          <input data-profile-field="name" className="form-control" name="name" value={form.name} onChange={handleChange} placeholder="আপনার নাম লিখুন" style={{ padding: '11px 14px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14, ...fieldErrorStyle('name') }} />
+                          {renderFieldError('name')}
                         </Col>
                         <Col md={6}>
                           <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 6, display: 'block' }}>ইমেইল ঠিকানা</label>
-                          <input className="form-control" name="email" value={form.email} onChange={handleChange} placeholder="example@domain.com" style={{ padding: '11px 14px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14 }} />
+                          <input data-profile-field="email" className="form-control" name="email" value={form.email} onChange={handleChange} placeholder="example@domain.com" style={{ padding: '11px 14px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14, ...fieldErrorStyle('email') }} />
+                          {renderFieldError('email')}
                         </Col>
                         <Col md={6}>
                           <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 6, display: 'block' }}>মোবাইল নম্বর (পরিবর্তনযোগ্য নয়)</label>
@@ -1282,30 +1357,33 @@ function ProfilePage() {
                         {!isDoctorUser && (
                           <Col md={6}>
                             <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 6, display: 'block' }}>পেশা</label>
-                            <input className="form-control" name="occupation" value={form.occupation} onChange={handleChange} placeholder="আপনার পেশা লিখুন (যেমন: চাকরিজীবী, ছাত্র)" style={{ padding: '11px 14px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14 }} />
+                            <input data-profile-field="occupation" className="form-control" name="occupation" value={form.occupation} onChange={handleChange} placeholder="আপনার পেশা লিখুন (যেমন: চাকরিজীবী, ছাত্র)" style={{ padding: '11px 14px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14 }} />
                           </Col>
                         )}
                         <Col md={6}>
                           <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 6, display: 'block' }}>
                             জন্ম তারিখ <span style={{ color: '#EF4444' }}>*</span> {ageInfo?.ageText && <span style={{ color: '#00B875', fontWeight: 800, marginLeft: 6 }}>({ageInfo.ageText})</span>}
                           </label>
-                          <input className="form-control" name="date_of_birth" type="date" value={form.date_of_birth} onChange={handleChange} style={{ padding: '11px 14px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14 }} />
+                          <input data-profile-field="date_of_birth" className="form-control" name="date_of_birth" type="date" value={form.date_of_birth} onChange={handleChange} style={{ padding: '11px 14px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14, ...fieldErrorStyle('date_of_birth') }} />
+                          {renderFieldError('date_of_birth')}
                         </Col>
                         <Col md={6}>
                           <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 6, display: 'block' }}>লিঙ্গ <span style={{ color: '#EF4444' }}>*</span></label>
-                          <select className="form-select" name="gender" value={form.gender} onChange={handleChange} style={{ padding: '11px 14px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14 }}>
+                          <select data-profile-field="gender" className="form-select" name="gender" value={form.gender} onChange={handleChange} style={{ padding: '11px 14px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14, ...fieldErrorStyle('gender') }}>
                             <option value="">লিঙ্গ নির্বাচন করুন</option>
                             <option value="male">পুরুষ (Male)</option>
                             <option value="female">নারী (Female)</option>
                             <option value="other">অন্যান্য (Other)</option>
                           </select>
+                          {renderFieldError('gender')}
                         </Col>
                         <Col md={6}>
                           <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 6, display: 'block' }}>রক্তের গ্রুপ <span style={{ color: '#EF4444' }}>*</span></label>
-                          <select className="form-select" name="blood_group" value={form.blood_group} onChange={handleChange} style={{ padding: '11px 14px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14 }}>
+                          <select data-profile-field="blood_group" className="form-select" name="blood_group" value={form.blood_group} onChange={handleChange} style={{ padding: '11px 14px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14, ...fieldErrorStyle('blood_group') }}>
                             <option value="">রক্তের গ্রুপ নির্বাচন করুন</option>
                             {BLOOD_GROUPS.map(bg => <option key={bg} value={bg}>{bg}</option>)}
                           </select>
+                          {renderFieldError('blood_group')}
                         </Col>
                       </Row>
                     </div>
@@ -1320,28 +1398,31 @@ function ProfilePage() {
                       <Row className="g-3">
                         <Col md={6}>
                           <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 6, display: 'block' }}>বিভাগ (Division) <span style={{ color: '#EF4444' }}>*</span></label>
-                          <select className="form-select" value={form.division_id} onChange={handleDivisionChange} disabled={loadingDivisions} style={{ padding: '11px 14px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14 }}>
+                          <select data-profile-field="division_id" name="division_id" className="form-select" value={form.division_id} onChange={handleDivisionChange} disabled={loadingDivisions} style={{ padding: '11px 14px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14, ...fieldErrorStyle('division_id') }}>
                             <option value="">{loadingDivisions ? 'লোড হচ্ছে...' : 'বিভাগ নির্বাচন করুন'}</option>
                             {divisions.map(d => <option key={d.id} value={d.id}>{d.name || d.bangla_name}</option>)}
                           </select>
+                          {renderFieldError('division_id')}
                         </Col>
                         <Col md={6}>
                           <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 6, display: 'block' }}>জেলা (District) <span style={{ color: '#EF4444' }}>*</span></label>
-                          <select className="form-select" value={form.district_id} onChange={handleDistrictChange} disabled={!form.division_id || loadingDistricts} style={{ padding: '11px 14px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14, background: !form.division_id ? '#F1F5F9' : 'white' }}>
+                          <select data-profile-field="district_id" name="district_id" className="form-select" value={form.district_id} onChange={handleDistrictChange} disabled={!form.division_id || loadingDistricts} style={{ padding: '11px 14px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14, background: !form.division_id ? '#F1F5F9' : 'white', ...fieldErrorStyle('district_id') }}>
                             <option value="">{loadingDistricts ? 'লোড হচ্ছে...' : 'জেলা নির্বাচন করুন'}</option>
                             {districts.map(d => <option key={d.id} value={d.id}>{d.name || d.bangla_name}</option>)}
                           </select>
+                          {renderFieldError('district_id')}
                         </Col>
                         <Col md={6}>
                           <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 6, display: 'block' }}>উপজেলা / থানা (Upazila) <span style={{ color: '#EF4444' }}>*</span></label>
-                          <select className="form-select" value={form.upazila_id} onChange={handleUpazilaChange} disabled={!form.district_id || loadingUpazilas} style={{ padding: '11px 14px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14, background: !form.district_id ? '#F1F5F9' : 'white' }}>
+                          <select data-profile-field="upazila_id" name="upazila_id" className="form-select" value={form.upazila_id} onChange={handleUpazilaChange} disabled={!form.district_id || loadingUpazilas} style={{ padding: '11px 14px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14, background: !form.district_id ? '#F1F5F9' : 'white', ...fieldErrorStyle('upazila_id') }}>
                             <option value="">{loadingUpazilas ? 'লোড হচ্ছে...' : 'উপজেলা নির্বাচন করুন'}</option>
                             {upazilas.map(u => <option key={u.id} value={u.id}>{u.name || u.bangla_name}</option>)}
                           </select>
+                          {renderFieldError('upazila_id')}
                         </Col>
                         <Col md={6}>
                           <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 6, display: 'block' }}>ইউনিয়ন / এলাকা (Union)</label>
-                          <select className="form-select" value={form.union_id} onChange={handleUnionChange} disabled={!form.upazila_id || loadingUnions} style={{ padding: '11px 14px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14, background: !form.upazila_id ? '#F1F5F9' : 'white' }}>
+                          <select data-profile-field="union_id" name="union_id" className="form-select" value={form.union_id} onChange={handleUnionChange} disabled={!form.upazila_id || loadingUnions} style={{ padding: '11px 14px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14, background: !form.upazila_id ? '#F1F5F9' : 'white' }}>
                             <option value="">{loadingUnions ? 'লোড হচ্ছে...' : 'ইউনিয়ন নির্বাচন করুন'}</option>
                             {unions.map(u => <option key={u.id} value={u.id}>{u.name || u.bangla_name}</option>)}
                           </select>
@@ -1361,12 +1442,13 @@ function ProfilePage() {
                           <Col md={6}>
                             <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 6, display: 'block' }}>বিশেষজ্ঞতা (Specialty) <span style={{ color: '#EF4444' }}>*</span></label>
                             <select
+                              data-profile-field="specialty_id"
                               className="form-select"
                               name="specialty_id"
                               value={form.specialty_id}
                               onChange={handleSpecialtyChange}
                               disabled={loadingSpecialties}
-                              style={{ padding: '11px 14px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14 }}
+                              style={{ padding: '11px 14px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14, ...fieldErrorStyle('specialty_id') }}
                             >
                               <option value="">{loadingSpecialties ? 'লোড হচ্ছে...' : 'বিশেষজ্ঞতা নির্বাচন করুন'}</option>
                               {specialties.map(s => (
@@ -1375,14 +1457,17 @@ function ProfilePage() {
                                 </option>
                               ))}
                             </select>
+                            {renderFieldError('specialty_id')}
                           </Col>
                           <Col md={6}>
                             <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 6, display: 'block' }}>ডিগ্রি / শিক্ষাগত যোগ্যতা <span style={{ color: '#EF4444' }}>*</span></label>
-                            <input className="form-control" name="degree" value={form.degree} onChange={handleChange} placeholder="যেমন: MBBS, FCPS" style={{ padding: '11px 14px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14 }} />
+                            <input data-profile-field="degree" className="form-control" name="degree" value={form.degree} onChange={handleChange} placeholder="যেমন: MBBS, FCPS" style={{ padding: '11px 14px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14, ...fieldErrorStyle('degree') }} />
+                            {renderFieldError('degree')}
                           </Col>
                           <Col md={6}>
                             <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 6, display: 'block' }}>কর্মস্থল / হাসপাতাল <span style={{ color: '#EF4444' }}>*</span></label>
-                            <input className="form-control" name="workplace" value={form.workplace} onChange={handleChange} placeholder="বর্তমান কর্মস্থল লিখুন" style={{ padding: '11px 14px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14 }} />
+                            <input data-profile-field="workplace" className="form-control" name="workplace" value={form.workplace} onChange={handleChange} placeholder="বর্তমান কর্মস্থল লিখুন" style={{ padding: '11px 14px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14, ...fieldErrorStyle('workplace') }} />
+                            {renderFieldError('workplace')}
                           </Col>
                           <Col md={6}>
                             <label style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 6, display: 'block' }}>পরামর্শ ফি (৳)</label>
@@ -2431,7 +2516,8 @@ function ProfilePage() {
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                         <div>
                           <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>পূর্ণ নাম <span style={{ color: '#EF4444' }}>*</span></label>
-                          <input className="form-control" name="name" value={form.name} onChange={handleChange} placeholder="আপনার নাম লিখুন" style={{ padding: '11px 14px', borderRadius: 5, fontSize: 14 }} />
+                          <input data-profile-field="name" className="form-control" name="name" value={form.name} onChange={handleChange} placeholder="আপনার নাম লিখুন" style={{ padding: '11px 14px', borderRadius: 5, fontSize: 14, ...fieldErrorStyle('name') }} />
+                          {renderFieldError('name')}
                         </div>
 
                         <div>
@@ -2441,66 +2527,73 @@ function ProfilePage() {
 
                         <div>
                           <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>ইমেইল ঠিকানা</label>
-                          <input className="form-control" name="email" value={form.email} onChange={handleChange} placeholder="example@domain.com" style={{ padding: '11px 14px', borderRadius: 5, fontSize: 14 }} />
+                          <input data-profile-field="email" className="form-control" name="email" value={form.email} onChange={handleChange} placeholder="example@domain.com" style={{ padding: '11px 14px', borderRadius: 5, fontSize: 14, ...fieldErrorStyle('email') }} />
+                          {renderFieldError('email')}
                         </div>
 
                         {!isDoctorUser && (
                           <div>
                             <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>পেশা</label>
-                            <input className="form-control" name="occupation" value={form.occupation} onChange={handleChange} placeholder="আপনার পেশা লিখুন" style={{ padding: '11px 14px', borderRadius: 5, fontSize: 14 }} />
+                            <input data-profile-field="occupation" className="form-control" name="occupation" value={form.occupation} onChange={handleChange} placeholder="আপনার পেশা লিখুন" style={{ padding: '11px 14px', borderRadius: 5, fontSize: 14 }} />
                           </div>
                         )}
 
                         <div>
                           <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>জন্ম তারিখ <span style={{ color: '#EF4444' }}>*</span></label>
-                          <input className="form-control" name="date_of_birth" type="date" value={form.date_of_birth} onChange={handleChange} style={{ padding: '11px 14px', borderRadius: 5, fontSize: 14 }} />
+                          <input data-profile-field="date_of_birth" className="form-control" name="date_of_birth" type="date" value={form.date_of_birth} onChange={handleChange} style={{ padding: '11px 14px', borderRadius: 5, fontSize: 14, ...fieldErrorStyle('date_of_birth') }} />
+                          {renderFieldError('date_of_birth')}
                         </div>
 
                         <div>
                           <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>লিঙ্গ <span style={{ color: '#EF4444' }}>*</span></label>
-                          <select className="form-select" name="gender" value={form.gender} onChange={handleChange} style={{ padding: '11px 14px', borderRadius: 5, fontSize: 14 }}>
+                          <select data-profile-field="gender" className="form-select" name="gender" value={form.gender} onChange={handleChange} style={{ padding: '11px 14px', borderRadius: 5, fontSize: 14, ...fieldErrorStyle('gender') }}>
                             <option value="">লিঙ্গ নির্বাচন করুন</option>
                             <option value="male">পুরুষ</option>
                             <option value="female">নারী</option>
                             <option value="other">অন্যান্য</option>
                           </select>
+                          {renderFieldError('gender')}
                         </div>
 
                         <div>
                           <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>রক্তের গ্রুপ <span style={{ color: '#EF4444' }}>*</span></label>
-                          <select className="form-select" name="blood_group" value={form.blood_group} onChange={handleChange} style={{ padding: '11px 14px', borderRadius: 5, fontSize: 14 }}>
+                          <select data-profile-field="blood_group" className="form-select" name="blood_group" value={form.blood_group} onChange={handleChange} style={{ padding: '11px 14px', borderRadius: 5, fontSize: 14, ...fieldErrorStyle('blood_group') }}>
                             <option value="">রক্তের গ্রুপ নির্বাচন করুন</option>
                             {BLOOD_GROUPS.map(bg => <option key={bg} value={bg}>{bg}</option>)}
                           </select>
+                          {renderFieldError('blood_group')}
                         </div>
 
                         <div>
                           <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>বিভাগ <span style={{ color: '#EF4444' }}>*</span></label>
-                          <select className="form-select" value={form.division_id} onChange={handleDivisionChange} disabled={loadingDivisions} style={{ padding: '11px 14px', borderRadius: 5, fontSize: 14 }}>
+                          <select data-profile-field="division_id" name="division_id" className="form-select" value={form.division_id} onChange={handleDivisionChange} disabled={loadingDivisions} style={{ padding: '11px 14px', borderRadius: 5, fontSize: 14, ...fieldErrorStyle('division_id') }}>
                             <option value="">{loadingDivisions ? 'লোড হচ্ছে...' : 'বিভাগ নির্বাচন করুন'}</option>
                             {divisions.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
                           </select>
+                          {renderFieldError('division_id')}
                         </div>
 
                         <div>
                           <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>জেলা <span style={{ color: '#EF4444' }}>*</span></label>
-                          <select className="form-select" value={form.district_id} onChange={handleDistrictChange} disabled={!form.division_id || loadingDistricts} style={{ padding: '11px 14px', borderRadius: 5, fontSize: 14 }}>
+                          <select data-profile-field="district_id" name="district_id" className="form-select" value={form.district_id} onChange={handleDistrictChange} disabled={!form.division_id || loadingDistricts} style={{ padding: '11px 14px', borderRadius: 5, fontSize: 14, ...fieldErrorStyle('district_id') }}>
                             <option value="">{loadingDistricts ? 'লোড হচ্ছে...' : 'জেলা নির্বাচন করুন'}</option>
                             {districts.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
                           </select>
+                          {renderFieldError('district_id')}
                         </div>
 
                         <div>
                           <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>উপজেলা / থানা <span style={{ color: '#EF4444' }}>*</span></label>
-                          <select className="form-select" value={form.upazila_id} onChange={handleUpazilaChange} disabled={!form.district_id || loadingUpazilas} style={{ padding: '11px 14px', borderRadius: 5, fontSize: 14 }}>
+                          <select data-profile-field="upazila_id" name="upazila_id" className="form-select" value={form.upazila_id} onChange={handleUpazilaChange} disabled={!form.district_id || loadingUpazilas} style={{ padding: '11px 14px', borderRadius: 5, fontSize: 14, ...fieldErrorStyle('upazila_id') }}>
                             <option value="">{loadingUpazilas ? 'লোড হচ্ছে...' : 'উপজেলা নির্বাচন করুন'}</option>
                             {upazilas.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
                           </select>
+                          {renderFieldError('upazila_id')}
                         </div>
 
                         <div>
                           <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>ইউনিয়ন / এলাকা</label>
-                          <select className="form-select" value={form.union_id} onChange={handleUnionChange} disabled={!form.upazila_id || loadingUnions} style={{ padding: '11px 14px', borderRadius: 5, fontSize: 14 }}>
+                          <select data-profile-field="union_id" name="union_id" className="form-select" value={form.union_id} onChange={handleUnionChange} disabled={!form.upazila_id || loadingUnions} style={{ padding: '11px 14px', borderRadius: 5, fontSize: 14 }}>
                             <option value="">{loadingUnions ? 'লোড হচ্ছে...' : 'ইউনিয়ন নির্বাচন করুন'}</option>
                             {unions.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
                           </select>
@@ -2511,12 +2604,13 @@ function ProfilePage() {
                             <div>
                               <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>বিশেষজ্ঞতা (Specialty) <span style={{ color: '#EF4444' }}>*</span></label>
                               <select
+                                data-profile-field="specialty_id"
                                 className="form-select"
                                 name="specialty_id"
                                 value={form.specialty_id}
                                 onChange={handleSpecialtyChange}
                                 disabled={loadingSpecialties}
-                                style={{ padding: '11px 14px', borderRadius: 5, fontSize: 14 }}
+                                style={{ padding: '11px 14px', borderRadius: 5, fontSize: 14, ...fieldErrorStyle('specialty_id') }}
                               >
                                 <option value="">{loadingSpecialties ? 'লোড হচ্ছে...' : 'বিশেষজ্ঞতা নির্বাচন করুন'}</option>
                                 {specialties.map(s => (
@@ -2525,16 +2619,19 @@ function ProfilePage() {
                                   </option>
                                 ))}
                               </select>
+                              {renderFieldError('specialty_id')}
                             </div>
 
                             <div>
                               <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>ডিগ্রি / শিক্ষাগত যোগ্যতা <span style={{ color: '#EF4444' }}>*</span></label>
-                              <input className="form-control" name="degree" value={form.degree} onChange={handleChange} placeholder="MBBS, FCPS..." style={{ padding: '11px 14px', borderRadius: 5, fontSize: 14 }} />
+                              <input data-profile-field="degree" className="form-control" name="degree" value={form.degree} onChange={handleChange} placeholder="MBBS, FCPS..." style={{ padding: '11px 14px', borderRadius: 5, fontSize: 14, ...fieldErrorStyle('degree') }} />
+                              {renderFieldError('degree')}
                             </div>
 
                             <div>
                               <label style={{ fontSize: 13, fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>কর্মস্থল / চেম্বার <span style={{ color: '#EF4444' }}>*</span></label>
-                              <input className="form-control" name="workplace" value={form.workplace} onChange={handleChange} placeholder="চেম্বার বা কর্মস্থল লিখুন" style={{ padding: '11px 14px', borderRadius: 14, fontSize: 14 }} />
+                              <input data-profile-field="workplace" className="form-control" name="workplace" value={form.workplace} onChange={handleChange} placeholder="চেম্বার বা কর্মস্থল লিখুন" style={{ padding: '11px 14px', borderRadius: 14, fontSize: 14, ...fieldErrorStyle('workplace') }} />
+                              {renderFieldError('workplace')}
                             </div>
 
                             <div>

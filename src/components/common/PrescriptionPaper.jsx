@@ -599,9 +599,6 @@ const PrescriptionPaper = React.forwardRef(({ prescription, hideAll, template, f
                         {med.type}
                       </span>
                     )}
-                    {med.strength && (
-                      <span style={{ fontSize: 11, color: '#64748b' }}>{med.strength}</span>
-                    )}
                   </div>
                   
                   {(med.dosage || med.duration || med.instructions || med.meal) && (

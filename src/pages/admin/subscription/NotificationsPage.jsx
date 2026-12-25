@@ -409,24 +409,110 @@ export default function NotificationsPage() {
           text-align: center;
           border-radius: 16px;
         }
+        @keyframes notifModalPopIn {
+          from { opacity: 0; transform: scale(0.95) translateY(8px); }
+          to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .notif-detail-modal {
+          max-width: 440px;
+          width: 100%;
+          padding: 0 !important;
+          background: #FFFFFF;
+          border-radius: 20px;
+          box-shadow: 0 24px 56px -12px rgba(15, 23, 42, 0.28);
+          overflow: hidden;
+          border: 1px solid #E2E8F0;
+          animation: notifModalPopIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+          font-family: 'Hind Siliguri', sans-serif;
+        }
+
+        .notif-page-header {
+          display: flex !important;
+          flex-direction: row !important;
+          align-items: center !important;
+          justify-content: space-between !important;
+          gap: 12px;
+          margin-bottom: 18px;
+          text-align: left !important;
+        }
+        .notif-header-left {
+          display: flex;
+          align-items: center;
+          gap: 11px;
+          min-width: 0;
+        }
+        .notif-header-icon {
+          width: 40px;
+          height: 40px;
+          border-radius: 12px;
+          background: linear-gradient(135deg, #ECFDF5 0%, #D1FAE5 100%);
+          border: 1px solid #A7F3D0;
+          color: #059669;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+        .notif-unread-chip {
+          display: inline-flex;
+          align-items: center;
+          padding: 2px 8px;
+          border-radius: 999px;
+          background: #ECFDF5;
+          border: 1px solid #A7F3D0;
+          color: #047857;
+          font-size: 11.5px;
+          font-weight: 700;
+          white-space: nowrap;
+        }
+        .notif-mark-all-btn {
+          padding: 7px 13px;
+          border-radius: 999px;
+          font-weight: 700;
+          font-size: 12.5px;
+          background: #ECFDF5;
+          border: 1px solid #A7F3D0;
+          color: #047857;
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          cursor: pointer;
+          transition: background 0.15s ease, border-color 0.15s ease, transform 0.14s ease;
+          white-space: nowrap;
+          flex-shrink: 0;
+        }
+        .notif-mark-all-btn:hover {
+          background: #D1FAE5;
+          border-color: #6EE7B7;
+        }
+        .notif-mark-all-btn:active {
+          transform: scale(0.96);
+        }
 
         @media (max-width: 767px) {
           .notif-page-header {
-            margin-bottom: 14px;
-            gap: 10px;
+            margin-bottom: 12px !important;
+            gap: 8px !important;
+          }
+          .notif-header-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
           }
           .notif-page-title {
-            font-size: 19px !important;
+            font-size: 18px !important;
           }
           .notif-page-subtitle {
-            font-size: 12.5px !important;
-            margin-top: 3px !important;
+            display: none !important;
+          }
+          .notif-unread-chip {
+            font-size: 11px;
+            padding: 1px 7px;
           }
           .notif-mark-all-btn {
-            width: 100%;
-            justify-content: center;
-            padding: 9px 14px !important;
-            font-size: 12.5px !important;
+            width: auto !important;
+            padding: 6px 11px !important;
+            font-size: 11.5px !important;
           }
           .notif-toolbar {
             flex-direction: column;
@@ -493,48 +579,39 @@ export default function NotificationsPage() {
         }
       `}</style>
 
-      {/* Modern Page Header */}
-      <div className="admin-page-header notif-page-header">
-        <div>
-          <h2 className="admin-page-title notif-page-title" style={{ display: 'flex', alignItems: 'center', gap: 8, margin: 0, fontSize: 24, fontWeight: 800, color: 'var(--admin-text, #0F172A)' }}>
-            <span>🔔</span> Notifications
-          </h2>
-          <p className="admin-page-subtitle notif-page-subtitle" style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, marginBottom: 0, fontSize: 13.5 }}>
-            {unread > 0 ? (
-              <span style={{ color: '#16A34A', fontWeight: 600 }}>
-                আপনার <strong style={{ color: '#15803D', fontSize: 14 }}>{unread}টি</strong> নতুন অপঠিত নোটিফিকেশন রয়েছে
-              </span>
-            ) : (
-              <span style={{ color: 'var(--admin-text-muted, #64748B)' }}>
-                সব নোটিফিকেশন পড়া সম্পন্ন! কোনো নতুন অপঠিত বার্তা নেই।
-              </span>
-            )}
-          </p>
+      {/* Clean Modern 1-Row Page Header */}
+      <div className="notif-page-header">
+        <div className="notif-header-left">
+          <span className="notif-header-icon">
+            <Bell size={19} strokeWidth={2.2} />
+          </span>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'nowrap' }}>
+              <h2 className="notif-page-title" style={{ margin: 0, fontSize: 22, fontWeight: 800, color: 'var(--admin-text, #0F172A)', lineHeight: 1.2, whiteSpace: 'nowrap' }}>
+                নোটিফিকেশন
+              </h2>
+              {unread > 0 && (
+                <span className="notif-unread-chip">
+                  {String(unread).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d])} নতুন
+                </span>
+              )}
+            </div>
+            <p className="notif-page-subtitle" style={{ margin: '3px 0 0', fontSize: 12.5, color: 'var(--admin-text-muted, #64748B)' }}>
+              {unread > 0
+                ? `আপনার ${String(unread).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d])}টি নতুন অপঠিত নোটিফিকেশন রয়েছে`
+                : 'সব নোটিফিকেশন পড়া সম্পন্ন! কোনো নতুন অপঠিত বার্তা নেই।'}
+            </p>
+          </div>
         </div>
 
         {unread > 0 && (
-          <button 
+          <button
             type="button"
-            className="admin-btn notif-mark-all-btn"
+            className="notif-mark-all-btn"
             onClick={handleMarkAllRead}
-            style={{
-              padding: '8px 16px',
-              borderRadius: 10,
-              fontWeight: 700,
-              fontSize: 13,
-              background: 'var(--admin-card-bg, #FFFFFF)',
-              border: '1px solid var(--admin-border, #CBD5E1)',
-              color: 'var(--admin-text, #334155)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              cursor: 'pointer',
-              transition: 'all 0.15s',
-              whiteSpace: 'nowrap'
-            }}
           >
-            <CheckCheck size={16} color="#00B875" />
-            সবগুলো পঠিত চিহ্নিত করুন
+            <CheckCheck size={14} strokeWidth={2.4} />
+            <span>সব পঠিত</span>
           </button>
         )}
       </div>
@@ -1071,40 +1148,41 @@ export default function NotificationsPage() {
             }}
           >
             <div 
-              className="admin-modal" 
+              className="notif-detail-modal" 
               onClick={e => e.stopPropagation()} 
               style={{ 
-                maxWidth: 540, 
-                width: '100%', 
-                background: '#FFFFFF', 
-                borderRadius: 16, 
-                boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.05)', 
-                overflow: 'hidden',
-                border: '1px solid #E2E8F0'
+                borderTop: `4px solid ${isRejectedNotice ? '#EF4444' : '#00B875'}`
               }}
             >
-              {/* Simple Clean Header: Sender & Date */}
+              {/* Clean Edge-to-Edge Modern Header */}
               <div style={{ 
-                padding: '16px 20px', 
+                padding: '16px 18px 14px', 
+                background: isRejectedNotice
+                  ? 'linear-gradient(180deg, #FEF2F2 0%, #FFFFFF 100%)'
+                  : 'linear-gradient(180deg, #F0FDF4 0%, #FFFFFF 100%)',
                 borderBottom: '1px solid #F1F5F9', 
                 display: 'flex', 
                 alignItems: 'center', 
-                justifyContent: 'space-between'
+                justifyContent: 'space-between',
+                gap: 12
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 11, minWidth: 0 }}>
                   <div style={{
-                    width: 36, height: 36, borderRadius: '50%',
-                    background: isRejectedNotice ? '#FEE2E2' : 'rgba(0, 168, 140, 0.1)',
+                    width: 40, height: 40, borderRadius: 12,
+                    background: isRejectedNotice ? '#FEE2E2' : '#DCFCE7',
+                    border: `1px solid ${isRejectedNotice ? '#FECACA' : '#86EFAC'}`,
+                    color: isRejectedNotice ? '#DC2626' : '#059669',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontSize: 18, flexShrink: 0
+                    flexShrink: 0
                   }}>
-                    {isRejectedNotice ? '⚠️' : (typeIcons[selectedNotification.type] || '📩')}
+                    {isRejectedNotice ? <AlertTriangle size={20} strokeWidth={2.2} /> : <Bell size={19} strokeWidth={2.2} />}
                   </div>
-                  <div>
-                    <h4 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#0F172A' }}>
-                      {selectedNotification.sender?.name || 'Administration'}
+                  <div style={{ minWidth: 0 }}>
+                    <h4 style={{ margin: 0, fontSize: 14.5, fontWeight: 800, color: '#0F172A', lineHeight: 1.25 }}>
+                      {selectedNotification.sender?.name || 'Doctor Booklet'}
                     </h4>
-                    <span style={{ fontSize: 12, color: '#94A3B8' }}>
+                    <span style={{ fontSize: 11.5, color: '#64748B', display: 'inline-flex', alignItems: 'center', gap: 4, marginTop: 2 }}>
+                      <Clock size={11.5} />
                       {selectedNotification.created_at ? new Date(selectedNotification.created_at).toLocaleString([], { 
                         month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' 
                       }) : ''}
@@ -1113,42 +1191,49 @@ export default function NotificationsPage() {
                 </div>
 
                 <button 
+                  type="button"
                   onClick={handleCloseModal}
+                  aria-label="বন্ধ করুন"
                   style={{
-                    width: 28, height: 28, borderRadius: 6,
-                    border: 'none', background: 'transparent',
-                    cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    color: '#94A3B8', fontSize: 15, transition: 'all 0.15s ease'
+                    width: 32, height: 32, borderRadius: '50%',
+                    border: '1px solid #E2E8F0', background: '#FFFFFF',
+                    cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                    color: '#64748B', flexShrink: 0, transition: 'all 0.15s ease'
                   }}
                   onMouseEnter={e => { e.currentTarget.style.background = '#F1F5F9'; e.currentTarget.style.color = '#0F172A' }}
-                  onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#94A3B8' }}
-                  title="Close"
+                  onMouseLeave={e => { e.currentTarget.style.background = '#FFFFFF'; e.currentTarget.style.color = '#64748B' }}
+                  title="বন্ধ করুন"
                 >
-                  ✕
+                  <X size={16} strokeWidth={2.3} />
                 </button>
               </div>
               
-              {/* Natural Message Body */}
-              <div style={{ padding: '20px 24px', maxHeight: 'calc(80vh - 130px)', overflowY: 'auto' }}>
+              {/* Clean Readable Message Body */}
+              <div style={{ padding: '18px 18px 16px', maxHeight: 'calc(80vh - 140px)', overflowY: 'auto' }}>
                 {/* Notice Title / Subject */}
                 <h3 style={{ 
                   margin: '0 0 12px', 
-                  fontSize: 17, 
-                  fontWeight: 700, 
+                  fontSize: 16, 
+                  fontWeight: 800, 
                   color: isRejectedNotice ? '#991B1B' : '#0F172A', 
                   lineHeight: 1.4 
                 }}>
                   {selectedNotification.title}
                 </h3>
 
-                {/* Message Text: Natural & Clean Reading Experience */}
+                {/* Message Text inside calm soft container with subtle accent */}
                 <div 
                   className="notification-html-body"
                   style={{ 
                     color: '#334155', 
-                    fontSize: 14.5,
-                    lineHeight: 1.7,
-                    wordBreak: 'break-word'
+                    fontSize: 13.8,
+                    lineHeight: 1.65,
+                    wordBreak: 'break-word',
+                    background: '#F8FAFC',
+                    border: '1px solid #E2E8F0',
+                    borderLeft: `3.5px solid ${isRejectedNotice ? '#EF4444' : '#10B981'}`,
+                    borderRadius: 12,
+                    padding: '13px 15px'
                   }}
                   dangerouslySetInnerHTML={{ __html: formatNotificationMessage(selectedNotification.message) }}
                 />
@@ -1256,13 +1341,13 @@ export default function NotificationsPage() {
 
               {/* Modal Footer */}
               <div style={{ 
-                padding: '12px 16px', 
-                borderTop: '1px solid var(--admin-border, #F1F5F9)', 
+                padding: '13px 18px 16px', 
+                borderTop: '1px solid #F1F5F9', 
                 display: 'flex', 
                 alignItems: 'center',
                 justifyContent: isIncomingDoctorInvitation && matchingInvitation ? 'space-between' : 'flex-end',
-                background: 'var(--admin-bg-alt, #FAFBFD)',
-                gap: 8,
+                background: '#FFFFFF',
+                gap: 10,
                 flexWrap: 'wrap'
               }}>
                 {isIncomingDoctorInvitation && matchingInvitation ? (
@@ -1373,7 +1458,7 @@ export default function NotificationsPage() {
                     ? safeRelativeRedirect(selectedNotification.action_url, '')
                     : ''
                   return (
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, width: '100%', flexWrap: 'nowrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%' }}>
                       {modalActionLink && (
                         <button
                           type="button"
@@ -1382,41 +1467,47 @@ export default function NotificationsPage() {
                             navigate(modalActionLink)
                           }}
                           style={{
-                            padding: '8px 12px',
-                            borderRadius: 8,
+                            flex: 1.35,
+                            height: 43,
+                            padding: '0 14px',
+                            borderRadius: 12,
                             fontWeight: 700,
-                            fontSize: 'clamp(11.5px, 3.2vw, 13px)',
+                            fontSize: 13.5,
                             cursor: 'pointer',
-                            background: '#00B875',
+                            background: 'linear-gradient(135deg, #00B875 0%, #059669 100%)',
                             border: 'none',
                             color: '#FFFFFF',
                             display: 'inline-flex',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            gap: 4,
-                            boxShadow: '0 2px 6px rgba(0, 184, 117, 0.28)',
+                            textAlign: 'center',
+                            gap: 6,
+                            boxShadow: '0 4px 12px rgba(0, 184, 117, 0.28)',
                             whiteSpace: 'nowrap',
-                            flexShrink: 0
                           }}
                         >
-                          <span>সংশ্লিষ্ট পেজে যান</span>
-                          <ArrowUpRight size={13} style={{ flexShrink: 0 }} />
+                          <span>বিস্তারিত দেখুন</span>
+                          <ArrowUpRight size={15} style={{ flexShrink: 0 }} />
                         </button>
                       )}
                       <button 
                         type="button"
-                        className="admin-btn admin-btn-outline" 
                         style={{ 
-                          padding: '8px 14px', 
-                          borderRadius: 8, 
-                          fontWeight: 600,
-                          fontSize: 'clamp(11.5px, 3.2vw, 13px)',
+                          flex: 1,
+                          height: 43,
+                          padding: '0 14px', 
+                          borderRadius: 12, 
+                          fontWeight: 700,
+                          fontSize: 13.5,
                           cursor: 'pointer',
-                          background: 'var(--admin-card-bg, #FFFFFF)',
-                          color: 'var(--admin-text, #0F172A)',
-                          border: '1px solid var(--admin-border, #CBD5E1)',
+                          background: '#F1F5F9',
+                          color: '#334155',
+                          border: '1px solid #E2E8F0',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          textAlign: 'center',
                           whiteSpace: 'nowrap',
-                          flexShrink: 0
                         }}
                         onClick={handleCloseModal}
                       >

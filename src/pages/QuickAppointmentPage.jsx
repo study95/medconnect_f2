@@ -1069,7 +1069,7 @@ export default function QuickAppointmentPage() {
         setStep2Error(msg)
         setBookingErrorModal({
           isOpen: true,
-          title: err.response?.data?.duplicate_booking ? 'ডুপ্লিকেট বুকিং রোধ' : 'বুকিং সীমা সংক্রান্ত তথ্য',
+          title: err.response?.data?.duplicate_booking ? 'ইতোমধ্যে বুকিং রয়েছে' : 'বুকিং সংক্রান্ত তথ্য',
           message: msg,
           viewAppointments: true,
           bookForRelative: isMyselfDuplicate,
@@ -1214,7 +1214,7 @@ export default function QuickAppointmentPage() {
         setOtpNotice(msg)
         setBookingErrorModal({
           isOpen: true,
-          title: err.response?.data?.duplicate_booking ? 'ডুপ্লিকেট বুকিং রোধ' : 'বুকিং সীমা সংক্রান্ত তথ্য',
+          title: err.response?.data?.duplicate_booking ? 'ইতোমধ্যে বুকিং রয়েছে' : 'বুকিং সংক্রান্ত তথ্য',
           message: msg,
           viewAppointments: true,
           bookForRelative: isMyselfDuplicate,

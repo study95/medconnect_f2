@@ -100,44 +100,38 @@ const RatingBreakdown = memo(function RatingBreakdown({
 
       {/* Sub-Dimension Facility Ratings - Only shown for Hospital Reviews */}
       {Boolean(isHospital) && (summary.cleanlinessAverage > 0 || summary.staffAverage > 0 || summary.waitTimeAverage > 0) && (
-        <div className="border-top pt-2.5 mt-2.5" style={{ borderColor: '#E2E8F0' }}>
-          <div className="row g-1.5 g-sm-2 text-center">
+        <div style={{ borderTop: '1px solid #E2E8F0', marginTop: 14, paddingTop: 14 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, textAlign: 'center' }}>
             {summary.cleanlinessAverage > 0 && (
-              <div className="col-4">
-                <div className="p-1.5 p-sm-2 rounded-3 bg-white border" style={{ borderColor: '#E2E8F0' }}>
-                  <div className="d-flex align-items-center justify-content-center gap-1 mb-0.5" style={{ color: '#0284C7' }}>
-                    <Sparkles size={13} />
-                    <span className="fw-bold" style={{ fontSize: '12.5px' }}>{summary.cleanlinessAverage.toFixed(1)}</span>
-                  </div>
-                  <div className="text-muted extra-small" style={{ fontSize: '11px', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    পরিচ্ছন্নতা
-                  </div>
+              <div style={{ padding: '8px 6px', borderRadius: 10, backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, marginBottom: 3, color: '#0284C7' }}>
+                  <Sparkles size={13} />
+                  <span style={{ fontWeight: 700, fontSize: '13px', lineHeight: 1.2 }}>{summary.cleanlinessAverage.toFixed(1)}</span>
+                </div>
+                <div style={{ fontSize: '11px', fontWeight: 600, color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  পরিচ্ছন্নতা
                 </div>
               </div>
             )}
             {summary.staffAverage > 0 && (
-              <div className="col-4">
-                <div className="p-1.5 p-sm-2 rounded-3 bg-white border" style={{ borderColor: '#E2E8F0' }}>
-                  <div className="d-flex align-items-center justify-content-center gap-1 mb-0.5" style={{ color: '#00B875' }}>
-                    <Users size={13} />
-                    <span className="fw-bold" style={{ fontSize: '12.5px' }}>{summary.staffAverage.toFixed(1)}</span>
-                  </div>
-                  <div className="text-muted extra-small" style={{ fontSize: '11px', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    স্টাফ ব্যবহার
-                  </div>
+              <div style={{ padding: '8px 6px', borderRadius: 10, backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, marginBottom: 3, color: '#00B875' }}>
+                  <Users size={13} />
+                  <span style={{ fontWeight: 700, fontSize: '13px', lineHeight: 1.2 }}>{summary.staffAverage.toFixed(1)}</span>
+                </div>
+                <div style={{ fontSize: '11px', fontWeight: 600, color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  স্টাফ ব্যবহার
                 </div>
               </div>
             )}
             {summary.waitTimeAverage > 0 && (
-              <div className="col-4">
-                <div className="p-1.5 p-sm-2 rounded-3 bg-white border" style={{ borderColor: '#E2E8F0' }}>
-                  <div className="d-flex align-items-center justify-content-center gap-1 mb-0.5" style={{ color: '#E11D48' }}>
-                    <Clock size={13} />
-                    <span className="fw-bold" style={{ fontSize: '12.5px' }}>{summary.waitTimeAverage.toFixed(1)}</span>
-                  </div>
-                  <div className="text-muted extra-small" style={{ fontSize: '11px', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    অপেক্ষার সময়
-                  </div>
+              <div style={{ padding: '8px 6px', borderRadius: 10, backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, marginBottom: 3, color: '#E11D48' }}>
+                  <Clock size={13} />
+                  <span style={{ fontWeight: 700, fontSize: '13px', lineHeight: 1.2 }}>{summary.waitTimeAverage.toFixed(1)}</span>
+                </div>
+                <div style={{ fontSize: '11px', fontWeight: 600, color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  অপেক্ষার সময়
                 </div>
               </div>
             )}

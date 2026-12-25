@@ -6,7 +6,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import useHospitalDetail from '../hooks/useHospitalDetail'
 import { getDoctors } from '../api/doctorApi'
 import DoctorCard from '../components/common/DoctorCard'
-import HospitalCard from '../components/common/HospitalCard'
+import CompactHospitalCard from '../components/common/CompactHospitalCard'
+import '../components/common/doctorDiscovery.css'
 import useHospitalRelated from '../hooks/useHospitalRelated'
 import { HospitalDetailSkeleton, DoctorCardSkeleton } from '../components/common/Skeletons'
 import BreadcrumbHUD from '../components/common/BreadcrumbHUD'
@@ -2983,13 +2984,11 @@ function HospitalDetailPage() {
               </p>
             </div>
 
-            <Row className="g-3">
-              {relatedHospitals.slice(0, 3).map((hosp, idx) => (
-                <Col key={hosp.id || idx} xs={12} md={4}>
-                  <HospitalCard hospital={hosp} viewMode="grid" userLocation={userLocation} />
-                </Col>
+            <div className="doc-compact-grid">
+              {relatedHospitals.slice(0, 4).map((hosp, idx) => (
+                <CompactHospitalCard key={hosp.id || idx} hospital={hosp} userLocation={userLocation} />
               ))}
-            </Row>
+            </div>
           </div>
         </Container>
       )}

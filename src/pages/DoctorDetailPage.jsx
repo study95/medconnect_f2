@@ -4,7 +4,8 @@ import { Container, Row, Col, Nav } from 'react-bootstrap'
 import { useAuth } from '../context/AuthContext'
 import { useTranslation } from 'react-i18next'
 import { DoctorDetailSkeleton } from '../components/common/Skeletons'
-import DoctorCard from '../components/common/DoctorCard'
+import CompactDoctorCard from '../components/common/CompactDoctorCard'
+import '../components/common/doctorDiscovery.css'
 import useDoctorDetail from '../hooks/useDoctorDetail'
 import useDoctorRelated from '../hooks/useDoctorRelated'
 import { useFavorites } from '../context/FavoritesContext'
@@ -661,32 +662,18 @@ function DoctorDetailPageContent() {
 
         {/* MOBILE COMPACT DOCTOR PROFILE CARD (SHOWS ON MOBILE ONLY — MATCHING IMAGE 2 EXACTLY) */}
         <div className="d-block d-lg-none bg-white p-3 mb-2 doc-detail-mobile-card-inner">
-          <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', marginBottom: 14 }}>
-            {/* Square Avatar with Appointment Badge Tag */}
-            <div style={{ position: 'relative', width: 90, height: 98, flexShrink: 0, borderRadius: 12, overflow: 'hidden', background: '#F1F5F9' }}>
+          <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 14 }}>
+            {/* Compact Balanced Square Avatar */}
+            <div style={{ position: 'relative', width: 76, height: 76, flexShrink: 0, borderRadius: 14, overflow: 'hidden', background: '#F1F5F9', border: '1.5px solid #E2E8F0' }}>
               <OptimizedImage
                 src={getMediaUrl(doctor?.photo || doctor?.photo_url || doctor?.image || doctor?.avatar)}
                 fallback={DEFAULT_DOCTOR_AVATAR}
                 alt={doctor?.name || 'Doctor'}
-                width="90"
-                height="98"
+                width="76"
+                height="76"
                 objectPosition="top center"
                 style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top center' }}
               />
-              <div style={{
-                position: 'absolute',
-                bottom: 0,
-                left: 0,
-                right: 0,
-                background: '#00B875',
-                color: 'white',
-                fontSize: 10.5,
-                fontWeight: 800,
-                textAlign: 'center',
-                padding: '2px 0'
-              }}>
-                Appointment
-              </div>
             </div>
 
             {/* Info Column */}
@@ -1878,15 +1865,13 @@ function DoctorDetailPageContent() {
               </p>
             </div>
 
-            <Row className="g-3 g-md-4">
-              {(showAllRelated ? relatedDoctors : relatedDoctors.slice(0, 3)).map((relDoc, idx) => (
-                <Col key={relDoc.id || idx} xs={12} sm={6} md={6} lg={4} xl={4}>
-                  <DoctorCard doctor={relDoc} viewMode="grid" userLocation={userLocation} />
-                </Col>
+            <div className="doc-compact-grid">
+              {(showAllRelated ? relatedDoctors : relatedDoctors.slice(0, 4)).map((relDoc, idx) => (
+                <CompactDoctorCard key={relDoc.id || idx} doctor={relDoc} userLocation={userLocation} />
               ))}
-            </Row>
+            </div>
 
-            {relatedDoctors.length > 3 && (
+            {relatedDoctors.length > 4 && (
               <div className="d-flex justify-content-center mt-4">
                 <button
                   type="button"
@@ -1917,7 +1902,7 @@ function DoctorDetailPageContent() {
                     e.currentTarget.style.background = '#FFFFFF'
                   }}
                 >
-                  {showAllRelated ? 'কম দেখুন' : `আরও ${toBnNum(relatedDoctors.length - 3)} জন দেখুন`}
+                  {showAllRelated ? 'কম দেখুন' : `আরও ${toBnNum(relatedDoctors.length - 4)} জন দেখুন`}
                 </button>
               </div>
             )}

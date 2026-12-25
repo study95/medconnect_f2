@@ -5091,13 +5091,14 @@ function DarkRegistrationSection() {
 // ─── OUR HOSPITAL PARTNERS (CIRCULAR EMBLEM BADGES — PUBLICLY ADDED HOSPITALS ONLY) ─
 const PARTNER_RING_COLORS = ['#38BDF8', '#9333EA', '#22C55E', '#0EA5E9', '#10B981', '#6366F1']
 
-const PARTNER_LAUREL_LEFT = [
-  { angle: 162, s: 0.92 },
-  { angle: 151, s: 1.0 },
-  { angle: 140, s: 1.05 },
-  { angle: 129, s: 1.0 },
-  { angle: 118, s: 0.92 },
-]
+// Adjustable seal ring stroke widths & radii (viewBox 220x220)
+const PARTNER_SEAL_CONFIG = {
+  outerRadius: 102,
+  outerStrokeWidth: 4.5,
+  innerRadius: 63,
+  innerStrokeWidth: 2,
+  innerStrokeOpacity: 0.45,
+}
 
 function HospitalPartnersSection({ hospitals = [] }) {
   const navigate = useNavigate()
@@ -5121,32 +5122,18 @@ function HospitalPartnersSection({ hospitals = [] }) {
   const slides = useCarousel && items.length < 12 ? [...items, ...items] : items
 
   const getTopArcFontSize = (len) => {
-    if (len <= 14) return 17
-    if (len <= 18) return 15.5
-    if (len <= 22) return 14
-    if (len <= 27) return 12.2
-    if (len <= 33) return 10.8
-    return 9.6
+    if (len <= 12) return 22.5
+    if (len <= 16) return 20.5
+    if (len <= 20) return 18.8
+    if (len <= 25) return 17.2
+    if (len <= 31) return 15.5
+    return 14
   }
 
   const getBottomArcFontSize = (len) => {
-    if (len <= 12) return 14
-    if (len <= 18) return 12.2
-    return 10.8
-  }
-
-  const renderLaurelLeaf = (deg, mirror = false, scale = 1, keyIdx = 0) => {
-    const rad = (deg * Math.PI) / 180
-    const r = 83
-    const cx = 110 + r * Math.cos(rad)
-    const cy = 110 + r * Math.sin(rad)
-    const rot = mirror ? deg - 90 : deg + 90
-    return (
-      <g key={`${mirror ? 'r' : 'l'}-${keyIdx}`} transform={`translate(${cx.toFixed(1)}, ${cy.toFixed(1)}) rotate(${rot}) scale(${scale})`}>
-        <ellipse cx="-3.6" cy="0" rx="2.4" ry="5.2" transform="rotate(-26 -3.6 0)" fill="#22C55E" />
-        <ellipse cx="3.6" cy="0" rx="2.4" ry="5.2" transform="rotate(26 3.6 0)" fill="#16A34A" />
-      </g>
-    )
+    if (len <= 10) return 17.5
+    if (len <= 15) return 15.5
+    return 13.8
   }
 
   const renderLogoCard = (hosp, key, idx = 0) => {
@@ -5194,21 +5181,36 @@ function HospitalPartnersSection({ hospitals = [] }) {
             aria-hidden="true"
           >
             <defs>
-              {/* Top clockwise arc for Hospital Name */}
-              <path id={topArcId} d="M 35.6,129.9 A 77,77 0 1,1 184.4,129.9" />
-              {/* Bottom counter-clockwise arc for District Name (reads left-to-right upright) */}
-              <path id={bottomArcId} d="M 27.5,132.1 A 85,85 0 0,0 192.5,132.1" />
+              {/* Top clockwise arc for Hospital Name (centered inside outer/inner ring band) */}
+              <path id={topArcId} d="M 31,110 A 79,79 0 1,1 189,110" />
+              {/* Bottom counter-clockwise arc for District Name (upright, centered inside ring band) */}
+              <path id={bottomArcId} d="M 23.5,110 A 86.5,86.5 0 0,0 196.5,110" />
             </defs>
 
-            {/* Clean White Base + Colored Outer Ring */}
-            <circle cx="110" cy="110" r="102" fill="#FFFFFF" stroke={ringColor} strokeWidth="5.5" />
-            <circle cx="110" cy="110" r="95.5" fill="none" stroke="rgba(15, 23, 42, 0.05)" strokeWidth="1" />
+            {/* Clean White Base + Adjustable Outer Ring */}
+            <circle
+              cx="110"
+              cy="110"
+              r={PARTNER_SEAL_CONFIG.outerRadius}
+              fill="#FFFFFF"
+              stroke={ringColor}
+              strokeWidth={PARTNER_SEAL_CONFIG.outerStrokeWidth}
+            />
 
-            {/* Left & Right Green Laurel Wreath Arcs */}
-            <path d="M 30.5,134 A 83,83 0 0,0 71,183.5" fill="none" stroke="#16A34A" strokeWidth="1.6" strokeLinecap="round" opacity="0.65" />
-            <path d="M 189.5,134 A 83,83 0 0,1 149,183.5" fill="none" stroke="#16A34A" strokeWidth="1.6" strokeLinecap="round" opacity="0.65" />
-            {PARTNER_LAUREL_LEFT.map((leaf, i) => renderLaurelLeaf(leaf.angle, false, leaf.s, i))}
-            {PARTNER_LAUREL_LEFT.map((leaf, i) => renderLaurelLeaf(180 - leaf.angle, true, leaf.s, i))}
+            {/* Adjustable Inner Circle Framing the Logo & Text Band */}
+            <circle
+              cx="110"
+              cy="110"
+              r={PARTNER_SEAL_CONFIG.innerRadius}
+              fill="#FFFFFF"
+              stroke={ringColor}
+              strokeWidth={PARTNER_SEAL_CONFIG.innerStrokeWidth}
+              strokeOpacity={PARTNER_SEAL_CONFIG.innerStrokeOpacity}
+            />
+
+            {/* Minimal Left & Right Seal Accent Dots */}
+            <circle cx="27.5" cy="110" r="2.6" fill={ringColor} opacity="0.7" />
+            <circle cx="192.5" cy="110" r="2.6" fill={ringColor} opacity="0.7" />
 
             {/* Curved Hospital Name on Top */}
             <text
@@ -5402,11 +5404,11 @@ function HospitalPartnersSection({ hospitals = [] }) {
 
         .partner-emblem-logo-wrap {
           position: absolute;
-          top: 52%;
+          top: 50%;
           left: 50%;
           transform: translate(-50%, -50%);
-          width: 44%;
-          height: 44%;
+          width: 42%;
+          height: 42%;
           display: flex;
           align-items: center;
           justify-content: center;

@@ -91,6 +91,7 @@ export default function BookAppointmentPage() {
 
   // Current selected month state for calendar
   const [currentMonth, setCurrentMonth] = useState(new Date())
+  const [showFullCalendar, setShowFullCalendar] = useState(false)
 
   // Form state
   const [form, setForm] = useState({
@@ -1163,7 +1164,7 @@ export default function BookAppointmentPage() {
         setShowAuthModal(false)
         const isMyselfDuplicate = Boolean(err.response?.data?.duplicate_booking && (!form.booking_for || form.booking_for === 'myself'))
         showWarning(
-          err.response?.data?.duplicate_booking ? 'ডুপ্লিকেট বুকিং রোধ' : 'বুকিং সীমা সংক্রান্ত তথ্য',
+          err.response?.data?.duplicate_booking ? 'ইতোমধ্যে বুকিং রয়েছে' : 'বুকিং সংক্রান্ত তথ্য',
           err.response?.data?.message || 'এই তারিখে এই ডাক্তারের জন্য ইতিমধ্যে একটি অ্যাপয়েন্টমেন্ট রয়েছে।',
           {
             type: 'warning',
@@ -1345,7 +1346,7 @@ export default function BookAppointmentPage() {
         setShowAuthModal(false)
         const isMyselfDuplicate = Boolean(err.response?.data?.duplicate_booking && (!form.booking_for || form.booking_for === 'myself'))
         showWarning(
-          err.response?.data?.duplicate_booking ? 'ডুপ্লিকেট বুকিং রোধ' : 'বুকিং সীমা সংক্রান্ত তথ্য',
+          err.response?.data?.duplicate_booking ? 'ইতোমধ্যে বুকিং রয়েছে' : 'বুকিং সংক্রান্ত তথ্য',
           err.response?.data?.message || 'এই তারিখে এই ডাক্তারের জন্য ইতিমধ্যে একটি অ্যাপয়েন্টমেন্ট রয়েছে।',
           {
             type: 'warning',
@@ -1450,7 +1451,7 @@ export default function BookAppointmentPage() {
         setShowAuthModal(false)
         const isMyselfDuplicate = Boolean(err.response?.data?.duplicate_booking && (!form.booking_for || form.booking_for === 'myself'))
         showWarning(
-          err.response?.data?.duplicate_booking ? 'ডুপ্লিকেট বুকিং রোধ' : 'বুকিং সীমা সংক্রান্ত তথ্য',
+          err.response?.data?.duplicate_booking ? 'ইতোমধ্যে বুকিং রয়েছে' : 'বুকিং সংক্রান্ত তথ্য',
           err.response?.data?.message || 'এই তারিখে এই ডাক্তারের জন্য ইতিমধ্যে একটি অ্যাপয়েন্টমেন্ট রয়েছে।',
           {
             type: 'warning',
@@ -1523,7 +1524,7 @@ export default function BookAppointmentPage() {
         setShowAuthModal(false)
         const isMyselfDuplicate = Boolean(err.response?.data?.duplicate_booking && (!form.booking_for || form.booking_for === 'myself'))
         showWarning(
-          err.response?.data?.duplicate_booking ? 'ডুপ্লিকেট বুকিং রোধ' : 'বুকিং সীমা সংক্রান্ত তথ্য',
+          err.response?.data?.duplicate_booking ? 'ইতোমধ্যে বুকিং রয়েছে' : 'বুকিং সংক্রান্ত তথ্য',
           err.response?.data?.message || 'এই তারিখে এই ডাক্তারের জন্য ইতিমধ্যে একটি অ্যাপয়েন্টমেন্ট রয়েছে।',
           {
             type: 'warning',
@@ -1753,6 +1754,29 @@ export default function BookAppointmentPage() {
     return chambers.some(c => c.day === dayName)
   }
 
+  const getUpcomingAvailableDates = (limit = 6) => {
+    const results = []
+    const base = new Date(today.getFullYear(), today.getMonth(), today.getDate())
+    for (let offset = 0; offset < 90 && results.length < limit; offset++) {
+      const d = new Date(base)
+      d.setDate(base.getDate() + offset)
+      const dayName = dayNamesEn[d.getDay()]
+      const available = selectedChamberId
+        ? chambers.some(c => c.id === selectedChamberId && c.day === dayName)
+        : chambers.some(c => c.day === dayName)
+      if (!available) continue
+      const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+      results.push({
+        dateStr,
+        dayEn: dayName,
+        topLabel: offset === 0 ? 'আজ' : (offset === 1 ? 'আগামীকাল' : dayNamesBn[d.getDay()]),
+        dayNumBn: toBnNum(d.getDate()),
+        monthBn: monthNames[d.getMonth()],
+      })
+    }
+    return results
+  }
+
   const getFormatDateBn = (dateStr) => {
     if(!dateStr) return ''
     const d = new Date(dateStr)
@@ -1774,6 +1798,13 @@ export default function BookAppointmentPage() {
     const trackingId = appt.tracking_id || appt.id || ''
     const serialNo = appt.serial_number ? toBnNum(appt.serial_number) : null
     const formattedDate = getFormatDateBn(appt.appointment_date) || appt.appointment_date || 'তারিখ নির্ধারিত'
+    const shortDateBn = (() => {
+      if (!appt.appointment_date) return formattedDate
+      const d = new Date(appt.appointment_date)
+      if (Number.isNaN(d.getTime())) return formattedDate
+      const shortMonths = ['জানু', 'ফেব্রু', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে']
+      return `${dayNamesBn[d.getDay()]}, ${toBnNum(d.getDate())} ${shortMonths[d.getMonth()]}`
+    })()
     const formattedTime = formatTimeBn(appt.appointment_time) || appt.appointment_time || 'সময় নির্ধারিত'
     const patientName = appt.patient_name || form?.patient_name || user?.name || 'রোগী'
     const patientPhone = appt.patient_phone || form?.patient_phone || user?.mobile || ''
@@ -2041,9 +2072,8 @@ export default function BookAppointmentPage() {
               border-radius: 18px !important;
             }
             .booking-success-icon {
-              width: 48px !important;
-              height: 48px !important;
-              margin: 0 auto 10px !important;
+              width: 60px !important;
+              height: 60px !important;
             }
             .booking-success-title {
               font-size: 17.5px !important;
@@ -2063,14 +2093,88 @@ export default function BookAppointmentPage() {
             .quick-row-item {
               flex-direction: row !important;
               justify-content: space-between !important;
-              align-items: baseline !important;
+              align-items: center !important;
               gap: 8px !important;
               font-size: 12.5px !important;
-              margin-bottom: 2px !important;
+              margin-bottom: 4px !important;
+            }
+            .quick-row-lbl {
+              flex-shrink: 0 !important;
+              white-space: nowrap !important;
             }
             .quick-row-val {
               text-align: right !important;
+              white-space: nowrap !important;
+              overflow: hidden !important;
+              text-overflow: ellipsis !important;
             }
+          }
+
+          /* ── Celebration Checkmark & Confetti Burst Animations ── */
+          @keyframes bookPopSpring {
+            0% { transform: scale(0.35); opacity: 0; }
+            60% { transform: scale(1.12); opacity: 1; }
+            80% { transform: scale(0.96); }
+            100% { transform: scale(1); opacity: 1; }
+          }
+          @keyframes bookCheckDraw {
+            0% { stroke-dashoffset: 38; }
+            100% { stroke-dashoffset: 0; }
+          }
+          @keyframes bookRingRipple {
+            0% { transform: scale(0.85); opacity: 0.65; }
+            100% { transform: scale(1.65); opacity: 0; }
+          }
+          @keyframes bookConfettiFly {
+            0% { transform: translate(0, 0) scale(0) rotate(0deg); opacity: 1; }
+            70% { opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(1) rotate(var(--rot)); opacity: 0; }
+          }
+          .booking-celebrate-stage {
+            position: relative;
+            width: 86px;
+            height: 86px;
+            margin: 0 auto 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+          }
+          .booking-celebrate-ring {
+            position: absolute;
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            border: 2px solid #10B981;
+            animation: bookRingRipple 1.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+            pointer-events: none;
+          }
+          .booking-celebrate-ring.ring-2 {
+            animation-delay: 0.55s;
+          }
+          .booking-celebrate-badge {
+            position: relative;
+            z-index: 2;
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #00C985 0%, #059669 100%);
+            box-shadow: 0 10px 24px -4px rgba(5, 150, 105, 0.42), 0 0 0 6px #ECFDF5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: bookPopSpring 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+          }
+          .booking-celebrate-check {
+            stroke-dasharray: 38;
+            stroke-dashoffset: 38;
+            animation: bookCheckDraw 0.45s 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+          }
+          .booking-confetti-dot {
+            position: absolute;
+            z-index: 1;
+            border-radius: 3px;
+            pointer-events: none;
+            animation: bookConfettiFly 1.15s 0.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
           }
         `}} />
 
@@ -2089,23 +2193,40 @@ export default function BookAppointmentPage() {
               padding: '24px 20px'
             }}
           >
-            {/* Success Icon */}
-            <div className="booking-success-icon" style={{
-              width: 58,
-              height: 58,
-              borderRadius: '50%',
-              background: '#DCFCE7',
-              color: '#00B875',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              margin: '0 auto 12px'
-            }}>
-              <IconCircleCheck size={32} />
+            {/* Interactive Celebration Checkmark & Confetti Burst */}
+            <div className="booking-celebrate-stage">
+              <span className="booking-celebrate-ring" aria-hidden="true" />
+              <span className="booking-celebrate-ring ring-2" aria-hidden="true" />
+
+              {/* Confetti Particles */}
+              <span className="booking-confetti-dot no-print" style={{ width: 7, height: 7, background: '#F59E0B', '--tx': '-44px', '--ty': '-30px', '--rot': '45deg' }} />
+              <span className="booking-confetti-dot no-print" style={{ width: 6, height: 10, background: '#10B981', '--tx': '46px', '--ty': '-28px', '--rot': '-35deg' }} />
+              <span className="booking-confetti-dot no-print" style={{ width: 7, height: 7, background: '#38BDF8', '--tx': '-48px', '--ty': '14px', '--rot': '80deg' }} />
+              <span className="booking-confetti-dot no-print" style={{ width: 8, height: 5, background: '#F43F5E', '--tx': '48px', '--ty': '18px', '--rot': '-60deg' }} />
+              <span className="booking-confetti-dot no-print" style={{ width: 6, height: 6, background: '#8B5CF6', '--tx': '-22px', '--ty': '-46px', '--rot': '30deg' }} />
+              <span className="booking-confetti-dot no-print" style={{ width: 6, height: 6, background: '#FBBF24', '--tx': '24px', '--ty': '-44px', '--rot': '-45deg' }} />
+              <span className="booking-confetti-dot no-print" style={{ width: 5, height: 8, background: '#00B875', '--tx': '-30px', '--ty': '36px', '--rot': '55deg' }} />
+              <span className="booking-confetti-dot no-print" style={{ width: 6, height: 6, background: '#FB7185', '--tx': '32px', '--ty': '34px', '--rot': '-70deg' }} />
+
+              <div className="booking-celebrate-badge booking-success-icon">
+                <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                  <path
+                    className="booking-celebrate-check"
+                    d="M8.5 16.5L13.5 21.5L23.5 11"
+                    stroke="#FFFFFF"
+                    strokeWidth="3.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </div>
             </div>
 
             {/* Title & Subtitle */}
             <div style={{ textAlign: 'center', marginBottom: 14 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: '#059669', marginBottom: 3, letterSpacing: '0.02em' }}>
+                অভিনন্দন!
+              </div>
               <h2 className="booking-success-title" style={{ fontSize: 20, fontWeight: 800, color: '#0F172A', marginBottom: 5, fontFamily: "'Hind Siliguri', sans-serif", lineHeight: 1.3 }}>
                 অ্যাপয়েন্টমেন্ট বুকিং সফল হয়েছে!
               </h2>
@@ -2237,7 +2358,7 @@ export default function BookAppointmentPage() {
                 </div>
                 <div className="quick-row-item">
                   <span className="quick-row-lbl">তারিখ ও সময়:</span>
-                  <span className="quick-row-val">{formattedDate} ({formattedTime})</span>
+                  <span className="quick-row-val">{shortDateBn} • {formattedTime}</span>
                 </div>
                 <div className="quick-row-item booking-mobile-hide">
                   <span className="quick-row-lbl">রোগীর নাম:</span>
@@ -2840,11 +2961,10 @@ export default function BookAppointmentPage() {
                   color: '#DC2626',
                   fontSize: 12.5,
                   fontWeight: 600,
-                  lineHeight: 1.35,
+                  lineHeight: 1.45,
                   textAlign: 'center',
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
+                  whiteSpace: 'normal',
+                  wordBreak: 'break-word',
                   fontFamily: "'Hind Siliguri', sans-serif"
                 }}>
                   {otpError}
@@ -3852,51 +3972,139 @@ export default function BookAppointmentPage() {
                   {selectedChamberId ? (
                     <div>
                       <Row className="g-4">
-                        {/* Left: Custom Calendar */}
+                        {/* Left: Smart Upcoming Dates Strip + Optional Full Calendar Toggle */}
                         <Col md={6}>
-                          <div style={{ border: '1px solid #E5EAF0', borderRadius: 12, padding: '16px' }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-                              <button type="button" onClick={prevMonth} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><IconChevronLeft size={20} /></button>
-                              <span style={{ fontWeight: 800, color: '#00B875' }}>{monthNames[currentMonth.getMonth()]} {currentMonth.getFullYear()}</span>
-                              <button type="button" onClick={nextMonth} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><IconChevronRight size={20} /></button>
+                          <div style={{ border: '1px solid #E5EAF0', borderRadius: 12, padding: '14px' }}>
+                            {/* Header + Calendar Toggle */}
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+                              <span style={{ fontWeight: 800, fontSize: 14, color: '#0F172A' }}>
+                                তারিখ নির্বাচন করুন
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setShowFullCalendar(prev => !prev)}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 5,
+                                  padding: '5px 10px',
+                                  borderRadius: 8,
+                                  border: '1px solid #D1FAE5',
+                                  background: showFullCalendar ? '#00B875' : '#ECFDF5',
+                                  color: showFullCalendar ? '#FFFFFF' : '#059669',
+                                  fontSize: 11.5,
+                                  fontWeight: 700,
+                                  cursor: 'pointer',
+                                  whiteSpace: 'nowrap',
+                                }}
+                              >
+                                <IconCalendarEvent size={14} />
+                                <span>{showFullCalendar ? 'সংক্ষিপ্ত দেখুন' : 'ক্যালেন্ডার'}</span>
+                              </button>
                             </div>
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '4px', textAlign: 'center', marginBottom: 8 }}>
-                              {dayNamesBn.map(d => <div key={d} style={{ fontSize: 12, fontWeight: 700, color: '#6B7280' }}>{d}</div>)}
-                            </div>
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '4px' }}>
-                              {generateCalendar().map((dayNum, i) => {
-                                if (!dayNum) return <div key={i} />
-                                
-                                const dateStr = `${currentMonth.getFullYear()}-${String(currentMonth.getMonth()+1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`
-                                const available = isDateAvailable(dayNum)
-                                const isSelected = form.appointment_date === dateStr
-                                
-                                return (
-                                  <div key={i} style={{ display: 'flex', justifyContent: 'center' }}>
+
+                            {!showFullCalendar ? (
+                              /* Compact Horizontal Upcoming Available Dates Strip */
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  gap: 8,
+                                  overflowX: 'auto',
+                                  paddingBottom: 4,
+                                  scrollbarWidth: 'none',
+                                  WebkitOverflowScrolling: 'touch',
+                                }}
+                              >
+                                {getUpcomingAvailableDates(6).map((item) => {
+                                  const isSelected = form.appointment_date === item.dateStr
+                                  return (
                                     <button
+                                      key={item.dateStr}
                                       type="button"
-                                      onClick={() => available && handleDateSelect(dateStr, dayNamesEn[new Date(dateStr).getDay()])}
+                                      onClick={() => handleDateSelect(item.dateStr, item.dayEn)}
                                       style={{
-                                        width: 32, height: 32, borderRadius: '50%',
-                                        border: 'none',
-                                        background: isSelected ? '#00B875' : (available ? '#E8F8F2' : 'transparent'),
-                                        color: isSelected ? 'white' : (available ? '#00B875' : '#D1D5DB'),
-                                        fontWeight: isSelected ? 800 : (available ? 700 : 500),
-                                        cursor: available ? 'pointer' : 'not-allowed',
-                                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                        fontSize: 13
+                                        flex: '0 0 auto',
+                                        minWidth: 74,
+                                        padding: '9px 10px',
+                                        borderRadius: 10,
+                                        border: isSelected ? '1.5px solid #00B875' : '1px solid #E2E8F0',
+                                        background: isSelected ? '#00B875' : '#FFFFFF',
+                                        color: isSelected ? '#FFFFFF' : '#0F172A',
+                                        boxShadow: isSelected ? '0 4px 12px rgba(0, 184, 117, 0.25)' : '0 1px 2px rgba(15, 23, 42, 0.03)',
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        alignItems: 'center',
+                                        gap: 2,
+                                        cursor: 'pointer',
+                                        transition: 'all 0.16s ease',
                                       }}
                                     >
-                                      {dayNum}
+                                      <span style={{ fontSize: 11, fontWeight: 600, color: isSelected ? 'rgba(255,255,255,0.9)' : '#64748B' }}>
+                                        {item.topLabel}
+                                      </span>
+                                      <span style={{ fontSize: 18, fontWeight: 800, lineHeight: 1.15 }}>
+                                        {item.dayNumBn}
+                                      </span>
+                                      <span style={{ fontSize: 11, fontWeight: 600, color: isSelected ? 'rgba(255,255,255,0.92)' : '#059669' }}>
+                                        {item.monthBn}
+                                      </span>
                                     </button>
-                                  </div>
-                                )
-                              })}
-                            </div>
+                                  )
+                                })}
+                              </div>
+                            ) : (
+                              /* Optional Full Month Calendar */
+                              <>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+                                  <button type="button" onClick={prevMonth} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><IconChevronLeft size={20} /></button>
+                                  <span style={{ fontWeight: 800, color: '#00B875' }}>{monthNames[currentMonth.getMonth()]} {currentMonth.getFullYear()}</span>
+                                  <button type="button" onClick={nextMonth} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><IconChevronRight size={20} /></button>
+                                </div>
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '4px', textAlign: 'center', marginBottom: 8 }}>
+                                  {dayNamesBn.map(d => <div key={d} style={{ fontSize: 12, fontWeight: 700, color: '#6B7280' }}>{d}</div>)}
+                                </div>
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '4px' }}>
+                                  {generateCalendar().map((dayNum, i) => {
+                                    if (!dayNum) return <div key={i} />
+                                    
+                                    const dateStr = `${currentMonth.getFullYear()}-${String(currentMonth.getMonth()+1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`
+                                    const available = isDateAvailable(dayNum)
+                                    const isSelected = form.appointment_date === dateStr
+                                    
+                                    return (
+                                      <div key={i} style={{ display: 'flex', justifyContent: 'center' }}>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            if (available) {
+                                              handleDateSelect(dateStr, dayNamesEn[new Date(dateStr).getDay()])
+                                              setShowFullCalendar(false)
+                                            }
+                                          }}
+                                          style={{
+                                            width: 32, height: 32, borderRadius: '50%',
+                                            border: 'none',
+                                            background: isSelected ? '#00B875' : (available ? '#E8F8F2' : 'transparent'),
+                                            color: isSelected ? 'white' : (available ? '#00B875' : '#D1D5DB'),
+                                            fontWeight: isSelected ? 800 : (available ? 700 : 500),
+                                            cursor: available ? 'pointer' : 'not-allowed',
+                                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                            fontSize: 13
+                                          }}
+                                        >
+                                          {dayNum}
+                                        </button>
+                                      </div>
+                                    )
+                                  })}
+                                </div>
+                              </>
+                            )}
                             
                             {/* Selected Date Indicator */}
-                            <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid #E5EAF0', display: 'flex', alignItems: 'center', gap: 8, color: '#4B5563', fontSize: 13, fontWeight: 600 }}>
-                              <IconCalendarEvent size={18} color="#00B875" /> {getFormatDateBn(form.appointment_date) || 'তারিখ নির্বাচন করুন'}
+                            <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid #F1F5F9', display: 'flex', alignItems: 'center', gap: 7, color: '#475569', fontSize: 12.5, fontWeight: 600 }}>
+                              <IconCalendarEvent size={16} color="#00B875" style={{ flexShrink: 0 }} />
+                              <span>{getFormatDateBn(form.appointment_date) || 'তারিখ নির্বাচন করুন'}</span>
                             </div>
                           </div>
                         </Col>
